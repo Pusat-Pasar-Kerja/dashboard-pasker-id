@@ -1,0 +1,499 @@
+{
+  "saved": "Saved.",
+  "viewNow": "View Result",
+  "saveFirst": "Save first, then publish.",
+  "takeTheirs": "Use the Newer Version",
+  "keepMine": "Save My Version",
+  "rows": "Number of Rows",
+  "searchField": "Search Fields",
+  "searchMember": "Search Values",
+  "lostField": "This field is no longer in the data.",
+  "choose": "Choose One",
+  "settings": "Settings",
+  "grainTitle": "Group By",
+  "ownName": "Different Name",
+  "ownNameEn": "Different Name (English)",
+  "aggTitle": "Calculation",
+  "calcTitle": "Show As",
+  "back": {
+    "DASHBOARD": "Back to Dashboards",
+    "WORKSHEET": "Back to Charts",
+    "STORY": "Back to Data Stories"
+  },
+  "new": {
+    "DASHBOARD": "New Dashboard",
+    "WORKSHEET": "New Chart",
+    "STORY": "New Data Story"
+  },
+  "titleOf": {
+    "DASHBOARD": "Dashboard Title",
+    "WORKSHEET": "Chart Title",
+    "STORY": "Data Story Title"
+  },
+  "tab": {
+    "content": "Content",
+    "look": "Look",
+    "words": "Text"
+  },
+  "versions": {
+    "title": "Version History",
+    "lead": "Every save is kept here as a version and can be brought back.",
+    "number": "Version {{version}}",
+    "current": "Latest",
+    "public": "Live",
+    "view": "View",
+    "restored": "That version is now the latest one.",
+    "askTitle": "Bring Back Version {{version}}?",
+    "askBody": {
+      "DASHBOARD": "The layout, pages and look go back to that version. The charts on it keep their present settings. The present version stays in the history.",
+      "WORKSHEET": "The chart goes back to that version, also on every dashboard that uses it. The present version stays in the history.",
+      "STORY": "Its parts and words go back to that version. The present version stays in the history."
+    }
+  },
+  "agg": {
+    "SUM": "Sum",
+    "AVG": "Average",
+    "MEDIAN": "Median",
+    "MIN": "Minimum",
+    "MAX": "Maximum",
+    "COUNT": "Count of Filled Rows",
+    "COUNT_DISTINCT": "Count of Different Values"
+  },
+  "calc": {
+    "NONE": "The Figure Itself",
+    "PERCENT_OF_TOTAL": "Percent of Total",
+    "PERCENT_OF_GROUP": "Percent Within Category",
+    "RUNNING_TOTAL": "Running Total",
+    "CHANGE": "Change from Previous",
+    "CHANGE_PERCENT": "Percent Change"
+  },
+  "grain": {
+    "YEAR": "Year",
+    "QUARTER": "Quarter",
+    "MONTH": "Month",
+    "WEEK": "Week",
+    "DAY": "Day",
+    "MONTH_OF_YEAR": "Month Name (January to December)",
+    "DAY_OF_WEEK": "Weekday (Monday to Sunday)"
+  },
+  "grainPer": {
+    "YEAR": "per year",
+    "QUARTER": "per quarter",
+    "MONTH": "per month",
+    "WEEK": "per week",
+    "DAY": "per day",
+    "MONTH_OF_YEAR": "by month name",
+    "DAY_OF_WEEK": "by weekday"
+  },
+  "op": {
+    "IN": "Only the Chosen Ones",
+    "NOT_IN": "All but the Chosen Ones",
+    "CONTAINS": "Contains Text",
+    "IS_NULL": "Empty Only",
+    "NOT_NULL": "Filled Only",
+    "LAST": "Latest Periods",
+    "BETWEEN": "Between",
+    "GTE": "From",
+    "LTE": "Up To"
+  },
+  "worksheet": {
+    "ownFormula": "Own Formula",
+    "and": " and ",
+    "titleBy": "{{figures}} by {{by}}",
+    "type": "Chart Type",
+    "data": "Data",
+    "noData": "There is no data ready to use yet.",
+    "addData": "Add Data",
+    "dataset": "Data to Use",
+    "cannot": "This chart cannot be drawn with the present choices yet.",
+    "members": "Showing {{shown}} of {{all}} categories.",
+    "people": "Groups of fewer than {{count}} people are hidden."
+  },
+  "missing": {
+    "dataset": "Choose the data to use.",
+    "category": "Choose a category.",
+    "split": "Choose a second field for this chart.",
+    "figure": "Choose the figure to show.",
+    "figures": "Choose two figures for this chart.",
+    "column": "Choose at least one column.",
+    "title": "Give it a title before saving.",
+    "page": "One of the pages has no name yet.",
+    "slides": "Add at least one part."
+  },
+  "filter": {
+    "from": "From",
+    "to": "To",
+    "rule": "Rule",
+    "count": "How Many",
+    "period": "Period",
+    "text": "Text to Find",
+    "incomplete": "This filter is not complete yet, so it does nothing.",
+    "unfinished": "not complete",
+    "last": "last {{number}} {{period}}"
+  },
+  "mark": {
+    "title": "Shape",
+    "BAR": "Bar",
+    "LINE": "Line",
+    "AREA": "Area"
+  },
+  "axis": {
+    "title": "Number Axis",
+    "LEFT": "Left",
+    "RIGHT": "Right"
+  },
+  "format": {
+    "title": "Number Format",
+    "AUTO": "Automatic",
+    "NUMBER": "Full (1,234,567)",
+    "COMPACT": "Short (1.2M)",
+    "PERCENT": "Percent",
+    "CURRENCY": "Rupiah",
+    "decimals": "Decimals",
+    "prefix": "Prefix",
+    "suffix": "Suffix"
+  },
+  "group": {
+    "names": "Names and Categories",
+    "days": "Dates",
+    "figures": "Figures",
+    "count": "Count Values Of"
+  },
+  "shelf": {
+    "columns": "Table Columns",
+    "period": "Period",
+    "across": "Across",
+    "category": "Category",
+    "periodHint": "Choose a date field to compare with the period before.",
+    "addCategory": "Choose Field",
+    "down": "Down",
+    "split": "Colour",
+    "splitHint": "Splits every category by one more field.",
+    "splitBlocked": "Colours work with one figure only.",
+    "addSplit": "Choose Colour Field",
+    "figures": "Figures",
+    "scatterHint": "The first figure goes across, the second up, the third sets the size of the dot.",
+    "comboHint": "Every figure can be a bar, a line or an area.",
+    "oneFigure": "This chart uses one figure.",
+    "addFigure": "Add Figure",
+    "filters": "Fixed Filters",
+    "filtersHint": "Always apply to this chart. Filters for readers belong on the dashboard.",
+    "addFilter": "Add Filter",
+    "order": "Order and Limit"
+  },
+  "order": {
+    "title": "Order",
+    "VALUE_DESC": "Largest First",
+    "VALUE_ASC": "Smallest First",
+    "LABEL_ASC": "Name, Ascending",
+    "LABEL_DESC": "Name, Descending",
+    "CUSTOM": "Set by Hand",
+    "measure": "By Figure",
+    "own": "Own Order",
+    "time": {
+      "LABEL_ASC": "Oldest First",
+      "LABEL_DESC": "Newest First"
+    }
+  },
+  "limit": {
+    "count": "Show at Most",
+    "hint": "Leave empty to show everything.",
+    "other": "Put the Rest Together as \"Other\"",
+    "otherHint": "The total stays complete.",
+    "hideEmpty": "Hide What Is Not Filled In"
+  },
+  "palette": {
+    "title": "Colour Set",
+    "inherit": "Follow Dashboard",
+    "PASKER": "Pasker Blue",
+    "OCEAN": "Ocean",
+    "TEAL": "Teal",
+    "NAVY": "Navy",
+    "SUNRISE": "Sunrise",
+    "GREEN": "Green"
+  },
+  "style": {
+    "shape": "Shape",
+    "round": "Circle Shape",
+    "donut": "Donut",
+    "pie": "Pie",
+    "center": "Write the Total in the Middle",
+    "stackTitle": "Bar Arrangement",
+    "stackHow": "With Several Colours",
+    "stack": {
+      "NONE": "Side by Side",
+      "STACK": "Stacked",
+      "PERCENT": "Percent"
+    },
+    "labels": "Labels",
+    "showLabels": "Write Figures on the Chart",
+    "showLabelsHint": "Figures that do not fit are left out; \"View Table\" always has them all.",
+    "legendTitle": "Legend",
+    "legend": {
+      "AUTO": "Automatic",
+      "TOP": "Top",
+      "BOTTOM": "Bottom",
+      "NONE": "None"
+    },
+    "smooth": "Curved Lines",
+    "axis": "Number Axis",
+    "zero": "Start at Zero",
+    "zeroHint": "Bars always start at zero so their length is honest.",
+    "grid": "Grid Lines",
+    "axisTitle": "Axis Name",
+    "axisTitleEn": "Axis Name (English)",
+    "colors": "Colours",
+    "reference": "Reference Line",
+    "referenceHint": "For example this year's target. Leave empty if not needed.",
+    "referenceName": "Name of the Line",
+    "referenceNameEn": "Name of the Line (English)",
+    "color": "Main Colour",
+    "memberColors": "Colour per Category",
+    "swatch": "{{name}}: colour {{number}}",
+    "ownColor": "Own Colour for {{name}}",
+    "resetColor": "Reset the Colour of {{name}}"
+  },
+  "table": {
+    "title": "Table",
+    "totals": "Total Row",
+    "bars": "Small Bars Behind Figures",
+    "barsHint": "Makes rows easier to compare.",
+    "pageSize": "Rows per Page"
+  },
+  "kpi": {
+    "title": "Figure Card",
+    "needPeriod": "Choose a date field under Content to compare periods.",
+    "value": "Figure Shown",
+    "TOTAL": "All Periods",
+    "LAST": "Latest Period",
+    "compare": "Compare with the Period Before",
+    "spark": "Small Trend Line",
+    "good": "Up Means",
+    "goodIs": {
+      "UP": "Good",
+      "DOWN": "Bad",
+      "NONE": "Neutral"
+    },
+    "icon": "Icon",
+    "iconNumber": "Icon {{number}}",
+    "noIcon": "No Icon"
+  },
+  "text": {
+    "indonesian": "Indonesian",
+    "title": "Title",
+    "titleHint": "Left empty, the title follows the content.",
+    "subtitle": "Subtitle",
+    "note": "Note",
+    "noteHint": "Small print below the chart, for example how it was worked out.",
+    "description": "Short Description",
+    "descriptionHint": "Shown below the title, in the gallery and when the link is shared.",
+    "english": "English",
+    "englishHint": "May stay empty. English readers then see the Indonesian text."
+  },
+  "screen": {
+    "title": "View As",
+    "edit": "Arrange",
+    "lg": "Laptop",
+    "md": "Tablet",
+    "sm": "Phone"
+  },
+  "canvas": {
+    "emptyTitle": "This Page Is Still Empty",
+    "emptyBody": "Start with a chart. Filters, text, pictures and buttons can follow from the Add panel.",
+    "addChart": "Add Chart",
+    "help": "Arrow keys move it, Shift and arrows resize it, Enter opens its settings, Delete removes it, Escape lets go.",
+    "chosen": "selected",
+    "placed": "{{name}}: row {{row}}, column {{column}}, width {{w}}, height {{h}}",
+    "move": "Drag to Move",
+    "resize": "Drag to Resize",
+    "size": "{{w}} x {{h}}"
+  },
+  "add": {
+    "title": "Add",
+    "lead": "Goes into the first free space and can then be moved.",
+    "chartFirst": "Add a chart first. Filters use the fields of its data.",
+    "text": "# Section Title\nWrite your explanation here.",
+    "reset": "Reset"
+  },
+  "pages": {
+    "title": "Pages",
+    "lead": "Readers switch pages with the tabs above the dashboard.",
+    "name": "Page {{number}}",
+    "unnamed": "No Name",
+    "items_one": "{{count}} thing",
+    "items_other": "{{count}} things",
+    "titleId": "Page Name",
+    "titleEn": "Page Name (English)"
+  },
+  "item": {
+    "kind": {
+      "WORKSHEET": "Chart",
+      "FILTER": "Filter",
+      "TEXT": "Text",
+      "IMAGE": "Picture",
+      "BUTTON": "Button"
+    },
+    "back": "Back to the Dashboard Settings",
+    "place": "Place and Size",
+    "width": "Width",
+    "widths": {
+      "3": "1/4",
+      "4": "1/3",
+      "6": "1/2",
+      "8": "2/3",
+      "12": "Full"
+    },
+    "placeHint": "A wide screen has {{columns}} columns. Tablets and phones follow by themselves.",
+    "heading": "Title and Frame",
+    "showTitle": "Show Title",
+    "ownTitle": "Title Here",
+    "ownTitleEn": "Title Here (English)",
+    "frame": "Card Background and Frame",
+    "interaction": "How It Works with Others",
+    "click": "A Click Filters Other Charts",
+    "clickHint": "Readers click a bar or slice and the other charts follow.",
+    "follows": "Follows Filters",
+    "otherData": "Its data does not have this field.",
+    "editChart": "Edit Chart",
+    "editChartHint": "Opens in a new tab. Once saved, this dashboard follows.",
+    "swapChart": "Swap Chart"
+  },
+  "filterItem": {
+    "how": "How to Choose",
+    "control": "Filter Style",
+    "controls": {
+      "SELECT": "List",
+      "SEARCH": "Search Box",
+      "BUTTONS": "Row of Buttons",
+      "SLIDER": "Slider",
+      "DATE_RANGE": "Date Range"
+    },
+    "multiple": "Several Choices Allowed",
+    "cascade": "Follow Other Filters",
+    "cascadeHint": "For example only the regencies of the chosen province.",
+    "name": "Filter Name",
+    "start": "Starting Choice",
+    "startHint": "Applies when the dashboard opens. Empty means everything.",
+    "reach": "What It Filters",
+    "allPages": "Applies to All Pages",
+    "inData": "In the Data {{name}}",
+    "notFiltered": "Not Filtered",
+    "charts": "Charts That Follow"
+  },
+  "image": {
+    "change": "Change Picture",
+    "alt": "Picture Description",
+    "altEn": "Picture Description (English)",
+    "altHint": "Read aloud to people who cannot see the picture.",
+    "fit": "How It Fits",
+    "fits": {
+      "CONTAIN": "Whole",
+      "COVER": "Fill the Space"
+    }
+  },
+  "button": {
+    "text": "Button Text",
+    "textEn": "Button Text (English)",
+    "action": "When Clicked",
+    "actions": {
+      "LINK": "Open a Link",
+      "PAGE": "Go to a Page",
+      "RESET": "Reset Filters",
+      "DOWNLOAD": "Open Download Choices"
+    },
+    "url": "Link Address",
+    "page": "Target Page"
+  },
+  "textItem": {
+    "language": "Text Language",
+    "text": "Text",
+    "style": "Text Style",
+    "heading": "Heading",
+    "bold": "Bold",
+    "italic": "Italic",
+    "list": "List",
+    "link": "Link",
+    "asOf": "Data Date",
+    "refreshed": "Time Updated",
+    "hint": "\"Data as of\" and \"Time Updated\" fill in the dates of the data by themselves.",
+    "align": "Alignment",
+    "aligns": {
+      "LEFT": "Left",
+      "CENTER": "Centre",
+      "RIGHT": "Right"
+    },
+    "tone": "Background",
+    "tones": {
+      "PLAIN": "None",
+      "SOFT": "Soft",
+      "BRAND": "Blue"
+    }
+  },
+  "look": {
+    "header": "Header",
+    "headerHow": "Title Style",
+    "headers": {
+      "BANNER": "Banner",
+      "PLAIN": "Plain",
+      "NONE": "None"
+    },
+    "bannerAdd": "Choose Banner Picture",
+    "bannerChange": "Change Banner Picture",
+    "bannerHint": "Without a picture the banner uses the Pasker ID colours.",
+    "background": "Page Background",
+    "backgrounds": {
+      "SOFT": "Light Blue",
+      "PLAIN": "No Background"
+    }
+  },
+  "play": {
+    "title": "Play",
+    "lead": "Readers press Play and this filter moves on step by step, for example year by year.",
+    "filter": "Filter to Play",
+    "none": "Not Used",
+    "seconds": "Seconds per Step"
+  },
+  "pickChart": {
+    "title": "Choose from the Workspace",
+    "lead": "You may choose several at once.",
+    "leadOne": "Choose the one to put in its place.",
+    "kind": "Kind",
+    "none": "Make one in a new tab, then come back here.",
+    "add_one": "Add {{count}}",
+    "add_other": "Add {{count}}"
+  },
+  "pickField": {
+    "title": "Filter by What?",
+    "lead": "Fields of the data used by the charts on this dashboard."
+  },
+  "pickImage": {
+    "title": "Choose Picture",
+    "lead": "A logo, a photo or an explaining picture.",
+    "bannerLead": "A wide picture for the header. The title is written over it.",
+    "file": "Picture File",
+    "rules": "PNG, JPG or WebP. It is made smaller automatically.",
+    "upload": "Upload and Use",
+    "existing": "Uploaded Before"
+  },
+  "story": {
+    "parts": "Parts of the Story",
+    "partsHint": "Every part shows one chart or one dashboard with its explanation.",
+    "part": "Part {{number}}",
+    "addFirst": "Add Part",
+    "title": "Part Title",
+    "titleEn": "Part Title (English)",
+    "narrative": "Explanation",
+    "narrativeEn": "Explanation (English)",
+    "narrativeHint": "Start a line with \"- \" for a list, put ** around words to make them bold.",
+    "noNarrative": "No explanation for this part yet.",
+    "swap": "Swap Content",
+    "keptPlain": "Set filters or click the chart if this part should open with something highlighted.",
+    "keptChoices": "This part opens with the choices below.",
+    "changed": "Your choices are not kept for readers yet.",
+    "keep": "Use These Choices",
+    "back": "Undo Choices",
+    "stored": "Choices Kept",
+    "emptyTitle": "This Story Is Still Empty",
+    "emptyBody": "Add the first dashboard or chart, then write what readers should notice."
+  }
+}

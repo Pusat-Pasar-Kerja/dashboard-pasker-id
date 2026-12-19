@@ -86,18 +86,23 @@ async function save(
   })
 }
 
-/** Every field a question uses must belong to the dataset or to one it looks up. */
+/** The fields charts and filters of a dataset may use: its own, and those it looks up. */
+async function knownFields(services: Services, meta: DatasetMeta): Promise<Set<string>> {
+  const known = new Set(meta.fields.keys())
+  for (const relation of meta.relations) {
+    const right = await services.data.meta(relation.right_dataset_id)
+    for (const id of right?.fields.keys() ?? []) known.add(id)
+  }
+  return known
+}
+
 async function checkQuery(
   services: Services,
   meta: DatasetMeta,
   query: ChartQuery,
 ): Promise<string[]> {
   const ids = [...usedFields(query)]
-  const known = new Set(meta.fields.keys())
-  for (const relation of meta.relations) {
-    const right = await services.data.meta(relation.right_dataset_id)
-    for (const id of right?.fields.keys() ?? []) known.add(id)
-  }
+  const known = await knownFields(services, meta)
   const missing = ids.find((id) => !known.has(id))
   if (missing) throw refuse('query', `UNKNOWN_FIELD|${missing}`)
   try {
@@ -206,7 +211,7 @@ export async function saveDashboard(ctx: SaveContext, body: DashboardBody): Prom
         !meta ||
         meta.deleted ||
         meta.workspace_id !== workspace.id ||
-        !meta.fields.has(target.field)
+        !(await knownFields(services, meta)).has(target.field)
       ) {
         throw refuse('pages', `UNKNOWN_FIELD|${target.field}`)
       }

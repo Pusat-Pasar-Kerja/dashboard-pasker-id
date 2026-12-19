@@ -20,7 +20,7 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { requireAdmin, requireAuth } from '../auth/middleware.js'
 import { answerItems } from '../content/answer.js'
-import { liveBundle } from '../content/bundle.js'
+import { bundleDatasets, liveBundle } from '../content/bundle.js'
 import {
   cancelRequest,
   publishDirect,
@@ -90,6 +90,10 @@ export function contentRoutes(services: Services, shares: PublicShares) {
     const row = await contentRow(pool, kind, id, workspace.id)
     const bundle = await bundleFor(c, kind, row)
     const share = await shareOfContent(pool, kind, id)
+    const stamps: ContentDetail['stamps'] = {}
+    for (const dataset of Object.keys(bundleDatasets(bundle))) {
+      stamps[dataset] = await data.stampOf(dataset)
+    }
     return {
       id: row.id,
       kind,
@@ -101,6 +105,7 @@ export function contentRoutes(services: Services, shares: PublicShares) {
       updated_by: updater(row),
       can_edit: workspace.role === 'EDITOR',
       share: share && row.visibility_code === 'PUBLIC' ? toShareDto(share) : null,
+      stamps,
     }
   }
 
@@ -286,7 +291,7 @@ export function contentRoutes(services: Services, shares: PublicShares) {
     if (!share) throw new AppError(404, 'NOT_FOUND', 'Nothing is shared yet.')
     await updateShare(services, c, share, body)
     shares.forget()
-    return c.json(await detail(c, kind, row.id))
+    return c.json(toShareDto((await shareOfContent(pool, kind, row.id)) ?? share))
   })
 
   // ------------------------------------------------------------------ own views

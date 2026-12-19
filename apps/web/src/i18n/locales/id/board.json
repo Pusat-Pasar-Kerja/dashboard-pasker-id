@@ -1,0 +1,197 @@
+{
+  "pages": "Halaman Dashboard",
+  "picked": "Dipilih dari grafik:",
+  "unpick": "Lepas Pilihan {{name}}",
+  "source": "Sumber: {{source}}",
+  "asOf": "Data per {{date}}",
+  "refreshed": "Diperbarui {{time}}",
+  "button": {
+    "link": "Buka Tautan",
+    "page": "Buka Halaman"
+  },
+  "card": {
+    "menu": "Menu Grafik {{title}}",
+    "asTable": "Lihat Tabel",
+    "asChart": "Lihat Grafik",
+    "enlarge": "Perbesar",
+    "savePicture": "Unduh Gambar (PNG)",
+    "saveCsv": "Unduh Data (CSV)",
+    "saveXlsx": "Unduh Data (Excel)"
+  },
+  "problem": {
+    "NO_DATA_YET": "Datanya belum pernah dimuat. Grafik muncul setelah pembaruan data pertama selesai.",
+    "NOT_ALLOWED": "Anda tidak memiliki akses ke data grafik ini.",
+    "BROKEN": "Grafik ini memakai kolom yang sudah tidak ada. Penyusunnya perlu memperbaikinya."
+  },
+  "filter": {
+    "all": "Semua",
+    "chosen_one": "{{count}} dipilih",
+    "chosen_other": "{{count}} dipilih",
+    "search": "Cari di {{title}}",
+    "searchPlaceholder": "Ketik untuk mencari",
+    "failed": "Pilihannya gagal dimuat.",
+    "more_one": "{{count}} pilihan lain. Ketik untuk mempersempit.",
+    "more_other": "{{count}} pilihan lain. Ketik untuk mempersempit.",
+    "previous": "{{title}}: mundur satu langkah",
+    "next": "{{title}}: maju satu langkah",
+    "clear": "Kosongkan {{title}}",
+    "from": "Dari Tanggal",
+    "to": "Sampai Tanggal"
+  },
+  "toolbar": {
+    "label": "Alat Dashboard",
+    "UNDO": "Urungkan",
+    "REDO": "Ulangi",
+    "RESET": "Atur Ulang",
+    "PLAY": "Putar",
+    "pause": "Jeda",
+    "REFRESH": "Segarkan",
+    "DOWNLOAD": "Unduh",
+    "FULLSCREEN": "Layar Penuh",
+    "leaveFull": "Tutup Layar Penuh",
+    "SHARE": "Bagikan"
+  },
+  "download": {
+    "png": "Gambar (PNG)",
+    "pdf": "Dokumen (PDF)",
+    "xlsx": "Data Semua Grafik (Excel)",
+    "busy": "Menyiapkan berkas…",
+    "failed": "Berkasnya gagal dibuat. Coba lagi sebentar lagi.",
+    "picked": "Saringan: {{list}}",
+    "about": "Keterangan",
+    "moreRows_one": "{{count}} baris lain ada di berkas Excel.",
+    "moreRows_other": "{{count}} baris lain ada di berkas Excel.",
+    "from": "Diunduh {{time}} dari {{site}}"
+  },
+  "share": {
+    "title": "Bagikan Dashboard",
+    "link": "Tautan",
+    "linkHint": "Saringan yang sedang dipilih ikut tersimpan di tautan ini.",
+    "short": "Tautan Pendek",
+    "shortHint": "Untuk dicetak atau dibacakan. Tautan dan kode QR ini tidak berubah.",
+    "qr": "Kode QR Menuju {{title}}",
+    "embed": "Kode untuk Website Lain",
+    "embedHint": "Tempel di halaman website. Tingginya mengikuti isi dan lebarnya mengikuti wadahnya."
+  },
+  "kind": {
+    "DASHBOARD": "Dashboard",
+    "WORKSHEET": "Grafik",
+    "STORY": "Cerita Data"
+  },
+  "status": {
+    "PRIVATE": "Draf",
+    "USER_ONLY": "Internal",
+    "PUBLIC": "Publik",
+    "OFF": "Tayangan Dimatikan",
+    "pending": "Menunggu Persetujuan",
+    "rejected": "Perlu Diperbaiki",
+    "changed": "Ada Perubahan Baru"
+  },
+  "list": {
+    "title": {
+      "DASHBOARD": "Dashboard",
+      "WORKSHEET": "Grafik",
+      "STORY": "Cerita Data"
+    },
+    "lead": {
+      "DASHBOARD": "Beberapa grafik dan saringan dalam satu halaman.",
+      "WORKSHEET": "Satu grafik dari satu data. Grafik yang sama bisa dipakai di banyak dashboard.",
+      "STORY": "Urutan grafik dengan penjelasan, untuk dibaca langkah demi langkah."
+    },
+    "create": {
+      "DASHBOARD": "Buat Dashboard",
+      "WORKSHEET": "Buat Grafik",
+      "STORY": "Buat Cerita"
+    },
+    "empty": {
+      "DASHBOARD": "Belum Ada Dashboard",
+      "WORKSHEET": "Belum Ada Grafik",
+      "STORY": "Belum Ada Cerita Data"
+    },
+    "emptyBody": {
+      "DASHBOARD": "Siapkan dulu data dan beberapa grafik, lalu susun menjadi dashboard.",
+      "WORKSHEET": "Pilih satu data, lalu tentukan kategori dan angka yang ditampilkan.",
+      "STORY": "Buat dulu dashboard atau grafiknya, lalu rangkai menjadi cerita."
+    },
+    "emptyReader": "Belum ada yang diterbitkan untuk anggota ruang kerja ini.",
+    "search": "Cari",
+    "searchPlaceholder": "Judul atau data",
+    "state": "Status",
+    "parts": {
+      "DASHBOARD_one": "{{count}} halaman",
+      "DASHBOARD_other": "{{count}} halaman",
+      "STORY_one": "{{count}} bagian",
+      "STORY_other": "{{count}} bagian"
+    },
+    "updated": "diubah {{time}}",
+    "menu": "Tindakan untuk {{title}}",
+    "copyOf": "{{title}} (Salinan)",
+    "copied": "Salinannya sudah dibuat.",
+    "removed": "Dipindahkan ke Tempat Sampah.",
+    "removeTitle": "Hapus {{title}}?",
+    "removeBody": "Isinya pindah ke Tempat Sampah dan masih bisa dipulihkan selama 30 hari.",
+    "removePublic": "Tayangan publiknya langsung berhenti. Isinya pindah ke Tempat Sampah dan masih bisa dipulihkan selama 30 hari sebagai draf."
+  },
+  "publish": {
+    "open": "Tayangkan",
+    "title": "Penayangan",
+    "versionNone": "Versi {{version}} belum diterbitkan. Hanya Penyunting dan Admin yang melihatnya.",
+    "versions": "Versi terbaru {{version}}, versi yang dilihat pembaca {{published}}.",
+    "rejected": "Catatan dari admin:",
+    "internalTitle": "Untuk Anggota Ruang Kerja",
+    "internalBody": "Anggota ruang kerja yang masuk dengan akunnya melihat versi terbaru ini.",
+    "internalDone": "Anggota ruang kerja sudah melihat versi terbaru.",
+    "internalAction": "Terbitkan Internal",
+    "internalUpdate": "Perbarui Versi Internal",
+    "internalSaved": "Versi terbaru sudah bisa dilihat anggota.",
+    "waitingTitle": "Menunggu Persetujuan Admin",
+    "waitingBody": "Versi {{version}} diajukan {{time}}.",
+    "cancel": "Batalkan Pengajuan",
+    "cancelled": "Pengajuannya dibatalkan.",
+    "askTitle": "Untuk Publik",
+    "askBody": "Admin memeriksa versi ini dulu. Setelah disetujui, siapa pun bisa membukanya tanpa masuk.",
+    "ask": "Ajukan Tayang",
+    "asked": "Pengajuannya terkirim ke admin.",
+    "nowTitle": "Untuk Publik",
+    "nowBody": "Siapa pun bisa membuka versi ini tanpa masuk, lewat galeri, tautan, atau website lain.",
+    "now": "Tayangkan ke Publik",
+    "published": "Versi terbaru sudah tayang untuk publik.",
+    "note": "Catatan",
+    "noteHint": "Misalnya apa yang berubah. Admin membacanya saat memeriksa.",
+    "noteHintAdmin": "Tersimpan di riwayat pengajuan.",
+    "closedData": "Belum bisa tayang, karena data ini belum ditandai Terbuka: {{names}}. Admin bisa mengubahnya di halaman data.",
+    "publicDoneTitle": "Sudah Tayang untuk Publik",
+    "publicDone": "Publik melihat versi terbaru, tayang sejak {{time}}.",
+    "linkTitle": "Tautan dan Kode Iframe",
+    "linkBody": "Salin tautan, kode QR, atau kode iframe yang tingginya mengikuti isi.",
+    "link": "Atur Tautan",
+    "toDraft": "Kembalikan ke Draf",
+    "toDraftTitle": "Kembalikan ke Draf?",
+    "toDraftBody": "Anggota ruang kerja tidak lagi melihatnya sampai diterbitkan kembali.",
+    "drafted": "Sudah kembali menjadi draf.",
+    "unpublish": "Hentikan Tayangan Publik",
+    "unpublishTitle": "Hentikan Tayangan Publik?",
+    "offBody": "Tautan, kode QR, dan iframe-nya langsung berhenti menampilkan isi. Alamatnya tetap disimpan bila nanti ditayangkan lagi.",
+    "unpublished": "Tayangan publiknya sudah berhenti."
+  },
+  "view": {
+    "version": "Anda sedang melihat versi {{version}}, bukan versi terbaru.",
+    "newest": "Lihat Versi Terbaru",
+    "mine": "Tampilan Saya",
+    "none": "Belum ada tampilan tersimpan.",
+    "default": "Terbuka Otomatis",
+    "remove": "Hapus Tampilan {{name}}",
+    "add": "Simpan Tampilan Ini",
+    "addBody": "Saringan yang sedang dipilih disimpan untuk Anda sendiri.",
+    "name": "Nama Tampilan",
+    "always": "Buka Tampilan Ini Setiap Kali",
+    "saved": "Tampilannya tersimpan."
+  },
+  "story": {
+    "slide": "Bagian {{at}} dari {{total}}: {{title}}",
+    "slides": "Bagian Cerita",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "position": "{{at}} / {{total}}"
+  }
+}

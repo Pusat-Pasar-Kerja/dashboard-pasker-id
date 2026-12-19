@@ -1,0 +1,63 @@
+{
+  "types": {
+    "KPI": "Key Figure",
+    "BAR": "Column Chart",
+    "BAR_HORIZONTAL": "Bar Chart",
+    "LINE": "Line Chart",
+    "AREA": "Area Chart",
+    "COMBO": "Columns and Lines",
+    "DONUT": "Donut Chart",
+    "TABLE": "Table",
+    "HEATMAP": "Heatmap",
+    "TREEMAP": "Treemap",
+    "SCATTER": "Scatter Chart",
+    "MAP": "Province Map"
+  },
+  "typeHint": {
+    "KPI": "One large figure and how it moved.",
+    "BAR": "Compares categories or periods.",
+    "BAR_HORIZONTAL": "Rankings with long names.",
+    "LINE": "Change over time.",
+    "AREA": "Totals and their make-up over time.",
+    "COMBO": "Counts as columns, ratios as lines.",
+    "DONUT": "Parts of a whole, at most eight.",
+    "TABLE": "Exact figures, read one by one.",
+    "HEATMAP": "Two categories at once, colour as size.",
+    "TREEMAP": "Many parts, tiles as large as their value.",
+    "SCATTER": "How two measures relate.",
+    "MAP": "One tile per province."
+  },
+  "words": {
+    "none": "Not Stated",
+    "other": "Others",
+    "yes": "Yes",
+    "no": "No",
+    "rows": "Number of Rows",
+    "total": "Total"
+  },
+  "kpi": {
+    "against": "against {{period}}",
+    "period": "in {{period}}"
+  },
+  "empty": "No Data",
+  "emptyBody": "No rows match this selection.",
+  "allMasked": "Figures Withheld",
+  "allMaskedBody": "The groups are too small, so the figures are withheld to protect personal data.",
+  "noValue": "No Data",
+  "maskedCell": "Withheld because the group is too small.",
+  "masked_one": "{{count}} figure is withheld because the group is too small.",
+  "masked_other": "{{count}} figures are withheld because the groups are too small.",
+  "truncated_one": "Only the first {{count}} row is shown.",
+  "truncated_other": "Only the first {{count}} rows are shown.",
+  "unknownProvinces_one": "{{count}} name is not a known province: {{names}}.",
+  "unknownProvinces_other": "{{count}} names are not known provinces: {{names}}.",
+  "seriesLeft_one": "{{count}} more group is only in the table.",
+  "seriesLeft_other": "{{count}} more groups are only in the table.",
+  "describe": "{{count}} categories. Highest {{top}} ({{topValue}}), lowest {{low}} ({{lowValue}})",
+  "describeSeries": "{{count}} groups: {{names}}",
+  "describeTable": "Every figure is available through View Table.",
+  "tablePages": "Table Pages",
+  "tablePage": "Page {{page}} of {{pages}}",
+  "broken": "The Drawing Failed",
+  "brokenBody": "The figures can still be read through View Table."
+}

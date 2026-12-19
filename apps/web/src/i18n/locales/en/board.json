@@ -1,0 +1,197 @@
+{
+  "pages": "Dashboard Pages",
+  "picked": "Picked from a chart:",
+  "unpick": "Clear {{name}}",
+  "source": "Source: {{source}}",
+  "asOf": "Data as of {{date}}",
+  "refreshed": "Refreshed {{time}}",
+  "button": {
+    "link": "Open Link",
+    "page": "Open Page"
+  },
+  "card": {
+    "menu": "Chart Menu: {{title}}",
+    "asTable": "View Table",
+    "asChart": "View Chart",
+    "enlarge": "Enlarge",
+    "savePicture": "Download Image (PNG)",
+    "saveCsv": "Download Data (CSV)",
+    "saveXlsx": "Download Data (Excel)"
+  },
+  "problem": {
+    "NO_DATA_YET": "The data has not been loaded yet. The chart appears after the first refresh.",
+    "NOT_ALLOWED": "You do not have access to the data of this chart.",
+    "BROKEN": "This chart uses a field that no longer exists. Its editor needs to repair it."
+  },
+  "filter": {
+    "all": "All",
+    "chosen_one": "{{count}} selected",
+    "chosen_other": "{{count}} selected",
+    "search": "Search in {{title}}",
+    "searchPlaceholder": "Type to search",
+    "failed": "The choices could not be loaded.",
+    "more_one": "{{count}} more choice. Type to narrow down.",
+    "more_other": "{{count}} more choices. Type to narrow down.",
+    "previous": "{{title}}: one step back",
+    "next": "{{title}}: one step forward",
+    "clear": "Clear {{title}}",
+    "from": "From Date",
+    "to": "To Date"
+  },
+  "toolbar": {
+    "label": "Dashboard Tools",
+    "UNDO": "Undo",
+    "REDO": "Redo",
+    "RESET": "Reset",
+    "PLAY": "Play",
+    "pause": "Pause",
+    "REFRESH": "Refresh",
+    "DOWNLOAD": "Download",
+    "FULLSCREEN": "Full Screen",
+    "leaveFull": "Exit Full Screen",
+    "SHARE": "Share"
+  },
+  "download": {
+    "png": "Image (PNG)",
+    "pdf": "Document (PDF)",
+    "xlsx": "Data of All Charts (Excel)",
+    "busy": "Preparing the file…",
+    "failed": "The file could not be made. Try again shortly.",
+    "picked": "Filters: {{list}}",
+    "about": "About",
+    "moreRows_one": "{{count}} more row is in the Excel file.",
+    "moreRows_other": "{{count}} more rows are in the Excel file.",
+    "from": "Downloaded {{time}} from {{site}}"
+  },
+  "share": {
+    "title": "Share Dashboard",
+    "link": "Link",
+    "linkHint": "This link keeps the filters that are selected now.",
+    "short": "Short Link",
+    "shortHint": "For print or to read aloud. This link and its QR code never change.",
+    "qr": "QR Code Leading to {{title}}",
+    "embed": "Code for Another Website",
+    "embedHint": "Paste it into a web page. The height follows the content, the width its container."
+  },
+  "kind": {
+    "DASHBOARD": "Dashboard",
+    "WORKSHEET": "Chart",
+    "STORY": "Data Story"
+  },
+  "status": {
+    "PRIVATE": "Draft",
+    "USER_ONLY": "Internal",
+    "PUBLIC": "Public",
+    "OFF": "Switched Off",
+    "pending": "Awaiting Approval",
+    "rejected": "Changes Requested",
+    "changed": "Has New Changes"
+  },
+  "list": {
+    "title": {
+      "DASHBOARD": "Dashboards",
+      "WORKSHEET": "Charts",
+      "STORY": "Data Stories"
+    },
+    "lead": {
+      "DASHBOARD": "Several charts and filters on one page.",
+      "WORKSHEET": "One chart from one dataset. The same chart can be used on many dashboards.",
+      "STORY": "A sequence of charts with notes, read step by step."
+    },
+    "create": {
+      "DASHBOARD": "New Dashboard",
+      "WORKSHEET": "New Chart",
+      "STORY": "New Story"
+    },
+    "empty": {
+      "DASHBOARD": "No Dashboards Yet",
+      "WORKSHEET": "No Charts Yet",
+      "STORY": "No Data Stories Yet"
+    },
+    "emptyBody": {
+      "DASHBOARD": "Prepare the data and a few charts first, then arrange them on a dashboard.",
+      "WORKSHEET": "Pick a dataset, then choose the categories and figures to show.",
+      "STORY": "Make the dashboards or charts first, then string them into a story."
+    },
+    "emptyReader": "Nothing has been published to the members of this workspace yet.",
+    "search": "Search",
+    "searchPlaceholder": "Title or dataset",
+    "state": "Status",
+    "parts": {
+      "DASHBOARD_one": "{{count}} page",
+      "DASHBOARD_other": "{{count}} pages",
+      "STORY_one": "{{count}} part",
+      "STORY_other": "{{count}} parts"
+    },
+    "updated": "changed {{time}}",
+    "menu": "Actions for {{title}}",
+    "copyOf": "{{title}} (Copy)",
+    "copied": "The copy is ready.",
+    "removed": "Moved to the trash.",
+    "removeTitle": "Delete {{title}}?",
+    "removeBody": "It moves to the trash and can be restored for 30 days.",
+    "removePublic": "It leaves the public page at once, moves to the trash, and can be restored as a draft for 30 days."
+  },
+  "publish": {
+    "open": "Publish",
+    "title": "Publishing",
+    "versionNone": "Version {{version}} is not published. Only editors and administrators see it.",
+    "versions": "Newest version {{version}}; readers see version {{published}}.",
+    "rejected": "Note from the administrator:",
+    "internalTitle": "For Workspace Members",
+    "internalBody": "Members of this workspace who sign in see this newest version.",
+    "internalDone": "Members already see the newest version.",
+    "internalAction": "Publish Internally",
+    "internalUpdate": "Update Internal Version",
+    "internalSaved": "Members can now see the newest version.",
+    "waitingTitle": "Waiting for an Administrator",
+    "waitingBody": "Version {{version}} was submitted {{time}}.",
+    "cancel": "Withdraw Request",
+    "cancelled": "The request was withdrawn.",
+    "askTitle": "For the Public",
+    "askBody": "An administrator checks this version first. Once approved, anyone can open it without signing in.",
+    "ask": "Request Publication",
+    "asked": "The request was sent to the administrators.",
+    "nowTitle": "For the Public",
+    "nowBody": "Anyone can open this version without signing in, from the gallery, a link or another website.",
+    "now": "Publish to the Public",
+    "published": "The newest version is now public.",
+    "note": "Note",
+    "noteHint": "For example what changed. The administrator reads it while checking.",
+    "noteHintAdmin": "Kept in the history of requests.",
+    "closedData": "Cannot be public yet, because this data is not marked Open: {{names}}. An administrator can change that on the data page.",
+    "publicDoneTitle": "Public Now",
+    "publicDone": "The public sees the newest version, published {{time}}.",
+    "linkTitle": "Link and Embed Code",
+    "linkBody": "Copy the link, the QR code, or the embed code whose height follows the content.",
+    "link": "Link Settings",
+    "toDraft": "Back to Draft",
+    "toDraftTitle": "Back to Draft?",
+    "toDraftBody": "Members will no longer see it until it is published again.",
+    "drafted": "It is a draft again.",
+    "unpublish": "Stop Public Access",
+    "unpublishTitle": "Stop Public Access?",
+    "offBody": "Its link, QR code and embeds stop showing content at once. The address is kept in case it is published again.",
+    "unpublished": "Public access has stopped."
+  },
+  "view": {
+    "version": "You are looking at version {{version}}, not the newest one.",
+    "newest": "View Newest Version",
+    "mine": "My Views",
+    "none": "No saved views yet.",
+    "default": "Opens by Itself",
+    "remove": "Delete View {{name}}",
+    "add": "Save This View",
+    "addBody": "The filters selected now are kept, for you only.",
+    "name": "View Name",
+    "always": "Open This View Every Time",
+    "saved": "The view is saved."
+  },
+  "story": {
+    "slide": "Part {{at}} of {{total}}: {{title}}",
+    "slides": "Story Parts",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "{{at}} / {{total}}"
+  }
+}

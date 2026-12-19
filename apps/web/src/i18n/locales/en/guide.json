@@ -1,0 +1,240 @@
+{
+  "subtitle": "How to read, build, publish and embed dashboards.",
+  "contents": "Contents",
+  "top": "Back to Top",
+  "chartTypes": "Types of Charts",
+  "sample": "Sample Code",
+  "sampleTitle": "Dashboard Title",
+  "sampleSlug": "dashboard-name",
+  "part": {
+    "read": {
+      "title": "Reading a Dashboard",
+      "lead": "For everyone. No account needed."
+    },
+    "edit": {
+      "title": "For Editors",
+      "lead": "From data to a dashboard that is ready to go public. Needs an account."
+    },
+    "admin": {
+      "title": "For Administrators",
+      "lead": "Deciding what the public sees and who works here."
+    },
+    "embed": {
+      "title": "For Website Managers",
+      "lead": "Placing a dashboard on a page of another website."
+    }
+  },
+  "topic": {
+    "open": {
+      "title": "Opening a Dashboard",
+      "intro": "Every public dashboard is in the **$t(nav.gallery)**.",
+      "steps": [
+        "Search by name, topic or source of the data.",
+        "Press a card to open the dashboard.",
+        "If the dashboard has several pages, choose a page at the top."
+      ],
+      "facts": [
+        "A dashboard outside the gallery opens through the link, short link or QR code you received.",
+        "“$t(public.share.goneTitle)” means that the page is switched off or being updated."
+      ]
+    },
+    "filter": {
+      "title": "Filtering the Data",
+      "intro": "One filter changes every chart connected to it.",
+      "steps": [
+        "Choose a value in a filter, such as a province or a year.",
+        "Press a bar or a part of a chart to filter the other charts on the page. Press it again to clear it.",
+        "Press **$t(board.toolbar.RESET)** to return to the first view."
+      ],
+      "facts": [
+        "Your choices are part of the address of the page, so people who get the link see the same view.",
+        "People with an account can keep their favourite filters in **$t(board.view.mine)**."
+      ]
+    },
+    "buttons": {
+      "title": "Buttons Above the Dashboard",
+      "intro": "An administrator may have hidden some of them.",
+      "facts": [
+        "**$t(board.toolbar.UNDO)** and **$t(board.toolbar.REDO)**: one choice back or forward.",
+        "**$t(board.toolbar.PLAY)**: runs the time filter step by step.",
+        "**$t(board.toolbar.REFRESH)**: fetches the newest figures.",
+        "**$t(board.toolbar.DOWNLOAD)**: saves the page as an image or PDF, or its data as Excel.",
+        "**$t(board.toolbar.FULLSCREEN)**: for a meeting room screen.",
+        "**$t(board.toolbar.SHARE)**: the link, the QR code and the code for another website.",
+        "The menu in the corner of each chart has **$t(board.card.asTable)**, **$t(board.card.enlarge)**, and downloads of its image and data."
+      ]
+    },
+    "numbers": {
+      "title": "Reading the Figures",
+      "intro": "The source and the date of the data stand at the bottom of the dashboard.",
+      "facts": [
+        "**Data as of** is the last date the data covers. **Refreshed** is when the data was fetched.",
+        "**$t(chart.noValue)** does not mean zero. There is no figure yet.",
+        "Figures about groups of fewer than 10 people are masked, so that nobody can be recognised.",
+        "When you quote a figure, name its source and date too."
+      ]
+    },
+    "access": {
+      "title": "Accessibility",
+      "intro": "The **$t(a11y.button)** button is at the top of every page.",
+      "facts": [
+        "Set the text size, dark theme, high contrast, line spacing and a large pointer. Your choices stay on your device.",
+        "The page can be read aloud, and you can change its language.",
+        "Every chart has **$t(board.card.asTable)**, which screen readers can read.",
+        "Without a mouse: **Tab** to move, **Enter** to choose and **Esc** to close."
+      ]
+    },
+    "signIn": {
+      "title": "Signing In",
+      "intro": "Accounts are made by an administrator. You cannot register yourself.",
+      "steps": [
+        "Press **$t(nav.signIn)** and enter the email and password from the administrator.",
+        "Change the temporary password in **$t(nav.profile)**.",
+        "Choose your workspace. It holds the data, charts and dashboards of one team."
+      ],
+      "facts": [
+        "An **$t(codes.role.EDITOR)** prepares data and builds dashboards. A **$t(codes.role.VIEWER)** sees internal dashboards but cannot change them.",
+        "Forgot your password or email? Use the links below the sign-in form. An administrator will contact you.",
+        "On a shared computer, do not tick “$t(pages.login.remember)”."
+      ]
+    },
+    "data": {
+      "title": "Preparing Data",
+      "intro": "One dataset can serve many charts.",
+      "steps": [
+        "Open **$t(nav.data)** in your workspace and press **$t(data.new.title)**.",
+        "Send a CSV file (up to 200 MB) or an Excel file (up to 40 MB), or take the data from a database whose connection an administrator has set up.",
+        "Check the name and type of each column. People read these names in the charts.",
+        "Enter the source and the date of the data. Both show on the dashboard."
+      ],
+      "facts": [
+        "Columns that clearly hold personal data, such as ID numbers, email addresses and phone numbers, are not stored.",
+        "Data from a database is refreshed on a schedule. Data from a file is refreshed by sending a new file. Both are managed in the tab **$t(data.tab.updates)**.",
+        "When 10% or more of the rows are missing, the new data is held back until someone decides. This limit can be changed for each dataset.",
+        "The limit is 3,000,000 rows and 300 columns."
+      ]
+    },
+    "chart": {
+      "title": "Making a Chart",
+      "intro": "One chart answers one question.",
+      "steps": [
+        "Open **$t(nav.worksheets)**, press **$t(board.list.create.WORKSHEET)** and choose the data.",
+        "Set the **$t(editor.shelf.category)** and the **$t(editor.shelf.figures)** to show.",
+        "Choose the **$t(editor.worksheet.type)** that is easiest to read.",
+        "Give it a title that names the content and the period, then save."
+      ]
+    },
+    "board": {
+      "title": "Building a Dashboard",
+      "intro": "A dashboard brings several charts and filters together on one page.",
+      "steps": [
+        "Open **$t(nav.dashboards)** and press **$t(board.list.create.DASHBOARD)**.",
+        "Choose the content in the panel **$t(editor.add.title)**: charts, filters, text, images or buttons.",
+        "Drag each part to set its position and size.",
+        "Check the **$t(editor.screen.lg)**, **$t(editor.screen.md)** and **$t(editor.screen.sm)** views, then save."
+      ],
+      "facts": [
+        "Put the most important figures at the top.",
+        "Every save makes a new version. Older versions can be restored in the **$t(editor.versions.title)**.",
+        "What you delete goes to the **$t(nav.trash)** and can be restored for a while."
+      ]
+    },
+    "story": {
+      "title": "Telling a Data Story",
+      "intro": "A data story leads readers step by step.",
+      "steps": [
+        "Open **$t(nav.stories)** and press **$t(board.list.create.STORY)**.",
+        "Choose a chart or dashboard for each part and write its explanation.",
+        "Order the parts until the conclusion is clear."
+      ]
+    },
+    "publish": {
+      "title": "Publishing",
+      "intro": "What you have just saved is a draft. Only editors and administrators see it.",
+      "steps": [
+        "Press **$t(board.publish.open)** on the dashboard, chart or data story.",
+        "Choose **$t(board.publish.internalAction)** for the members of the workspace. They see it at once.",
+        "Choose **$t(board.publish.ask)** for the public. An administrator checks it first, then anyone can open it."
+      ],
+      "facts": [
+        "The version you submitted is the one being checked. Later changes need a new request. Until then the public keeps seeing the old version.",
+        "All its data must be marked **$t(data.classification.TERBUKA)** by an administrator.",
+        "If a request is sent back, the note of the administrator shows in the same place."
+      ]
+    },
+    "approve": {
+      "title": "Approving Requests",
+      "intro": "The number in the menu **$t(nav.requests)** shows how many are waiting.",
+      "steps": [
+        "Open **$t(nav.requests)** and look at the submitted version.",
+        "Check the title, the figures, the source and the date of the data.",
+        "Make sure the public may see its data. Data that is not marked **$t(data.classification.TERBUKA)** blocks the approval.",
+        "Press **$t(admin.requests.approve)**, or **$t(admin.requests.reject)** with a clear note."
+      ]
+    },
+    "switch": {
+      "title": "Managing Public Pages",
+      "intro": "Every public page has a switch in **$t(nav.shares)**.",
+      "facts": [
+        "Once switched off, its link, QR code and all iframes stop showing content. The approval is kept.",
+        "**$t(admin.shares.settings)** holds the choice of buttons, the height of the iframe, the websites that may embed it and the end date.",
+        "A page outside the gallery opens only through its link.",
+        "The main switch for all public pages is in **$t(nav.settings)**."
+      ]
+    },
+    "privacy": {
+      "title": "Protecting Personal Data",
+      "intro": "New data always starts as **$t(data.classification.TERBATAS)**. Only an administrator can mark it as **$t(data.classification.TERBUKA)**.",
+      "facts": [
+        "Only **$t(data.classification.TERBUKA)** data can show on public pages.",
+        "Choose **$t(data.protect.peopleYes)** for data that contains people, so that groups of fewer than 10 people are masked.",
+        "Detail rows about people open only through **$t(data.grant.title)**, with a purpose and an end date. Every view is recorded in the **$t(nav.audit)**.",
+        "Detail rows never show on public pages."
+      ]
+    },
+    "accounts": {
+      "title": "Managing Accounts and Workspaces",
+      "intro": "One account for one person. Do not share accounts.",
+      "steps": [
+        "Create accounts in **$t(nav.users)**. The temporary password shows once. Give it directly to the owner of the account.",
+        "Create a workspace in **$t(nav.spaces)**, then add its members as $t(codes.role.EDITOR) or $t(codes.role.VIEWER).",
+        "When someone forgets a password, open **$t(nav.recovery)**. Make sure it is the right person before you send a reset link."
+      ],
+      "facts": [
+        "An Admin can work in every workspace. Only a $t(codes.systemRole.SUPER_ADMIN) can appoint and remove Admins.",
+        "All changes are recorded in the **$t(nav.audit)**."
+      ]
+    },
+    "connection": {
+      "title": "Connecting a Database",
+      "intro": "Needed when data must be refreshed automatically. You find it in **$t(nav.connections)**."
+    },
+    "iframe": {
+      "title": "Adding the Iframe",
+      "intro": "Its width follows its place and its height follows the content, on computers and phones.",
+      "steps": [
+        "Ask an administrator to put your website on the list of allowed websites.",
+        "Open the dashboard, press **$t(board.toolbar.SHARE)** and copy the **$t(board.share.embed)**.",
+        "Paste it as HTML into a page of your website. In WordPress, use the Custom HTML block."
+      ]
+    },
+    "size": {
+      "title": "Setting the Height",
+      "intro": "You find the choices in **$t(admin.share.title)**, under **$t(admin.share.tab.frame)**. Editors and administrators can change them.",
+      "facts": [
+        "**$t(admin.share.sizing.AUTO)**: the script on the second line adapts the height whenever the content changes.",
+        "**$t(admin.share.sizing.RATIO)** and **$t(admin.share.sizing.FIXED)**: without a script, for websites that do not allow one.",
+        "**data-min** and **data-maks** are the limits of the height in pixels."
+      ]
+    },
+    "trouble": {
+      "title": "If It Does Not Show",
+      "intro": "The three most common causes:",
+      "facts": [
+        "The box is empty or refused: your website is not on the list of allowed websites yet.",
+        "It says “$t(public.share.goneTitle)”: the page is switched off.",
+        "The height does not change: your website removed the line with the script. Ask for the code with a fixed ratio."
+      ]
+    }
+  }
+}

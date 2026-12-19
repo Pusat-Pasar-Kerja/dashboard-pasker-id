@@ -1,0 +1,126 @@
+import type {
+  BoundQuery,
+  ContentKind,
+  DashboardState,
+  ItemsAnswer,
+  QueryResult,
+} from '@dashboard/shared'
+import type { DataSource } from '../services/data-source'
+
+export type ItemAnswer = ItemsAnswer['results'][string]
+export const hasFigures = (answer: ItemAnswer | undefined): answer is QueryResult =>
+  Boolean(answer && !('error' in answer))
+
+/**
+ * Where the figures of a dashboard come from. The same viewer is used for a draft in the
+ * editor, an internal page, a public page and a slide; only the question goes elsewhere.
+ */
+export interface BoardSource {
+  /** Part of the cache key: the place and version these figures belong to. */
+  id: string
+  ask: (key: string, state: DashboardState, bound: BoundQuery) => Promise<ItemAnswer>
+  fileUrl: (id: string) => string
+}
+
+const PER_REQUEST = 40
+
+interface Waiting {
+  key: string
+  state: DashboardState
+  bound: BoundQuery
+  resolve: (answer: ItemAnswer) => void
+  reject: (error: unknown) => void
+}
+
+/** Charts ask one by one; what is asked at the same moment travels in one request. */
+function inBatches(
+  send: (list: Waiting[]) => Promise<ItemsAnswer>,
+  groupOf: (question: Waiting) => string,
+): BoardSource['ask'] {
+  let waiting: Waiting[] = []
+  const flush = () => {
+    const groups = new Map<string, Waiting[]>()
+    for (const question of waiting) {
+      const name = groupOf(question)
+      groups.set(name, [...(groups.get(name) ?? []), question])
+    }
+    waiting = []
+    for (const group of groups.values()) {
+      for (let i = 0; i < group.length; i += PER_REQUEST) {
+        const part = group.slice(i, i + PER_REQUEST)
+        send(part).then(
+          ({ results }) => {
+            for (const q of part) q.resolve(results[q.key] ?? { error: 'BROKEN' })
+          },
+          (error: unknown) => {
+            for (const q of part) q.reject(error)
+          },
+        )
+      }
+    }
+  }
+  return (key, state, bound) =>
+    new Promise((resolve, reject) => {
+      if (waiting.length === 0) setTimeout(flush, 0)
+      waiting.push({ key, state, bound, resolve, reject })
+    })
+}
+
+const choices = (state: DashboardState) =>
+  JSON.stringify({ filters: state.filters, clicks: state.clicks })
+
+/** Published to the public: the server rebuilds every question from the approved version. */
+export function publicSource(ds: DataSource, slug: string, slide?: string): BoardSource {
+  return {
+    id: `public:${slug}:${slide ?? ''}`,
+    ask: inBatches(
+      (list) =>
+        ds.askShare(slug, {
+          items: list.map((q) => q.key),
+          state: (list[0] as Waiting).state,
+          ...(slide && { slide }),
+        }),
+      (q) => choices(q.state),
+    ),
+    fileUrl: (id) => ds.shareFileUrl(slug, id),
+  }
+}
+
+/** Shown inside a workspace: the server answers from the version this reader may see. */
+export function contentSource(
+  ds: DataSource,
+  code: string,
+  kind: ContentKind,
+  id: string,
+  slide?: string,
+): BoardSource {
+  return {
+    id: `content:${code}:${kind}:${id}:${slide ?? ''}`,
+    ask: inBatches(
+      (list) =>
+        ds.askContent(code, kind, id, {
+          items: list.map((q) => q.key),
+          state: (list[0] as Waiting).state,
+          ...(slide && { slide }),
+        }),
+      (q) => choices(q.state),
+    ),
+    fileUrl: (file) => ds.fileUrl(code, file),
+  }
+}
+
+/** Unsaved work in an editor: the questions themselves are sent (editors only). */
+export function draftSource(ds: DataSource, code: string): BoardSource {
+  return {
+    id: `draft:${code}`,
+    ask: inBatches(
+      (list) =>
+        ds.askMany(
+          code,
+          list.map((q) => ({ key: q.key, dataset_id: q.bound.dataset_id, query: q.bound.query })),
+        ),
+      () => '',
+    ),
+    fileUrl: (file) => ds.fileUrl(code, file),
+  }
+}

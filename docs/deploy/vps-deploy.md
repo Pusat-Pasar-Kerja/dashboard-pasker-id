@@ -1,0 +1,284 @@
+# Memasang Dashboard Pasker ID di Server
+
+_Installing Dashboard Pasker ID on the server_
+
+Panduan ini untuk admin server. Semua perintah dijalankan di server lewat SSH dan boleh sebagai `root`. Polanya sama
+dengan Testboard: satu skrip, `ops/dashboard.sh`, mengurus pemasangan, pembaruan, backup, dan pemeriksaan. Keduanya bisa
+berada di server yang sama tanpa saling mengganggu, karena akun Linux, folder data, port, database, dan jadwalnya
+berbeda.
+
+_For the server administrator. Every command runs on the server over SSH, root is fine. One script, ops/dashboard.sh,
+handles installing, updating, backups and checks, the same way Testboard does. Both can share a server: each has its own
+Linux user, data folder, port, database and schedule._
+
+Ganti dua tulisan berikut di setiap perintah:
+
+| Tulisan | Artinya |
+|---|---|
+| `FOLDER-WEB` | Folder publik website di server, tempat folder `testboard` berada |
+| `DOMAIN` | Domain website, tanpa `https://` |
+
+## 1. Letak Setiap Bagian
+
+| Bagian | Letak di server | Bisa dibuka dari internet? |
+|---|---|---|
+| Kode | `FOLDER-WEB/dashboard` | Tidak, ditutup `.htaccess` |
+| Website hasil build | `FOLDER-WEB/dashboard/apps/web/dist` | Ya, di `https://DOMAIN/dashboard/` |
+| API | `127.0.0.1:8790` | Hanya lewat Apache |
+| Pengaturan rahasia | `/home/dashboard/dashboard-data/config/api.env` | Tidak |
+| Salinan data, gambar, dan unggahan | `/home/dashboard/dashboard-data/storage` | Tidak, hanya lewat API sesuai izinnya |
+| Backup, log, dan Node.js | `/home/dashboard/dashboard-data/` | Tidak |
+
+Aplikasi berjalan atas nama akun Linux `dashboard`, bukan `root`. Akun itu tidak punya kata sandi dan tidak bisa dipakai
+login dari luar. Anda tetap bekerja sebagai `root`; skripnya yang berpindah akun sendiri.
+
+_Code sits in the public folder but is closed by .htaccess; secrets, data, backups and logs live outside it. The
+application runs as the locked Linux user "dashboard", and the script switches to it by itself._
+
+## 2. Yang Disiapkan
+
+- Apache (LAMPP) dan MariaDB 10.4, sama seperti untuk Testboard. Modul `rewrite`, `proxy`, `proxy_http`, dan `headers`
+  aktif, dan `AllowOverride All` berlaku di folder web.
+- Database `dashboard` berisi 33 tabel. Cara memasangnya ada di [rancangan database](../rancangan-database.md), bagian 2.
+- Memori kosong sekitar 1,5 GB saat memasang, dan ruang disk kosong paling sedikit 3 GB.
+- Program `git`, `curl`, `tar`, `gzip`, `sha256sum`, dan `crontab`.
+- Sambungan dari server ke `github.com`, `registry.npmjs.org`, dan `nodejs.org`.
+- Akun admin MySQL untuk migrasi dan pemulihan. Kata sandinya diketik saat diminta dan tidak disimpan.
+
+_Same Apache and MariaDB as Testboard, the dashboard database with its 33 tables, about 1.5 GB of free memory while
+building, 3 GB of disk, a few standard programs, outgoing access to GitHub, npm and nodejs.org, and a MySQL admin account
+that is typed when asked and never stored._
+
+## 3. Pemasangan Pertama
+
+### Langkah 1: Buat Akun Database untuk Aplikasi
+
+Jalankan `database/03_akun_contoh.sql` dengan akun admin MySQL. Ikuti petunjuk di dalamnya, lalu jalankan lagi
+`database/02_periksa.sql`. Baris akun `dashboard_app` harus bertanda `OK`.
+
+_Create the limited application account with database/03_akun_contoh.sql, then run 02_periksa.sql again._
+
+### Langkah 2: Ambil Kodenya
+
+```bash
+cd FOLDER-WEB
+git clone https://github.com/Pusat-Pasar-Kerja/dashboard-pasker-id.git dashboard
+cd dashboard
+```
+
+Semua perintah berikutnya dijalankan dari folder `dashboard` ini.
+
+_Clone the repository into the folder named dashboard; every later command runs from there._
+
+### Langkah 3: Periksa Server
+
+```bash
+bash ops/dashboard.sh check
+```
+
+Perintah ini hanya membaca. Baris `GAGAL` harus dibereskan dulu. Baris `PERLU` menyebut apa yang kurang, dan sebagian
+diselesaikan sendiri oleh langkah berikutnya. Hasilnya tidak memuat kata sandi, jadi boleh dikirim ke pengembang.
+
+_A read-only report. Fix every GAGAL line first; PERLU lines say what is missing. It holds no passwords._
+
+### Langkah 4: Siapkan Folder Data
+
+```bash
+bash ops/dashboard.sh setup
+```
+
+Saat ditanya alamat publik, isi `https://DOMAIN/dashboard/`. Yang dikerjakan:
+
+1. Membuat akun Linux `dashboard` dan menyerahkan folder kodenya kepada akun itu.
+2. Membuat folder data di `/home/dashboard/dashboard-data`.
+3. Mengunduh Node.js 24 dari nodejs.org bila belum ada, dan mencocokkan checksum-nya. Program lain di server tidak
+   berubah.
+4. Membuat `api.env` dari `ops/env/api.env.example`.
+5. Memasang jadwal: API menyala saat server menyala, diperiksa setiap 5 menit, dan backup setiap pukul 02.45.
+
+_Enter the public address when asked. Setup creates the Linux user, the data folder, its own Node.js when needed, the
+settings file and the cron jobs._
+
+### Langkah 5: Isi Akun Databasenya
+
+```bash
+nano /home/dashboard/dashboard-data/config/api.env
+```
+
+Ganti `__DB_USER__` dengan `dashboard_app` dan `__DB_PASSWORD__` dengan kata sandinya. Biarkan tanda petik tunggalnya.
+Simpan dengan `Ctrl+O` lalu `Enter`, dan keluar dengan `Ctrl+X`.
+
+_Fill in the database account; keep the single quotes around the values._
+
+### Langkah 6: Pasang
+
+```bash
+bash ops/dashboard.sh deploy
+```
+
+Butuh beberapa menit. Urutannya: backup, mengambil versi terbaru, memasang paket, build, migrasi database, menyalakan
+API, lalu menguji alamatnya. Bila ada migrasi, daftarnya ditampilkan dulu dan baru dijalankan setelah Anda mengetik `YA`.
+Bila versi barunya tidak sehat, skrip kembali ke versi sebelumnya.
+
+Di bagian uji alamat, peringatan bahwa alamat publik tidak terjangkau dari server itu biasa bila ada firewall di depan
+website. Pengujiannya dilanjutkan langsung ke Apache. Bila ada baris `TERBUKA`, jangan bagikan alamatnya sebelum
+dibetulkan.
+
+_Takes a few minutes: backup, new code, packages, build, migrations after you type YA, restart, address checks. An
+unhealthy version is rolled back. Never share the address while a line says TERBUKA._
+
+### Langkah 7: Buat Akun Admin Pertama
+
+```bash
+bash ops/dashboard.sh create-admin --email NAMA@INSTANSI.go.id --name "Nama Anda"
+bash ops/dashboard.sh protect-admin --email NAMA@INSTANSI.go.id
+```
+
+Kata sandi sementaranya tampil satu kali. Perintah kedua membuat akun itu menjadi Admin Utama tetap: akunnya tidak bisa
+dicabut atau dimatikan dari website, hanya lewat perintah di server.
+
+_Creates the first administrator with a temporary password shown once, and makes the account permanent, so nobody can
+remove it from the website._
+
+### Langkah 8: Pasang Perintah Pembaruan
+
+```bash
+cp ops/update.sh.example update.sh && chmod +x update.sh
+```
+
+Sesudah ini pembaruan cukup dengan `./update.sh`.
+
+_From now on, ./update.sh is all an update needs._
+
+### Langkah 9: Uji Backup
+
+```bash
+bash ops/dashboard.sh backup uji
+bash ops/dashboard.sh restore /home/dashboard/dashboard-data/backups/NAMA-FOLDER-BACKUP
+```
+
+Uji ini memulihkan backup ke database sementara `dashboard_restore_check`, mencocokkan jumlah tabel, baris, dan berkasnya,
+lalu menghapusnya lagi. Data yang dipakai tidak disentuh.
+
+_Restores a backup into a scratch database, compares tables, rows and files, and removes it again. Live data is not
+touched._
+
+## 4. Daftar Periksa sebelum Dibagikan
+
+- [ ] `bash ops/dashboard.sh smoke` selesai dengan "Semua uji alamat LULUS".
+- [ ] `https://DOMAIN/dashboard/` terbuka dari HP dengan data seluler.
+- [ ] Testboard tetap terbuka seperti biasa.
+- [ ] Admin Utama sudah masuk dan mengganti kata sandi sementaranya di Profil Saya.
+- [ ] Di Pengaturan Situs, Kontak Bantuan dan Situs yang Boleh Memasang Iframe sudah diisi.
+- [ ] Uji backup di Langkah 9 berhasil, dan satu salinannya sudah disimpan di tempat lain.
+
+_Before sharing: address checks pass, the site opens on mobile data, Testboard still works, the administrator changed the
+temporary password, site settings are filled in, and a tested backup is stored elsewhere._
+
+## 5. Menyambungkan Database Sumber
+
+Kata sandi database sumber hanya disimpan di server. Website hanya mengenal namanya.
+
+1. Tim database membuat akun baca dengan `database/04_sumber_akun_contoh.sql`.
+2. Tambahkan kata sandinya di `api.env` dengan nama yang diawali `SOURCE_`, misalnya:
+
+   ```text
+   SOURCE_LOWONGAN='kata-sandi-akun-baca'
+   ```
+
+3. Jalankan `bash ops/dashboard.sh restart`.
+4. Di website, buka Koneksi Data, tekan Tambah Koneksi, dan isi Nama Kata Sandi di Server dengan `SOURCE_LOWONGAN`. Tekan
+   Simpan dan Uji.
+
+_Source passwords stay on the server under a SOURCE_ name; the website only refers to that name. Restart the API after
+editing api.env, then add the connection on the website and test it._
+
+## 6. Perintah Sehari-hari
+
+| Keperluan | Perintah |
+|---|---|
+| Memperbarui ke versi terbaru | `./update.sh` |
+| Memperbarui ke versi tertentu | `./update.sh v1.0.0` |
+| Kembali ke versi sebelumnya | `bash ops/dashboard.sh rollback` |
+| Melihat keadaan aplikasi dan backup terakhir | `bash ops/dashboard.sh status` |
+| Menyalakan, mematikan, menyalakan ulang | `bash ops/dashboard.sh start`, `stop`, atau `restart` |
+| Melihat catatan API | `bash ops/dashboard.sh logs 200` |
+| Backup sekarang | `bash ops/dashboard.sh backup` |
+| Menguji alamat | `bash ops/dashboard.sh smoke` |
+| Melihat apa yang akan dibersihkan | `bash ops/dashboard.sh maintenance --dry-run` |
+| Membuat kata sandi baru untuk Admin Utama | `bash ops/dashboard.sh create-admin --email NAMA@INSTANSI.go.id --reset-password` |
+
+Pengguna lain yang lupa kata sandi atau email memakai tautan di halaman masuk. Permintaannya muncul di menu Pemulihan
+Akun.
+
+_Daily commands. Other users who forget their password ask through the sign-in page; requests appear under Pemulihan
+Akun._
+
+## 7. Memperbarui dan Kembali ke Versi Lama
+
+`./update.sh` menjalankan urutan yang sama dengan Langkah 6. Selama build, versi lama tetap melayani pengunjung. Halaman
+yang sedang terbuka, misalnya di iframe, tetap berfungsi sampai dua minggu sesudah pembaruan.
+
+`rollback` hanya mengembalikan kode. Isi database tidak ikut kembali. Bila versi lama tidak cocok dengan tabel yang baru,
+pulihkan backup berakhiran `pre-deploy` dengan cara di bagian 8.
+
+_Visitors keep using the old version while the new one is built, and pages that are already open keep working for two
+weeks. A rollback changes the code only; restore the pre-deploy backup when the database has to go back too._
+
+## 8. Backup dan Pemulihan
+
+- Backup berjalan setiap pukul 02.45 waktu server dan sebelum setiap pembaruan. Isinya database, salinan data, gambar,
+  dan unggahan.
+- Backup disimpan 30 hari. Tiga yang terbaru tidak pernah dihapus. Jumlah harinya bisa diubah di
+  `/home/dashboard/dashboard-data/deploy.conf`.
+- Backup dibatalkan bila sesudahnya disk tersisa kurang dari 1 GB, supaya server tidak penuh. `status` memberi tahu bila
+  backup terakhir sudah lebih dari dua hari.
+- Backup berada di disk yang sama dengan aplikasinya. Salin yang terbaru ke tempat lain secara berkala, misalnya lewat
+  WinSCP. Isinya memuat data akun, jadi simpan di tempat yang tertutup.
+- `api.env` tidak ikut di dalam backup. Simpan kata sandinya di pengelola kata sandi tim.
+
+Memulihkan ke database yang dipakai:
+
+```bash
+bash ops/dashboard.sh restore /home/dashboard/dashboard-data/backups/NAMA-FOLDER-BACKUP --production
+```
+
+Seluruh isi database dan berkas data diganti dengan isi backup. Skrip meminta Anda mengetik nama databasenya, membuat
+backup `before-restore` lebih dulu, lalu menyalakan API lagi.
+
+_Nightly at 02:45 server time and before every update, kept 30 days and never fewer than three. A backup is refused when
+it would leave less than 1 GB free. Copy one elsewhere regularly and keep it closed, because it holds account data.
+api.env is not included. Restoring into the live database asks for its name and makes a backup first._
+
+## 9. Bila Ada Masalah
+
+| Gejala | Yang dilakukan |
+|---|---|
+| `smoke` menyebut `TERBUKA` | `.htaccess` tidak dibaca. Pastikan `AllowOverride All` berlaku di folder web dan `mod_rewrite` aktif. |
+| Halaman tampil, tetapi "API lewat Apache tidak menjawab" | Jalankan `status`. Bila API berjalan, aktifkan `mod_proxy` dan `mod_proxy_http`. |
+| API tidak sehat setelah dinyalakan | Lihat `bash ops/dashboard.sh logs 50`. Biasanya akun database di `api.env` salah, atau databasenya mati. |
+| "Port 8790 dipakai program lain" | Cari programnya dengan `ss -ltnp`. Port ini tertulis di `.htaccess`, jadi hubungi pengembang sebelum menggantinya. |
+| "Paket gagal dipasang" | Server tidak bisa menjangkau `registry.npmjs.org`. Versi lama tetap berjalan; ulangi setelah sambungannya pulih. |
+| "GLIBC ... not found" saat menjalankan Node.js | Sistem operasinya terlalu lama untuk Node.js 24. Kirim hasil `check` ke pengembang. |
+| "Deploy lain sedang berjalan", padahal tidak ada | Hapus folder `deploy.lock` di `/home/dashboard/dashboard-data/run`. |
+| `git` menolak dengan "dubious ownership" | `git` dijalankan langsung sebagai `root`. Pakai `./update.sh`, yang berpindah akun sendiri. |
+| "Web Page Blocked!" saat menyimpan grafik atau SQL | Firewall di depan website menahan isinya. Minta tim jaringan mengecualikan `/dashboard/api/`. |
+| Iframe kosong di website lain | Tambahkan alamat website itu di Pengaturan Situs, bagian Situs yang Boleh Memasang Iframe. |
+| Data tidak ikut diperbarui | Buka datanya dan baca Riwayat Pembaruan, lalu uji lagi koneksinya di Koneksi Data. |
+| Website tidak bisa dibuka dari satu kantor saja | Firewall mungkin memblokir alamat IP kantor itu. Coba dengan data seluler, lalu hubungi tim jaringan. |
+
+_What to do for the usual symptoms: .htaccess not read, proxy modules off, wrong database account, a busy port, no access
+to npm, an operating system that is too old, a leftover lock, git run as root, a firewall that blocks request bodies,
+iframes on websites that are not on the list, refresh errors, and a blocked office network._
+
+## 10. Yang Tidak Boleh Dilakukan
+
+- Menaruh `api.env`, backup, atau data di dalam `FOLDER-WEB`.
+- Membuka port 8790 di firewall. API hanya untuk Apache di server yang sama.
+- Mengubah kode langsung di server. Pembaruan berikutnya akan berhenti; semua perubahan lewat GitHub.
+- Mengirim kata sandi lewat chat, tiket, atau dokumen.
+- Mencoba alamat seperti `.git` atau `.env` berulang kali ke alamat publik. Firewall bisa memblokir jaringan Anda;
+  `smoke` mengujinya langsung ke Apache.
+
+_Never keep secrets, backups or data in the web folder, open port 8790, edit code on the server, send passwords in chat,
+or probe the public address over and over._

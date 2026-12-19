@@ -191,6 +191,46 @@ describe('charts and dashboards', () => {
     expect(elsewhere.status).toBe(422)
   })
 
+  it('filters a chart by a column its dataset looks up in another one', async () => {
+    const up = await editor.upload(`${ws}/uploads`, {
+      name: 'wilayah.csv',
+      data: 'provinsi,pulau\nJawa Barat,Jawa\nBali,Bali\nPapua,Papua\n',
+    })
+    const regions = await made(editor, 'datasets', {
+      name: 'Wilayah',
+      source_label: 'Data Uji',
+      source: { kind: 'FILE' },
+      upload_id: up.json.upload_id,
+      is_people: false,
+    })
+    const detail = await editor.get(`${ws}/datasets/${regions.dataset_id}`)
+    const island = detail.json.fields.find((f: { field_key: string }) => f.field_key === 'pulau').id
+    const chart = await made(editor, 'worksheets', worksheet())
+    const body = dashboard(chart.id)
+    body.pages[0]!.items[0]!.config.targets = [{ dataset, field: island }]
+    const early = await editor.post(`${ws}/dashboards`, body)
+    expect(early.json.error.details[0].message).toBe(`UNKNOWN_FIELD|${island}`)
+
+    const link = await editor.post(`${ws}/relations`, {
+      left_dataset_id: dataset,
+      right_dataset_id: regions.dataset_id,
+      left_field: 'provinsi',
+      right_field: 'provinsi',
+    })
+    expect(link.status, JSON.stringify(link.json)).toBe(201)
+    const page = await made(editor, 'dashboards', body)
+    const java = await editor.post(`${ws}/dashboards/${page.id}/query`, {
+      items: ['c1', 'f1'],
+      state: { filters: { f1: { values: ['Jawa'] } }, clicks: {} },
+    })
+    expect(java.json.results.c1.totals).toEqual([270])
+    expect(java.json.results.f1.rows.map((r: { d: string[] }) => r.d[0])).toEqual([
+      'Bali',
+      'Jawa',
+      'Papua',
+    ])
+  })
+
   it('gives readers the published version only', async () => {
     const chart = await made(editor, 'worksheets', worksheet())
     const page = await made(editor, 'dashboards', dashboard(chart.id))
@@ -301,7 +341,7 @@ describe('the way to the public', () => {
       ratio_width: 16,
       ratio_height: 9,
     })
-    expect(frame.json.share).toMatchObject({ sizing_code: 'RATIO', ratio_width: 16 })
+    expect(frame.json).toMatchObject({ sizing_code: 'RATIO', ratio_width: 16 })
     expect((await editor.patch(`${path}/share`, { is_active: false })).status).toBe(403)
     expect((await editor.delete(path)).status).toBe(403)
 

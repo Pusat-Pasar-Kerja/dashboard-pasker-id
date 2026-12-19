@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Short command for updates (docs/deploy/vps-deploy.md).
+#
+# On the server, once:   cp ops/update.sh.example update.sh && chmod +x update.sh
+# From then on:          ./update.sh            (latest main)
+#                        ./update.sh v1.0.0     (a specific release tag)
+#
+# It backs up, builds, asks before database migrations, restarts the API, goes back by
+# itself when the new version is unhealthy, and checks the public address.
+set -euo pipefail
+cd "$(dirname "$0")"
+exec bash ops/dashboard.sh deploy "$@"

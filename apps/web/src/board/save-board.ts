@@ -1,0 +1,417 @@
+import {
+  buildXlsx,
+  CANVAS,
+  canvasRows,
+  chartQueryFor,
+  filterChoice,
+  GAP,
+  ROW_HEIGHT,
+  XLSX_MIME,
+  type CanvasItem,
+  type CanvasPage,
+  type DashboardBundle,
+  type Locale,
+  type TabularSheet,
+} from '@dashboard/shared'
+import type { QueryClient } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
+import type { ChartWords } from '../charts/shape'
+import {
+  MARK_DOT,
+  MARK_PATH,
+  MARK_STROKE_WIDTH,
+  MARK_VIEWBOX,
+} from '../components/brand/mark-geometry'
+import { inLocale } from '../i18n/use-locale'
+import { saveFile } from '../lib/download'
+import { figuresQuery, type Board } from './board-context'
+import { choicesInWords, downloadedAt, fileName, sheetOf, sourcesInWords } from './files'
+import {
+  canvasBlob,
+  chartHeight,
+  paintChart,
+  PAPER,
+  Paper,
+  paperSize,
+  wrap,
+  type ChartPicture,
+  type PaintTools,
+  type Rect,
+} from './paint'
+import { buildPdf, type PdfPage } from './pdf'
+import { boxStyle, canvasHeight, dropEmptyRows, growToFit, type PlacedItem } from './place'
+import { blocksOf, plainText } from './rich-text'
+import { fillDates } from './rich-text'
+import { hasFigures } from './source'
+
+const WIDTH = 1440
+const EDGE = 28
+
+interface Job {
+  how: 'png' | 'pdf' | 'xlsx'
+  board: Board
+  queryClient: QueryClient
+  locale: Locale
+  words: ChartWords
+  t: TFunction
+}
+
+/** Figures of every chart on a page, from what is on screen already or freshly asked. */
+async function answersFor(job: Job, page: CanvasPage): Promise<Map<string, ChartPicture>> {
+  const { board, queryClient, locale, t } = job
+  const out = new Map<string, ChartPicture>()
+  await Promise.all(
+    page.items.map(async (item) => {
+      const key = item.config.key
+      const bound = chartQueryFor(board.bundle, key, board.state)
+      if (!bound) return
+      const { worksheet } = bound
+      const chart: ChartPicture = {
+        title:
+          item.config.show_title === false
+            ? null
+            : item.config.title
+              ? inLocale(locale, item.config.title, item.config.title_en)
+              : inLocale(locale, worksheet.title, worksheet.title_en),
+        subtitle: worksheet.subtitle
+          ? inLocale(locale, worksheet.subtitle, worksheet.subtitle_en)
+          : null,
+        worksheet,
+        result: null,
+      }
+      try {
+        const answer = await queryClient.fetchQuery(
+          figuresQuery(board.source, key, board.state, bound),
+        )
+        if (hasFigures(answer)) chart.result = answer
+        else chart.problem = t(`board.problem.${answer.error}`)
+      } catch {
+        chart.problem = t('states.errorTitle')
+      }
+      out.set(key, chart)
+    }),
+  )
+  return out
+}
+
+/** The dashboard as a picture, a document, or a workbook with the figures of every chart. */
+export async function saveBoard(job: Job): Promise<void> {
+  const { how, board, locale } = job
+  const { bundle } = board
+  const title = inLocale(locale, bundle.title, bundle.title_en)
+  if (how === 'xlsx') {
+    return saveFile(await workbook(job, title), fileName(title, 'xlsx'))
+  }
+  await document.fonts?.ready
+  if (how === 'png') {
+    const canvas = await paintPage(job, board.page)
+    return saveFile(await canvasBlob(canvas, 'image/png'), fileName(title, 'png'))
+  }
+  const pages: PdfPage[] = []
+  for (const page of bundle.pages) {
+    const canvas = await paintPage(job, page)
+    const blob = await canvasBlob(canvas, 'image/jpeg', 0.92)
+    pages.push({
+      jpeg: new Uint8Array(await blob.arrayBuffer()),
+      width: canvas.width,
+      height: canvas.height,
+    })
+    // Give the memory of a large picture back before the next one is drawn.
+    canvas.width = 0
+  }
+  const bytes = buildPdf(pages, { title, locale })
+  saveFile(new Blob([bytes], { type: 'application/pdf' }), fileName(title, 'pdf'))
+}
+
+async function workbook(job: Job, title: string): Promise<Blob> {
+  const { board, locale, words, t } = job
+  const sheets: TabularSheet[] = []
+  for (const page of board.bundle.pages) {
+    const answers = await answersFor(job, page)
+    for (const item of page.items) {
+      const chart = answers.get(item.config.key)
+      if (!chart?.result) continue
+      const name = chart.title ?? inLocale(locale, chart.worksheet.title, chart.worksheet.title_en)
+      sheets.push({ name, ...sheetOf(chart.result, locale, words) })
+    }
+  }
+  const about = [
+    ...choicesInWords(board, board.page, locale, words),
+    ...sourcesInWords(board, locale, t),
+    downloadedAt(locale, t),
+  ]
+  sheets.push({
+    name: t('board.download.about'),
+    header: [title],
+    rows: about.map((line) => [line]),
+  })
+  return new Blob([buildXlsx(sheets)], { type: XLSX_MIME })
+}
+
+// ---------------------------------------------------------------------------- one page
+
+/** Text boxes keep their marks as bold lines and bullets. */
+function textLines(text: string, room: number) {
+  return blocksOf(text).flatMap((block, i) => {
+    const gap = i === 0 ? 0 : 8
+    if (block.kind === 'list') {
+      return block.items.flatMap((item, at) =>
+        wrap(plainText(item), room - 16, 14).map((line, part) => ({
+          text: line,
+          size: 14,
+          weight: 400,
+          indent: 16,
+          bullet: part === 0,
+          gap: at === 0 && part === 0 ? gap : 0,
+        })),
+      )
+    }
+    const size = block.kind === 'heading' ? 18 : block.kind === 'small-heading' ? 16 : 14
+    const weight = block.kind === 'paragraph' ? 400 : 700
+    return wrap(plainText(block.text), room, size, weight).map((line, part) => ({
+      text: line,
+      size,
+      weight,
+      indent: 0,
+      bullet: false,
+      gap: part === 0 ? gap : 0,
+    }))
+  })
+}
+
+const isPrinted = (item: CanvasItem) => item.type !== 'BUTTON'
+
+async function pictureOf(board: Board, item: CanvasItem): Promise<HTMLImageElement | null> {
+  if (!item.file_id) return null
+  const image = new Image()
+  image.src = board.source.fileUrl(item.file_id)
+  try {
+    await image.decode()
+    return image
+  } catch {
+    return null
+  }
+}
+
+async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement> {
+  const { board, locale, words, t } = job
+  const { bundle } = board
+  const tools: PaintTools = {
+    locale,
+    words,
+    t,
+    palette: board.palette,
+    colors: board.colors,
+    fieldName: board.fieldName,
+  }
+  const answers = await answersFor(job, page)
+  const items = page.items.filter(isPrinted)
+  const pictures = new Map(
+    await Promise.all(
+      items
+        .filter((item) => item.type === 'IMAGE')
+        .map(async (item) => [item.config.key, await pictureOf(board, item)] as const),
+    ),
+  )
+
+  const inner = WIDTH - 2 * EDGE
+  const column = (inner - GAP * (CANVAS.lg.columns - 1)) / CANVAS.lg.columns
+  const start: PlacedItem[] = items.map((item) => ({ item, box: item.layout.lg }))
+  const needs: Record<string, number> = {}
+  for (const { item, box } of start) {
+    const { width } = boxStyle(box, column, ROW_HEIGHT)
+    const chart = answers.get(item.config.key)
+    if (chart) needs[item.config.key] = chartHeight(tools, chart, width)
+    if (item.type === 'TEXT') {
+      needs[item.config.key] = textHeight(textOf(item, board, locale), width, item)
+    }
+  }
+  const placed = dropEmptyRows(growToFit(start, needs, ROW_HEIGHT))
+  const body = canvasHeight(canvasRows(placed.map((p) => p.box)), ROW_HEIGHT)
+
+  const title = inLocale(locale, bundle.title, bundle.title_en)
+  const pageName = bundle.pages.length > 1 ? inLocale(locale, page.title, page.title_en) : null
+  const heading = wrap(pageName ? `${title}: ${pageName}` : title, inner - 260, 26, 800, 3)
+  const about = bundle.description
+    ? wrap(inLocale(locale, bundle.description, bundle.description_en), inner - 260, 14, 400, 3)
+    : []
+  const choices = choicesInWords(board, page, locale, words)
+  const chosen = choices.length
+    ? wrap(t('board.download.picked', { list: choices.join('; ') }), inner - 260, 13, 600, 3)
+    : []
+  const band = 22 + heading.length * 34 + about.length * 20 + chosen.length * 19 + 22
+  const foot = [...sourcesInWords(board, locale, t), downloadedAt(locale, t)].flatMap((line) =>
+    wrap(line, inner, 12),
+  )
+  const total = EDGE + band + 14 + body + 18 + foot.length * 18 + EDGE - 8
+
+  const { canvas, ctx, scale } = paperSize(WIDTH, total)
+  const paper = new Paper(ctx, tools, scale)
+  ctx.fillStyle = bundle.theme.background === 'PLAIN' ? '#ffffff' : PAPER.canvas
+  ctx.fillRect(0, 0, WIDTH, total)
+
+  const fill = ctx.createLinearGradient(EDGE, 0, WIDTH - EDGE, 0)
+  fill.addColorStop(0, PAPER.navy)
+  fill.addColorStop(0.5, PAPER.brand)
+  fill.addColorStop(1, '#1f6cbc')
+  paper.box({ x: EDGE, y: EDGE, w: inner, h: band }, { fill, radius: 16 })
+  let top = EDGE + 22
+  const left = EDGE + 26
+  top = paper.lines(heading, left, top, {
+    size: 26,
+    weight: 800,
+    color: '#ffffff',
+    leading: 34 / 26,
+  })
+  top = paper.lines(about, left, top, { size: 14, color: '#e8f1fb', leading: 20 / 14 })
+  paper.lines(chosen, left, top, { size: 13, weight: 600, color: '#ffffff', leading: 19 / 13 })
+  paintBrand(paper, WIDTH - EDGE - 26, EDGE + band / 2)
+
+  for (const { item, box } of placed) {
+    const place = boxStyle(box, column, ROW_HEIGHT)
+    const rect: Rect = {
+      x: EDGE + place.left,
+      y: EDGE + band + 14 + place.top,
+      w: place.width,
+      h: place.height,
+    }
+    const chart = answers.get(item.config.key)
+    if (chart) paintChart(paper, rect, chart, item.config.frame !== false)
+    else if (item.type === 'FILTER') paintFilter(paper, rect, item, board, page)
+    else if (item.type === 'TEXT') paintText(paper, rect, item, textOf(item, board, locale))
+    else if (item.type === 'IMAGE') paintImage(paper, rect, item, pictures.get(item.config.key))
+  }
+  paper.lines(foot, EDGE, EDGE + band + 14 + body + 18, {
+    size: 12,
+    color: PAPER.theme.muted,
+    leading: 18 / 12,
+  })
+  return canvas
+}
+
+const textOf = (item: CanvasItem, board: Board, locale: Locale) =>
+  fillDates(inLocale(locale, item.config.text ?? '', item.config.text_en), board.stamps, locale)
+
+const padOf = (item: CanvasItem) => ((item.config.tone ?? 'PLAIN') === 'PLAIN' ? 4 : 16)
+
+const textHeight = (text: string, width: number, item: CanvasItem) =>
+  textLines(text, width - 2 * padOf(item)).reduce(
+    (sum, line) => sum + line.size * 1.5 + line.gap,
+    2 * padOf(item),
+  )
+
+function paintText(paper: Paper, rect: Rect, item: CanvasItem, text: string) {
+  const { tone = 'PLAIN', align = 'LEFT' } = item.config
+  const pad = padOf(item)
+  if (tone === 'SOFT') paper.box(rect, { fill: PAPER.soft, stroke: PAPER.line })
+  if (tone === 'BRAND') paper.box(rect, { fill: PAPER.brand })
+  const lines = textLines(text, rect.w - 2 * pad)
+  let y = rect.y + Math.max(pad, (rect.h - textHeight(text, rect.w, item)) / 2 + pad)
+  const x =
+    align === 'CENTER'
+      ? rect.x + rect.w / 2
+      : align === 'RIGHT'
+        ? rect.x + rect.w - pad
+        : rect.x + pad
+  for (const line of lines) {
+    y += line.gap
+    const color = tone === 'BRAND' ? '#ffffff' : line.weight > 400 ? PAPER.navy : PAPER.theme.ink
+    const list = line.indent > 0
+    if (line.bullet) paper.text('•', rect.x + pad + 3, y + line.size * 1.05, { size: 14, color })
+    paper.text(line.text, list ? rect.x + pad + line.indent : x, y + line.size * 1.05, {
+      size: line.size,
+      weight: line.weight,
+      color,
+      align: list ? 'left' : align === 'CENTER' ? 'center' : align === 'RIGHT' ? 'right' : 'left',
+    })
+    y += line.size * 1.5
+  }
+}
+
+/** On paper a filter is a fact: its name and what was chosen. */
+function paintFilter(paper: Paper, rect: Rect, item: CanvasItem, board: Board, page: CanvasPage) {
+  const { locale, words, t } = paper.tools
+  const target = item.config.targets?.[0]
+  const field = target && board.bundle.datasets[target.dataset]?.fields[target.field]
+  if (!field) return
+  const title = item.config.title
+    ? inLocale(locale, item.config.title, item.config.title_en)
+    : inLocale(locale, field.label, field.label_en)
+  const only: DashboardBundle = { ...board.bundle, pages: [{ ...page, items: [item] }] }
+  const choice = filterChoice(item, board.state)
+  const [line] = choicesInWords(
+    { bundle: only, state: { filters: { [item.config.key]: choice }, clicks: {} } },
+    { ...page, items: [item] },
+    locale,
+    words,
+  )
+  const value = line ? line.slice(title.length + 2) : t('board.filter.all')
+  paper.box(rect, { fill: PAPER.theme.surface, stroke: PAPER.line })
+  const middle = rect.y + rect.h / 2
+  paper.text(title, rect.x + 14, middle - 5, {
+    size: 11,
+    weight: 600,
+    color: PAPER.theme.muted,
+    room: rect.w - 28,
+  })
+  paper.text(value, rect.x + 14, middle + 14, {
+    size: 14,
+    weight: 700,
+    color: PAPER.navy,
+    room: rect.w - 28,
+  })
+}
+
+function paintImage(
+  paper: Paper,
+  rect: Rect,
+  item: CanvasItem,
+  image: HTMLImageElement | null | undefined,
+) {
+  if (!image || !image.naturalWidth) return
+  const { ctx } = paper
+  const pick = item.config.fit === 'COVER' ? Math.max : Math.min
+  const scale = pick(rect.w / image.naturalWidth, rect.h / image.naturalHeight)
+  const w = image.naturalWidth * scale
+  const h = image.naturalHeight * scale
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 12)
+  ctx.clip()
+  ctx.drawImage(image, rect.x + (rect.w - w) / 2, rect.y + (rect.h - h) / 2, w, h)
+  ctx.restore()
+}
+
+/** "Dashboard oleh PASKER ID", right-aligned, so a loose page still says where it is from. */
+function paintBrand(paper: Paper, right: number, middle: number) {
+  const { ctx } = paper
+  const size = 27
+  paper.font(size, 800)
+  const first = ctx.measureText('Dash').width
+  paper.font(size, 300)
+  const second = ctx.measureText('board').width
+  const left = right - first - second
+  paper.text('Dash', left, middle + 5, { size, weight: 800, color: '#ffffff' })
+  paper.text('board', left + first, middle + 5, { size, weight: 300, color: '#ffffff' })
+  paper.text('oleh PASKER ID', right, middle + 18, {
+    size: 9.5,
+    weight: 600,
+    color: '#d5e5f6',
+    align: 'right',
+  })
+  const [x = 0, y = 0, w = 24] = MARK_VIEWBOX.split(' ').map(Number)
+  const scale = 38 / w
+  ctx.save()
+  ctx.translate(left - 46, middle - 19)
+  ctx.scale(scale, scale)
+  ctx.translate(-x, -y)
+  ctx.lineWidth = MARK_STROKE_WIDTH
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = '#ffffff'
+  ctx.stroke(new Path2D(MARK_PATH))
+  ctx.fillStyle = '#4fd1c1'
+  ctx.beginPath()
+  ctx.arc(MARK_DOT.cx, MARK_DOT.cy, MARK_DOT.r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}

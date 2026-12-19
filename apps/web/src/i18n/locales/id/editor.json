@@ -1,0 +1,499 @@
+{
+  "saved": "Tersimpan.",
+  "viewNow": "Lihat Hasilnya",
+  "saveFirst": "Simpan dulu, lalu tayangkan.",
+  "takeTheirs": "Pakai Versi Terbaru",
+  "keepMine": "Simpan Versi Saya",
+  "rows": "Jumlah Baris",
+  "searchField": "Cari Kolom",
+  "searchMember": "Cari Isi Kolom",
+  "lostField": "Kolom ini sudah tidak ada di datanya.",
+  "choose": "Pilih Dulu",
+  "settings": "Pengaturan",
+  "grainTitle": "Kelompokkan per",
+  "ownName": "Nama Lain",
+  "ownNameEn": "Nama Lain (Inggris)",
+  "aggTitle": "Cara Menghitung",
+  "calcTitle": "Tampilkan sebagai",
+  "back": {
+    "DASHBOARD": "Kembali ke Dashboard",
+    "WORKSHEET": "Kembali ke Grafik",
+    "STORY": "Kembali ke Cerita Data"
+  },
+  "new": {
+    "DASHBOARD": "Dashboard Baru",
+    "WORKSHEET": "Grafik Baru",
+    "STORY": "Cerita Data Baru"
+  },
+  "titleOf": {
+    "DASHBOARD": "Judul Dashboard",
+    "WORKSHEET": "Judul Grafik",
+    "STORY": "Judul Cerita Data"
+  },
+  "tab": {
+    "content": "Isi",
+    "look": "Tampilan",
+    "words": "Teks"
+  },
+  "versions": {
+    "title": "Riwayat Versi",
+    "lead": "Setiap kali disimpan, versinya tercatat di sini dan bisa dikembalikan.",
+    "number": "Versi {{version}}",
+    "current": "Terbaru",
+    "public": "Tayang",
+    "view": "Lihat",
+    "restored": "Versi itu sudah menjadi versi terbaru.",
+    "askTitle": "Kembalikan Versi {{version}}?",
+    "askBody": {
+      "DASHBOARD": "Susunan, halaman, dan tampilannya kembali seperti versi itu. Grafik di dalamnya tetap memakai pengaturan yang sekarang. Versi yang sekarang tetap ada di riwayat.",
+      "WORKSHEET": "Grafiknya kembali seperti versi itu, juga di semua dashboard yang memakainya. Versi yang sekarang tetap ada di riwayat.",
+      "STORY": "Bagian dan penjelasannya kembali seperti versi itu. Versi yang sekarang tetap ada di riwayat."
+    }
+  },
+  "agg": {
+    "SUM": "Jumlah",
+    "AVG": "Rata-Rata",
+    "MEDIAN": "Nilai Tengah (Median)",
+    "MIN": "Terkecil",
+    "MAX": "Terbesar",
+    "COUNT": "Banyaknya Baris Terisi",
+    "COUNT_DISTINCT": "Banyaknya Nilai Berbeda"
+  },
+  "calc": {
+    "NONE": "Angka Apa Adanya",
+    "PERCENT_OF_TOTAL": "Persen dari Total",
+    "PERCENT_OF_GROUP": "Persen di dalam Kategori",
+    "RUNNING_TOTAL": "Jumlah Berjalan",
+    "CHANGE": "Selisih dari Sebelumnya",
+    "CHANGE_PERCENT": "Perubahan dalam Persen"
+  },
+  "grain": {
+    "YEAR": "Tahun",
+    "QUARTER": "Triwulan",
+    "MONTH": "Bulan",
+    "WEEK": "Minggu",
+    "DAY": "Tanggal",
+    "MONTH_OF_YEAR": "Nama Bulan (Januari sampai Desember)",
+    "DAY_OF_WEEK": "Nama Hari (Senin sampai Minggu)"
+  },
+  "grainPer": {
+    "YEAR": "per tahun",
+    "QUARTER": "per triwulan",
+    "MONTH": "per bulan",
+    "WEEK": "per minggu",
+    "DAY": "per tanggal",
+    "MONTH_OF_YEAR": "menurut nama bulan",
+    "DAY_OF_WEEK": "menurut nama hari"
+  },
+  "op": {
+    "IN": "Hanya yang Dipilih",
+    "NOT_IN": "Semua Kecuali yang Dipilih",
+    "CONTAINS": "Memuat Kata",
+    "IS_NULL": "Yang Kosong",
+    "NOT_NULL": "Yang Terisi",
+    "LAST": "Periode Terakhir",
+    "BETWEEN": "Di antara",
+    "GTE": "Mulai dari",
+    "LTE": "Sampai dengan"
+  },
+  "worksheet": {
+    "ownFormula": "Rumus Sendiri",
+    "and": " dan ",
+    "titleBy": "{{figures}} per {{by}}",
+    "type": "Jenis Grafik",
+    "data": "Data",
+    "noData": "Belum ada data yang siap dipakai.",
+    "addData": "Tambah Data",
+    "dataset": "Data yang Dipakai",
+    "cannot": "Grafik ini belum bisa digambar dengan pilihan sekarang.",
+    "members": "Ditampilkan {{shown}} dari {{all}} kategori.",
+    "people": "Kelompok yang berisi kurang dari {{count}} orang disamarkan."
+  },
+  "missing": {
+    "dataset": "Pilih data yang dipakai.",
+    "category": "Pilih kategorinya.",
+    "split": "Pilih kolom kedua untuk grafik ini.",
+    "figure": "Pilih angka yang ditampilkan.",
+    "figures": "Pilih dua angka untuk grafik ini.",
+    "column": "Pilih paling sedikit satu kolom.",
+    "title": "Beri judul dulu supaya bisa disimpan.",
+    "page": "Ada halaman yang belum bernama.",
+    "slides": "Tambahkan paling sedikit satu bagian."
+  },
+  "filter": {
+    "from": "Dari",
+    "to": "Sampai",
+    "rule": "Aturan",
+    "count": "Banyaknya",
+    "period": "Periode",
+    "text": "Kata yang Dicari",
+    "incomplete": "Saringan ini belum lengkap, jadi belum berlaku.",
+    "unfinished": "belum lengkap",
+    "last": "{{number}} {{period}} terakhir"
+  },
+  "mark": {
+    "title": "Bentuk",
+    "BAR": "Batang",
+    "LINE": "Garis",
+    "AREA": "Area"
+  },
+  "axis": {
+    "title": "Sumbu Angka",
+    "LEFT": "Kiri",
+    "RIGHT": "Kanan"
+  },
+  "format": {
+    "title": "Penulisan Angka",
+    "AUTO": "Otomatis",
+    "NUMBER": "Lengkap (1.234.567)",
+    "COMPACT": "Ringkas (1,2 Juta)",
+    "PERCENT": "Persen",
+    "CURRENCY": "Rupiah",
+    "decimals": "Angka di Belakang Koma",
+    "prefix": "Awalan",
+    "suffix": "Akhiran"
+  },
+  "group": {
+    "names": "Nama dan Kategori",
+    "days": "Tanggal",
+    "figures": "Angka",
+    "count": "Hitung Banyaknya"
+  },
+  "shelf": {
+    "columns": "Kolom Tabel",
+    "period": "Periode",
+    "across": "Mendatar",
+    "category": "Kategori",
+    "periodHint": "Pilih kolom tanggal bila ingin membandingkan dengan periode sebelumnya.",
+    "addCategory": "Pilih Kolom",
+    "down": "Menurun",
+    "split": "Warna",
+    "splitHint": "Membagi setiap kategori menurut satu kolom lagi.",
+    "splitBlocked": "Warna hanya bisa dipakai dengan satu angka.",
+    "addSplit": "Pilih Kolom Warna",
+    "figures": "Angka",
+    "scatterHint": "Angka pertama mendatar, angka kedua tegak, angka ketiga menjadi besar titiknya.",
+    "comboHint": "Setiap angka bisa berbentuk batang, garis, atau area.",
+    "oneFigure": "Grafik ini memakai satu angka.",
+    "addFigure": "Tambah Angka",
+    "filters": "Saringan Tetap",
+    "filtersHint": "Selalu berlaku di grafik ini. Saringan untuk pembaca dipasang di dashboard.",
+    "addFilter": "Tambah Saringan",
+    "order": "Urutan dan Batas"
+  },
+  "order": {
+    "title": "Urutan",
+    "VALUE_DESC": "Angka Terbesar Dulu",
+    "VALUE_ASC": "Angka Terkecil Dulu",
+    "LABEL_ASC": "Nama A sampai Z",
+    "LABEL_DESC": "Nama Z sampai A",
+    "CUSTOM": "Atur Sendiri",
+    "measure": "Menurut Angka",
+    "own": "Susunan Sendiri",
+    "time": {
+      "LABEL_ASC": "Terlama Dulu",
+      "LABEL_DESC": "Terbaru Dulu"
+    }
+  },
+  "limit": {
+    "count": "Paling Banyak Ditampilkan",
+    "hint": "Kosongkan untuk menampilkan semuanya.",
+    "other": "Gabungkan Sisanya Menjadi \"Lainnya\"",
+    "otherHint": "Jumlahnya tetap utuh.",
+    "hideEmpty": "Sembunyikan yang Tidak Terisi"
+  },
+  "palette": {
+    "title": "Susunan Warna",
+    "inherit": "Ikuti Dashboard",
+    "PASKER": "Biru Pasker",
+    "OCEAN": "Laut",
+    "TEAL": "Toska",
+    "NAVY": "Biru Tua",
+    "SUNRISE": "Fajar",
+    "GREEN": "Hijau"
+  },
+  "style": {
+    "shape": "Bentuk",
+    "round": "Bentuk Lingkaran",
+    "donut": "Donat",
+    "pie": "Pai",
+    "center": "Tulis Totalnya di Tengah",
+    "stackTitle": "Susunan Batang",
+    "stackHow": "Bila Ada Beberapa Warna",
+    "stack": {
+      "NONE": "Berdampingan",
+      "STACK": "Bertumpuk",
+      "PERCENT": "Persen"
+    },
+    "labels": "Keterangan",
+    "showLabels": "Tulis Angkanya di Grafik",
+    "showLabelsHint": "Angka yang tidak muat tidak ditulis; semuanya tetap ada di \"Lihat Tabel\".",
+    "legendTitle": "Keterangan Warna",
+    "legend": {
+      "AUTO": "Otomatis",
+      "TOP": "Di Atas",
+      "BOTTOM": "Di Bawah",
+      "NONE": "Tanpa"
+    },
+    "smooth": "Garis Melengkung",
+    "axis": "Sumbu Angka",
+    "zero": "Mulai dari Nol",
+    "zeroHint": "Batang selalu mulai dari nol supaya panjangnya jujur.",
+    "grid": "Garis Bantu",
+    "axisTitle": "Nama Sumbu",
+    "axisTitleEn": "Nama Sumbu (Inggris)",
+    "colors": "Warna",
+    "reference": "Garis Acuan",
+    "referenceHint": "Misalnya target tahun ini. Kosongkan bila tidak perlu.",
+    "referenceName": "Nama Garis Acuan",
+    "referenceNameEn": "Nama Garis Acuan (Inggris)",
+    "color": "Warna Utama",
+    "memberColors": "Warna per Kategori",
+    "swatch": "{{name}}: warna {{number}}",
+    "ownColor": "Warna Sendiri untuk {{name}}",
+    "resetColor": "Kembalikan Warna {{name}}"
+  },
+  "table": {
+    "title": "Tabel",
+    "totals": "Baris Jumlah",
+    "bars": "Batang Kecil di Balik Angka",
+    "barsHint": "Memudahkan membandingkan baris.",
+    "pageSize": "Baris per Halaman"
+  },
+  "kpi": {
+    "title": "Kartu Angka",
+    "needPeriod": "Pilih kolom tanggal di bagian Isi supaya bisa dibandingkan.",
+    "value": "Angka yang Ditulis",
+    "TOTAL": "Semua Periode",
+    "LAST": "Periode Terakhir",
+    "compare": "Bandingkan dengan Periode Sebelumnya",
+    "spark": "Garis Kecil Perkembangan",
+    "good": "Naik Berarti",
+    "goodIs": {
+      "UP": "Baik",
+      "DOWN": "Buruk",
+      "NONE": "Netral"
+    },
+    "icon": "Ikon",
+    "iconNumber": "Ikon {{number}}",
+    "noIcon": "Tanpa Ikon"
+  },
+  "text": {
+    "indonesian": "Bahasa Indonesia",
+    "title": "Judul",
+    "titleHint": "Bila kosong, judulnya dibuat dari isinya.",
+    "subtitle": "Anak Judul",
+    "note": "Catatan",
+    "noteHint": "Tertulis kecil di bawah grafik, misalnya cara menghitungnya.",
+    "description": "Penjelasan Singkat",
+    "descriptionHint": "Tampil di bawah judul, di galeri, dan saat tautannya dibagikan.",
+    "english": "Bahasa Inggris",
+    "englishHint": "Boleh kosong. Pembaca berbahasa Inggris lalu melihat teks Indonesianya."
+  },
+  "screen": {
+    "title": "Lihat sebagai",
+    "edit": "Susun",
+    "lg": "Laptop",
+    "md": "Tablet",
+    "sm": "HP"
+  },
+  "canvas": {
+    "emptyTitle": "Halaman Ini Masih Kosong",
+    "emptyBody": "Mulai dengan satu grafik. Saringan, teks, gambar, dan tombol bisa menyusul dari panel Tambahkan.",
+    "addChart": "Tambah Grafik",
+    "help": "Tombol panah memindahkan, Shift dan panah mengubah ukuran, Enter membuka pengaturan, Delete membuang, Escape selesai.",
+    "chosen": "sedang dipilih",
+    "placed": "{{name}}: baris {{row}}, kolom {{column}}, lebar {{w}}, tinggi {{h}}",
+    "move": "Geser untuk Memindahkan",
+    "resize": "Geser untuk Mengubah Ukuran",
+    "size": "{{w}} x {{h}}"
+  },
+  "add": {
+    "title": "Tambahkan",
+    "lead": "Masuk ke tempat kosong pertama, lalu bisa digeser.",
+    "chartFirst": "Tambahkan grafik dulu. Saringan memakai kolom dari data grafiknya.",
+    "text": "# Judul Bagian\nTulis penjelasannya di sini.",
+    "reset": "Atur Ulang"
+  },
+  "pages": {
+    "title": "Halaman",
+    "lead": "Pembaca berpindah halaman lewat tab di atas dashboard.",
+    "name": "Halaman {{number}}",
+    "unnamed": "Tanpa Nama",
+    "items_one": "{{count}} isi",
+    "items_other": "{{count}} isi",
+    "titleId": "Nama Halaman",
+    "titleEn": "Nama Halaman (Inggris)"
+  },
+  "item": {
+    "kind": {
+      "WORKSHEET": "Grafik",
+      "FILTER": "Saringan",
+      "TEXT": "Teks",
+      "IMAGE": "Gambar",
+      "BUTTON": "Tombol"
+    },
+    "back": "Kembali ke Pengaturan Dashboard",
+    "place": "Letak dan Ukuran",
+    "width": "Lebar",
+    "widths": {
+      "3": "1/4",
+      "4": "1/3",
+      "6": "1/2",
+      "8": "2/3",
+      "12": "Penuh"
+    },
+    "placeHint": "Layar lebar terbagi menjadi {{columns}} kolom. Di tablet dan HP susunannya mengikuti sendiri.",
+    "heading": "Judul dan Bingkai",
+    "showTitle": "Tampilkan Judul",
+    "ownTitle": "Judul di Sini",
+    "ownTitleEn": "Judul di Sini (Inggris)",
+    "frame": "Latar dan Bingkai Kartu",
+    "interaction": "Hubungan dengan yang Lain",
+    "click": "Klik Menyaring Grafik Lain",
+    "clickHint": "Pembaca mengeklik satu batang atau bagian, lalu grafik lain mengikutinya.",
+    "follows": "Mengikuti Saringan",
+    "otherData": "Datanya tidak punya kolom ini.",
+    "editChart": "Ubah Grafiknya",
+    "editChartHint": "Terbuka di tab baru. Setelah disimpan, dashboard ini ikut berubah.",
+    "swapChart": "Ganti Grafik"
+  },
+  "filterItem": {
+    "how": "Cara Memilih",
+    "control": "Bentuk Saringan",
+    "controls": {
+      "SELECT": "Daftar Pilihan",
+      "SEARCH": "Cari Kata",
+      "BUTTONS": "Deretan Tombol",
+      "SLIDER": "Penggeser",
+      "DATE_RANGE": "Rentang Tanggal"
+    },
+    "multiple": "Boleh Memilih Beberapa",
+    "cascade": "Ikuti Saringan Lain",
+    "cascadeHint": "Misalnya hanya kabupaten dari provinsi yang dipilih.",
+    "name": "Nama Saringan",
+    "start": "Pilihan Awal",
+    "startHint": "Berlaku saat dashboard dibuka. Kosong berarti semuanya.",
+    "reach": "Yang Disaring",
+    "allPages": "Berlaku di Semua Halaman",
+    "inData": "Di Data {{name}}",
+    "notFiltered": "Tidak Disaring",
+    "charts": "Grafik yang Mengikuti"
+  },
+  "image": {
+    "change": "Ganti Gambar",
+    "alt": "Keterangan Gambar",
+    "altEn": "Keterangan Gambar (Inggris)",
+    "altHint": "Dibacakan untuk pembaca yang tidak bisa melihat gambarnya.",
+    "fit": "Cara Memuat",
+    "fits": {
+      "CONTAIN": "Utuh",
+      "COVER": "Penuhi Tempat"
+    }
+  },
+  "button": {
+    "text": "Tulisan Tombol",
+    "textEn": "Tulisan Tombol (Inggris)",
+    "action": "Saat Diklik",
+    "actions": {
+      "LINK": "Buka Tautan",
+      "PAGE": "Pindah Halaman",
+      "RESET": "Atur Ulang Saringan",
+      "DOWNLOAD": "Buka Pilihan Unduhan"
+    },
+    "url": "Alamat Tautan",
+    "page": "Halaman Tujuan"
+  },
+  "textItem": {
+    "language": "Bahasa Teks",
+    "text": "Isi Teks",
+    "style": "Gaya Tulisan",
+    "heading": "Judul",
+    "bold": "Tebal",
+    "italic": "Miring",
+    "list": "Daftar",
+    "link": "Tautan",
+    "asOf": "Data per",
+    "refreshed": "Waktu Diperbarui",
+    "hint": "\"Data per\" dan \"Waktu Diperbarui\" diisi sendiri dengan tanggal datanya.",
+    "align": "Letak Teks",
+    "aligns": {
+      "LEFT": "Kiri",
+      "CENTER": "Tengah",
+      "RIGHT": "Kanan"
+    },
+    "tone": "Latar",
+    "tones": {
+      "PLAIN": "Tanpa",
+      "SOFT": "Lembut",
+      "BRAND": "Biru"
+    }
+  },
+  "look": {
+    "header": "Bagian Atas",
+    "headerHow": "Gaya Judul",
+    "headers": {
+      "BANNER": "Spanduk",
+      "PLAIN": "Sederhana",
+      "NONE": "Tanpa"
+    },
+    "bannerAdd": "Pilih Gambar Spanduk",
+    "bannerChange": "Ganti Gambar Spanduk",
+    "bannerHint": "Tanpa gambar, spanduknya memakai warna Pasker ID.",
+    "background": "Latar Halaman",
+    "backgrounds": {
+      "SOFT": "Biru Muda",
+      "PLAIN": "Tanpa Latar"
+    }
+  },
+  "play": {
+    "title": "Putar Otomatis",
+    "lead": "Pembaca menekan Putar, lalu saringan ini maju satu per satu, misalnya dari tahun ke tahun.",
+    "filter": "Saringan yang Diputar",
+    "none": "Tidak Dipakai",
+    "seconds": "Detik per Langkah"
+  },
+  "pickChart": {
+    "title": "Pilih dari Ruang Kerja",
+    "lead": "Boleh memilih beberapa sekaligus.",
+    "leadOne": "Pilih satu penggantinya.",
+    "kind": "Jenis",
+    "none": "Buat dulu di tab baru, lalu kembali ke sini.",
+    "add_one": "Tambahkan {{count}}",
+    "add_other": "Tambahkan {{count}}"
+  },
+  "pickField": {
+    "title": "Saring Menurut Apa?",
+    "lead": "Kolom dari data yang dipakai grafik di dashboard ini."
+  },
+  "pickImage": {
+    "title": "Pilih Gambar",
+    "lead": "Logo, foto, atau gambar penjelas.",
+    "bannerLead": "Gambar lebar untuk bagian atas. Judulnya tertulis di atas gambar ini.",
+    "file": "Berkas Gambar",
+    "rules": "PNG, JPG, atau WebP. Ukurannya dikecilkan sendiri.",
+    "upload": "Unggah dan Pakai",
+    "existing": "Sudah Pernah Diunggah"
+  },
+  "story": {
+    "parts": "Bagian Cerita",
+    "partsHint": "Setiap bagian menampilkan satu grafik atau satu dashboard dengan penjelasannya.",
+    "part": "Bagian {{number}}",
+    "addFirst": "Tambah Bagian",
+    "title": "Judul Bagian",
+    "titleEn": "Judul Bagian (Inggris)",
+    "narrative": "Penjelasan",
+    "narrativeEn": "Penjelasan (Inggris)",
+    "narrativeHint": "Awali baris dengan \"- \" untuk daftar, apit kata dengan ** supaya tebal.",
+    "noNarrative": "Belum ada penjelasan untuk bagian ini.",
+    "swap": "Ganti Isinya",
+    "keptPlain": "Pilih saringan atau klik grafiknya bila bagian ini perlu dibuka dengan sorotan tertentu.",
+    "keptChoices": "Bagian ini terbuka dengan pilihan di bawah.",
+    "changed": "Pilihan Anda belum disimpan untuk pembaca.",
+    "keep": "Pakai Pilihan Ini",
+    "back": "Batalkan Pilihan",
+    "stored": "Pilihan Tersimpan",
+    "emptyTitle": "Cerita Ini Masih Kosong",
+    "emptyBody": "Tambahkan dashboard atau grafik pertama, lalu tulis apa yang perlu dilihat pembaca."
+  }
+}

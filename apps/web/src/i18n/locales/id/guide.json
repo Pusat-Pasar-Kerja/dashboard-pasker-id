@@ -1,0 +1,240 @@
+{
+  "subtitle": "Cara membaca, menyusun, menayangkan, dan memasang dashboard.",
+  "contents": "Daftar Isi",
+  "top": "Kembali ke Atas",
+  "chartTypes": "Jenis Grafik",
+  "sample": "Contoh Kode",
+  "sampleTitle": "Judul Dashboard",
+  "sampleSlug": "nama-dashboard",
+  "part": {
+    "read": {
+      "title": "Membaca Dashboard",
+      "lead": "Untuk semua orang. Tidak perlu akun."
+    },
+    "edit": {
+      "title": "Untuk Penyunting",
+      "lead": "Dari data sampai dashboard yang siap tayang. Perlu akun."
+    },
+    "admin": {
+      "title": "Untuk Admin",
+      "lead": "Menentukan apa yang dilihat publik dan siapa yang bekerja di sini."
+    },
+    "embed": {
+      "title": "Untuk Pengelola Website",
+      "lead": "Memasang dashboard di halaman website lain."
+    }
+  },
+  "topic": {
+    "open": {
+      "title": "Membuka Dashboard",
+      "intro": "Semua dashboard yang sedang tayang ada di **$t(nav.gallery)**.",
+      "steps": [
+        "Cari dengan nama, topik, atau sumber datanya.",
+        "Tekan kartunya untuk membuka dashboard.",
+        "Bila dashboard punya beberapa halaman, pilih halamannya di bagian atas."
+      ],
+      "facts": [
+        "Dashboard di luar galeri dibuka lewat tautan, tautan pendek, atau kode QR yang Anda terima.",
+        "Tulisan “$t(public.share.goneTitle)” berarti tayangannya sedang dimatikan atau diperbarui."
+      ]
+    },
+    "filter": {
+      "title": "Menyaring Data",
+      "intro": "Satu saringan mengubah semua grafik yang terhubung dengannya.",
+      "steps": [
+        "Pilih nilai di kotak saringan, misalnya provinsi atau tahun.",
+        "Tekan satu batang atau bagian grafik untuk menyaring grafik lain di halaman itu. Tekan sekali lagi untuk melepasnya.",
+        "Tekan **$t(board.toolbar.RESET)** untuk kembali ke tampilan awal."
+      ],
+      "facts": [
+        "Pilihan Anda ikut tersimpan di alamat halaman, jadi orang yang menerima tautannya melihat tampilan yang sama.",
+        "Yang punya akun bisa menyimpan saringan favorit di **$t(board.view.mine)**."
+      ]
+    },
+    "buttons": {
+      "title": "Tombol di Atas Dashboard",
+      "intro": "Sebagian tombol bisa saja disembunyikan oleh Admin.",
+      "facts": [
+        "**$t(board.toolbar.UNDO)** dan **$t(board.toolbar.REDO)**: mundur atau maju satu pilihan.",
+        "**$t(board.toolbar.PLAY)**: menjalankan saringan waktu selangkah demi selangkah.",
+        "**$t(board.toolbar.REFRESH)**: mengambil angka terbaru.",
+        "**$t(board.toolbar.DOWNLOAD)**: menyimpan halaman sebagai gambar atau PDF, atau datanya sebagai Excel.",
+        "**$t(board.toolbar.FULLSCREEN)**: untuk layar rapat.",
+        "**$t(board.toolbar.SHARE)**: tautan, kode QR, dan kode untuk website lain.",
+        "Menu di sudut setiap grafik berisi **$t(board.card.asTable)**, **$t(board.card.enlarge)**, serta unduhan gambar dan datanya."
+      ]
+    },
+    "numbers": {
+      "title": "Membaca Angkanya",
+      "intro": "Sumber dan tanggal datanya tertulis di bagian bawah dashboard.",
+      "facts": [
+        "**Data per** adalah tanggal terakhir yang dicakup datanya. **Diperbarui** adalah waktu datanya diambil.",
+        "**$t(chart.noValue)** bukan berarti nol. Angkanya memang belum ada.",
+        "Angka tentang kelompok yang kurang dari 10 orang disamarkan, supaya tidak ada orang yang bisa dikenali.",
+        "Saat mengutip angka, tulis juga sumber dan tanggal datanya."
+      ]
+    },
+    "access": {
+      "title": "Aksesibilitas",
+      "intro": "Tombol **$t(a11y.button)** ada di bagian atas setiap halaman.",
+      "facts": [
+        "Atur ukuran teks, tema gelap, kontras tinggi, jarak baris, dan kursor besar. Pilihannya tersimpan di perangkat Anda.",
+        "Isi halaman bisa dibacakan, dan bahasanya bisa diganti.",
+        "Setiap grafik punya **$t(board.card.asTable)** yang bisa dibaca pembaca layar.",
+        "Tanpa tetikus: **Tab** untuk berpindah, **Enter** untuk memilih, dan **Esc** untuk menutup."
+      ]
+    },
+    "signIn": {
+      "title": "Masuk ke Akun",
+      "intro": "Akun dibuat oleh Admin. Tidak ada pendaftaran sendiri.",
+      "steps": [
+        "Tekan **$t(nav.signIn)**, lalu isi email dan kata sandi dari Admin.",
+        "Ganti kata sandi sementaranya di **$t(nav.profile)**.",
+        "Pilih ruang kerja Anda. Data, grafik, dan dashboard satu tim ada di sana."
+      ],
+      "facts": [
+        "**$t(codes.role.EDITOR)** menyiapkan data dan menyusun dashboard. **$t(codes.role.VIEWER)** melihat dashboard internal tanpa bisa mengubahnya.",
+        "Lupa kata sandi atau email? Pakai tautan di bawah formulir masuk. Admin akan menghubungi Anda.",
+        "Di komputer bersama, jangan mencentang “$t(pages.login.remember)”."
+      ]
+    },
+    "data": {
+      "title": "Menyiapkan Data",
+      "intro": "Satu data bisa dipakai oleh banyak grafik.",
+      "steps": [
+        "Buka **$t(nav.data)** di ruang kerja, lalu tekan **$t(data.new.title)**.",
+        "Kirim berkas CSV (paling besar 200 MB) atau Excel (paling besar 40 MB), atau ambil dari database yang koneksinya disiapkan Admin.",
+        "Periksa nama dan jenis setiap kolom. Nama itulah yang dibaca orang di grafik.",
+        "Tulis sumber dan tanggal datanya. Keduanya tampil di dashboard."
+      ],
+      "facts": [
+        "Kolom yang jelas berisi data pribadi, seperti NIK, email, dan nomor telepon, tidak ikut disimpan.",
+        "Data dari database diperbarui sesuai jadwal. Data dari berkas diperbarui dengan mengirim berkas baru. Keduanya diatur di tab **$t(data.tab.updates)**.",
+        "Bila barisnya berkurang 10% atau lebih, data barunya ditahan sampai ada yang memutuskan. Batas ini bisa diubah untuk setiap data.",
+        "Batasnya 3.000.000 baris dan 300 kolom."
+      ]
+    },
+    "chart": {
+      "title": "Membuat Grafik",
+      "intro": "Satu grafik menjawab satu pertanyaan.",
+      "steps": [
+        "Buka **$t(nav.worksheets)**, tekan **$t(board.list.create.WORKSHEET)**, lalu pilih datanya.",
+        "Tentukan **$t(editor.shelf.category)** dan **$t(editor.shelf.figures)** yang ditampilkan.",
+        "Pilih **$t(editor.worksheet.type)** yang paling mudah dibaca.",
+        "Beri judul yang menyebut isi dan periodenya, lalu simpan."
+      ]
+    },
+    "board": {
+      "title": "Menyusun Dashboard",
+      "intro": "Dashboard menggabungkan beberapa grafik dan saringan dalam satu halaman.",
+      "steps": [
+        "Buka **$t(nav.dashboards)**, lalu tekan **$t(board.list.create.DASHBOARD)**.",
+        "Pilih isinya di panel **$t(editor.add.title)**: grafik, saringan, teks, gambar, atau tombol.",
+        "Geser isinya untuk mengatur letak dan ukurannya.",
+        "Periksa tampilan **$t(editor.screen.lg)**, **$t(editor.screen.md)**, dan **$t(editor.screen.sm)**, lalu simpan."
+      ],
+      "facts": [
+        "Taruh angka terpenting di bagian atas.",
+        "Setiap kali disimpan terbentuk versi baru. Versi lama bisa dikembalikan lewat **$t(editor.versions.title)**.",
+        "Yang dihapus masuk ke **$t(nav.trash)** dan masih bisa dipulihkan untuk sementara."
+      ]
+    },
+    "story": {
+      "title": "Merangkai Cerita Data",
+      "intro": "Cerita data menuntun pembaca langkah demi langkah.",
+      "steps": [
+        "Buka **$t(nav.stories)**, lalu tekan **$t(board.list.create.STORY)**.",
+        "Pilih grafik atau dashboard untuk setiap bagian, lalu tulis penjelasannya.",
+        "Urutkan bagiannya sampai kesimpulannya jelas."
+      ]
+    },
+    "publish": {
+      "title": "Menayangkan",
+      "intro": "Yang baru disimpan masih berupa draf. Hanya Penyunting dan Admin yang melihatnya.",
+      "steps": [
+        "Tekan **$t(board.publish.open)** pada dashboard, grafik, atau cerita data.",
+        "Pilih **$t(board.publish.internalAction)** untuk anggota ruang kerja. Versinya langsung terlihat.",
+        "Pilih **$t(board.publish.ask)** untuk publik. Admin memeriksanya dulu, lalu siapa pun bisa membukanya."
+      ],
+      "facts": [
+        "Yang diperiksa adalah versi saat diajukan. Perubahan sesudahnya perlu diajukan lagi. Sementara itu publik tetap melihat versi lama.",
+        "Semua datanya harus sudah ditandai **$t(data.classification.TERBUKA)** oleh Admin.",
+        "Bila pengajuan dikembalikan, catatan dari Admin tampil di tempat yang sama."
+      ]
+    },
+    "approve": {
+      "title": "Menyetujui Pengajuan",
+      "intro": "Angka di menu **$t(nav.requests)** adalah jumlah yang menunggu.",
+      "steps": [
+        "Buka **$t(nav.requests)**, lalu lihat versi yang diajukan.",
+        "Periksa judul, angka, sumber, dan tanggal datanya.",
+        "Pastikan datanya boleh dilihat umum. Data yang belum ditandai **$t(data.classification.TERBUKA)** menahan persetujuan.",
+        "Tekan **$t(admin.requests.approve)**, atau **$t(admin.requests.reject)** dengan catatan yang jelas."
+      ]
+    },
+    "switch": {
+      "title": "Mengatur dan Mematikan Tayangan",
+      "intro": "Setiap tayangan punya sakelar di **$t(nav.shares)**.",
+      "facts": [
+        "Begitu dimatikan, tautan, kode QR, dan semua iframe-nya berhenti menampilkan isi. Persetujuannya tetap tersimpan.",
+        "Tombol **$t(admin.shares.settings)** berisi pilihan tombol, tinggi iframe, website yang boleh memasang, dan tanggal berakhir.",
+        "Tayangan di luar galeri hanya bisa dibuka lewat tautannya.",
+        "Sakelar utama untuk semua tayangan ada di **$t(nav.settings)**."
+      ]
+    },
+    "privacy": {
+      "title": "Menjaga Data Pribadi",
+      "intro": "Data baru selalu dimulai sebagai **$t(data.classification.TERBATAS)**. Hanya Admin yang bisa menandainya **$t(data.classification.TERBUKA)**.",
+      "facts": [
+        "Hanya data **$t(data.classification.TERBUKA)** yang bisa tampil di halaman publik.",
+        "Pilih **$t(data.protect.peopleYes)** untuk data yang berisi orang, supaya kelompok yang kurang dari 10 orang disamarkan.",
+        "Baris rinci data orang hanya terbuka lewat **$t(data.grant.title)**, lengkap dengan keperluan dan tanggal berakhirnya. Setiap kali dibuka, tercatat di **$t(nav.audit)**.",
+        "Baris rinci tidak pernah tampil di halaman publik."
+      ]
+    },
+    "accounts": {
+      "title": "Mengelola Akun dan Ruang Kerja",
+      "intro": "Satu akun untuk satu orang. Jangan memakai akun bersama.",
+      "steps": [
+        "Buat akun di **$t(nav.users)**. Kata sandi sementaranya tampil sekali, berikan langsung kepada pemiliknya.",
+        "Buat ruang kerja di **$t(nav.spaces)**, lalu tambahkan anggotanya sebagai $t(codes.role.EDITOR) atau $t(codes.role.VIEWER).",
+        "Bila seseorang lupa kata sandi, buka **$t(nav.recovery)**. Pastikan orangnya benar sebelum mengirim tautan reset."
+      ],
+      "facts": [
+        "Admin bisa bekerja di semua ruang kerja. Hanya $t(codes.systemRole.SUPER_ADMIN) yang bisa mengangkat dan mencabut Admin.",
+        "Semua perubahan tercatat di **$t(nav.audit)**."
+      ]
+    },
+    "connection": {
+      "title": "Menghubungkan Database",
+      "intro": "Diperlukan bila data harus diperbarui otomatis. Letaknya di **$t(nav.connections)**."
+    },
+    "iframe": {
+      "title": "Memasang Iframe",
+      "intro": "Lebarnya mengikuti tempatnya dan tingginya mengikuti isinya, di komputer maupun ponsel.",
+      "steps": [
+        "Minta Admin memasukkan alamat website Anda ke daftar yang diizinkan.",
+        "Buka dashboard, tekan **$t(board.toolbar.SHARE)**, lalu salin **$t(board.share.embed)**.",
+        "Tempel sebagai HTML di halaman website Anda. Di WordPress, pakai blok HTML Khusus."
+      ]
+    },
+    "size": {
+      "title": "Mengatur Tingginya",
+      "intro": "Pilihannya ada di **$t(admin.share.title)**, bagian **$t(admin.share.tab.frame)**. Penyunting dan Admin bisa mengubahnya.",
+      "facts": [
+        "**$t(admin.share.sizing.AUTO)**: skrip di baris kedua menyesuaikan tingginya setiap kali isinya berubah.",
+        "**$t(admin.share.sizing.RATIO)** dan **$t(admin.share.sizing.FIXED)**: tanpa skrip, untuk website yang tidak mengizinkannya.",
+        "**data-min** dan **data-maks** adalah batas tingginya dalam piksel."
+      ]
+    },
+    "trouble": {
+      "title": "Bila Tidak Tampil",
+      "intro": "Tiga penyebab yang paling sering:",
+      "facts": [
+        "Kotaknya kosong atau ditolak: alamat website Anda belum ada di daftar yang diizinkan.",
+        "Muncul “$t(public.share.goneTitle)”: tayangannya sedang dimatikan.",
+        "Tingginya tidak berubah: website Anda membuang baris skripnya. Minta kode dengan perbandingan tetap."
+      ]
+    }
+  }
+}

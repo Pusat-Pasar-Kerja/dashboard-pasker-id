@@ -1,0 +1,544 @@
+{
+  "language": {
+    "id": "Indonesia",
+    "en": "English",
+    "title": "Bahasa · Language"
+  },
+  "a11y": {
+    "button": "Accessibility",
+    "title": "Accessibility",
+    "subtitle": "Choose the language, listen to the page and set how it looks, so it is comfortable to read. Your choices apply at once and stay on this device.",
+    "close": "Close Accessibility",
+    "reset": "Back to the Defaults",
+    "done": "Done",
+    "size": {
+      "title": "Text Size",
+      "levels": {
+        "0": "Small Text (90%)",
+        "1": "Normal Text (100%)",
+        "2": "Large Text (113%)",
+        "3": "Larger Text (125%)",
+        "4": "Largest Text (140%)"
+      }
+    },
+    "theme": {
+      "title": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "contrast": "High Contrast",
+      "system": "Follow the Device"
+    },
+    "reading": {
+      "title": "Reading Comfort",
+      "spacing": {
+        "label": "More Spacing",
+        "hint": "More room between lines, letters and words."
+      },
+      "readable": {
+        "label": "Easy-to-Read Letters",
+        "hint": "Letters that are hard to confuse, such as I, l and 1."
+      },
+      "underline": {
+        "label": "Underline Links",
+        "hint": "Every link is underlined so it is easy to spot."
+      },
+      "reduceMotion": {
+        "label": "Reduce Motion",
+        "hint": "No animations or smooth scrolling."
+      },
+      "guide": {
+        "label": "Reading Guide",
+        "hint": "A thin band follows the pointer so your eyes stay on one line."
+      },
+      "bigCursor": {
+        "label": "Big Cursor",
+        "hint": "The arrow, the hand and the text cursor twice as large."
+      },
+      "hideImages": {
+        "label": "Hide Images",
+        "hint": "Photos and pictures are not shown; their text stays."
+      }
+    },
+    "filter": {
+      "title": "Colour Filter",
+      "none": "Original Colours",
+      "grayscale": "Greyscale",
+      "soft": "Soft Colours",
+      "vivid": "Strong Colours"
+    },
+    "speech": {
+      "title": "Read Aloud",
+      "page": "Read This Page Aloud",
+      "selection": "Read the Selected Text",
+      "stop": "Stop Reading",
+      "speaking": "Reading aloud…",
+      "hint": "Uses your device's own voice. Select some text first to hear only that part.",
+      "unsupported": "This browser cannot read text aloud yet. Try a recent Chrome, Edge or Safari."
+    }
+  },
+  "actions": {
+    "retry": "Retry",
+    "back": "Back",
+    "viewAll": "View All",
+    "resetFilters": "Clear Filters",
+    "search": "Search",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "create": "Create",
+    "add": "Add",
+    "remove": "Remove",
+    "archive": "Archive",
+    "restore": "Restore",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "done": "Done",
+    "delete": "Delete",
+    "duplicate": "Duplicate",
+    "open": "Open",
+    "apply": "Apply",
+    "download": "Download",
+    "share": "Share",
+    "next": "Next",
+    "reload": "Reload",
+    "more": "More Actions",
+    "moveUp": "Move Up",
+    "moveDown": "Move Down",
+    "removeThis": "Remove",
+    "refresh": "Refresh",
+    "showAll": "Show All",
+    "undo": "Undo",
+    "redo": "Redo"
+  },
+  "form": {
+    "optional": "optional",
+    "required": "Required",
+    "invalid": "Please check the highlighted fields.",
+    "tooShort": "Too short (at least {{min}} characters)",
+    "unsavedTitle": "Leave this page?",
+    "unsavedBody": "Unsaved changes will be lost.",
+    "leave": "Leave",
+    "conflict": "Someone else changed this item. Reload to see the latest version.",
+    "alreadyUsed": "Already used"
+  },
+  "states": {
+    "loading": "Loading data…",
+    "emptyTitle": "Nothing Here Yet",
+    "filteredTitle": "No Results",
+    "errorTitle": "Could not load data",
+    "loadingPage": "Loading the page...",
+    "saving": "Saving…",
+    "noSearchResult": "Nothing matches this search."
+  },
+  "filters": {
+    "keyword": "Keyword",
+    "all": "All",
+    "more": "More Filters",
+    "status": "Status",
+    "type": "Type"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "summary": "{{from}}-{{to}} of {{total}}",
+    "page": "Page {{page}} of {{pages}}"
+  },
+  "shell": {
+    "skipToContent": "Skip to Main Content",
+    "signedInAs": "Signed In as {{name}}",
+    "breadcrumb": "Breadcrumb",
+    "signOut": "Sign Out",
+    "announcement": "Announcement",
+    "dismiss": "Dismiss Announcement"
+  },
+  "footer": {
+    "publicHome": "Gallery",
+    "version": "Version {{version}}",
+    "org": "Pusat Pasar Kerja · Ministry of Manpower",
+    "nav": "Footer Links"
+  },
+  "fields": {
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "displayName": "Name",
+    "language": "Interface Language",
+    "status": "Status",
+    "role": "Role",
+    "description": "Description",
+    "updatedAt": "Updated",
+    "createdAt": "Created",
+    "actions": "Actions",
+    "type": "Type",
+    "title": "Title",
+    "titleEn": "Title (English)",
+    "nameEn": "Name (English)",
+    "descriptionEn": "Description (English)"
+  },
+  "nav": {
+    "main": "Main Navigation",
+    "openMenu": "Open Navigation Menu",
+    "closeMenu": "Close Navigation Menu",
+    "profile": "My Profile",
+    "adminSection": "Administration",
+    "spaces": "Workspaces",
+    "allSpaces": "All Workspaces",
+    "space": "Workspace",
+    "dashboards": "Dashboards",
+    "worksheets": "Charts",
+    "stories": "Data Stories",
+    "data": "Data",
+    "sql": "SQL Lab",
+    "members": "Members",
+    "trash": "Trash",
+    "overview": "Overview",
+    "compose": "Compose",
+    "source": "Sources",
+    "manage": "Manage",
+    "gallery": "Gallery",
+    "guide": "Guide",
+    "signIn": "Sign In",
+    "openApp": "Open Workspace",
+    "publicMenu": "Main Menu",
+    "requests": "Publish Requests",
+    "shares": "Public Pages",
+    "users": "Users",
+    "recovery": "Account Recovery",
+    "connections": "Data Connections",
+    "settings": "Site Settings",
+    "audit": "Activity Log",
+    "siteAdmin": "Website Management",
+    "publishing": "Publishing",
+    "people": "People",
+    "system": "System",
+    "waiting": "waiting"
+  },
+  "codes": {
+    "systemRole": {
+      "SUPER_ADMIN": "Lead Admin",
+      "ADMIN": "Admin",
+      "NONE": "User"
+    },
+    "systemRoleHelp": {
+      "SUPER_ADMIN": "Everything an Admin can do, plus appointing and removing Admins.",
+      "ADMIN": "Approves public pages and manages workspaces, data connections, users and site settings.",
+      "NONE": "Works in the workspaces they belong to, as Editor or Viewer."
+    },
+    "role": {
+      "EDITOR": "Editor",
+      "VIEWER": "Viewer"
+    },
+    "roleHelp": {
+      "EDITOR": "Prepares data, builds charts and dashboards, and asks for publication.",
+      "VIEWER": "Views and filters internal dashboards. Suitable for leaders."
+    }
+  },
+  "errors": {
+    "VALIDATION_ERROR": "Some entries are not right yet. Check them and save again.",
+    "UNAUTHENTICATED": "Please sign in first.",
+    "FORBIDDEN": "Your role does not include this action.",
+    "NOT_FOUND": "Not found, or you do not have access to it.",
+    "CONFLICT": "The change could not be saved because the data just changed. Reload the page and try again.",
+    "PAYLOAD_TOO_LARGE": "The data or file is too large.",
+    "UNSUPPORTED_MEDIA_TYPE": "This file type is not supported.",
+    "RATE_LIMITED": "Too many requests. Please try again later.",
+    "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again shortly.",
+    "INTERNAL_ERROR": "Something went wrong. Please try again.",
+    "reference": "Code for the technical team: {{id}}"
+  },
+  "recovery": {
+    "help": "Sign-In Help",
+    "forgotPassword": "Forgot password?",
+    "forgotEmail": "Forgot e-mail?",
+    "forgotPasswordTab": "Forgot Password",
+    "forgotEmailTab": "Forgot E-mail",
+    "backToLogin": "Back to Sign In",
+    "duration": {
+      "daysHours": "{{days}} d {{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min",
+      "minutes": "{{minutes}} min",
+      "lessThanMinute": "less than 1 min"
+    },
+    "validity": {
+      "label": "Remaining Link Validity",
+      "remaining": "Valid for {{time}}",
+      "expired": "The Link Has Expired",
+      "until": "until {{date}}"
+    },
+    "kind": {
+      "FORGOT_PASSWORD": "Forgot Password",
+      "FORGOT_EMAIL": "Forgot E-mail"
+    },
+    "status": {
+      "OPEN": "Waiting",
+      "RESOLVED": "Resolved",
+      "DISMISSED": "Dismissed"
+    },
+    "filter": {
+      "OPEN": "Waiting",
+      "RESOLVED": "Resolved",
+      "DISMISSED": "Dismissed",
+      "ALL": "All"
+    },
+    "errors": {
+      "ACCOUNT_INACTIVE": "The account is inactive. Activate it before creating a reset link."
+    },
+    "request": {
+      "title": "Contact the Administrators",
+      "subtitle": "An Admin will help you recover your account. Your request goes straight to their list.",
+      "introPassword": "Enter the e-mail of your account. After confirming who you are, an administrator sends you a link to set a new password.",
+      "introEmail": "Enter your name and a way to reach you. An administrator will look up your account and tell you the registered e-mail.",
+      "accountEmail": "Account E-mail",
+      "invalidEmail": "Not a valid e-mail address",
+      "contact": "How to Reach You",
+      "contactHint": "E.g. office WhatsApp number or another e-mail, so the administrator can confirm it is you.",
+      "message": "Message to the administrators",
+      "messageHintEmail": "E.g. your unit or the e-mail you think you used.",
+      "submit": "Send to the Administrators",
+      "tooMany": "Too many requests from this network. Try again in 1 hour.",
+      "sentTitle": "Request Sent",
+      "sentBody": "If the details match an account, an administrator will contact you using the details you gave. Never share your password with anyone, administrators included."
+    },
+    "reset": {
+      "title": "Set a New Password",
+      "account": "Account",
+      "submit": "Save New Password",
+      "doneTitle": "New Password Saved",
+      "doneBody": "Every device that was still signed in has been signed out. Sign in with your new password.",
+      "toLogin": "Sign In Now",
+      "askAgain": "Ask the administrators for a new link with the \"Forgot Password\" form.",
+      "newRequest": "Contact the Administrators",
+      "problem": {
+        "INVALID": "This link is unknown or incomplete.",
+        "EXPIRED": "This link has expired.",
+        "USED": "This link has already been used.",
+        "REVOKED": "This link was revoked by an administrator."
+      },
+      "activationTitle": "Activate Your Account",
+      "activationIntro": "Create a password for this account. Afterwards you can sign in with that e-mail and password.",
+      "activationSubmit": "Activate Account",
+      "activationDone": "Your Account Is Active",
+      "activationDoneBody": "Please sign in with your e-mail and the password you just created."
+    },
+    "dialog": {
+      "title": "Create a Reset Link for {{name}}",
+      "body_one": "The link is valid for {{count}} hour and works only once.",
+      "body_other": "The link is valid for {{count}} hours and works only once.",
+      "bodyNoHours": "The link is valid for a limited time and works only once.",
+      "activeWarning": "This account already has an active link. To never have two links for one account, the old link is revoked when the new one is created.",
+      "issue": "Create Link",
+      "replace": "Revoke & Create New Link",
+      "issued": "Reset link for {{email}} created.",
+      "issuedTitle": "Reset Link Ready to Send",
+      "linkFor": "Link for {{email}}",
+      "tipSend": "Send it only to the account owner, through a contact you have verified.",
+      "tipOnce": "The link is shown only this once. If it gets lost, create a new one (the old one is revoked).",
+      "tipWhat": "When opened, the owner sees the account e-mail and sets a new password. All their sessions are signed out."
+    },
+    "admin": {
+      "title": "Account Recovery",
+      "subtitle": "Requests from the \"Forgot Password\" and \"Forgot E-mail\" buttons on the sign-in page. Confirm who is asking through their contact, then create a time-limited reset link.",
+      "howNotified": "There is no automatic e-mail yet: the number of new requests shows in the Administration menu.",
+      "activeLinks": "Active Links",
+      "activeLinksHint": "An account can have only one active link. The bar shows the remaining validity.",
+      "noActiveLinks": "No reset link is active.",
+      "requests": "Requests",
+      "issuedBy": "Created by {{name}}",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke the link for {{email}}?",
+      "revokeBody": "The link stops working immediately. You can create a new one at any time.",
+      "revoked": "Link for {{email}} revoked.",
+      "pickAccount": "Choose an account…",
+      "findAccount": "Link to Account",
+      "linkAccount": "Link",
+      "linked": "Request linked to the account.",
+      "statusSaved": {
+        "OPEN": "Request reopened.",
+        "RESOLVED": "Request marked as resolved.",
+        "DISMISSED": "Request dismissed."
+      },
+      "ownerOnServer": "For safety, the owner account can only be recovered on the server by the technical team.",
+      "sentAt": "Sent {{date}}",
+      "sentTimes_one": "sent {{count}}×",
+      "sentTimes_other": "sent {{count}}×",
+      "typedEmail": "E-mail Entered",
+      "account": "Account:",
+      "noMatch": "This e-mail matches no account. Link it to the right account if needed.",
+      "findHint": "Find the account that matches the name and contact above, then link it.",
+      "activeLink": "Active Reset Link",
+      "handled": {
+        "RESOLVED": "Resolved by {{name}}, {{date}}",
+        "DISMISSED": "Dismissed by {{name}}, {{date}}"
+      },
+      "handledAuto": "Resolved automatically: the password was changed with the link",
+      "newLink": "Create New Link",
+      "issueLink": "Create Reset Link",
+      "resolve": "Mark Resolved",
+      "dismiss": "Dismiss",
+      "reopen": "Reopen",
+      "closeTitle": {
+        "RESOLVED": "Mark Request as Resolved",
+        "DISMISSED": "Dismiss Request"
+      },
+      "note": "Note",
+      "noteHint": "Optional, e.g. \"Told the e-mail by WhatsApp\". Only Admins see it.",
+      "emptyOpen": "No requests are waiting.",
+      "empty": "No requests for this filter.",
+      "adminOnly": "Links for Admin accounts are issued by the Lead Admin."
+    }
+  },
+  "pages": {
+    "login": {
+      "submit": "Sign In",
+      "invalid": "Incorrect email or password.",
+      "locked": "Too many failed attempts. Try again in 15 minutes.",
+      "support": "Need help? {{contact}}",
+      "remember": "Keep me signed in on this device",
+      "titleSite": "Sign In to {{name}}",
+      "noAccount": "No account yet? Accounts are created by an Admin. Please ask them for one."
+    },
+    "profile": {
+      "title": "My Profile",
+      "account": "Account",
+      "saved": "Profile saved.",
+      "passwordTitle": "Change Password",
+      "currentPassword": "Current Password",
+      "newPassword": "New Password",
+      "confirmPassword": "Repeat New Password",
+      "passwordHint": "At least 8 characters. A long sentence is safer than a short complex word.",
+      "mismatch": "The confirmation does not match the new password.",
+      "passwordChanged": "Password changed. Other devices have been signed out.",
+      "devices": {
+        "title": "Signed-In Devices",
+        "subtitle": "Devices that can still open your account without signing in again. If you do not recognise one, sign out all other devices and change your password.",
+        "unknown": "Unknown Device",
+        "current": "This Device",
+        "lastSeen": "Last Active {{date}}",
+        "rememberedUntil": "Remembered Until {{date}}",
+        "notRemembered": "Signs out when the browser closes or after inactivity",
+        "revokeOthers": "Sign Out All Other Devices",
+        "revokeTitle": "Sign out all other devices?",
+        "revokeBody_one": "{{count}} other device will be signed out and must sign in again. This device stays signed in.",
+        "revokeBody_other": "{{count}} other devices will be signed out and must sign in again. This device stays signed in.",
+        "revoked": "All other devices have been signed out."
+      },
+      "spaces": "My Workspaces",
+      "noSpaces": "This account is not in a workspace yet. Ask an administrator to add it."
+    },
+    "adminUsers": {
+      "title": "Users",
+      "subtitle": "Create accounts, set their role, and help people who cannot sign in.",
+      "search": "Search name or email…",
+      "create": "Create Account",
+      "created": "Account {{email}} created.",
+      "tempPasswordTitle": "Temporary Password for {{email}}",
+      "tempPasswordBody": "Shown only this once. Hand it over securely and ask the owner to change it in Profile right away.",
+      "inactive": "Inactive",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "deactivateTitle": "Deactivate {{name}}?",
+      "deactivateBody": "They are signed out of every device immediately and cannot sign in until reactivated.",
+      "updated": "Account {{name}} updated.",
+      "empty": "No matching users.",
+      "permanent": "Site Owner",
+      "resetLink": "Reset Link",
+      "roleLegend": "Website Role",
+      "notActivated": "Not Activated",
+      "firstSpace": "Add to a Workspace",
+      "noSpace": "Not Yet",
+      "spaces": "Workspaces",
+      "noSpaces": "Not in a Workspace Yet",
+      "lastSeen": "Last Active",
+      "never": "No Sign-In on Record"
+    },
+    "adminSettings": {
+      "title": "Site Settings",
+      "subtitle": "Applies to the whole site. Changes take effect within seconds.",
+      "general": "General",
+      "security": "Sign-In Security",
+      "retention": "Data Retention",
+      "siteName": "Site Name",
+      "siteNameHint": "Shown on the sign-in page and in the browser tab.",
+      "announcement": "Announcement",
+      "announcementHint": "Shown as a strip above every page, public pages included. Leave empty to hide it.",
+      "defaultLocale": "Default Language",
+      "defaultLocaleHint": "For visitors who have not chosen a language yet.",
+      "supportContact": "Support Contact",
+      "supportContactHint": "How to reach the administrators, shown on the sign-in page (e.g. team name and office WhatsApp).",
+      "sessionHours": "Sign-In Session Length (Hours)",
+      "sessionHoursHint": "1-72 hours. Applies to the next sign-in.",
+      "idleMinutes": "Sign Out When Idle (Minutes)",
+      "idleMinutesHint": "5-1440 minutes without activity.",
+      "save": "Save Settings",
+      "saved": "Site settings saved.",
+      "noChanges": "Nothing to save.",
+      "lastChanged": "Changed {{date}} by {{name}}",
+      "isDefault": "Default Value",
+      "linkHours": "Reset Link Validity (Hours)",
+      "linkHoursHint": "1-168 hours. Applies to links created from now on.",
+      "rememberDays": "\"Keep Me Signed In\" Duration (Days)",
+      "rememberDaysHint": "0-90 days. Enter 0 to hide this option on the sign-in page. Remembered sessions do not time out after inactivity.",
+      "shortLinkBase": "Short Link Address",
+      "shortLinkBaseHint": "Leave empty to use this website's address. Fill it in when the IT team sets up a shorter domain that points to this website, e.g. https://example.id/.",
+      "public": "Public Pages",
+      "publicEnabled": "Open the Gallery and Every Public Page",
+      "publicEnabledHint": "The main switch. When off, the gallery, links and every iframe stop showing until it is turned on again.",
+      "publicTitle": "Gallery Title",
+      "publicTitleEn": "Gallery Title (English)",
+      "publicIntro": "Gallery Opening Line",
+      "publicIntroEn": "Gallery Opening Line (English)",
+      "emptyDefault": "Leave empty to use the built-in text.",
+      "origins": "Websites Allowed to Embed",
+      "originsHint": "One address per line, e.g. https://paskerid.kemnaker.go.id or https://*.kemnaker.go.id. A link can have its own list.",
+      "snapshotCount": "Data Snapshots Kept",
+      "snapshotCountHint": "1-60 per dataset. The snapshot in use is never deleted.",
+      "revisionCount": "Versions Kept",
+      "revisionCountHint": "10-500 per chart or dashboard. The published version is never deleted.",
+      "trashDays": "Days in the Trash",
+      "trashDaysHint": "7-365 days. After that it is deleted for good."
+    },
+    "notFound": {
+      "title": "Page Not Found",
+      "body": "The address you opened does not exist or has moved.",
+      "item": "Nothing was found. It may have been deleted, or you are not a member of this workspace.",
+      "home": "To the Front Page"
+    },
+    "broken": {
+      "title": "This Page Could Not Be Shown",
+      "body": "Please reload. If it happens again, tell the administrator and include the address of the page."
+    }
+  },
+  "removal": {
+    "irreversible": "This cannot be undone.",
+    "checking": "Checking what it holds…",
+    "account": {
+      "edit": "Edit",
+      "editTitle": "Edit Account {{name}}",
+      "permanentEmail": "The site owner's e-mail is set on the server.",
+      "saved": "Account {{name}} saved.",
+      "delete": "Delete",
+      "title": "Delete the account of {{name}}?",
+      "removableBody": "This account has not done any work yet, so it is removed completely.",
+      "retireBody": "This account has work to its name: {{dashboards}} dashboards, {{worksheets}} charts, {{stories}} stories and {{datasets}} datasets. All of it stays and the name stays on record, but the account leaves every workspace, cannot sign in any more, and its e-mail can be used for a new account.",
+      "confirm": "Delete Account",
+      "done": "Account {{name}} deleted."
+    }
+  },
+  "signIn": {
+    "showPassword": "Show Password",
+    "intro": "Sign in with your account e-mail and password.",
+    "welcome": {
+      "eyebrow": "Labour Market Data in One Place",
+      "title": "Welcome",
+      "body": "Here the Pusat Pasar Kerja team prepares data, builds charts and dashboards, and shows them to the public once an Admin approves.",
+      "guide": "Read the Guide"
+    }
+  },
+  "bulk": {
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "clear": "Clear Selection"
+  }
+}

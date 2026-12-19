@@ -1,0 +1,63 @@
+{
+  "types": {
+    "KPI": "Angka Kunci",
+    "BAR": "Grafik Batang",
+    "BAR_HORIZONTAL": "Batang Mendatar",
+    "LINE": "Grafik Garis",
+    "AREA": "Grafik Area",
+    "COMBO": "Batang dan Garis",
+    "DONUT": "Grafik Donat",
+    "TABLE": "Tabel",
+    "HEATMAP": "Peta Panas",
+    "TREEMAP": "Peta Kotak",
+    "SCATTER": "Grafik Sebar",
+    "MAP": "Peta Provinsi"
+  },
+  "typeHint": {
+    "KPI": "Satu angka besar, dengan perubahannya.",
+    "BAR": "Membandingkan kategori atau periode.",
+    "BAR_HORIZONTAL": "Peringkat dengan nama yang panjang.",
+    "LINE": "Perkembangan dari waktu ke waktu.",
+    "AREA": "Perkembangan jumlah dan susunannya.",
+    "COMBO": "Jumlah sebagai batang, rasio sebagai garis.",
+    "DONUT": "Bagian dari keseluruhan, paling banyak delapan.",
+    "TABLE": "Angka persis untuk dibaca satu per satu.",
+    "HEATMAP": "Dua kategori sekaligus, warna sebagai besaran.",
+    "TREEMAP": "Banyak bagian, kotak sebesar nilainya.",
+    "SCATTER": "Hubungan antara dua ukuran.",
+    "MAP": "Nilai setiap provinsi di peta kotak."
+  },
+  "words": {
+    "none": "Tanpa Keterangan",
+    "other": "Lainnya",
+    "yes": "Ya",
+    "no": "Tidak",
+    "rows": "Jumlah Baris",
+    "total": "Total"
+  },
+  "kpi": {
+    "against": "dibanding {{period}}",
+    "period": "pada {{period}}"
+  },
+  "empty": "Tidak Ada Data",
+  "emptyBody": "Tidak ada baris yang cocok dengan pilihan ini.",
+  "allMasked": "Angkanya Disamarkan",
+  "allMaskedBody": "Kelompoknya terlalu kecil, sehingga angkanya tidak ditampilkan demi melindungi data pribadi.",
+  "noValue": "Tidak Ada Data",
+  "maskedCell": "Disamarkan karena kelompoknya terlalu kecil.",
+  "masked_one": "{{count}} angka disamarkan karena kelompoknya terlalu kecil.",
+  "masked_other": "{{count}} angka disamarkan karena kelompoknya terlalu kecil.",
+  "truncated_one": "Hanya {{count}} baris pertama yang ditampilkan.",
+  "truncated_other": "Hanya {{count}} baris pertama yang ditampilkan.",
+  "unknownProvinces_one": "{{count}} nama tidak dikenali sebagai provinsi: {{names}}.",
+  "unknownProvinces_other": "{{count}} nama tidak dikenali sebagai provinsi: {{names}}.",
+  "seriesLeft_one": "{{count}} kelompok lain hanya ada di tabel.",
+  "seriesLeft_other": "{{count}} kelompok lain hanya ada di tabel.",
+  "describe": "{{count}} kategori. Tertinggi {{top}} ({{topValue}}), terendah {{low}} ({{lowValue}})",
+  "describeSeries": "{{count}} kelompok: {{names}}",
+  "describeTable": "Semua angkanya tersedia lewat Lihat Tabel.",
+  "tablePages": "Halaman Tabel",
+  "tablePage": "Halaman {{page}} dari {{pages}}",
+  "broken": "Gambarnya Gagal Dibuat",
+  "brokenBody": "Angkanya tetap bisa dibaca lewat Lihat Tabel."
+}

@@ -1,0 +1,35 @@
+{
+  "gallery": {
+    "title": "Dashboard Gallery",
+    "lead": "Indonesia's labour market data from Pusat Pasar Kerja, Ministry of Manpower. Open a dashboard, filter the data yourself, then download or share what you find.",
+    "search": "Search Dashboards",
+    "searchPlaceholder": "Name, topic or data source",
+    "sort": "Sort By",
+    "newest": "Newest",
+    "popular": "Most Viewed",
+    "name": "By Name",
+    "kind": "Type",
+    "allKinds": "All Types",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "views_one": "{{count}} view",
+    "views_other": "{{count}} views",
+    "sources": "Source: {{list}}",
+    "asOf": "Data as of {{date}}",
+    "emptyTitle": "No Dashboards Published Yet",
+    "emptyBody": "Dashboards appear here once an administrator publishes them.",
+    "none": "No dashboard matches. Try another word or clear the filters.",
+    "offTitle": "The Gallery Is Closed",
+    "offBody": "The public pages are switched off by the administrator. Please come back later."
+  },
+  "share": {
+    "opened": "{{title}} is open.",
+    "goneTitle": "Dashboard Not Available",
+    "goneBody": "This dashboard is not, or no longer, shown to the public. It may be under revision.",
+    "toGallery": "Go to the Gallery"
+  },
+  "embed": {
+    "full": "Open Full Page",
+    "home": "Dashboard by PASKER ID, open the website in a new tab"
+  }
+}

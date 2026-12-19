@@ -331,6 +331,8 @@ export interface ContentDetail<B extends ContentBundle = ContentBundle> extends 
   updated_by: UserRef | null
   can_edit: boolean
   share: ShareLinkDto | null
+  /** How old the figures of each dataset are. */
+  stamps: Record<IdString, DataStamp>
 }
 
 export interface RevisionDto {

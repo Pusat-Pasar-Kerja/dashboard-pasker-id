@@ -1,0 +1,4 @@
+# A robots.txt only counts at the root of a domain; the private pages also say "noindex"
+# in their own headers (root .htaccess), which works at every address.
+User-agent: *
+Allow: /

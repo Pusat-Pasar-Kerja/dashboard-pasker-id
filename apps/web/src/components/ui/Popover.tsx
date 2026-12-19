@@ -1,0 +1,189 @@
+import type { LucideIcon } from 'lucide-react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { useExitRef } from './exit'
+
+export interface TriggerProps {
+  'aria-expanded': boolean
+  'aria-controls': string | undefined
+  'data-popover-trigger': ''
+  onClick: () => void
+}
+
+/**
+ * A panel under its button: filter choices, menus. Closes on a click elsewhere and on
+ * Escape, gives the focus back, and opens to the side that has room.
+ */
+export function Popover({
+  trigger,
+  children,
+  label,
+  className = 'w-72',
+  align = 'start',
+  block = false,
+}: {
+  trigger: (props: TriggerProps, open: boolean) => ReactNode
+  children: (close: () => void) => ReactNode
+  label: string
+  /** Size of the panel. */
+  className?: string
+  align?: 'start' | 'end'
+  /** The button fills its parent. */
+  block?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const close = useCallback(
+    (focusBack = true) => {
+      setOpen(false)
+      if (focusBack) document.querySelector<HTMLElement>(`[aria-controls="${id}"]`)?.focus()
+    },
+    [id],
+  )
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) close(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      close()
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey, true)
+    }
+  }, [open, close])
+
+  return (
+    <div ref={root} className={`relative ${block ? 'w-full' : 'inline-flex'}`}>
+      {trigger(
+        {
+          'aria-expanded': open,
+          'aria-controls': open ? id : undefined,
+          'data-popover-trigger': '',
+          onClick: () => setOpen((now) => !now),
+        },
+        open,
+      )}
+      {open && (
+        <Panel id={id} label={label} align={align} className={className}>
+          {children(close)}
+        </Panel>
+      )}
+    </div>
+  )
+}
+
+function Panel({
+  id,
+  label,
+  align,
+  className,
+  children,
+}: {
+  id: string
+  label: string
+  align: 'start' | 'end'
+  className: string
+  children: ReactNode
+}) {
+  const exitRef = useExitRef<HTMLDivElement>()
+  const inner = useRef<HTMLDivElement>(null)
+  const [side, setSide] = useState(align)
+  useLayoutEffect(() => {
+    const box = inner.current?.parentElement?.getBoundingClientRect()
+    if (!box) return
+    if (box.right > document.documentElement.clientWidth - 4) setSide('end')
+    else if (box.left < 4) setSide('start')
+  }, [])
+  return (
+    <div
+      ref={exitRef}
+      id={id}
+      role="group"
+      aria-label={label}
+      data-popover=""
+      className={`absolute top-full z-40 mt-1.5 max-w-[calc(100vw-1.5rem)] animate-pop-in rounded-xl border border-line-strong bg-surface p-1.5 text-left shadow-lg ${
+        side === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
+      } ${className}`}
+    >
+      <div ref={inner}>{children}</div>
+    </div>
+  )
+}
+
+export interface MenuAction {
+  label: string
+  icon?: LucideIcon
+  onSelect: () => void
+  danger?: boolean
+  disabled?: boolean
+  /** A thin line above, to group actions. */
+  separated?: boolean
+}
+
+/** A short list of actions behind one button. */
+export function ActionMenu({
+  label,
+  trigger,
+  actions,
+  align = 'end',
+  className = 'w-60',
+}: {
+  label: string
+  trigger: (props: TriggerProps, open: boolean) => ReactNode
+  actions: MenuAction[]
+  align?: 'start' | 'end'
+  className?: string
+}) {
+  return (
+    <Popover label={label} trigger={trigger} align={align} className={className}>
+      {(close) => (
+        <ul
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+            event.preventDefault()
+            const items = [
+              ...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled)'),
+            ]
+            const at = items.indexOf(document.activeElement as HTMLElement)
+            const step = event.key === 'ArrowDown' ? 1 : -1
+            items[(at + step + items.length) % items.length]?.focus()
+          }}
+        >
+          {actions.map(({ label: text, icon: Icon, onSelect, danger, disabled, separated }) => (
+            <li key={text} className={separated ? 'mt-1 border-t border-line pt-1' : ''}>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  close()
+                  onSelect()
+                }}
+                className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm disabled:opacity-45 ${
+                  danger ? 'text-danger hover:bg-danger-soft' : 'text-ink hover:bg-brand-50'
+                }`}
+              >
+                {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
+                <span className="min-w-0 break-words">{text}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Popover>
+  )
+}

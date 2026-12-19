@@ -1,0 +1,35 @@
+{
+  "gallery": {
+    "title": "Galeri Dashboard",
+    "lead": "Data pasar kerja Indonesia dari Pusat Pasar Kerja, Kementerian Ketenagakerjaan. Pilih dashboard, saring sendiri datanya, lalu unduh atau bagikan hasilnya.",
+    "search": "Cari Dashboard",
+    "searchPlaceholder": "Nama, topik, atau sumber data",
+    "sort": "Urutkan",
+    "newest": "Terbaru",
+    "popular": "Paling Banyak Dilihat",
+    "name": "Urut Nama",
+    "kind": "Jenis",
+    "allKinds": "Semua Jenis",
+    "count_one": "{{count}} tayangan",
+    "count_other": "{{count}} tayangan",
+    "views_one": "{{count}} kali dilihat",
+    "views_other": "{{count}} kali dilihat",
+    "sources": "Sumber: {{list}}",
+    "asOf": "Data per {{date}}",
+    "emptyTitle": "Belum Ada Dashboard yang Tayang",
+    "emptyBody": "Dashboard muncul di sini setelah admin menayangkannya.",
+    "none": "Tidak ada dashboard yang cocok. Coba kata lain atau hapus saringannya.",
+    "offTitle": "Galeri Sedang Ditutup",
+    "offBody": "Tampilan publik sedang dimatikan oleh admin. Silakan kembali lagi nanti."
+  },
+  "share": {
+    "opened": "{{title}} terbuka.",
+    "goneTitle": "Dashboard Tidak Ditayangkan",
+    "goneBody": "Dashboard ini belum atau tidak lagi ditayangkan untuk umum. Mungkin sedang diperbarui.",
+    "toGallery": "Lihat Galeri"
+  },
+  "embed": {
+    "full": "Buka Halaman Penuh",
+    "home": "Dashboard oleh PASKER ID, buka situsnya di tab baru"
+  }
+}
