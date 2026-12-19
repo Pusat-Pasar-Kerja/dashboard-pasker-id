@@ -173,7 +173,8 @@ describe('personal data stored as numbers', () => {
   })
 
   it('recognises identity and phone numbers', () => {
-    expect(privacyOf('kolom', numbers(3273014508900001, 3204112203850002), false)).toBe('PERSONAL')
+    // No region has the code 40, so these belong to nobody.
+    expect(privacyOf('kolom', numbers(4073014508900001, 4004112203850002), false)).toBe('PERSONAL')
     const phones = [81234567890, 6281234567891, 82134567892, 85734567893, 89534567894]
     expect(privacyOf('kolom', numbers(...phones), false)).toBe('PERSONAL')
   })

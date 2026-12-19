@@ -162,8 +162,8 @@ describe('files', () => {
       editor,
       [
         'Nama,NIK,Email,Provinsi,Usia',
-        'Contoh Satu,3201010101010001,satu@contoh.test,Bali,20',
-        'Contoh Dua,3201010101010002,dua@contoh.test,Bali,21',
+        'Contoh Satu,4001010101010001,satu@contoh.test,Bali,20',
+        'Contoh Dua,4001010101010002,dua@contoh.test,Bali,21',
       ].join('\n'),
       { is_people: true },
     )
@@ -178,7 +178,7 @@ describe('files', () => {
     )
     const stored = await h.services.storage.read(path!.file_path)
     expect(stored.includes('Contoh Satu')).toBe(false)
-    expect(stored.includes('3201010101010001')).toBe(false)
+    expect(stored.includes('4001010101010001')).toBe(false)
   })
 })
 
@@ -448,7 +448,7 @@ describe('a source database', () => {
       await execute(
         h.pool,
         `INSERT INTO ${TEST_SOURCE}.uji_pelamar (kode, provinsi) VALUES (?, ?)`,
-        [3201010101010001 + i, 'Bali'],
+        [4001010101010001 + i, 'Bali'],
       )
     }
     const made = await editor.post(`${ws}/datasets`, {
