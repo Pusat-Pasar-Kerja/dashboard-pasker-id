@@ -20,6 +20,11 @@ _Technical traps found in this project, and their fixes._
   _A fieldset needs min-w-0, or long content widens the page on phones._
 - **Penyimpanan browser bisa melempar galat di dalam iframe website lain.** Selalu lewat `lib/storage.ts`.
   _Browser storage can throw inside a third-party iframe; always go through lib/storage.ts._
+- **Teks berukuran px tidak ikut membesar** saat Ukuran Teks diubah, dan titik ganti susunan dalam px tidak tahu teksnya
+  membesar. Pakai rem, dan bagi lebarnya dengan ukuran teks seperti di `board/Canvas.tsx`.
+  _Text in px ignores the reader's text size, and so do breakpoints in px; use rem and divide the width by the text size._
+- **Tombol di dalam `Popover` ikut lebar pembungkusnya.** Beri `rootClass` bila harus mengisi barisnya.
+  _A button inside Popover is as wide as its wrapper; use rootClass to let it fill the row._
 
 ## Grafik / Charts
 
@@ -30,9 +35,21 @@ _Technical traps found in this project, and their fixes._
   _label.offset is ignored next to labelLayout; use labelLayout.dy._
 - **Heatmap butuh `visualMap`** walaupun disembunyikan.
   _A heatmap needs a visualMap, even a hidden one._
+- **`hideOverlap` tidak menjaga nama di tepi,** jadi nama periode terakhir bisa terpotong. Jarak nama periode dipilih sendiri
+  di `periodNames()`.
+  _hideOverlap does not protect names at the edge; periodNames() chooses their distance._
 
 ## Data dan API / Data and API
 
+- **Menyembunyikan satu angka tidak cukup.** Totalnya dikurangi yang terlihat menghasilkan yang disembunyikan, dan selisih
+  dua saringan bisa berisi satu orang. Aturannya ada di `engine/people.ts`; jangan menghitung data orang di luar itu.
+  _Hiding one figure is not enough: the total gives it back, and two filters can differ by one person. The rules live in
+  engine/people.ts; never count people anywhere else._
+- **Percobaan masuk dicatat dulu, baru dihitung.** Bila dihitung dulu, sepuluh permintaan bersamaan sama-sama melihat nol
+  kegagalan.
+  _Record a sign-in attempt before counting; otherwise ten simultaneous ones all see zero failures._
+- **`X-Forwarded-For` dibaca dari belakang.** Yang di depan bisa ditulis siapa saja. Jumlah perantaranya ada di `PROXY_HOPS`.
+  _X-Forwarded-For is read from the end; anyone can write the front. PROXY_HOPS says how many proxies there are._
 - **Nama tidak unik.** Dua data atau dua dashboard boleh bernama sama, jadi selalu bandingkan `id`. Dialog hapus pernah
   menolak data yang tidak dipakai karena namanya sama dengan data lain.
   _Names are not unique; always compare ids._

@@ -31,7 +31,10 @@ still waits for an answer is in HANDOFF.md._
 | Grafik dihitung dari salinan data di server, bukan dari database sumber setiap kali halaman dibuka. _Charts come from a snapshot, not the live database._ | Satu grafik langsung dari tabel jutaan baris butuh 4 sampai lebih dari 30 detik; satu halaman dari salinan 0,1 sampai 0,35 detik. _Seconds instead of half a minute._ |
 | Data baru yang barisnya berkurang 10% atau lebih ditahan sampai disetujui. _A much smaller snapshot waits for approval._ | Data yang terkirim sebagian tidak sempat tampil ke publik. _Half a delivery never reaches the public._ |
 | Kelompok kecil disamarkan, juga di pilihan saringan; kolom pribadi tidak pernah disimpan. _Small groups are masked, personal columns never stored._ | Angka kecil bisa menunjuk satu orang (UU PDP). _A small figure can point at one person._ |
-| Baris rinci hanya dengan izin, keperluan tertulis, dan masa berlaku; tidak pernah di halaman publik. _Detail rows need permission and a purpose._ | Pimpinan tetap bisa melihatnya, dan selalu tercatat siapa membuka apa. _Leaders can look; access is recorded._ |
+| Kelompok kecil tidak disebut sama sekali, dan "terlalu sedikit" terlihat sama dengan "tidak ada". _Small groups are left out, names too; too few looks like none._ | Nama kelompoknya, atau jawaban yang berbeda, sudah memberi tahu bahwa orangnya ada. _A name or a different answer already tells that somebody is there._ |
+| Di halaman publik jumlah orang dibulatkan ke kelipatan 5; pengguna yang masuk melihat angka tepat. _Visitors see people in fives, signed-in people see exact figures._ | Selisih dua saringan tidak menunjuk satu orang. Ini memperkecil risiko, bukan jaminan terhadap ribuan pertanyaan gabungan; karena itu ada batas beban per alamat. _The difference between two filters no longer points at one person; it lowers the risk and is no proof against thousands of combined questions, hence the limit per address._ |
+| Nilai terkecil dan terbesar tidak tersedia untuk data orang. _No smallest or largest value for data about people._ | Keduanya selalu milik satu orang. _Each of them is one person._ |
+| Baris rinci hanya dengan izin, keperluan tertulis, dan masa berlaku; tidak pernah di halaman publik. Setiap halamannya tercatat. _Detail rows need permission and a purpose; every page is logged._ | Pimpinan tetap bisa melihatnya, dan selalu jelas siapa membuka apa. _Leaders can look; access is recorded._ |
 | Hanya data berstatus TERBUKA yang boleh tayang; data baru selalu mulai TERBATAS. _Only open datasets may be public._ | Lupa mengatur tidak berakibat bocor. _Forgetting a setting leaks nothing._ |
 | Sumber baru berupa MariaDB, CSV, dan Excel. _MariaDB, CSV and Excel first._ | Itu yang dipakai sekarang; lainnya menyusul bila ada kebutuhannya. _That is what is in use today._ |
 | Nama dan nomor narahubung dihitung sebagai data pribadi. _Contact persons count as personal data._ | Tetap menunjuk satu orang walaupun tertulis di lowongan. _They still point at one person._ |
@@ -43,7 +46,8 @@ still waits for an answer is in HANDOFF.md._
 | Keputusan / Decision | Alasan / Reason |
 |---|---|
 | Penyunting mengajukan satu versi; Admin menyetujui, menolak dengan catatan, atau mematikan kapan saja. _Editors request, admins decide._ | Sesuai keputusan Pemilik, dan perubahan berikutnya tidak tampil sebelum disetujui lagi. _Later changes wait for a new approval._ |
-| Setiap Simpan membuat versi utuh. _Every save is a complete version._ | Versi lama bisa dikembalikan dan halaman publik tidak berubah diam-diam. _Old versions can return; public pages never change silently._ |
+| Setiap Simpan membuat versi utuh, termasuk nama kolom, format angka, dan rumus yang dipakai. _Every save is a complete version, with its labels, formats and formulas._ | Versi lama bisa dikembalikan, dan mengubah data tidak diam-diam mengubah halaman publik. _Old versions can return; changing a dataset never changes a public page silently._ |
+| Data yang ditutup ikut menutup seluruh halaman publik yang memakainya. _Closing a dataset closes every public page that uses it._ | Menutup harus berarti tertutup, dan halaman yang separuh kosong membingungkan. _Closed must mean closed; half a page only confuses._ |
 | Admin bisa bekerja di semua ruang kerja, tetapi hanya Admin Utama yang mengangkat dan mencabut Admin. _Admins work everywhere; only the main admin appoints admins._ | Satu Admin tidak bisa mengeluarkan Admin lain. _No admin can push out another._ |
 | Penggunaan dihitung per hari dan per situs, tanpa data pengunjung. _Usage per day and site, nothing about visitors._ | Cukup untuk menilai manfaat dan tidak mengumpulkan data pribadi. _Enough to judge use without personal data._ |
 
@@ -64,7 +68,18 @@ still waits for an answer is in HANDOFF.md._
 | Peta memakai kotak sama besar untuk 38 provinsi. _A tile map of the 38 provinces._ | DKI Jakarta terbaca semudah Papua, dan tidak ada soal izin pakai peta. _Small provinces stay readable; no map licence needed._ |
 | Paling banyak delapan warna, sisanya "Lainnya"; warna mengikuti nama, bukan urutan. _Eight colours at most; colour follows the name._ | Tetap terbaca oleh orang buta warna, dan warna tidak berpindah saat disaring. _Readable with colour blindness; colours never jump._ |
 | PNG, PDF, Excel, dan CSV dibuat di browser, selalu dengan warna terang. _Files are made in the browser, always in light colours._ | Server tidak terbebani, isinya sama dengan yang dilihat, dan hasil cetaknya terbaca. _No load on the server; files match the screen and print well._ |
+| Kartu angka membesar mengikuti isinya, dan susunan mengikuti ukuran teks, bukan hanya lebar layar. _Key figure cards grow with their text; the layout follows the text size too._ | Tulisan tidak menutupi angka di HP kecil atau saat teks dibesarkan. _Words never cover a figure on a small phone or with larger text._ |
 | Angka di grafik batang dan garis tidak tampil bila tidak diminta penyunting. _Figures on bars and lines are off until an editor asks._ | Angka yang berdesakan sulit dibaca; nilainya selalu ada di keterangan kursor dan tabel. _Crowded figures are hard to read._ |
+
+## Keamanan / Security
+
+| Keputusan / Decision | Alasan / Reason |
+|---|---|
+| Hitungan baru dari satu alamat dibatasi 20 detik kerja server per menit. _New questions from one address get 20 seconds of server time per minute._ | Satu orang tidak bisa memperlambat situs bagi yang lain. Jawaban yang sudah ada tidak dihitung, jadi pembaca biasa tidak terkena. _Nobody can slow the site down for others; known answers cost nothing._ |
+| Ganti peran, email, atau status akun mengakhiri semua sesi dan tautan reset orangnya. _A new role, address or status ends every session and reset link._ | Hak lama tidak tertinggal di perangkat lain. _Old rights do not stay behind on another device._ |
+| Permintaan pemulihan dengan kontak yang berbeda tidak digabung. _Recovery requests with different contact details stay apart._ | Orang lain tidak bisa menyisipkan nomornya ke permintaan yang asli. _Nobody can slip a number into someone else's request._ |
+| Menulis SQL butuh izin di koneksinya, dan database aplikasi ini tidak bisa menjadi sumber. _Writing SQL needs the connection's permission; the application's own database is never a source._ | Penyunting tidak bisa melihat akun, log, atau isi ruang kerja lain lewat SQL. _Editors cannot reach accounts, logs or other workspaces through SQL._ |
+| Alamat IP ditampilkan di daftar perangkat pada Profil Saya. _The list of signed-in devices shows the address._ | Pemilik akun bisa mengenali perangkat asing, dan pengelola server bisa memastikan alamat pengunjung terbaca. _People can spot a strange device, and the server team can see that addresses are read correctly._ |
 
 ## Teknologi / Technology
 

@@ -24,6 +24,10 @@ _What was asked, what changed and what was approved, oldest first; details are i
 - **Perubahan / Change:** API, tampilan web, data contoh, skrip server, dan dokumen. Pemasangannya diuji di Linux kosong
   lewat GitHub.
   _API, web app, sample data, server script and documents; the installation is tried on an empty Linux machine on GitHub._
+- **Peninjauan / Review:** sebelum dirilis, perlindungan data orang, izin, masuk akun, dan beban server ditinjau ulang.
+  Dua puluh celah ditutup, dan hampir semuanya dijaga tes. Alasannya ada di `DECISIONS.md`.
+  _Before the release, the protection of people, permissions, sign-in and server load were reviewed; twenty gaps were
+  closed, nearly all of them guarded by tests._
 - **Persetujuan / Approval:** belum dilihat Pemilik. Keputusannya menunggu tanggapan.
   _Not seen by the owner yet; the decisions wait for a response._
 - **Catatan / Notes:** belum dipasang di server dan belum memakai data asli.

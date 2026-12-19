@@ -16,7 +16,7 @@ and compose charts without code; administrators decide what the public sees. The
 | Penyusun          | Grafik, dashboard, dan cerita data, lengkap dengan riwayat versi serta tombol Urungkan dan Ulangi                                                |
 | Data              | Dari berkas Excel dan CSV, atau dari database MySQL dan MariaDB dengan jadwal pembaruan                                                          |
 | Penayangan        | Penyunting mengajukan satu versi, lalu Admin menyetujui, mengembalikan, atau mematikannya kapan saja                                             |
-| Perlindungan data | Kolom pribadi tidak disimpan, kelompok kecil disamarkan, dan baris rinci dibuka per orang dengan batas waktu                                     |
+| Perlindungan data | Kolom pribadi tidak disimpan, kelompok kecil tidak ditampilkan, dan baris rinci dibuka per orang dengan batas waktu                              |
 | Aksesibilitas     | Ukuran teks, tema gelap, kontras tinggi, pembacaan halaman, dan tabel untuk setiap grafik                                                        |
 
 ## Susunan

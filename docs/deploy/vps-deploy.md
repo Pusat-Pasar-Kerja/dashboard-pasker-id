@@ -145,7 +145,25 @@ dicabut atau dimatikan dari website, hanya lewat perintah di server.
 _Creates the first administrator with a temporary password shown once, and makes the account permanent, so nobody can
 remove it from the website._
 
-### Langkah 8: Pasang Perintah Pembaruan
+### Langkah 8: Pastikan Alamat Pengunjung Terbaca
+
+Batas percobaan masuk dan batas beban dihitung untuk setiap alamat IP pengunjung. Bila yang terbaca justru alamat
+firewall, semua orang dihitung sebagai satu pengunjung, dan satu orang yang salah kata sandi bisa menahan semuanya.
+
+1. Masuk ke website dari dua jaringan, misalnya dari kantor dan dari HP dengan data seluler.
+2. Buka **Profil Saya**, lalu lihat **Perangkat yang Sedang Masuk**. Kedua alamat IP-nya harus berbeda.
+3. Bila sama, ganti `PROXY_HOPS=1` menjadi `PROXY_HOPS=2` di `api.env`, lalu jalankan `bash ops/dashboard.sh restart`.
+   Keluar dan masuk lagi dari keduanya, lalu periksa ulang.
+4. Bila masih sama, kembalikan ke `1` dan minta tim jaringan meneruskan alamat pengunjung lewat header
+   `X-Forwarded-For`.
+
+Jangan memakai angka yang lebih besar dari yang dibutuhkan, karena pengunjung jadi bisa mengarang alamatnya.
+
+_Limits count per visitor address. Sign in from two networks and compare the addresses under Profil Saya. When they are
+the same, set PROXY_HOPS=2 and restart; when that does not help, set it back to 1 and ask the network team to pass
+X-Forwarded-For on. A number that is too large lets visitors invent their address._
+
+### Langkah 9: Pasang Perintah Pembaruan
 
 ```bash
 cp ops/update.sh.example update.sh && chmod +x update.sh
@@ -155,7 +173,7 @@ Sesudah ini pembaruan cukup dengan `./update.sh`.
 
 _From now on, ./update.sh is all an update needs._
 
-### Langkah 9: Uji Backup
+### Langkah 10: Uji Backup
 
 ```bash
 bash ops/dashboard.sh backup uji
@@ -175,19 +193,21 @@ touched._
 - [ ] Testboard tetap terbuka seperti biasa.
 - [ ] Admin Utama sudah masuk dan mengganti kata sandi sementaranya di Profil Saya.
 - [ ] Di Pengaturan Situs, Kontak Bantuan dan Situs yang Boleh Memasang Iframe sudah diisi.
-- [ ] Uji backup di Langkah 9 berhasil, dan satu salinannya sudah disimpan di tempat lain.
+- [ ] Dua jaringan yang berbeda menampilkan alamat IP yang berbeda di Profil Saya (Langkah 8).
+- [ ] Uji backup di Langkah 10 berhasil, dan satu salinannya sudah disimpan di tempat lain.
 - [ ] Alamat `http://DOMAIN/dashboard/` berpindah sendiri ke `https://`. Pengalihan ini dan header HSTS diatur di domain
       atau firewall-nya, karena berlaku untuk semua website di domain itu. Aplikasi ini tidak mengirim header HSTS.
 
 _Before sharing: address checks pass, the site opens on mobile data, Testboard still works, the administrator changed the
-temporary password, site settings are filled in, a tested backup is stored elsewhere, and http moves on to https, which
-the domain or its firewall arranges together with HSTS._
+temporary password, site settings are filled in, visitors are told apart by address, a tested backup is stored elsewhere,
+and http moves on to https, which the domain or its firewall arranges together with HSTS._
 
 ## 5. Menyambungkan Database Sumber
 
 Kata sandi database sumber hanya disimpan di server. Website hanya mengenal namanya.
 
-1. Tim database membuat akun baca dengan `database/04_sumber_akun_contoh.sql`.
+1. Tim database membuat akun baca dengan `database/04_sumber_akun_contoh.sql`. Akun itu hanya boleh membaca tabel atau
+   view yang tidak memuat kolom pribadi. Inilah pengaman yang sebenarnya; pemeriksaan di aplikasi hanya pengaman kedua.
 2. Tambahkan kata sandinya di `api.env` dengan nama yang diawali `SOURCE_`, misalnya:
 
    ```text
@@ -198,8 +218,9 @@ Kata sandi database sumber hanya disimpan di server. Website hanya mengenal nama
 4. Di website, buka Koneksi Data, tekan Tambah Koneksi, dan isi Nama Kata Sandi di Server dengan `SOURCE_LOWONGAN`. Tekan
    Simpan dan Uji.
 
-_Source passwords stay on the server under a SOURCE_ name; the website only refers to that name. Restart the API after
-editing api.env, then add the connection on the website and test it._
+_The reading account only sees tables or views without personal columns; that is the real lock, the application's own
+check is the second one. Source passwords stay on the server under a SOURCE_ name; the website only refers to that name.
+Restart the API after editing api.env, then add the connection on the website and test it._
 
 ## 6. Perintah Sehari-hari
 
@@ -271,13 +292,14 @@ api.env is not included. Restoring into the live database asks for its name and 
 | "Deploy lain sedang berjalan", padahal tidak ada | Hapus folder `deploy.lock` di `/home/dashboard/dashboard-data/run`. |
 | `git` menolak dengan "dubious ownership" | `git` dijalankan langsung sebagai `root`. Pakai `./update.sh`, yang berpindah akun sendiri. |
 | "Web Page Blocked!" saat menyimpan grafik atau SQL | Firewall di depan website menahan isinya. Minta tim jaringan mengecualikan `/dashboard/api/`. |
+| Banyak orang tidak bisa masuk, atau melihat "Terlalu banyak permintaan", pada waktu yang sama | Alamat pengunjung tidak terbaca, jadi semuanya dihitung sebagai satu orang. Ulangi Langkah 8. |
 | Iframe kosong di website lain | Tambahkan alamat website itu di Pengaturan Situs, bagian Situs yang Boleh Memasang Iframe. |
 | Data tidak ikut diperbarui | Buka datanya dan baca Riwayat Pembaruan, lalu uji lagi koneksinya di Koneksi Data. |
 | Website tidak bisa dibuka dari satu kantor saja | Firewall mungkin memblokir alamat IP kantor itu. Coba dengan data seluler, lalu hubungi tim jaringan. |
 
 _What to do for the usual symptoms: .htaccess not read, proxy modules off, wrong database account, a busy port, no access
-to npm, an operating system that is too old, a leftover lock, git run as root, a firewall that blocks request bodies,
-iframes on websites that are not on the list, refresh errors, and a blocked office network._
+to npm, an operating system that is too old, a leftover lock, git run as root, a firewall that blocks request bodies or
+hides the visitors, iframes on websites that are not on the list, refresh errors, and a blocked office network._
 
 ## 10. Yang Tidak Boleh Dilakukan
 

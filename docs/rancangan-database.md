@@ -72,7 +72,7 @@ kode iframe.
 4. Admin bisa mematikannya kapan saja. Dashboard hilang dari galeri, sedangkan tautan dan iframe-nya menampilkan
    keterangan bahwa dashboard sedang tidak ditayangkan.
 5. Perubahan setelah tayang tidak langsung terlihat publik. Versi barunya diajukan lagi; sebelum disetujui, publik tetap
-   melihat versi lama.
+   melihat versi lama, termasuk nama kolom, format angka, dan rumusnya.
 
 Worksheet dan story mengikuti cara yang sama. Ada juga satu saklar utama untuk menutup seluruh halaman publik sekaligus
 (`system_settings`), dan pilihan untuk tidak menampilkan satu dashboard di galeri tanpa mematikan iframe-nya
@@ -83,7 +83,7 @@ Worksheet dan story mengikuti cara yang sama. Ada juga satu saklar utama untuk m
 | Hanya admin yang menyalakan dan mematikan | Aplikasi; setiap perubahan dicatat di `audit_logs` |
 | Isi baru selalu tertutup, dan yang belum diterbitkan tidak bisa tampil ke publik | Database |
 | Satu isi hanya punya satu pengajuan yang menunggu | Database |
-| Hanya data berklasifikasi `TERBUKA` yang tampil ke publik | Aplikasi; diperiksa `02_periksa.sql` |
+| Hanya data berklasifikasi `TERBUKA` yang tampil ke publik | Aplikasi, yang menutup halamannya begitu salah satu datanya tidak lagi terbuka; diperiksa `02_periksa.sql` |
 | Tabel rinci tidak pernah dibuka untuk umum | Database |
 
 ## 5. Alur Data
@@ -103,7 +103,7 @@ Database sumber
   dalam 0,1 sampai 0,35 detik, dengan memori 132 MB untuk dua dashboard.
 - Tabel rinci dibaca dari cuplikan yang sama, paling banyak 100 baris per halaman. Baris data tentang orang disamarkan
   dulu sebelum ditampilkan.
-- Bila jumlah baris data baru turun lebih dari 10%, cuplikannya ditahan sampai disetujui. Cuplikan lama tetap dipakai.
+- Bila jumlah baris data baru turun 10% atau lebih, cuplikannya ditahan sampai disetujui. Cuplikan lama tetap dipakai.
 
 ## 6. Tabel
 
@@ -152,10 +152,13 @@ orang. Karena itu satu baris selalu mewakili paling sedikit 10 orang. Contoh tam
 | Hanya sebagai jumlah di grafik | Kondisi fisik, keterampilan, sekolah, pelatihan, dan pencari kerja di bawah 18 tahun | Tabel siap pakai untuk tabel rinci, yang tidak memuatnya |
 | Isi setiap baris | Paling sedikit 10 orang | Aplikasi saat membuat cuplikan; database menolak batas di bawah 10 untuk data tentang orang |
 | Bila kurang dari 10 orang | Jurusan disamarkan dulu, lalu kabupaten/kota, umur, dan tahun daftar. Bila tetap kurang dari 10, hanya jumlah orangnya yang disebut | Aplikasi, menurut `datasets.mask_order_json`; tanpa urutan itu tabel rincinya tidak bisa dibuka |
-| Grafik pencari kerja | Kelompok di bawah 10 orang disamarkan. Bila hanya satu kelompok yang disamarkan, kelompok terkecil berikutnya ikut disamarkan supaya angkanya tidak bisa dihitung dari totalnya | Aplikasi, menurut `datasets.min_cell_size` |
+| Grafik pencari kerja | Kelompok di bawah 10 orang tidak ditampilkan, termasuk namanya. Bila totalnya bisa membocorkan kelompok itu, kelompok terkecil berikutnya ikut tidak ditampilkan | Aplikasi, menurut `datasets.min_cell_size` |
+| Pilihan yang menyisakan terlalu sedikit orang | Jawabannya sama dengan pilihan yang tidak ada orangnya | Aplikasi |
+| Angka di halaman publik | Jumlah orang dibulatkan ke kelipatan 5 | Aplikasi, untuk data dengan `datasets.is_people` |
+| Nilai terkecil dan terbesar | Tidak tersedia untuk data tentang orang, karena selalu milik satu orang | Aplikasi |
 | Siapa yang boleh membuka | Akun yang diberi izin, dengan keperluan tertulis dan batas waktu | Aplikasi; database menolak izin tanpa keperluan atau batas waktu |
 | Tempat membukanya | Hanya setelah login. Tidak di halaman publik, iframe, atau tautan berbagi | Aplikasi; database tidak punya pilihan untuk umum |
-| Pencatatan | Setiap kali dibuka dan diunduh: siapa, kapan, saringannya, dan jumlah barisnya | Aplikasi, di `audit_logs` |
+| Pencatatan | Setiap halaman yang dibuka, dicari, dan diunduh: siapa, kapan, saringannya, dan jumlah barisnya | Aplikasi, di `audit_logs` |
 | Pembaruan tabel rinci pencari kerja | Sebulan sekali, supaya selisih dua unduhan tidak menunjuk ke satu orang | Jadwal dataset |
 | Menghubungi pencari kerja | Lewat Karirhub atau SIAPkerja oleh petugas yang berwenang, bukan dari dashboard | Aturan kerja |
 

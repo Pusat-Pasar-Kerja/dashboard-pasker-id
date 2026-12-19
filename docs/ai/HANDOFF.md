@@ -35,8 +35,9 @@ _The four commands above, then the address; the sample accounts are in a file th
   _Whether the application runs on the same server as the database._
 - Susunan kolom data sumber. Skrip pembacanya sudah diberikan; isi barisnya tidak diperlukan.
   _The column structure of the source data; the script was handed over, no rows are needed._
-- Batas 10 orang per kelompok, pembaruan bulanan untuk data pencari kerja, dan pejabat yang menyetujui penayangan.
-  _The limit of ten people per group, the monthly update and who approves publishing._
+- Batas 10 orang per kelompok, pembulatan ke kelipatan 5 di halaman publik, pembaruan bulanan untuk data pencari kerja, dan
+  pejabat yang menyetujui penayangan.
+  _The limit of ten people per group, rounding to fives on public pages, the monthly update and who approves publishing._
 
 ## Jangan Disentuh / Do Not Touch
 
@@ -49,8 +50,9 @@ _The four commands above, then the address; the sample accounts are in a file th
 
 - Kecepatan di server dan dengan data asli.
   _Speed on the server and with real data._
-- Firewall di depan situs: apakah isi permintaan seperti rumus dan SQL ditahan. Cara mengatasinya ada di bagian 9 panduan
-  server.
-  _Whether the firewall blocks formulas and SQL in requests; section 9 of the server guide says what to do._
+- Firewall di depan situs: apakah alamat pengunjung diteruskan (Langkah 8 panduan server), dan apakah isi permintaan seperti
+  rumus dan SQL ditahan (bagian 9).
+  _Whether the firewall passes the visitor's address on (step 8 of the server guide) and whether it blocks formulas and SQL
+  in requests (section 9)._
 - Naskah PP Nomor 33 Tahun 2026 belum dicocokkan dengan JDIH.
   _The text of that regulation has not been compared with the official source._

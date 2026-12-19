@@ -39,15 +39,20 @@ Versi pertama. Semua bagiannya sudah bisa dipakai dengan data contoh. Pemasangan
 
 **Perlindungan data**
 
-- Kolom pribadi tidak pernah disimpan, dan kelompok yang berisi terlalu sedikit orang disamarkan.
-- Hanya data yang ditandai Terbuka oleh Admin yang bisa tayang.
-- Baris rinci dibuka per orang dengan tujuan dan batas waktu, selalu tercatat, dan tidak pernah tampil di halaman publik.
+- Kolom pribadi tidak pernah disimpan. Kelompok yang berisi terlalu sedikit orang tidak ditampilkan, termasuk namanya.
+- Di halaman publik, jumlah orang dibulatkan ke kelipatan 5. Nilai terkecil dan terbesar tidak tersedia untuk data tentang
+  orang.
+- Hanya data yang ditandai Terbuka oleh Admin yang bisa tayang. Bila tandanya dicabut, halaman publiknya ikut tertutup.
+- Baris rinci dibuka per orang dengan tujuan dan batas waktu, tercatat setiap halamannya, dan tidak pernah tampil di
+  halaman publik.
 - Data baru yang barisnya berkurang banyak ditahan sampai ada yang memutuskan.
 
 **Untuk pengelola server**
 
 - Satu skrip untuk memasang, memperbarui, kembali ke versi lama, mencadangkan, memulihkan, dan memeriksa.
 - Cadangan setiap malam, dan API yang menyala sendiri setelah server atau aplikasinya mati.
+- Batas percobaan masuk dan batas beban untuk setiap alamat pengunjung, jadi satu orang tidak bisa memperlambat situs bagi
+  yang lain.
 
 ### Batasnya
 

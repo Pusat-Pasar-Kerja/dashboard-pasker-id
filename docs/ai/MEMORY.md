@@ -26,6 +26,7 @@ _Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.0)._
 | Administrasi / administration | `apps/web/src/pages/admin/`, `components/admin/` |
 | Teks / texts | `apps/web/src/i18n/locales/{id,en}/` |
 | Mesin hitung grafik / the engine behind charts | `apps/api/src/engine/` |
+| Samaran dan pembulatan data orang / masking and rounding of people | `apps/api/src/engine/people.ts`, tesnya / tests `apps/api/test/people.test.ts` |
 | Membaca sumber dan menyimpan salinan / reading sources, keeping copies | `apps/api/src/data/` |
 | Simpan, versi, dan penayangan / saving, versions, publishing | `apps/api/src/content/` |
 | Halaman yang disajikan Node (judul, daftar situs iframe) / pages served by Node | `apps/api/src/routes/pages.ts` |
@@ -45,6 +46,11 @@ _Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.0)._
   _Filters, clicks and pages live in the address._
 - Iframe melaporkan tingginya lewat `postMessage`; `apps/web/public/embed.js` di halaman pemasang yang mengaturnya.
   _The frame reports its height; embed.js on the host page applies it._
+
+- Data tentang orang selalu lewat `engine/people.ts`: kelompok kecil tidak disebut, pengunjung melihat kelipatan 5, dan
+  pilihan yang terlalu sempit dijawab seperti kosong.
+  _Data about people always passes engine/people.ts: small groups are left out, visitors see fives, and a choice that is
+  too narrow is answered like an empty one._
 
 ## Menjalankan dan Memeriksa / Running and Checking
 

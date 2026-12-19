@@ -46,7 +46,8 @@ Angka di menu **Pengajuan Tayang** adalah jumlah yang menunggu.
 3. Tekan **Setujui dan Tayangkan**, atau **Kembalikan** dengan catatan yang jelas. Penyuntingnya membaca catatan itu.
 
 Yang tayang adalah versi yang diajukan. Perubahan sesudahnya harus diajukan lagi, dan selama itu publik tetap melihat
-versi lama.
+versi lama. Nama kolom, format angka, dan rumus yang diubah di datanya ikut menunggu persetujuan. Angkanya sendiri tetap
+diperbarui menurut jadwal datanya.
 
 Bila muncul **Belum Bisa Disetujui**, ada data yang belum ditandai **Terbuka**. Buka datanya, pastikan isinya boleh
 dilihat umum, lalu ubah tandanya di bagian **Perlindungan Data**.
@@ -78,14 +79,21 @@ website itu tidak mengizinkan skrip, pilih **Perbandingan Tetap** atau **Tinggi 
 ## 6. Menjaga Data
 
 **Klasifikasi.** Data baru selalu dimulai sebagai **Terbatas**. Hanya Admin yang bisa menandainya **Terbuka**, dan hanya
-data **Terbuka** yang bisa tayang. Mengembalikannya menjadi **Terbatas** langsung menghentikan angkanya di halaman publik.
+data **Terbuka** yang bisa tayang. Mengembalikannya menjadi **Terbatas** langsung menutup semua halaman publik yang
+memakainya.
 
-**Data tentang orang.** Pilih **Tentang Orang** untuk data seperti pencari kerja atau pelamar. Kelompok yang berisi
-terlalu sedikit orang tidak ditampilkan angkanya. Batasnya ada di **Kelompok Terkecil**, paling kecil 10 orang. Hanya
-Admin yang bisa mengurangi perlindungan ini.
+**Data tentang orang.** Pilih **Tentang Orang** untuk data seperti pencari kerja atau pelamar. Sesudah itu:
+
+- Kelompok yang berisi terlalu sedikit orang tidak ditampilkan, termasuk namanya. Batasnya ada di **Kelompok Terkecil**,
+  paling kecil 10 orang.
+- Di halaman publik, jumlah orang dibulatkan ke kelipatan 5. Di ruang kerja angkanya tepat.
+- Nilai terkecil dan terbesar tidak bisa dipakai, karena keduanya selalu milik satu orang.
+
+Hanya Admin yang bisa mengurangi perlindungan ini.
 
 **Kolom pribadi.** Kolom seperti NIK, nama orang, email, dan nomor telepon tidak ikut disimpan. Kolom yang meragukan
-ditanyakan kepada penyunting. Bila ragu, anggap data pribadi.
+ditanyakan kepada penyunting. Bila ragu, anggap data pribadi. Pemeriksaan ini hanya pengaman kedua. Yang pertama adalah
+tabel sumber yang memang tidak memuat kolom pribadi, jadi mintalah tabel seperti itu kepada tim database.
 
 **Data yang ditahan.** Bila barisnya berkurang 10% atau lebih, data baru ditahan dan grafiknya tetap memakai angka lama.
 Buka datanya, tab **Pembaruan**, lalu pilih **Pakai Data Ini** atau **Buang**. Tanyakan dulu kepada pemilik datanya kenapa
@@ -97,7 +105,8 @@ Grafik sudah menjawab sebagian besar pertanyaan. Bila baris datanya tetap dibutu
 
 1. Buka datanya, tab **Baris Rinci**. Untuk data tentang orang, pilih **Orang Tertentu** dan atur **Urutan Penyamaran**.
 2. Di **Izin per Orang**, pilih orangnya, isi tujuan dan tanggal berakhirnya. Cantumkan nomor suratnya bila ada.
-3. Setiap kali dibuka atau diunduh, tercatat di **Log Aktivitas**: siapa, kapan, dan berapa baris.
+3. Setiap halaman yang dibuka, dicari, atau diunduh tercatat di **Log Aktivitas**: siapa, kapan, saringannya, dan berapa
+   baris.
 
 Baris data tentang orang tidak bisa dibuka siapa pun tanpa izin ini, termasuk Admin. Untuk data lain, misalnya lowongan,
 baris rincinya bisa dibuka untuk **Semua Anggota**. Baris rinci tidak pernah tampil di halaman publik, iframe, atau tautan
@@ -108,7 +117,8 @@ berbagi.
 | Keadaan | Caranya |
 |---|---|
 | Orang baru | **Pengguna**, **Buat Akun**. Pilih ruang kerja pertamanya di isian yang sama |
-| Lupa kata sandi atau email | **Pemulihan Akun**. Hubungi orangnya lewat kontak yang sudah Anda kenal, baru kirim tautan reset. Tautannya berlaku terbatas dan hanya sekali pakai |
+| Lupa kata sandi atau email | **Pemulihan Akun**. Hubungi orangnya lewat kontak yang sudah Anda kenal, bukan yang tertulis di permintaannya, baru kirim tautan reset. Tautannya berlaku terbatas dan hanya sekali pakai |
+| Ganti peran atau email | **Pengguna**, lalu ubah akunnya. Orangnya keluar dari semua perangkat dan harus masuk lagi |
 | Pindah tugas | Keluarkan dari ruang kerjanya di **Anggota** |
 | Berhenti | **Pengguna**, **Nonaktifkan**. Orangnya langsung keluar dari semua perangkat, dan pekerjaannya tetap ada |
 | Admin Utama lupa kata sandi | Dipulihkan di server oleh tim teknis, demi keamanan |
@@ -125,7 +135,8 @@ Satu akun untuk satu orang. Kata sandi tidak pernah diminta oleh siapa pun, term
 4. Tekan **Simpan dan Uji**.
 
 Nyalakan **Izinkan SQL Lab** hanya bila penyuntingnya memang perlu menulis perintah sendiri, karena hasilnya tampil baris
-demi baris.
+demi baris. Tanpa izin ini, penyunting memilih dari tabel yang tersedia, dan hanya Admin yang bisa menulis SQL. Database
+milik aplikasi ini sendiri tidak bisa dihubungkan sebagai sumber.
 
 ## 10. Yang Diperiksa Berkala
 
@@ -142,6 +153,9 @@ demi baris.
 |---|---|
 | Iframe kosong atau ditolak di website lain | Tambahkan alamat website itu di **Situs yang Boleh Memasang Iframe** |
 | Tulisan "Dashboard Tidak Ditayangkan" | Tayangannya dimatikan, sudah berakhir, atau datanya tidak lagi **Terbuka** |
+| Tulisan "Angkanya Disamarkan", atau catatan tentang kelompok kecil | Orangnya terlalu sedikit untuk ditampilkan. Kurangi saringannya, atau pakai kelompok yang lebih besar, misalnya provinsi dan bukan kabupaten |
+| Angka di halaman publik sedikit berbeda dengan di ruang kerja | Wajar untuk data tentang orang, karena untuk publik dibulatkan ke kelipatan 5 |
+| Tulisan "Terlalu banyak permintaan" | Satu jaringan meminta terlalu banyak hitungan baru dalam satu menit. Tunggu sebentar. Bila sering muncul, minta tim server mengulang Langkah 8 di panduan server |
 | Angkanya tidak berubah padahal datanya baru | Buka datanya, tab **Pembaruan**. Mungkin ditahan atau gagal diambil |
 | **Gagal Tersambung** di Koneksi Data | Tekan **Uji Koneksi** dan baca keterangannya. Biasanya kata sandinya belum dipasang atau servernya menolak sambungan |
 | Perubahan Penyunting belum terlihat publik | Versi barunya belum diajukan atau belum disetujui |
