@@ -260,7 +260,7 @@
     "peopleKeyHint": "For totals, choose the column that holds the number of people.",
     "onePerRow": "One Row per Person",
     "minCell": "Smallest Group",
-    "minCellHint": "Figures of groups with fewer people than this are not shown.",
+    "minCellHint": "Groups with fewer people than this are not shown.",
     "minCellInvalid": "Enter a whole number from {{min}} to 1000.",
     "minCellValue_one": "{{number}} person",
     "minCellValue_other": "{{number}} people",

@@ -127,7 +127,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
             id="main"
             tabIndex={-1}
             className={`mx-auto w-full flex-1 outline-none ${
-              wide ? 'px-3 py-4 sm:px-4 lg:px-5' : 'max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8'
+              wide ? 'p-4 lg:px-5' : 'max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8'
             }`}
           >
             <div key={pathname} ref={pageRef} className="animate-page-in">

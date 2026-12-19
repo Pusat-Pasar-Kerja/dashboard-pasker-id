@@ -260,7 +260,7 @@
     "peopleKeyHint": "Untuk rekap, pilih kolom yang berisi jumlah orangnya.",
     "onePerRow": "Satu Baris Satu Orang",
     "minCell": "Kelompok Terkecil",
-    "minCellHint": "Kelompok dengan orang lebih sedikit dari ini tidak ditampilkan angkanya.",
+    "minCellHint": "Kelompok dengan orang lebih sedikit dari ini tidak ditampilkan.",
     "minCellInvalid": "Isi angka bulat dari {{min}} sampai 1000.",
     "minCellValue_one": "{{number}} orang",
     "minCellValue_other": "{{number}} orang",

@@ -528,6 +528,35 @@ describe('the way to the public', () => {
     ])
   })
 
+  it('closes on its end date, also while the page is still remembered', async () => {
+    const chart = await made(editor, 'worksheets', worksheet())
+    const slug = unique('berakhir-').toLowerCase()
+    const live = await admin.post(`${ws}/worksheets/${chart.id}/publish`, { slug })
+    expect(live.status, JSON.stringify(live.json)).toBe(200)
+    const { share } = (await admin.get(`${ws}/worksheets/${chart.id}`)).json
+    const listed = async () =>
+      JSON.stringify((await anyone.get('/public/gallery')).json).includes(slug)
+
+    await h.pool.execute(
+      'UPDATE share_links SET expires_at = UTC_TIMESTAMP(3) + INTERVAL 1500000 MICROSECOND WHERE id = ?',
+      [share.id],
+    )
+    // Any change by an administrator makes the application read the link again.
+    expect((await admin.patch(`/admin/shares/${share.id}`, { is_listed: true })).status).toBe(200)
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(200)
+    expect(await listed()).toBe(true)
+
+    await new Promise((done) => setTimeout(done, 1700))
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(404)
+    expect((await anyone.raw(`/page/lihat/${slug}`)).status).toBe(404)
+    const figures = await anyone.post(`/public/shares/${slug}/query`, {
+      items: ['grafik'],
+      state: { filters: {}, clicks: {} },
+    })
+    expect(figures.status).toBe(404)
+    expect(await listed()).toBe(false)
+  })
+
   it('serves the page with its own title, and only to the websites on the list', async () => {
     const chart = await made(editor, 'worksheets', worksheet('Grafik "A" & <B>'))
     const slug = unique('grafik-').toLowerCase()

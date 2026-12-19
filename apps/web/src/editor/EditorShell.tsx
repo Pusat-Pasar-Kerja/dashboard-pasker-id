@@ -55,7 +55,7 @@ export function EditorShell<Draft>({
   return (
     <div className="space-y-4">
       <LeaveGuard dirty={editor.dirty} />
-      <header className="sticky top-[calc(4.25rem+1px)] z-20 -mx-3 -mt-4 border-b border-line bg-surface px-3 py-2 shadow-xs sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5">
+      <header className="sticky top-[calc(4.25rem+1px)] z-20 -mx-4 -mt-4 border-b border-line bg-surface px-4 py-2 shadow-xs lg:-mx-5 lg:px-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Link
             to={view ?? list}
