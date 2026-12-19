@@ -1,0 +1,33 @@
+# Dokumen untuk tim dalam. Repositori ini publik.
+internal/
+
+# Rahasia dan pengaturan server
+.env
+.env.*
+!.env.example
+api.env
+*.pem
+*.key
+*secrets*.txt
+credentials.json
+
+# Data pribadi, unggahan, dan cadangan
+*.xlsx
+*.xls
+*.xlsm
+docs/*.csv
+backups/
+*.backup.zip
+.private-storage/
+.local-db/
+
+# Hasil build dan alat lokal
+node_modules/
+dist/
+dist.next/
+dist.prev/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db

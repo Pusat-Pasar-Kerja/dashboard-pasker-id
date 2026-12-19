@@ -1,0 +1,307 @@
+import { z } from 'zod'
+import type { IdString } from './api.js'
+import {
+  DATE_GRAINS,
+  FILTER_CONTROLS,
+  ITEM_TYPES,
+  type Aggregation,
+  type ChartType,
+  type Classification,
+  type FieldRole,
+  type FieldType,
+} from './enums.js'
+import type { NumberFormat } from './format.js'
+import { idString, memberSchema, type ChartQuery } from './query.js'
+
+/** Colour families. Every one is checked for contrast on light and dark backgrounds. */
+export const PALETTES = ['PASKER', 'OCEAN', 'TEAL', 'NAVY', 'SUNRISE', 'GREEN'] as const
+export type PaletteName = (typeof PALETTES)[number]
+
+const text = (max: number) => z.string().trim().max(max)
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+/** Stable name of a page, item or slide inside its dashboard; references use it. */
+export const keySchema = z.string().regex(/^[a-z0-9-]{1,40}$/)
+
+/** How one chart looks. Everything is optional: left out = the house style. */
+export const chartStyleSchema = z
+  .object({
+    palette: z.enum(PALETTES).optional(),
+    /** One colour for a single series. */
+    color: hex.optional(),
+    /** Fixed colours per member, so "Laki-laki" keeps its colour everywhere. */
+    colors: z.record(z.string().max(200), hex).optional(),
+    labels: z.boolean().optional(),
+    legend: z.enum(['AUTO', 'TOP', 'BOTTOM', 'NONE']).optional(),
+    stack: z.enum(['NONE', 'STACK', 'PERCENT']).optional(),
+    smooth: z.boolean().optional(),
+    /** Start the value axis at zero (always on for bars). */
+    zero: z.boolean().optional(),
+    grid: z.boolean().optional(),
+    axis_title: text(60).optional(),
+    axis_title_en: text(60).optional(),
+    reference: z
+      .object({ value: z.number(), label: text(60).optional(), label_en: text(60).optional() })
+      .strict()
+      .optional(),
+    kpi: z
+      .object({
+        /** TOTAL = the whole selection; LAST = the newest period of the first dimension. */
+        value: z.enum(['TOTAL', 'LAST']).optional(),
+        compare: z.boolean().optional(),
+        spark: z.boolean().optional(),
+        icon: text(40).optional(),
+        /** Whether more is good, bad, or neither (colour of the change). */
+        good: z.enum(['UP', 'DOWN', 'NONE']).optional(),
+      })
+      .strict()
+      .optional(),
+    table: z
+      .object({
+        totals: z.boolean().optional(),
+        bars: z.boolean().optional(),
+        page_size: z.number().int().min(5).max(100).optional(),
+      })
+      .strict()
+      .optional(),
+    donut: z
+      .object({ center: z.enum(['TOTAL', 'NONE']).optional(), pie: z.boolean().optional() })
+      .strict()
+      .optional(),
+  })
+  .strict()
+export type ChartStyle = z.infer<typeof chartStyleSchema>
+
+const box = z
+  .object({
+    x: z.number().int().min(0).max(11),
+    y: z.number().int().min(0).max(2000),
+    w: z.number().int().min(1).max(12),
+    h: z.number().int().min(1).max(60),
+  })
+  .strict()
+export type Box = z.infer<typeof box>
+
+/** Places on the canvas: laptop, tablet, phone. Tablet and phone follow by themselves. */
+export const layoutSchema = z
+  .object({ lg: box, md: box.optional(), sm: box.optional() })
+  .strict()
+  .refine((v) => v.lg.x + v.lg.w <= 12, 'Wider than the canvas')
+export type ItemLayout = z.infer<typeof layoutSchema>
+
+export const filterTargetSchema = z
+  .object({ dataset: idString, field: idString, grain: z.enum(DATE_GRAINS).optional() })
+  .strict()
+
+export const filterValueSchema = z
+  .object({
+    values: z.array(memberSchema).max(500).optional(),
+    from: z.string().max(20).nullable().optional(),
+    to: z.string().max(20).nullable().optional(),
+  })
+  .strict()
+export type FilterValue = z.infer<typeof filterValueSchema>
+
+/**
+ * Settings of one thing on the canvas. One shape for every kind keeps old dashboards valid:
+ * a kind only reads the settings it knows.
+ */
+export const itemConfigSchema = z
+  .object({
+    key: keySchema,
+    /** Worksheet: own heading instead of the chart's, or none. */
+    title: text(200).optional(),
+    title_en: text(200).optional(),
+    show_title: z.boolean().optional(),
+    frame: z.boolean().optional(),
+    /** Clicking a bar filters the rest of the page. */
+    click: z.boolean().optional(),
+    /** Filter. */
+    control: z.enum(FILTER_CONTROLS).optional(),
+    targets: z.array(filterTargetSchema).max(20).optional(),
+    multiple: z.boolean().optional(),
+    default: filterValueSchema.optional(),
+    /** Only offer members that exist under the other filters. */
+    cascade: z.boolean().optional(),
+    all_pages: z.boolean().optional(),
+    exclude: z.array(keySchema).max(100).optional(),
+    /** Text. */
+    text: text(5000).optional(),
+    text_en: text(5000).optional(),
+    align: z.enum(['LEFT', 'CENTER', 'RIGHT']).optional(),
+    tone: z.enum(['PLAIN', 'SOFT', 'BRAND']).optional(),
+    /** Picture. */
+    alt: text(300).optional(),
+    alt_en: text(300).optional(),
+    fit: z.enum(['CONTAIN', 'COVER']).optional(),
+    /** Button. */
+    action: z.enum(['LINK', 'PAGE', 'RESET', 'DOWNLOAD']).optional(),
+    url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), 'Not a web address')
+      .optional(),
+    page: keySchema.optional(),
+  })
+  .strict()
+export type ItemConfig = z.infer<typeof itemConfigSchema>
+
+export const canvasItemSchema = z
+  .object({
+    type: z.enum(ITEM_TYPES),
+    worksheet_id: idString.nullable().default(null),
+    file_id: idString.nullable().default(null),
+    config: itemConfigSchema,
+    layout: layoutSchema,
+  })
+  .strict()
+  .superRefine((item, ctx) => {
+    if (item.type === 'WORKSHEET' && !item.worksheet_id)
+      ctx.addIssue({ code: 'custom', path: ['worksheet_id'], message: 'Choose a chart' })
+    if (item.type === 'FILTER' && !item.config.targets?.length)
+      ctx.addIssue({ code: 'custom', path: ['config', 'targets'], message: 'Choose a field' })
+    if (item.type === 'IMAGE' && !item.file_id)
+      ctx.addIssue({ code: 'custom', path: ['file_id'], message: 'Choose a picture' })
+  })
+export type CanvasItem = z.infer<typeof canvasItemSchema>
+
+export const canvasPageSchema = z
+  .object({
+    key: keySchema,
+    title: text(120).min(1),
+    title_en: text(120).nullable().default(null),
+    items: z.array(canvasItemSchema).max(80),
+  })
+  .strict()
+export type CanvasPage = z.infer<typeof canvasPageSchema>
+
+export const dashboardThemeSchema = z
+  .object({
+    palette: z.enum(PALETTES).optional(),
+    header: z.enum(['BANNER', 'PLAIN', 'NONE']).optional(),
+    background: z.enum(['SOFT', 'PLAIN']).optional(),
+    show_source: z.boolean().optional(),
+  })
+  .strict()
+export type DashboardTheme = z.infer<typeof dashboardThemeSchema>
+
+export const dashboardInteractionSchema = z
+  .object({
+    /** "Putar": step through the members of one filter like a film. */
+    play_filter: keySchema.nullable().optional(),
+    play_seconds: z.number().min(0.5).max(10).optional(),
+  })
+  .strict()
+export type DashboardInteraction = z.infer<typeof dashboardInteractionSchema>
+
+// ---------------------------------------------------------------------------- runtime
+
+export const dashboardStateSchema = z
+  .object({
+    page: keySchema.optional(),
+    filters: z.record(keySchema, filterValueSchema).default({}),
+    /** Clicked members per chart. */
+    clicks: z
+      .record(
+        keySchema,
+        z
+          .object({
+            field: idString,
+            grain: z.enum(DATE_GRAINS).optional(),
+            values: z.array(memberSchema).min(1).max(50),
+          })
+          .strict(),
+      )
+      .default({}),
+  })
+  .strict()
+export type DashboardState = z.infer<typeof dashboardStateSchema>
+
+// ---------------------------------------------------------------------------- bundles
+
+/**
+ * A bundle is one saved version, complete in itself: everything needed to draw it except the
+ * figures. Published pages are drawn from a bundle, so later edits never leak out.
+ */
+export interface BundleField {
+  id: IdString
+  dataset_id: IdString
+  key: string
+  label: string
+  label_en: string | null
+  type: FieldType
+  role: FieldRole
+  aggregation: Aggregation | 'NONE'
+  format: NumberFormat
+  description: string | null
+  description_en: string | null
+}
+
+export interface BundleDataset {
+  id: IdString
+  name: string
+  name_en: string | null
+  source_label: string
+  source_label_en: string | null
+  classification: Classification
+  fields: Record<IdString, BundleField>
+}
+
+export interface BundleWorksheet {
+  id: IdString
+  dataset_id: IdString
+  title: string
+  title_en: string | null
+  subtitle: string | null
+  subtitle_en: string | null
+  note: string | null
+  note_en: string | null
+  chart_type: ChartType
+  query: ChartQuery
+  style: ChartStyle
+}
+
+export interface DashboardBundle {
+  kind: 'DASHBOARD'
+  title: string
+  title_en: string | null
+  description: string | null
+  description_en: string | null
+  banner_file_id: IdString | null
+  theme: DashboardTheme
+  interaction: DashboardInteraction
+  pages: CanvasPage[]
+  worksheets: Record<IdString, BundleWorksheet>
+  datasets: Record<IdString, BundleDataset>
+}
+
+export interface WorksheetBundle {
+  kind: 'WORKSHEET'
+  worksheet: BundleWorksheet
+  datasets: Record<IdString, BundleDataset>
+}
+
+export interface BundleSlide {
+  key: string
+  title: string | null
+  title_en: string | null
+  narrative: string | null
+  narrative_en: string | null
+  worksheet_id: IdString | null
+  dashboard_id: IdString | null
+  state: DashboardState
+}
+
+export interface StoryBundle {
+  kind: 'STORY'
+  title: string
+  title_en: string | null
+  description: string | null
+  description_en: string | null
+  theme: DashboardTheme
+  slides: BundleSlide[]
+  dashboards: Record<IdString, DashboardBundle>
+  worksheets: Record<IdString, WorksheetBundle>
+}
+
+export type ContentBundle = DashboardBundle | WorksheetBundle | StoryBundle

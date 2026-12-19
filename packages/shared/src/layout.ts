@@ -1,0 +1,145 @@
+import type { Box, CanvasItem } from './content.js'
+
+/** Canvas sizes by the width of the container, not of the screen: an iframe is small too. */
+export const CANVAS = {
+  lg: { columns: 12, from: 960 },
+  md: { columns: 8, from: 600 },
+  sm: { columns: 4, from: 0 },
+} as const
+export type CanvasSize = keyof typeof CANVAS
+
+export const ROW_HEIGHT = 32
+export const GAP = 12
+
+export const canvasSize = (width: number): CanvasSize =>
+  width >= CANVAS.lg.from ? 'lg' : width >= CANVAS.md.from ? 'md' : 'sm'
+
+export const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+interface Placed {
+  item: CanvasItem
+  box: Box
+}
+
+/** Small things (figures, filters, buttons) may sit side by side on narrow screens. */
+const isSmall = (item: CanvasItem, kpi: boolean) =>
+  kpi || item.type === 'FILTER' || item.type === 'BUTTON'
+
+/**
+ * Places for a tablet or phone, worked out from the laptop layout: same reading order, full
+ * width for charts, two figures per row. Rows are then stretched so cards line up.
+ */
+export function autoLayout(
+  items: CanvasItem[],
+  size: 'md' | 'sm',
+  isKpi: (item: CanvasItem) => boolean,
+): Placed[] {
+  const columns = CANVAS[size].columns
+  const order = [...items].sort(
+    (a, b) => a.layout.lg.y - b.layout.lg.y || a.layout.lg.x - b.layout.lg.x,
+  )
+  const width = (item: CanvasItem): number => {
+    const lg = item.layout.lg
+    const small = isSmall(item, isKpi(item))
+    if (size === 'sm') return small && lg.w <= 6 ? 2 : 4
+    if (small) return lg.w <= 2 ? 2 : lg.w <= 4 ? (lg.w === 4 ? 4 : 2) : lg.w <= 6 ? 4 : 8
+    return lg.w <= 6 ? 4 : 8
+  }
+  const out: Placed[] = []
+  let row: Placed[] = []
+  let x = 0
+  let y = 0
+  const close = () => {
+    if (row.length === 0) return
+    const h = Math.max(...row.map((p) => p.box.h))
+    const used = row.reduce((sum, p) => sum + p.box.w, 0)
+    // Fill what is left of the row, so nothing floats next to an empty hole.
+    let spare = columns - used
+    let left = 0
+    row.forEach((p, i) => {
+      const extra = Math.floor(spare / (row.length - i))
+      spare -= extra
+      p.box = { x: left, y, w: p.box.w + extra, h }
+      left += p.box.w
+    })
+    y += h
+    x = 0
+    row = []
+  }
+  for (const item of order) {
+    const w = Math.min(columns, width(item))
+    const tall = item.layout.lg.h
+    const previous = row[0]
+    const mixes =
+      previous && isSmall(previous.item, isKpi(previous.item)) !== isSmall(item, isKpi(item))
+    if (x + w > columns || mixes) close()
+    const placed = { item, box: { x, y, w, h: tall } }
+    row.push(placed)
+    out.push(placed)
+    x += w
+  }
+  close()
+  return out
+}
+
+/** Where everything goes at this size, hand-made places first. */
+export function layoutFor(
+  items: CanvasItem[],
+  size: CanvasSize,
+  isKpi: (item: CanvasItem) => boolean,
+): Placed[] {
+  if (size === 'lg') return items.map((item) => ({ item, box: item.layout.lg }))
+  if (items.length > 0 && items.every((item) => item.layout[size])) {
+    return items.map((item) => ({ item, box: item.layout[size] as Box }))
+  }
+  return autoLayout(items, size, isKpi)
+}
+
+export const canvasRows = (boxes: Box[]) => boxes.reduce((max, b) => Math.max(max, b.y + b.h), 0)
+
+/** Move everything up into free space, keeping the order (after a drag or delete). */
+export function compact(boxes: Map<string, Box>, fixed?: string): Map<string, Box> {
+  const out = new Map<string, Box>()
+  const entries = [...boxes.entries()].sort(([ka, a], [kb, b]) =>
+    a.y !== b.y ? a.y - b.y : ka === fixed ? -1 : kb === fixed ? 1 : a.x - b.x,
+  )
+  for (const [key, box] of entries) {
+    const placed = [...out.values()]
+    let y = box.y
+    while (y > 0 && !placed.some((p) => overlaps({ ...box, y: y - 1 }, p))) y -= 1
+    while (placed.some((p) => overlaps({ ...box, y }, p))) y += 1
+    out.set(key, { ...box, y })
+  }
+  return out
+}
+
+/** Put one thing at a new place and push what is in the way down. */
+export function moveBox(boxes: Map<string, Box>, key: string, to: Box): Map<string, Box> {
+  const next = new Map(boxes)
+  next.set(key, to)
+  const queue = [key]
+  for (let guard = 0; queue.length > 0 && guard < 2000; guard += 1) {
+    const current = queue.shift() as string
+    const box = next.get(current) as Box
+    for (const [other, place] of next) {
+      if (other === current || !overlaps(box, place)) continue
+      if (other === key) continue
+      next.set(other, { ...place, y: box.y + box.h })
+      queue.push(other)
+    }
+  }
+  return compact(next, key)
+}
+
+/** First free place for a new thing of this size. */
+export function freePlace(boxes: Box[], w: number, h: number): Box {
+  const rows = canvasRows(boxes)
+  for (let y = 0; y <= rows; y += 1) {
+    for (let x = 0; x + w <= CANVAS.lg.columns; x += 1) {
+      const box = { x, y, w, h }
+      if (!boxes.some((b) => overlaps(b, box))) return box
+    }
+  }
+  return { x: 0, y: rows, w, h }
+}

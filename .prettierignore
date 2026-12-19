@@ -1,0 +1,10 @@
+node_modules
+dist
+dist.next
+dist.prev
+coverage
+package-lock.json
+internal
+docs
+database
+*.sql
