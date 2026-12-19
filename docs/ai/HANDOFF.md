@@ -1,68 +1,68 @@
-# Serah Terima / Handoff - Dashboard Pasker ID
+# Serah Terima / Handoff
 
-Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
-_One page, overwritten whenever work closes. No credentials or personal data._
+Terakhir diperbarui 19 Desember 2026.
+_Last updated 19 December 2026._
 
-_Diperbarui / Updated: 2026-12-19 · versi / version: belum ada kode / no code yet · repositori / repository: masih kosong / still empty._
+## Posisi / Where Things Stand
 
-## Posisi Terakhir / Where It Stands
+Database `dashboard` sudah terpasang (33 tabel). API dan tampilan web sudah ditulis, lolos tes, dan ada di
+`main`, tetapi belum dirilis (belum ada tag) dan belum dipasang di server.
+_The database is installed. The API and the web app are written, pass their tests and are on main, but there is no
+release tag yet and nothing is installed on the server._
 
-- Rancangan database selesai: 33 tabel dan empat skrip, lolos 125 uji di MariaDB 10.4. Baca `docs/rancangan-database.md`;
-  keputusan Pemilik ada di bagian 13.
-  _The database design is finished: 33 tables and four scripts, 125 checks passed. Read docs/rancangan-database.md; the
-  owner's decisions are in section 13._
-- Database `dashboard` sudah dipasang Pemilik lewat DBeaver pada 19 Desember 2026. Hasil `02_periksa.sql`: empat baris
-  `OK`, dan akun `dashboard_app` `BELUM DIBUAT`, sesuai rencana.
-  _The owner installed the dashboard database through DBeaver. Script 2 reports four OK rows; the application account
-  is not created yet, as planned._
-- Daftar data untuk tim database ada di `internal/kebutuhan-data.md`. Folder `internal/` tidak ikut ke repositori.
-  _The data request for the database team is in internal/kebutuhan-data.md; that folder stays out of the repository._
+- Lolos: 298 tes web, 51 tes API dengan database, pemeriksaan tipe, lint, dan build.
+  _Passing: 298 web tests, 51 API tests with a database, types, lint and build._
+- Sudah dilihat di browser: galeri, empat dashboard publik, dan satu cerita data.
+  _Seen in a browser: the gallery, four public dashboards and one story._
 
-## Sedang Dikerjakan / In Progress
+## Mencoba di Komputer / Trying It Locally
 
-- Tidak ada. / _Nothing._
-
-## Sudah Dicoba dan Gagal / Tried and Failed
-
-- Menghitung grafik langsung dari database: 4 sampai lebih dari 30 detik per grafik pada 2,4 juta baris. Pakai cuplikan
-  di memori server.
-  _Computing charts straight from the database took 4 to over 30 seconds each on 2.4 million rows. Use the in-memory
-  snapshot._
-- Menyimpan data lowongan dan pencari kerja di database `dashboard`: dibatalkan, karena datanya disiapkan tim database.
-  _Keeping vacancy and job-seeker data in dashboard was dropped; the database team prepares it._
+1. `npm install`, lalu `npm run db:init` dan `npm run db:seed` (data contoh, bukan angka resmi).
+   _Install, create the test database, fill it with sample data._
+2. `npm run dev`, lalu buka `http://127.0.0.1:5183/dashboard/`.
+   _Start both servers and open the address._
+3. Akun contoh dan sandinya ditulis skrip ke `.local-db/akun-contoh.txt`, yang tidak ikut masuk git.
+   _The seed script writes the sample accounts to a file that git ignores._
 
 ## Langkah Berikutnya / Next Steps
 
-1. Tanyakan ke Pemilik yang belum diputuskan: isi versi pertama dan tenggatnya, bahasa, cara masuk dan pemulihan akun,
-   serta warna dan tampilan.
-   _Ask the owner what is still open: the first version's scope and deadline, languages, sign-in and account recovery,
-   colours and look._
-2. Siapkan kerangka proyek dengan pola Testboard (bagian 11), alamat dasar `/dashboard`, port selain 8787, database uji
-   di laptop, dan data tiruan.
-   _Set up the project the Testboard way (section 11), with base path /dashboard, a port other than 8787, a local test
-   database and made-up data._
-3. Kerjakan berurutan: akun dan peran, sumber data dan cuplikan, worksheet, dashboard, tayang publik dan galeri, iframe,
-   lalu tabel rinci, story, dan SQL Lab.
-   _Build in order: accounts and roles, data sources and snapshots, worksheets, dashboards, publishing and gallery,
-   iframe, then detail tables, stories and SQL Lab._
+1. **Betulkan tampilan yang sudah ketahuan** / _Fix what was already found_
+   - Grafik garis dengan data enam bulanan hanya menampilkan titik: isi periode kosong menurut jarak tetap
+     datanya (`charts/shape.ts`).
+     _Lines over half-yearly data show dots only: fill gaps by the regular step of the data._
+   - Peta kotak (treemap): kata terpotong di tengah dan nama kelompoknya tidak tampil (`charts/option.ts`).
+     _Treemap: words break in the middle and the groups have no names._
+   - Peta provinsi: singkatan tujuh huruf melebihi kotaknya (`charts/TileMap.tsx`).
+     _Province map: seven-letter short names are wider than their tile._
+   - Grafik batang dengan sepuluh kategori terpotong di kanan karena lebar minimum kolom 46 px (`innerSize`).
+     _Ten columns are cut off on the right because of the 46 px minimum._
+   - Angka di ujung beberapa garis saling menimpa; desimal sumbu persen tidak seragam (5%, 4,0%).
+     _End labels of several lines collide; percent axes mix decimals._
+   - Baris sumber tertulis dua kali di halaman publik, dan cerita data belum menampilkan sumbernya.
+     _The source line repeats itself on public pages; stories do not show their source yet._
+   - Kartu saringan contoh setinggi tiga baris (cukup dua) dan satu grafik contoh memakai dua sumbu
+     (`apps/api/scripts/demo/`).
+     _Sample filter cards are one row too tall; one sample chart uses two axes._
+   - Tautan kaki halaman dan bilah alat di HP masih di bawah 44 px.
+     _Footer links and the toolbar are below 44 px on phones._
+2. **Lihat halaman yang belum pernah dibuka** / _Look at the pages nobody has opened yet:_ tiga penyusun, tampilan
+   internal, dialog penayangan, admin, data, SQL Lab, panduan, login, profil, iframe di situs lain, unduhan
+   PNG/PDF/Excel/CSV, tema gelap, ukuran 768 px.
+   _the three editors, the internal viewer, the publishing dialog, admin, data, SQL Lab, guide, sign-in, profile, an
+   iframe on another site, downloads, dark theme, 768 px._
+3. **Baca ulang kode yang belum ditinjau** / _Review the unreviewed code:_ halaman admin, akun, data, data contoh,
+   `ops/dashboard.sh`, dan `docs/deploy/vps-deploy.md`. Tesnya lolos, tetapi skrip pemasangannya belum pernah dijalankan.
+   _admin, account and data pages, sample data, the server script and the deploy guide; the script has never run._
+4. **Lengkapi dokumen** / _Complete the documents:_ `AGENTS.md`, `CHANGELOG.md`, `docs/PANDUAN-ADMIN.md`, README, serta status
+   dan contoh iframe di `docs/rancangan-database.md` (alamatnya `/dashboard/embed/<slug>`).
+5. **Rilis** `v0.1.0`, lalu pasang di server mengikuti `docs/deploy/vps-deploy.md`.
+   _Release and install._
 
 ## Menunggu Pemilik / Waiting for the Owner
 
-- Letak aplikasi: di server yang sama dengan databasenya atau tidak. Ini menentukan isi `03_akun_contoh.sql`.
-  _Whether the app runs on the same server as its database; script 3 depends on it._
-- Persetujuan batas tabel rinci pencari kerja (bagian 7 dan 13). / _Approval of the job-seeker detail limits._
-- Penilaian dampak pelindungan data, sebelum data pencari kerja dimuat.
-  _The data protection impact assessment, before any job-seeker data is loaded._
-
-## Jangan Disentuh / Do Not Touch
-
-- `01_tabel.sql`, karena sudah dipasang. Perubahan berikutnya lewat berkas migrasi bernomor.
-  _01_tabel.sql is installed; later changes go through numbered migrations._
-- Blueprint milik Pemilik. Perbedaannya sudah dicatat di bagian 10. / _The owner's blueprint; differences are in section 10._
-- Data pencari kerja yang asli. Pakai data tiruan. / _Real job-seeker data; use made-up data._
-
-## Belum Diperiksa / Not Checked
-
-- Kecepatan di server dan isi data sumber yang asli. / _Speed on the server and the real source data._
-- Naskah PP Nomor 33 Tahun 2026 belum dicocokkan dengan JDIH.
-  _The text of PP 33/2026 has not been checked against the official JDIH copy._
+- Persetujuan batas samaran sepuluh orang, jadwal pembaruan bulanan, dan pejabat yang menyetujui penayangan.
+  _Approval of the ten-person masking limit, the monthly update and who approves publishing._
+- Susunan kolom data sumber (hasil skrip pembaca struktur, tanpa isi barisnya).
+  _The column structure of the source data, without any rows._
+- Apakah aplikasi berjalan di server yang sama dengan database.
+  _Whether the app runs on the same server as the database._
