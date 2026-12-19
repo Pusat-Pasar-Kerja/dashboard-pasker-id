@@ -5,6 +5,8 @@
   "source": "Source: {{source}}",
   "asOf": "Data as of {{date}}",
   "refreshed": "Refreshed {{time}}",
+  "people": "Groups of fewer than {{count, number}} people are not shown.",
+  "peopleRounded": "Groups of fewer than {{count, number}} people are not shown, counts of people are rounded to the nearest {{step}}.",
   "button": {
     "link": "Open Link",
     "page": "Open Page"

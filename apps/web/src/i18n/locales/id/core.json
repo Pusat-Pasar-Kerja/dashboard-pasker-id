@@ -317,13 +317,13 @@
       "issued": "Tautan reset untuk {{email}} dibuat.",
       "issuedTitle": "Tautan Reset Siap Dikirim",
       "linkFor": "Tautan untuk {{email}}",
-      "tipSend": "Kirim hanya kepada pemilik akun, lewat kontak yang sudah Anda pastikan.",
+      "tipSend": "Kirim hanya kepada pemilik akun, lewat nomor atau email yang sudah dikenal kantor.",
       "tipOnce": "Tautan tampil sekali ini saja. Bila hilang, buat tautan baru (tautan lama otomatis dicabut).",
       "tipWhat": "Saat dibuka, pemilik melihat email akunnya lalu membuat kata sandi baru. Semua sesinya dikeluarkan."
     },
     "admin": {
       "title": "Pemulihan Akun",
-      "subtitle": "Permintaan dari tombol \"Lupa Kata Sandi\" dan \"Lupa Email\" di halaman masuk. Pastikan identitas peminta lewat kontaknya, lalu buat tautan reset berbatas waktu.",
+      "subtitle": "Permintaan dari tombol \"Lupa Kata Sandi\" dan \"Lupa Email\" di halaman masuk. Pastikan orangnya lewat nomor atau email yang sudah dikenal kantor, bukan hanya kontak yang ia tulis, lalu buat tautan reset.",
       "howNotified": "Belum ada email otomatis: jumlah permintaan baru tampil sebagai angka di menu Administrasi.",
       "activeLinks": "Tautan Aktif",
       "activeLinksHint": "Satu akun hanya bisa punya satu tautan aktif. Bar menunjukkan sisa masa berlaku.",
@@ -402,6 +402,7 @@
         "lastSeen": "Terakhir Aktif {{date}}",
         "rememberedUntil": "Diingat sampai {{date}}",
         "notRemembered": "Keluar otomatis saat browser ditutup atau lama tidak dipakai",
+        "address": "Alamat IP {{address}}",
         "revokeOthers": "Keluar dari Semua Perangkat Lain",
         "revokeTitle": "Keluar dari semua perangkat lain?",
         "revokeBody_one": "{{count}} perangkat lain akan keluar dan harus masuk lagi. Perangkat ini tetap masuk.",

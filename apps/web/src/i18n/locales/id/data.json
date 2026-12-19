@@ -426,6 +426,7 @@
     "suffix": "Akhiran",
     "formatExample": "Contoh:",
     "descriptionHint": "Arti kolom ini atau cara menghitungnya, untuk rekan yang memakainya.",
+    "frozen": "Halaman publik tetap memakai nama dan rumus yang disetujui. Perubahannya ikut tayang setelah pengajuan berikutnya disetujui.",
     "delete": "Hapus Kolom Ini",
     "deleteTitle": "Hapus kolom {{name}}?",
     "deleteBody": "Rumusnya hilang. Data aslinya tidak berubah.",

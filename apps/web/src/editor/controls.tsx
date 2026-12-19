@@ -59,7 +59,7 @@ export function TextBox({
           aria-describedby={hintId}
           value={value}
           onChange={(event) => onValue(event.target.value)}
-          className={`${CONTROL} min-h-10`}
+          className={`${CONTROL} min-h-10 pointer-coarse:min-h-11`}
           {...input}
         />
       )}
@@ -147,7 +147,7 @@ export function NumberBox({
               onValue(number)
           }}
           onBlur={() => setTyped(null)}
-          className={`${CONTROL} min-h-10`}
+          className={`${CONTROL} min-h-10 pointer-coarse:min-h-11`}
         />
       )}
     </Field>
@@ -185,7 +185,7 @@ export function Select<T extends string>({
           value={value}
           disabled={disabled}
           onChange={(event) => onValue(event.target.value as T)}
-          className={`${CONTROL} min-h-10`}
+          className={`${CONTROL} min-h-10 pointer-coarse:min-h-11`}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -262,7 +262,7 @@ export function Segments<T extends string>({
         {options.map(({ icon: Icon, ...option }) => (
           <label
             key={option.value}
-            className="relative flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-center text-xs font-semibold text-ink-muted has-checked:bg-surface has-checked:text-brand-800 has-checked:shadow-xs has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
+            className="relative flex min-h-9 flex-1 cursor-pointer pointer-coarse:min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-center text-xs font-semibold text-ink-muted has-checked:bg-surface has-checked:text-brand-800 has-checked:shadow-xs has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
           >
             <input
               type="radio"
@@ -311,7 +311,7 @@ export function Group({
 }
 
 const TOOL =
-  'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent'
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent pointer-coarse:size-11'
 
 export function IconButton({
   icon: Icon,

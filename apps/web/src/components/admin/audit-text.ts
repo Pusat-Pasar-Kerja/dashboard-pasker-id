@@ -182,6 +182,8 @@ const FIELD_TEXT = {
   row_access_code: 'rowAccess',
   rows: 'rows',
   filters: 'filters',
+  searched: 'searched',
+  page: 'page',
   version: 'version',
   visibility: 'visibility',
   note: 'note',

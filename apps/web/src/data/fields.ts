@@ -126,11 +126,21 @@ export const FUNCTIONS: FunctionName[] = [...AGGREGATE_FUNCTIONS, ...SCALAR_FUNC
 export const defaultAggregation = (role: FieldRole, type: FieldType): Aggregation | 'NONE' =>
   role === 'MEASURE' && isNumber(type) ? 'SUM' : 'NONE'
 
-/** Only what makes sense: text can be counted, not added up. */
-export const aggregationsFor = (type: FieldType): (Aggregation | 'NONE')[] =>
-  isNumber(type)
-    ? ['NONE', 'SUM', 'AVG', 'MEDIAN', 'MIN', 'MAX', 'COUNT', 'COUNT_DISTINCT']
+/**
+ * Only what makes sense: text can be counted, not added up. About people there is no smallest
+ * or largest value: it belongs to one person. `now` stays on offer, so a list never shows
+ * something else than what is in use.
+ */
+export function aggregationsFor<T extends Aggregation | 'NONE'>(
+  type: FieldType,
+  { people = false, now }: { people?: boolean; now?: T } = {},
+): (Aggregation | 'NONE')[] {
+  const extremes: Aggregation[] = people ? [] : ['MIN', 'MAX']
+  const all: (Aggregation | 'NONE')[] = isNumber(type)
+    ? ['NONE', 'SUM', 'AVG', 'MEDIAN', ...extremes, 'COUNT', 'COUNT_DISTINCT']
     : ['NONE', 'COUNT', 'COUNT_DISTINCT']
+  return now === undefined || all.includes(now) ? all : [...all, now]
+}
 
 /**
  * Put text where the cursor is. The field keeps its own undo history and the cursor ends up

@@ -23,7 +23,7 @@ export function TypeGrid({
             <label
               key={type}
               title={t(`chart.typeHint.${type}`)}
-              className="relative flex min-h-18 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-line px-1 py-2 text-center text-[11px] leading-tight font-medium text-ink-muted hover:border-brand-300 hover:bg-brand-50 has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:font-bold has-checked:text-brand-800 has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
+              className="relative flex min-h-18 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-line px-1 py-2 text-center text-[0.6875rem] leading-tight font-medium text-ink-muted hover:border-brand-300 hover:bg-brand-50 has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:font-bold has-checked:text-brand-800 has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
             >
               <input
                 type="radio"

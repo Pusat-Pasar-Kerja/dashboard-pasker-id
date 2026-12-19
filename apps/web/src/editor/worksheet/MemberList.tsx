@@ -43,7 +43,7 @@ export function MemberList({
           onChange={(event) => setWords(event.target.value)}
           aria-label={t('editor.searchMember')}
           placeholder={t('editor.searchMember')}
-          className="min-h-9 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-sm"
+          className="min-h-9 pointer-coarse:min-h-11 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-sm"
         />
       )}
       <ul className="max-h-52 space-y-0.5 overflow-y-auto rounded-lg border border-line p-1">
@@ -51,7 +51,7 @@ export function MemberList({
           const picked = values.includes(member.key)
           return (
             <li key={member.key ?? '\u0000'}>
-              <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-brand-50">
+              <label className="flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-brand-50">
                 <input
                   type="checkbox"
                   checked={picked}

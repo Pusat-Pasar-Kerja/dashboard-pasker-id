@@ -22,7 +22,7 @@ import { siteBase } from '../lib/download'
 import { useDataSource } from '../services/use-data-source'
 
 const TOOL =
-  'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50'
+  'inline-flex min-h-10 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50'
 
 /** Earlier versions: look at one in another tab, or bring it back as the newest version. */
 export function RevisionsDialog({

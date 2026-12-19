@@ -131,7 +131,7 @@ function SpaceCard({ space, live }: { space: WorkspaceDto; live: number }) {
       <dl className="grid grid-cols-5 gap-x-1 text-center">
         {COUNTS.map(([key, label]) => (
           <div key={key} className="flex flex-col-reverse">
-            <dt className="text-[11px] text-ink-muted sm:text-xs">{t(label)}</dt>
+            <dt className="text-[0.6875rem] text-ink-muted sm:text-xs">{t(label)}</dt>
             <dd className="text-lg font-bold text-brand-800 tabular-nums">
               {formatNumber(space.counts[key], locale)}
             </dd>

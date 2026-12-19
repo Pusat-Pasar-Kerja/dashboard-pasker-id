@@ -1,4 +1,9 @@
-import { filterChoice, type CanvasItem, type FilterValue } from '@dashboard/shared'
+import {
+  filterChoice,
+  type CanvasItem,
+  type FilterControl,
+  type FilterValue,
+} from '@dashboard/shared'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -42,6 +47,15 @@ function useChoices(item: CanvasItem): { choices: Choice[]; loading: boolean; fa
   }
 }
 
+/** Filters in one row share its whole width; on a phone two lists stand side by side. */
+const INLINE: Record<FilterControl, string> = {
+  SELECT: 'min-w-0 flex-[1_1_8.5rem] max-w-[30rem] sm:flex-[1_1_13rem]',
+  SEARCH: 'min-w-0 flex-[1_1_8.5rem] max-w-[30rem] sm:flex-[1_1_13rem]',
+  SLIDER: 'min-w-0 flex-[1_1_100%] sm:max-w-[30rem] sm:flex-[1_1_13rem]',
+  DATE_RANGE: 'min-w-0 flex-[1_1_100%] sm:max-w-[30rem] sm:flex-[1_1_18rem]',
+  BUTTONS: 'min-w-0 flex-[1_1_100%] sm:flex-initial',
+}
+
 /** One filter on the canvas. Its choice reaches every chart it is meant for. */
 export function FilterItem({ item, inline = false }: { item: CanvasItem; inline?: boolean }) {
   const title = useFilterTitle(item)
@@ -56,7 +70,7 @@ export function FilterItem({ item, inline = false }: { item: CanvasItem; inline?
     <div
       className={
         inline
-          ? `w-full ${control === 'DATE_RANGE' ? 'sm:w-80' : control === 'BUTTONS' ? 'sm:w-auto' : 'sm:w-56'}`
+          ? INLINE[control]
           : 'flex h-full flex-col justify-center rounded-2xl border border-line bg-surface shadow-xs'
       }
     >
@@ -199,7 +213,7 @@ export function ChoiceList({
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder={t('board.filter.searchPlaceholder')}
-            className="h-10 w-full rounded-lg border border-line-strong bg-surface pr-3 pl-9 text-sm"
+            className="h-10 w-full rounded-lg border border-line-strong bg-surface pr-3 pl-9 text-sm pointer-coarse:h-11"
           />
         </label>
       )}
@@ -267,7 +281,7 @@ function Option({
         role="option"
         aria-selected={selected}
         onClick={onClick}
-        className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-brand-50 ${
+        className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-brand-50 pointer-coarse:min-h-11 ${
           selected ? 'font-semibold text-brand-800' : 'text-ink'
         }`}
       >
@@ -382,7 +396,7 @@ function SliderControl({ item, title, value, set }: ControlProps) {
           value={at}
           aria-valuetext={name}
           onChange={(event) => go(Number(event.target.value))}
-          className="slider h-9 min-w-0 flex-1 rounded-full"
+          className="slider h-9 min-w-0 flex-1 rounded-full pointer-coarse:h-11"
         />
         <button
           type="button"
@@ -401,7 +415,8 @@ function SliderControl({ item, title, value, set }: ControlProps) {
 function DateRange({ title, value, set }: ControlProps) {
   const { t } = useTranslation()
   const id = useId()
-  const field = 'h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 text-sm'
+  const field =
+    'h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 text-sm pointer-coarse:h-11'
   const active = Boolean(value.from || value.to)
   return (
     <div role="group" aria-labelledby={id}>
@@ -412,7 +427,7 @@ function DateRange({ title, value, set }: ControlProps) {
             type="button"
             onClick={() => set({ from: null, to: null })}
             aria-label={t('board.filter.clear', { title })}
-            className="-mt-1 inline-flex size-7 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50"
+            className="-mt-1 inline-flex size-7 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 pointer-coarse:-my-2.5 pointer-coarse:-mr-2 pointer-coarse:size-11"
           >
             <X aria-hidden="true" className="size-4" />
           </button>

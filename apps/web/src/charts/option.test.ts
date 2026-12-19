@@ -8,6 +8,7 @@ import { chartTheme } from './theme'
 const words: ChartWords = {
   none: 'Tanpa Keterangan',
   other: 'Lainnya',
+  hidden: 'Tidak Ditampilkan',
   yes: 'Ya',
   no: 'Tidak',
   rows: 'Jumlah Baris',
@@ -36,6 +37,7 @@ function result(
     has_series: false,
     masked: 0,
     truncated: false,
+    members: rows.length,
     source_rows: rows.length,
     ...more,
   } as unknown as QueryResult
@@ -75,7 +77,13 @@ function draw(type: ChartType, answer: QueryResult, size = { width: 480, height:
         }[]
         label?: { show?: boolean }
       }[]
-      xAxis: { axisLabel: { show?: boolean; formatter: (value: never, at: number) => string } }
+      xAxis: {
+        axisLabel: {
+          show?: boolean
+          formatter: (value: never, at: number) => string
+          interval?: (at: number) => boolean
+        }
+      }
       yAxis: { axisLabel: { show?: boolean; formatter: (value: never, at: number) => string } }
       visualMap?: { show: boolean; min: number; max: number }
       grid: { right: number }
@@ -101,6 +109,30 @@ describe('drawing charts', () => {
       '2026-02',
     ])
     expect(shape.series[0]?.values).toEqual([100, 101, 102, null, 103])
+  })
+
+  it('keeps the whole of a donut whole when parts are left out', () => {
+    const parts = (answer: QueryResult) => {
+      const [ring, center] = draw('DONUT', answer).option.series
+      return [ring?.data.map((d) => [d.name, d.value]), JSON.stringify(center?.label)]
+    }
+    const rows: [string[], number][] = [
+      [['Bisnis'], 500],
+      [['Teknik'], 80],
+    ]
+    const [masked, middle] = parts(result([dim('jurusan')], rows, { totals: [624], masked: 2 }))
+    expect(masked).toEqual([
+      ['Bisnis', 500],
+      ['Teknik', 80],
+      ['Tidak Ditampilkan', 44],
+    ])
+    expect(middle).toContain('624')
+    // Cut off by a limit, without "Lainnya".
+    const [cut] = parts(result([dim('jurusan')], rows, { totals: [600], members: 5 }))
+    expect(cut).toContainEqual(['Tidak Ditampilkan', 20])
+    const [all, total] = parts(result([dim('jurusan')], rows, { totals: [580] }))
+    expect(all).toHaveLength(2)
+    expect(total).toContain('580')
   })
 
   it('fills the months in between when the data is monthly', () => {
@@ -157,24 +189,46 @@ describe('drawing charts', () => {
     expect(draw('BAR', months(84), { width: 485, height: 320 }).input.width).toBeGreaterThan(900)
   })
 
-  it('writes the last figure beside lines that reach the end, and above one that stops early', () => {
-    const series = dim('tahun')
-    const rows: [string[], number][] = []
-    for (const [year, months, base] of [
-      ['2024', 12, 20_000],
-      ['2025', 12, 30_000],
-      ['2026', 11, 40_000],
-    ] as const) {
-      for (let m = 1; m <= months; m += 1) {
-        rows.push([[`2026-${String(m).padStart(2, '0')}`, year], base + m])
+  it('writes the last figure beside a line, and above one that another line runs past', () => {
+    const years = (early: (month: number) => number) => {
+      const rows: [string[], number][] = []
+      for (const [year, months, value] of [
+        ['2024', 12, (m: number) => 20_000 + m],
+        ['2025', 12, (m: number) => 30_000 + m],
+        ['2026', 8, early],
+      ] as const) {
+        for (let m = 1; m <= months; m += 1) {
+          rows.push([[`2026-${String(m).padStart(2, '0')}`, year], value(m)])
+        }
       }
+      rows.sort(([a], [b]) => String(a[0]).localeCompare(String(b[0])))
+      const answer = result([MONTH, dim('tahun')], rows, { has_series: true })
+      const { option } = draw('LINE', answer, { width: 900, height: 320 })
+      expect(option.grid.right).toBeGreaterThan(30)
+      return option.series.map((s) => s.data.find((d) => d.label?.show)?.label?.position).sort()
     }
-    rows.sort(([a], [b]) => String(a[0]).localeCompare(String(b[0])))
-    const answer = result([MONTH, series], rows, { has_series: true })
-    const { option } = draw('LINE', answer, { width: 900, height: 320 })
-    const placed = option.series.map((s) => s.data.find((d) => d.label?.show)?.label?.position)
-    expect(placed.sort()).toEqual(['right', 'right', 'top'])
-    expect(option.grid.right).toBeGreaterThan(30)
+    expect(years((m) => 40_000 + m)).toEqual(['right', 'right', 'right'])
+    // It stops on the line of 2025, which goes on to the right of it.
+    expect(years((m) => 30_100 + m)).toEqual(['right', 'right', 'top'])
+  })
+
+  it('names periods at spacings people read easily', () => {
+    const keys = Array.from(
+      { length: 35 },
+      (_, i) => `${2024 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`,
+    )
+    const answer = result(
+      [MONTH],
+      keys.map((key, i) => [[key], i + 1]),
+    )
+    const named = (width: number) => {
+      const { option } = draw('LINE', answer, { width, height: 320 })
+      const { interval } = option.xAxis.axisLabel
+      return keys.filter((_, at) => interval?.(at))
+    }
+    expect(named(1400)).toHaveLength(18)
+    expect(named(900).slice(0, 3)).toEqual(['2024-01', '2024-04', '2024-07'])
+    expect(named(300)).toEqual(['2024-01', '2025-01', '2026-01'])
   })
 
   it('gives all figures of an axis the same number of decimals', () => {

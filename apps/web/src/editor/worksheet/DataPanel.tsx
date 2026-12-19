@@ -337,6 +337,7 @@ function Shelves({
                     field={field}
                     type={type}
                     split={Boolean(query.series)}
+                    people={schema.is_people}
                     onMeasure={(next, step) =>
                       onQuery(
                         (now) => ({

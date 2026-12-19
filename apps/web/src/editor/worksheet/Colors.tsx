@@ -47,7 +47,7 @@ export function Colors({
   if (members.length === 0 || (byCategory && shape.dim && isTime(shape.dim))) return null
   return (
     <details>
-      <summary className="min-h-9 cursor-pointer py-2 text-xs font-semibold text-brand-700">
+      <summary className="min-h-9 pointer-coarse:min-h-11 cursor-pointer py-2 text-xs font-semibold text-brand-700">
         {t('editor.style.memberColors')}
       </summary>
       <ul className="space-y-2">
@@ -97,7 +97,7 @@ function ColorChoice({
             aria-label={t('editor.style.swatch', { name: label, number: i + 1 })}
             aria-pressed={value === color}
             onClick={() => onValue(color)}
-            className="inline-flex size-8 items-center justify-center rounded-lg border-2 border-transparent aria-pressed:border-brand-800"
+            className="inline-flex size-8 items-center justify-center rounded-lg border-2 pointer-coarse:size-11 border-transparent aria-pressed:border-brand-800"
           >
             <span className="size-5 rounded-md" style={{ background: color }} />
           </button>
@@ -110,7 +110,7 @@ function ColorChoice({
           type="color"
           value={value ?? '#1f6cbc'}
           onChange={(event) => onValue(event.target.value)}
-          className="h-8 w-10 cursor-pointer rounded border border-line-strong bg-surface p-0.5"
+          className="h-8 w-10 cursor-pointer pointer-coarse:size-11 rounded border border-line-strong bg-surface p-0.5"
         />
         {value && (
           <IconButton

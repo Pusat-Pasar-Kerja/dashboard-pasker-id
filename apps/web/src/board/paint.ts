@@ -20,6 +20,7 @@ import {
   rampColors,
   type MemberColors,
 } from '../charts/palette'
+import { missingFigure, noFigures, noRows, withheldNotes } from '../charts/remarks'
 import {
   dimLabel,
   figure,
@@ -211,9 +212,7 @@ function frameOf(tools: PaintTools, chart: ChartPicture, width: number) {
   const own =
     locale === 'en' && chart.worksheet.note_en ? chart.worksheet.note_en : chart.worksheet.note
   if (own && !kpi) notes.push(own)
-  if (chart.result && chart.result.source_rows > 0 && chart.result.masked > 0) {
-    notes.push(t('chart.masked', { count: chart.result.masked }))
-  }
+  if (chart.result) notes.push(...withheldNotes(chart.result, t))
   const note = notes.length > 0 ? wrap(notes.join(' '), room, 11, 400, 3) : []
   const top =
     title.length * (kpi ? 13 : 14) * 1.3 + subtitle.length * 12 * 1.4 + (title.length ? 8 : 0)
@@ -273,10 +272,12 @@ export function paintChart(paper: Paper, rect: Rect, chart: ChartPicture, framed
     return centred(paper, inner, chart.problem ?? tools.t('chart.empty'))
   }
   const { chart_type: type, style } = chart.worksheet
-  const empty = result.source_rows === 0 || (result.rows.length === 0 && result.masked === 0)
-  if (empty) return centred(paper, inner, tools.t('chart.empty'))
-  const hidden = result.rows.every((row) => row.m.every((value) => value === null))
-  if (hidden && type !== 'KPI') return centred(paper, inner, tools.t('chart.allMasked'))
+  const nothing =
+    noRows(result, tools.t) ??
+    (type === 'KPI' || (type === 'TABLE' && result.rows.length > 0)
+      ? null
+      : noFigures(result, tools.t))
+  if (nothing) return centred(paper, inner, `${nothing.title}. ${nothing.body}`)
   const palette = style.palette ?? tools.palette
   const main = style.color
     ? forTheme(style.color, false)
@@ -319,7 +320,8 @@ export function paintChart(paper: Paper, rect: Rect, chart: ChartPicture, framed
 }
 
 function centred(paper: Paper, rect: Rect, text: string) {
-  const lines = wrap(text, rect.w - 20, 12, 600, 3)
+  const most = Math.max(1, Math.min(6, Math.floor(rect.h / 16)))
+  const lines = wrap(text, rect.w - 20, 12, 600, most)
   paper.lines(lines, rect.x + rect.w / 2, rect.y + rect.h / 2 - lines.length * 8, {
     size: 12,
     weight: 600,
@@ -534,7 +536,7 @@ function paintMap(
   }
   // What the colours mean, under the map.
   const y = rect.y + rect.h - 8
-  const none = t('chart.noValue')
+  const none = missingFigure(result, t)
   const legendScale = { step: (high - low) / 10 || 1, high }
   const first = axisFigure(low, format, locale, legendScale)
   const last = axisFigure(high, format, locale, legendScale)

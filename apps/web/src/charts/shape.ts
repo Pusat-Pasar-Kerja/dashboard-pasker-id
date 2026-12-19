@@ -19,6 +19,8 @@ import {
 export interface ChartWords {
   none: string
   other: string
+  /** The part of a whole that is left out to protect people. */
+  hidden: string
   yes: string
   no: string
   rows: string

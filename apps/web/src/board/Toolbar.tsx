@@ -37,7 +37,7 @@ export interface ShareInfo {
 }
 
 const BUTTON =
-  'header-tip inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink-muted max-sm:h-11 max-sm:w-auto max-sm:min-w-9 max-sm:flex-1 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-brand-50 aria-pressed:text-brand-700 aria-expanded:bg-brand-50'
+  'header-tip inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink-muted max-sm:h-11 sm:pointer-coarse:size-11 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-brand-50 aria-pressed:text-brand-700 aria-expanded:bg-brand-50'
 
 function ToolButton({
   icon: Icon,
@@ -240,6 +240,7 @@ function DownloadMenu() {
   return (
     <ActionMenu
       label={label}
+      rootClass="max-sm:min-w-0 max-sm:flex-1"
       actions={[
         { label: t('board.download.png'), icon: ImageIcon, onSelect: () => save('png') },
         { label: t('board.download.pdf'), icon: FileText, onSelect: () => save('pdf') },

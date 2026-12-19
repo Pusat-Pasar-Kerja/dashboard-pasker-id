@@ -11,11 +11,13 @@ import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState
 import { useTranslation } from 'react-i18next'
 import { ErrorBoundary } from '../components/ui/ErrorBoundary'
 import { useLocale } from '../i18n/use-locale'
+import { CardMessage } from './CardMessage'
 import { DataTable } from './DataTable'
 import { describeChart } from './describe'
 import { KpiView } from './KpiView'
 import { innerSize, type ChartInput } from './option'
 import { forTheme, MAX_COLORS, MemberColors, paletteColors } from './palette'
+import { noFigures, noRows, withheldNotes } from './remarks'
 import { isTime, provinceFigures, shapeOf, type Member } from './shape'
 import { useChartTheme } from './theme'
 import { TileMap } from './TileMap'
@@ -39,6 +41,8 @@ export interface ChartViewProps {
   asTable?: boolean
   /** Newer figures are on their way; the old ones stay visible, a little lighter. */
   busy?: boolean
+  /** Key figures tell how much height their texts take; every other chart fits its box. */
+  onNeed?: (height: number) => void
 }
 
 const sameName = (id: string) => id
@@ -87,10 +91,10 @@ export function ChartView(props: ChartViewProps) {
     ? forTheme(style.color, theme.dark)
     : (paletteColors(palette, theme.dark)[0] as string)
 
-  const empty = result.source_rows === 0 || (result.rows.length === 0 && result.masked === 0)
-  const hidden =
-    !empty && type !== 'KPI' && result.rows.every((row) => row.m.every((value) => value === null))
   const plain = asTable || type === 'TABLE'
+  // A table still has its names, and a key figure writes a dash of its own.
+  const hasSomething = type === 'KPI' || (plain && result.rows.length > 0)
+  const nothing = noRows(result, t) ?? (hasSomething ? null : noFigures(result, t))
   const drawn = !plain && type !== 'KPI' && type !== 'MAP'
 
   const input = useMemo((): ChartInput | null => {
@@ -136,8 +140,7 @@ export function ChartView(props: ChartViewProps) {
     [dim, onPick],
   )
 
-  const notes: string[] = []
-  if (!empty && result.masked > 0) notes.push(t('chart.masked', { count: result.masked }))
+  const notes = withheldNotes(result, t)
   if (result.truncated) notes.push(t('chart.truncated', { count: result.rows.length }))
   if (!plain && type === 'MAP') {
     const { unknown } = provinceFigures(shape)
@@ -157,13 +160,13 @@ export function ChartView(props: ChartViewProps) {
         ref={ref}
         className={`relative min-h-0 flex-1 transition-opacity duration-200 ${busy ? 'opacity-55' : ''}`}
       >
-        {empty ? (
-          <Nothing icon={DatabaseZap} title={t('chart.empty')} body={t('chart.emptyBody')} />
-        ) : hidden && !plain ? (
-          <Nothing
-            icon={ShieldCheck}
-            title={t('chart.allMasked')}
-            body={t('chart.allMaskedBody')}
+        {nothing ? (
+          <CardMessage
+            icon={nothing.withheld ? ShieldCheck : DatabaseZap}
+            title={nothing.title}
+            body={nothing.body}
+            small={type === 'KPI'}
+            onNeed={props.onNeed}
           />
         ) : size.width === 0 ? null : plain ? (
           <DataTable
@@ -187,6 +190,7 @@ export function ChartView(props: ChartViewProps) {
             color={main}
             width={size.width}
             height={size.height}
+            onNeed={props.onNeed}
           />
         ) : type === 'MAP' ? (
           <TileMap
@@ -216,7 +220,7 @@ export function ChartView(props: ChartViewProps) {
               <ErrorBoundary
                 retryOn={input}
                 fallback={
-                  <Nothing
+                  <CardMessage
                     icon={ChartNoAxesColumn}
                     title={t('chart.broken')}
                     body={t('chart.brokenBody')}
@@ -249,29 +253,6 @@ export function ChartSkeleton() {
           style={{ height: `${height}%` }}
         />
       ))}
-    </div>
-  )
-}
-
-function Nothing({
-  icon: Icon,
-  title,
-  body,
-}: {
-  icon: typeof DatabaseZap
-  title: string
-  body: string
-}) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-1 px-3 text-center">
-      <span
-        aria-hidden="true"
-        className="inline-flex size-9 items-center justify-center rounded-full bg-neutral-soft text-ink-muted"
-      >
-        <Icon className="size-5" />
-      </span>
-      <p className="text-sm font-bold text-brand-800">{title}</p>
-      <p className="max-w-xs text-xs text-ink-muted">{body}</p>
     </div>
   )
 }

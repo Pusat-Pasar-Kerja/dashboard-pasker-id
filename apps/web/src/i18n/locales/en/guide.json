@@ -70,7 +70,7 @@
       "facts": [
         "**Data as of** is the last date the data covers. **Refreshed** is when the data was fetched.",
         "**$t(chart.noValue)** does not mean zero. There is no figure yet.",
-        "Figures about groups that are too small are masked, so that nobody can be recognised.",
+        "Groups that are too small are not shown, and counts of people on public pages are rounded to the nearest 5, so that nobody can be recognised.",
         "When you quote a figure, name its source and date too."
       ]
     },
@@ -157,7 +157,7 @@
         "Choose **$t(board.publish.ask)** for the public. An administrator checks it first, then anyone can open it."
       ],
       "facts": [
-        "The version you submitted is the one being checked. Later changes need a new request. Until then the public keeps seeing the old version.",
+        "The version you submitted is the one being checked, names of columns and formulas included. Later changes need a new request. Until then the public keeps seeing the old version.",
         "All its data must be marked **$t(data.classification.TERBUKA)** by an administrator.",
         "If a request is sent back, the note of the administrator shows in the same place."
       ]
@@ -187,7 +187,7 @@
       "intro": "New data always starts as **$t(data.classification.TERBATAS)**. Only an administrator can mark it as **$t(data.classification.TERBUKA)**.",
       "facts": [
         "Only **$t(data.classification.TERBUKA)** data can show on public pages.",
-        "Choose **$t(data.protect.peopleYes)** for data that contains people, so that groups that are too small are masked.",
+        "Choose **$t(data.protect.peopleYes)** for data that contains people. Groups that are too small are then left out, and so are the smallest and largest values, because those belong to one person.",
         "Detail rows about people open only through **$t(data.grant.title)**, with a purpose and an end date. Every view is recorded in the **$t(nav.audit)**.",
         "Detail rows never show on public pages."
       ]
@@ -198,7 +198,7 @@
       "steps": [
         "Create accounts in **$t(nav.users)**. The temporary password shows once. Give it directly to the owner of the account.",
         "Create a workspace in **$t(nav.spaces)**, then add its members as $t(codes.role.EDITOR) or $t(codes.role.VIEWER).",
-        "When someone forgets a password, open **$t(nav.recovery)**. Make sure it is the right person before you send a reset link."
+        "When someone forgets a password, open **$t(nav.recovery)**. Check who it is through a number or address the office already knows, not only the contact in the request, before you send a reset link."
       ],
       "facts": [
         "An Admin can work in every workspace. Only a $t(codes.systemRole.SUPER_ADMIN) can appoint and remove Admins.",

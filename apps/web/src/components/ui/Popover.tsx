@@ -28,6 +28,7 @@ export function Popover({
   className = 'w-72',
   align = 'start',
   block = false,
+  rootClass = '',
 }: {
   trigger: (props: TriggerProps, open: boolean) => ReactNode
   children: (close: () => void) => ReactNode
@@ -37,6 +38,8 @@ export function Popover({
   align?: 'start' | 'end'
   /** The button fills its parent. */
   block?: boolean
+  /** Classes of the box around button and panel, for its place in a row. */
+  rootClass?: string
 }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -68,7 +71,7 @@ export function Popover({
   }, [open, close])
 
   return (
-    <div ref={root} className={`relative ${block ? 'w-full' : 'inline-flex'}`}>
+    <div ref={root} className={`relative ${block ? 'w-full' : 'inline-flex'} ${rootClass}`}>
       {trigger(
         {
           'aria-expanded': open,
@@ -142,15 +145,23 @@ export function ActionMenu({
   actions,
   align = 'end',
   className = 'w-60',
+  rootClass,
 }: {
   label: string
   trigger: (props: TriggerProps, open: boolean) => ReactNode
   actions: MenuAction[]
   align?: 'start' | 'end'
   className?: string
+  rootClass?: string
 }) {
   return (
-    <Popover label={label} trigger={trigger} align={align} className={className}>
+    <Popover
+      label={label}
+      trigger={trigger}
+      align={align}
+      className={className}
+      rootClass={rootClass}
+    >
       {(close) => (
         <ul
           onKeyDown={(event) => {

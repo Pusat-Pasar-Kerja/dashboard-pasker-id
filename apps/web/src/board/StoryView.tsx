@@ -118,7 +118,7 @@ export function StoryView({
                 >
                   <span
                     aria-hidden="true"
-                    className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                    className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-bold ${
                       active ? 'bg-white/20' : 'bg-brand-50 text-brand-700'
                     }`}
                   >

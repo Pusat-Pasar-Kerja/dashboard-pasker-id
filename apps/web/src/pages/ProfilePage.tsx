@@ -256,6 +256,14 @@ function DevicesSection() {
                           date: formatShortDateTime(device.expires_at, locale),
                         })
                       : t('pages.profile.devices.notRemembered')}
+                    {device.ip_address && (
+                      <>
+                        {' · '}
+                        <span className="break-all">
+                          {t('pages.profile.devices.address', { address: device.ip_address })}
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
               </li>

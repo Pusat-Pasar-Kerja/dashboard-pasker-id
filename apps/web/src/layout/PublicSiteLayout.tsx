@@ -17,7 +17,8 @@ function HeaderAction() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   // Until we know who this is, keep the place empty: never flash "Masuk" to a signed-in user.
-  if (me.isPending) return <span aria-hidden="true" className="inline-block h-11 w-11 sm:w-28" />
+  if (me.isPending)
+    return <span aria-hidden="true" className="inline-block h-11 w-[44px] sm:w-28" />
   const target = me.data
     ? { to: lastPage(homeOf(me.data)), label: t('nav.openApp'), icon: ArrowRight }
     : { to: '/login', label: t('nav.signIn'), icon: LogIn }
@@ -26,7 +27,7 @@ function HeaderAction() {
     <Link
       to={target.to}
       aria-label={target.label}
-      className={`inline-flex max-sm:w-11 max-sm:justify-center max-sm:px-0 ${HEADER_PILL}`}
+      className={`inline-flex max-sm:size-[44px] max-sm:justify-center max-sm:px-0 ${HEADER_PILL}`}
     >
       <Icon aria-hidden="true" className="size-4" />
       <span className="hidden sm:inline">{target.label}</span>
@@ -53,7 +54,7 @@ export function PublicSiteLayout({
   const siteName = usePublicSettings().data?.['site.name'] ?? 'Dashboard Pasker ID'
   // On phones the menu shows its icons only; the words stay for screen readers.
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold sm:px-4 ${
+    `inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-semibold max-sm:size-[44px] sm:px-4 ${
       isActive ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-100' : 'text-ink hover:bg-brand-50'
     }`
 

@@ -29,6 +29,7 @@ const device = (parts: Partial<SessionDeviceDto>): SessionDeviceDto => ({
   remembered: false,
   user_agent:
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  ip_address: '203.0.113.7',
   created_at: '2026-12-01T03:00:00.000Z',
   last_seen_at: '2026-12-01T04:00:00.000Z',
   expires_at: '2026-12-31T03:00:00.000Z',
@@ -127,6 +128,7 @@ describe('the own profile', () => {
       '/ruang/PASAR-KERJA',
     )
     expect(await screen.findAllByText(/Chrome/)).toHaveLength(2)
+    expect(screen.getAllByText(/203\.0\.113\.7/)).toHaveLength(2)
     expectSoundPage()
   })
 

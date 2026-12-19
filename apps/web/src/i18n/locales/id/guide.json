@@ -70,7 +70,7 @@
       "facts": [
         "**Data per** adalah tanggal terakhir yang dicakup datanya. **Diperbarui** adalah waktu datanya diambil.",
         "**$t(chart.noValue)** bukan berarti nol. Angkanya memang belum ada.",
-        "Angka tentang kelompok yang terlalu kecil disamarkan, supaya tidak ada orang yang bisa dikenali.",
+        "Kelompok yang terlalu kecil tidak ditampilkan, dan jumlah orang di halaman publik dibulatkan ke kelipatan 5, supaya tidak ada orang yang bisa dikenali.",
         "Saat mengutip angka, tulis juga sumber dan tanggal datanya."
       ]
     },
@@ -157,7 +157,7 @@
         "Pilih **$t(board.publish.ask)** untuk publik. Admin memeriksanya dulu, lalu siapa pun bisa membukanya."
       ],
       "facts": [
-        "Yang diperiksa adalah versi saat diajukan. Perubahan sesudahnya perlu diajukan lagi. Sementara itu publik tetap melihat versi lama.",
+        "Yang diperiksa adalah versi saat diajukan, termasuk nama kolom dan rumusnya. Perubahan sesudahnya perlu diajukan lagi. Sementara itu publik tetap melihat versi lama.",
         "Semua datanya harus sudah ditandai **$t(data.classification.TERBUKA)** oleh Admin.",
         "Bila pengajuan dikembalikan, catatan dari Admin tampil di tempat yang sama."
       ]
@@ -187,7 +187,7 @@
       "intro": "Data baru selalu dimulai sebagai **$t(data.classification.TERBATAS)**. Hanya Admin yang bisa menandainya **$t(data.classification.TERBUKA)**.",
       "facts": [
         "Hanya data **$t(data.classification.TERBUKA)** yang bisa tampil di halaman publik.",
-        "Pilih **$t(data.protect.peopleYes)** untuk data yang berisi orang, supaya kelompok yang terlalu kecil disamarkan.",
+        "Pilih **$t(data.protect.peopleYes)** untuk data yang berisi orang. Kelompok yang terlalu kecil lalu tidak ditampilkan, begitu juga nilai terkecil dan terbesar, karena itu angka satu orang.",
         "Baris rinci data orang hanya terbuka lewat **$t(data.grant.title)**, lengkap dengan keperluan dan tanggal berakhirnya. Setiap kali dibuka, tercatat di **$t(nav.audit)**.",
         "Baris rinci tidak pernah tampil di halaman publik."
       ]
@@ -198,7 +198,7 @@
       "steps": [
         "Buat akun di **$t(nav.users)**. Kata sandi sementaranya tampil sekali, berikan langsung kepada pemiliknya.",
         "Buat ruang kerja di **$t(nav.spaces)**, lalu tambahkan anggotanya sebagai $t(codes.role.EDITOR) atau $t(codes.role.VIEWER).",
-        "Bila seseorang lupa kata sandi, buka **$t(nav.recovery)**. Pastikan orangnya benar sebelum mengirim tautan reset."
+        "Bila seseorang lupa kata sandi, buka **$t(nav.recovery)**. Pastikan orangnya lewat nomor atau email yang sudah dikenal kantor, bukan hanya kontak di permintaannya, sebelum mengirim tautan reset."
       ],
       "facts": [
         "Admin bisa bekerja di semua ruang kerja. Hanya $t(codes.systemRole.SUPER_ADMIN) yang bisa mengangkat dan mencabut Admin.",

@@ -37,7 +37,7 @@ const ARROWS: Record<string, readonly [number, number]> = {
 }
 
 const HANDLE =
-  'inline-flex size-8 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-700'
+  'inline-flex size-8 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-50 hover:text-brand-700 pointer-coarse:size-11'
 
 /** The page being put together: things are dragged, stretched, or moved with the arrow keys. */
 export function EditCanvas({
@@ -283,7 +283,7 @@ export function EditCanvas({
                     title={t('editor.canvas.resize')}
                     onPointerDown={(event) => begin(event, key, 'SIZE')}
                     {...pointer}
-                    className={`absolute -right-1.5 -bottom-1.5 inline-flex size-7 cursor-nwse-resize touch-none items-center justify-center rounded-full border border-line bg-surface text-brand-700 shadow-sm ${
+                    className={`absolute -right-1.5 -bottom-1.5 inline-flex size-7 cursor-nwse-resize pointer-coarse:size-11 touch-none items-center justify-center rounded-full border border-line bg-surface text-brand-700 shadow-sm ${
                       chosen ? '' : 'opacity-0 group-hover/item:opacity-100'
                     }`}
                   >

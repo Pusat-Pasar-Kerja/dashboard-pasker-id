@@ -9,6 +9,7 @@ export function useChartWords(): ChartWords {
     () => ({
       none: t('chart.words.none'),
       other: t('chart.words.other'),
+      hidden: t('chart.words.hidden'),
       yes: t('chart.words.yes'),
       no: t('chart.words.no'),
       rows: t('chart.words.rows'),

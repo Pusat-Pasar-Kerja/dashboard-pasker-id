@@ -1,4 +1,10 @@
-import { formatDay, formatWib, type BundleWorksheet, type Locale } from '@dashboard/shared'
+import {
+  formatDay,
+  formatWib,
+  PEOPLE_STEP,
+  type BundleWorksheet,
+  type Locale,
+} from '@dashboard/shared'
 import type { TFunction } from 'i18next'
 import { inLocale } from '../i18n/use-locale'
 import type { Board } from './board-context'
@@ -36,6 +42,11 @@ export function sourceLines(
         withTime &&
           stamp?.refreshed_at &&
           t('board.refreshed', { time: formatWib(stamp.refreshed_at, locale) }),
+        stamp?.people &&
+          t(stamp.people.rounded ? 'board.peopleRounded' : 'board.people', {
+            count: stamp.people.min,
+            step: PEOPLE_STEP,
+          }),
       ]
         .filter(Boolean)
         .join(' · '),

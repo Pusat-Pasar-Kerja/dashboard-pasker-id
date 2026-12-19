@@ -39,7 +39,7 @@ function expectFullRows(places: { box: Box }[], columns: number) {
 
 describe('places on a narrow screen', () => {
   it('follow the reading order of the laptop', () => {
-    expect(autoLayout(page, 'sm', isKpi).map((p) => p.item.config.key)).toEqual([
+    expect(autoLayout(page, 'sm', { isKpi }).map((p) => p.item.config.key)).toEqual([
       'saringan-1',
       'saringan-2',
       'saringan-3',
@@ -54,12 +54,25 @@ describe('places on a narrow screen', () => {
 
   it('fill every row and never overlap', () => {
     for (const size of ['md', 'sm'] as const) {
-      expectFullRows(autoLayout(page, size, isKpi), CANVAS[size].columns)
+      expectFullRows(autoLayout(page, size, { isKpi }), CANVAS[size].columns)
     }
   })
 
+  it('take no more rows than a thing can fill', () => {
+    const tallest = ({ config }: CanvasItem) => (config.key === 'grafik-2' ? 5 : 20)
+    const places = layoutFor(page, 'sm', { isKpi, tallest })
+    expectFullRows(places, 4)
+    expect(places.slice(-2).map((p) => p.box.h)).toEqual([5, 9])
+  })
+
+  it('stand alone where two would break their words', () => {
+    const places = autoLayout(page, 'sm', { isKpi, width: 245 })
+    expect(places.every(({ box: b }) => b.w === 4)).toBe(true)
+    expectFullRows(places, 4)
+  })
+
   it('put only things of one kind side by side', () => {
-    const places = autoLayout(page, 'sm', isKpi)
+    const places = autoLayout(page, 'sm', { isKpi })
     const rowOf = (key: string) =>
       places.find(({ item: { config } }) => config.key === key)?.box ?? box(0, -1, 0, 0)
     // The third filter has no partner: it gets the whole row instead of a figure beside it.
@@ -73,9 +86,9 @@ describe('places on a narrow screen', () => {
       item('grafik-1', 'WORKSHEET', box(0, 0, 6, 9), box(0, 5, 4, 5)),
       item('grafik-2', 'WORKSHEET', box(6, 0, 6, 9), box(0, 0, 4, 5)),
     ]
-    expect(layoutFor(own, 'sm', isKpi).map((p) => p.box.y)).toEqual([5, 0])
+    expect(layoutFor(own, 'sm', { isKpi }).map((p) => p.box.y)).toEqual([5, 0])
     const half = [...own, item('grafik-3', 'WORKSHEET', box(0, 9, 12, 9))]
-    expectFullRows(layoutFor(half, 'sm', isKpi), 4)
+    expectFullRows(layoutFor(half, 'sm', { isKpi }), 4)
   })
 })
 

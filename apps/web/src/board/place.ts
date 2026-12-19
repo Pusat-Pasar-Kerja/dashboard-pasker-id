@@ -1,4 +1,12 @@
-import { GAP, moveBox, ROW_HEIGHT, type Box, type CanvasItem } from '@dashboard/shared'
+import {
+  GAP,
+  moveBox,
+  PROVINCE_COLUMNS,
+  PROVINCE_ROWS,
+  ROW_HEIGHT,
+  type Box,
+  type CanvasItem,
+} from '@dashboard/shared'
 
 export interface PlacedItem {
   item: CanvasItem
@@ -20,6 +28,16 @@ export function boxStyle(box: Box, columnWidth: number, row: number) {
 
 export const canvasHeight = (rows: number, row: number) =>
   rows > 0 ? rows * row + (rows - 1) * GAP : 0
+
+/**
+ * Rows for a map that is as wide as a phone. The width decides how large its tiles are, so a
+ * taller card would only be empty.
+ */
+export function mapRows(width: number, row: number, withNote: boolean): number {
+  const tiles = Math.floor((width - 28) / PROVINCE_COLUMNS) * PROVINCE_ROWS
+  const texts = ((withNote ? 170 : 130) * row) / ROW_HEIGHT
+  return Math.ceil((tiles + texts + GAP) / (row + GAP))
+}
 
 /**
  * Gives things that need more height their rows and pushes what is below them down. What

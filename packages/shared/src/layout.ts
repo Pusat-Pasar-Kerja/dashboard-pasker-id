@@ -11,6 +11,10 @@ export type CanvasSize = keyof typeof CANVAS
 export const ROW_HEIGHT = 32
 export const GAP = 12
 
+/** Narrower than this, two small things side by side would break their words. */
+const SINGLE_BELOW = 300
+
+/** By the width in ordinary text: text of 140% makes the same screen that much smaller. */
 export const canvasSize = (width: number): CanvasSize =>
   width >= CANVAS.lg.from ? 'lg' : width >= CANVAS.md.from ? 'md' : 'sm'
 
@@ -20,6 +24,15 @@ export const overlaps = (a: Box, b: Box) =>
 interface Placed {
   item: CanvasItem
   box: Box
+}
+
+/** What the places on a narrow screen are worked out from. */
+export interface LayoutRules {
+  isKpi: (item: CanvasItem) => boolean
+  /** Rows a thing can fill at most; more would stay empty. */
+  tallest?: (item: CanvasItem) => number
+  /** Width of the canvas in ordinary text. */
+  width?: number
 }
 
 /**
@@ -36,7 +49,7 @@ const smallKind = (item: CanvasItem, kpi: boolean) =>
 export function autoLayout(
   items: CanvasItem[],
   size: 'md' | 'sm',
-  isKpi: (item: CanvasItem) => boolean,
+  { isKpi, tallest, width: room = Infinity }: LayoutRules,
 ): Placed[] {
   const columns = CANVAS[size].columns
   const order = [...items].sort(
@@ -45,7 +58,7 @@ export function autoLayout(
   const width = (item: CanvasItem): number => {
     const lg = item.layout.lg
     const small = smallKind(item, isKpi(item)) !== null
-    if (size === 'sm') return small && lg.w <= 6 ? 2 : 4
+    if (size === 'sm') return small && lg.w <= 6 && room >= SINGLE_BELOW ? 2 : 4
     if (small) return lg.w <= 2 ? 2 : lg.w <= 4 ? (lg.w === 4 ? 4 : 2) : lg.w <= 6 ? 4 : 8
     return lg.w <= 6 ? 4 : 8
   }
@@ -72,7 +85,7 @@ export function autoLayout(
   }
   for (const item of order) {
     const w = Math.min(columns, width(item))
-    const tall = item.layout.lg.h
+    const tall = Math.min(item.layout.lg.h, tallest?.(item) ?? Infinity)
     const previous = row[0]
     const mixes =
       previous && smallKind(previous.item, isKpi(previous.item)) !== smallKind(item, isKpi(item))
@@ -87,16 +100,12 @@ export function autoLayout(
 }
 
 /** Where everything goes at this size, hand-made places first. */
-export function layoutFor(
-  items: CanvasItem[],
-  size: CanvasSize,
-  isKpi: (item: CanvasItem) => boolean,
-): Placed[] {
+export function layoutFor(items: CanvasItem[], size: CanvasSize, rules: LayoutRules): Placed[] {
   if (size === 'lg') return items.map((item) => ({ item, box: item.layout.lg }))
   if (items.length > 0 && items.every((item) => item.layout[size])) {
     return items.map((item) => ({ item, box: item.layout[size] as Box }))
   }
-  return autoLayout(items, size, isKpi)
+  return autoLayout(items, size, rules)
 }
 
 export const canvasRows = (boxes: Box[]) => boxes.reduce((max, b) => Math.max(max, b.y + b.h), 0)

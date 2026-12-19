@@ -11,6 +11,7 @@ import {
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { inkOn, rampAt, rampColors } from './palette'
+import { missingFigure } from './remarks'
 import { figure, provinceFigures, type ChartWords, type Member, type Shape } from './shape'
 import { axisFigure, fittingFigure, provinceNameSize } from './text'
 import type { ChartTheme } from './theme'
@@ -47,6 +48,7 @@ export function TileMap({
   selected?: ReadonlySet<string | null> | null
 }) {
   const { t } = useTranslation()
+  const none = missingFigure(result, t)
   const [active, setActive] = useState<string | null>(null)
   const { figures } = useMemo(() => provinceFigures(shape), [shape])
   const format = result.measures[0]?.format ?? {}
@@ -83,9 +85,7 @@ export function TileMap({
           const value = found?.value ?? null
           const color = value === null ? null : rampAt(ramp, shareOf(value))
           const faded = selected && !(found && selected.has(found.key))
-          const label = `${province.name}: ${
-            value === null ? t('chart.noValue') : figure(value, format, locale)
-          }`
+          const label = `${province.name}: ${value === null ? none : figure(value, format, locale)}`
           const look = {
             left: province.col * step,
             top: province.row * step,
@@ -169,7 +169,7 @@ export function TileMap({
               <strong>
                 {shownFigure && shownFigure.value !== null
                   ? figure(shownFigure.value, format, locale)
-                  : t('chart.noValue')}
+                  : none}
               </strong>
               {shownFigure && shownFigure.value !== null && (
                 <span>{shape.series[0]?.label ?? words.rows}</span>
@@ -195,7 +195,7 @@ export function TileMap({
         )}
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="tile-empty size-3 rounded-sm" />
-          {t('chart.noValue')}
+          {none}
         </span>
       </div>
     </div>

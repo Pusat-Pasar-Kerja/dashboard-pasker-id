@@ -1,6 +1,7 @@
 import type {
   ChartStyle,
   ChartType,
+  DateGrain,
   Locale,
   NumberFormat,
   PaletteName,
@@ -341,6 +342,25 @@ function axisNames(input: ChartInput, members: Member[], band: number, horizonta
   }
 }
 
+/** Spacings that read easily: quarters and years instead of "every fifth month". */
+const SPACINGS: Partial<Record<DateGrain, readonly number[]>> = {
+  YEAR: [1, 2, 5, 10, 20, 50],
+  QUARTER: [1, 2, 4, 8, 12, 20, 40],
+  MONTH: [1, 2, 3, 6, 12, 24, 36, 60, 120],
+  WEEK: [1, 2, 4, 8, 13, 26, 52, 104],
+  DAY: [1, 2, 7, 14, 28, 56, 91, 182, 364],
+}
+
+/** Periods under the axis: as many as fit side by side, evenly spread from the first one. */
+function periodNames(input: ChartInput, members: Member[], band: number) {
+  const { size, font } = input.theme
+  const widest = Math.max(0, ...members.map((m) => textWidth(m.label, size, font)))
+  const needed = Math.max(1, Math.ceil((widest + size) / Math.max(1, band)))
+  const grain = input.shape.dim?.grain
+  const every = (grain && SPACINGS[grain]?.find((n) => n >= needed)) || needed
+  return { interval: (at: number) => at % every === 0 }
+}
+
 /** All series at the place of the pointer. */
 function axisTip(
   input: ChartInput,
@@ -368,6 +388,15 @@ function axisTip(
       }),
     )
   }
+}
+
+/** The last figure of a line, and where it stands. */
+interface Ending {
+  at: number
+  place: 'margin' | 'right' | 'top' | 'bottom'
+  text: string
+  y: number
+  shift: number
 }
 
 function cartesian(input: ChartInput): Drawing {
@@ -434,34 +463,44 @@ function cartesian(input: ChartInput): Drawing {
   const plot = input.height - top - bottom - size * 1.9
   const scale = axisOf(extentOf(drawnFigures, stacked), input.height / 70, fromLowest)
 
-  // Lines that reach the end carry their last figure beside it, the others above or below.
-  const endings = new Map<
-    number,
-    { at: number; place: 'right' | 'top' | 'bottom'; text: string; y: number; shift: number }
-  >()
+  // Lines that reach the end carry their last figure beside it, in the margin. One that stops
+  // earlier has it beside its last point when nothing runs there, otherwise above or below.
+  const endings = new Map<number, Ending>()
   if (withLabels && !percent && !combo && series.length > 1 && series.length <= 4) {
+    const heightOf = (value: number) => (plot * (scale.to - value)) / (scale.to - scale.from)
+    const freeAfter = (i: number, at: number, y: number, text: string) => {
+      const steps = Math.ceil((textWidth(text, size, theme.font, 600) + 12) / band)
+      return drawnFigures.every((list, other) => {
+        if (other === i) return true
+        const passing = list.slice(at, at + steps + 1).filter((value) => value !== null)
+        const gaps = passing.map((value) => heightOf(value) - y)
+        return gaps.every((gap) => gap > size * 0.75) || gaps.every((gap) => gap < -size * 0.75)
+      })
+    }
     series.forEach((s, i) => {
       const figures = drawnFigures[i] as (number | null)[]
       const at = figures.findLastIndex((value) => value !== null)
       const value = figures[at]
       if (isBar(i) || value === null || value === undefined) return
       const there = drawnFigures.flatMap((list) => list[at] ?? [])
-      const place =
-        at === members.length - 1
-          ? 'right'
-          : value === Math.max(...there)
-            ? 'top'
-            : value === Math.min(...there)
-              ? 'bottom'
-              : null
       const text = fittingFigure(value, s.format, locale, 90, size, theme.font)
       const reached = stacked
         ? drawnFigures.slice(0, i + 1).reduce((sum, list) => sum + (list[at] ?? 0), 0)
         : value
-      const y = (plot * (scale.to - reached)) / (scale.to - scale.from)
+      const y = heightOf(reached)
+      const place =
+        at === members.length - 1
+          ? 'margin'
+          : !stacked && freeAfter(i, at, y, text)
+            ? 'right'
+            : value === Math.max(...there)
+              ? 'top'
+              : value === Math.min(...there)
+                ? 'bottom'
+                : null
       if (place) endings.set(i, { at, place, text, y, shift: 0 })
     })
-    const beside = [...endings.values()].filter((ending) => ending.place === 'right')
+    const beside = [...endings.values()].filter((ending) => ending.place === 'margin')
     beside.sort((a, b) => a.y - b.y)
     const free = spread(
       beside.map((ending) => ending.y),
@@ -553,8 +592,8 @@ function cartesian(input: ChartInput): Drawing {
           label: {
             show: true,
             formatter: ending.text,
-            position: ending.place,
-            ...(ending.place === 'right' && { distance: 8 }),
+            position: ending.place === 'margin' ? 'right' : ending.place,
+            ...((ending.place === 'margin' || ending.place === 'right') && { distance: 8 }),
           },
         }),
         ...(value !== null &&
@@ -579,7 +618,7 @@ function cartesian(input: ChartInput): Drawing {
 
   const beside = horizontal
     ? (barTexts ?? [])
-    : [...endings.values()].flatMap((e) => (e.place === 'right' ? e.text : []))
+    : [...endings.values()].flatMap((e) => (e.place === 'margin' ? e.text : []))
   const longest = Math.max(0, ...beside.map((text) => textWidth(text, size, theme.font, 600)))
   const categories = {
     type: 'category',
@@ -592,7 +631,7 @@ function cartesian(input: ChartInput): Drawing {
       color: theme.ink,
       fontSize: size,
       ...(isTime(shape.dim) && !horizontal
-        ? { hideOverlap: true }
+        ? periodNames(input, members, band)
         : axisNames(input, members, band, horizontal)),
     },
   }
@@ -663,11 +702,21 @@ function donut(input: ChartInput): Drawing {
   const format = measure?.format ?? {}
   const { slices, left } = slicesOf(input.shape, MAX_COLORS, measure?.additive ?? false, words)
   const shown = slices.filter((slice) => (slice.value ?? 0) > 0)
+  // Parts that are left out, for privacy or by a limit, still belong to the whole: without them
+  // the total in the middle and every share would be wrong.
+  const incomplete =
+    result.masked > 0 || (!result.rows.some((row) => row.o) && result.rows.length < result.members)
+  const rest = (result.totals[0] ?? 0) - shown.reduce((sum, slice) => sum + (slice.value ?? 0), 0)
+  const withRest = Boolean(measure?.additive && incomplete && rest > 0)
+  if (withRest) {
+    shown.push({ member: { key: null, other: true, label: words.hidden }, value: rest })
+  }
   const colors = colorsFor(
     input,
     input.shape.dim?.field ?? null,
     shown.map((s) => s.member),
   )
+  if (withRest) colors[shown.length - 1] = theme.muted
   const total = shown.reduce((sum, slice) => sum + (slice.value ?? 0), 0)
   const percentOf = (value: number | null) =>
     figure(total > 0 ? (value ?? 0) / total : 0, { style: 'PERCENT' }, locale)

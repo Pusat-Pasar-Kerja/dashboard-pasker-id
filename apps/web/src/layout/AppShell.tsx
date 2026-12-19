@@ -35,7 +35,7 @@ function AdminLink() {
       {open > 0 && (
         <span
           aria-hidden="true"
-          className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-danger px-1 text-center text-[11px] leading-5 font-bold text-white tabular-nums"
+          className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-danger px-1 text-center text-[0.6875rem] leading-5 font-bold text-white tabular-nums"
         >
           {open}
         </span>

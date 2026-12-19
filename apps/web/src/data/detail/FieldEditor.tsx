@@ -158,7 +158,10 @@ export function FieldEditor({
                   default_aggregation: event.target.value as FieldForm['default_aggregation'],
                 })
               }
-              options={aggregationsFor(form.data_type).map((aggregation) => ({
+              options={aggregationsFor(form.data_type, {
+                people: dataset.is_people,
+                now: form.default_aggregation,
+              }).map((aggregation) => ({
                 value: aggregation,
                 label: t(`data.aggregation.${aggregation}`),
               }))}
@@ -235,6 +238,9 @@ export function FieldEditor({
           checked={form.is_hidden}
           onChange={(event) => set({ is_hidden: event.target.checked })}
         />
+        {dataset.classification_code === 'TERBUKA' && (field?.used_by ?? 0) > 0 && (
+          <p className="text-sm text-ink-muted">{t('data.field.frozen')}</p>
+        )}
         {field?.formula && (
           <div className="flex flex-col items-start gap-2 border-t border-line pt-4 sm:flex-row sm:items-center">
             <Button

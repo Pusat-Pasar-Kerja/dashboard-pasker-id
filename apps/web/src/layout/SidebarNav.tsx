@@ -34,7 +34,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 function GroupTitle({ children }: { children: string }) {
   return (
-    <p className="mt-5 mb-1 flex min-h-8 items-center px-3 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+    <p className="mt-5 mb-1 flex min-h-8 items-center px-3 text-[0.6875rem] font-semibold tracking-wider text-ink-muted uppercase">
       {children}
     </p>
   )
@@ -95,7 +95,7 @@ const BackLink = ({
   <Link
     to={to}
     onClick={onNavigate}
-    className="inline-flex min-h-9 items-center gap-1 rounded-lg pr-2 text-xs font-semibold text-brand-700 hover:underline"
+    className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1 rounded-lg pr-2 text-xs font-semibold text-brand-700 hover:underline"
   >
     <ChevronLeft aria-hidden="true" className="size-4" />
     {label}
@@ -138,7 +138,7 @@ function SpaceNav({ code, onNavigate }: { code: string; onNavigate?: () => void 
         {(list.length > 1 || isAdmin) && (
           <BackLink to="/ruang" label={t('nav.allSpaces')} onNavigate={onNavigate} />
         )}
-        <p className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+        <p className="text-[0.6875rem] font-semibold tracking-wider text-ink-muted uppercase">
           {t('nav.space')}
         </p>
         {list.length > 1 ? (

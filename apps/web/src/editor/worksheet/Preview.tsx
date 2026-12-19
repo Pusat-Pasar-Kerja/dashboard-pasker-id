@@ -1,4 +1,4 @@
-import { formatDay, type DatasetSchemaDto, type QueryResult } from '@dashboard/shared'
+import { formatDay, PEOPLE_STEP, type DatasetSchemaDto, type QueryResult } from '@dashboard/shared'
 import type { UseQueryResult } from '@tanstack/react-query'
 import {
   ChartColumn,
@@ -59,7 +59,7 @@ export function Preview({
             <div className="min-w-0 flex-1">
               <h2
                 className={`leading-snug font-bold break-words ${
-                  isKpi ? 'text-[13px] text-ink-muted' : 'text-base text-brand-800'
+                  isKpi ? 'text-[0.8125rem] text-ink-muted' : 'text-base text-brand-800'
                 }`}
               >
                 {title}
@@ -116,7 +116,11 @@ export function Preview({
               query.limit &&
               result.members > query.limit.count &&
               t('editor.worksheet.members', { shown: query.limit.count, all: result.members }),
-            schema.is_people && t('editor.worksheet.people', { count: schema.min_cell_size }),
+            schema.stamp.people &&
+              t('editor.worksheet.people', {
+                count: schema.stamp.people.min,
+                step: PEOPLE_STEP,
+              }),
           ]
             .filter(Boolean)
             .join(' · ')}

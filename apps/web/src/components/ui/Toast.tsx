@@ -54,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => dismiss(item.id)}
-              className="-m-1 inline-flex size-7 items-center justify-center rounded-md text-ink-muted hover:bg-neutral-soft"
+              className="-m-1 inline-flex size-7 items-center justify-center rounded-md text-ink-muted hover:bg-neutral-soft pointer-coarse:-m-3 pointer-coarse:size-11"
             >
               <X aria-hidden="true" className="size-4" />
               <span className="sr-only">{t('actions.close')}</span>

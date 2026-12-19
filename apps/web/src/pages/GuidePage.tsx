@@ -173,7 +173,7 @@ function Contents({ onPick }: { onPick?: () => void }) {
                 <a
                   href={`#${id}`}
                   onClick={onPick}
-                  className="flex min-h-9 items-center rounded-lg px-2 py-1 text-sm text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+                  className="flex min-h-9 pointer-coarse:min-h-11 items-center rounded-lg px-2 py-1 text-sm text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                 >
                   {t(`guide.topic.${name}.title`)}
                 </a>

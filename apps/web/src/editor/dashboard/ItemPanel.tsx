@@ -64,7 +64,7 @@ export function ItemPanel({
         <button
           type="button"
           onClick={() => onSelect(null)}
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 pointer-coarse:size-11"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           <span className="sr-only">{t('editor.item.back')}</span>

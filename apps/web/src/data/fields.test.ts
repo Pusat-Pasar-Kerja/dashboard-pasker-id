@@ -94,12 +94,22 @@ describe('a formula', () => {
 describe('the form of a column', () => {
   it('offers only summaries that make sense', () => {
     expect(aggregationsFor('TEXT')).toEqual(['NONE', 'COUNT', 'COUNT_DISTINCT'])
+    expect(aggregationsFor('INTEGER')).toContain('MAX')
     expect(defaultAggregation('MEASURE', 'INTEGER')).toBe('SUM')
     expect(defaultAggregation('MEASURE', 'TEXT')).toBe('NONE')
     const form = formOf(total())
     expect(withRole(form, { data_type: 'TEXT' }).default_aggregation).toBe('NONE')
     expect(withRole(form, { field_role: 'DIMENSION' }).default_aggregation).toBe('NONE')
     expect(withRole(form, { data_type: 'DECIMAL' }).default_aggregation).toBe('SUM')
+  })
+
+  it('never offers the smallest or largest value of people: that is one person', () => {
+    const people = aggregationsFor('INTEGER', { people: true })
+    expect(people).not.toContain('MIN')
+    expect(people).not.toContain('MAX')
+    expect(people).toContain('AVG')
+    // One that was chosen before the data were marked stays visible, so it can be changed.
+    expect(aggregationsFor('INTEGER', { people: true, now: 'MAX' })).toContain('MAX')
   })
 
   it('takes type and role from the formula', () => {

@@ -96,6 +96,7 @@ export function MeasureSettings({
   field,
   type,
   split,
+  people,
   onMeasure,
 }: {
   measure: QueryMeasure
@@ -103,6 +104,8 @@ export function MeasureSettings({
   type: ChartType
   /** There are colours, so shares inside one category make sense. */
   split: boolean
+  /** The data is about people, so figures of one person are not on offer. */
+  people: boolean
   onMeasure: (measure: QueryMeasure, step: string) => void
 }) {
   const { t } = useTranslation()
@@ -118,7 +121,7 @@ export function MeasureSettings({
         <Select
           label={t('editor.aggTitle')}
           value={measure.agg}
-          options={aggregationsFor(field.type).flatMap((agg) =>
+          options={aggregationsFor(field.type, { people, now: measure.agg }).flatMap((agg) =>
             agg === 'NONE' ? [] : [{ value: agg, label: t(`editor.agg.${agg}`) }],
           )}
           onValue={(agg) => onMeasure({ ...measure, agg }, 'agg')}

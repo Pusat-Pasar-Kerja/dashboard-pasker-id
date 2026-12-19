@@ -317,13 +317,13 @@
       "issued": "Reset link for {{email}} created.",
       "issuedTitle": "Reset Link Ready to Send",
       "linkFor": "Link for {{email}}",
-      "tipSend": "Send it only to the account owner, through a contact you have verified.",
+      "tipSend": "Send it only to the owner of the account, through a number or address the office already knows.",
       "tipOnce": "The link is shown only this once. If it gets lost, create a new one (the old one is revoked).",
       "tipWhat": "When opened, the owner sees the account e-mail and sets a new password. All their sessions are signed out."
     },
     "admin": {
       "title": "Account Recovery",
-      "subtitle": "Requests from the \"Forgot Password\" and \"Forgot E-mail\" buttons on the sign-in page. Confirm who is asking through their contact, then create a time-limited reset link.",
+      "subtitle": "Requests from \"Forgot Password\" and \"Forgot Email\" on the sign-in page. Check who it is through a number or address the office already knows, not only the contact they typed, then create a reset link.",
       "howNotified": "There is no automatic e-mail yet: the number of new requests shows in the Administration menu.",
       "activeLinks": "Active Links",
       "activeLinksHint": "An account can have only one active link. The bar shows the remaining validity.",
@@ -402,6 +402,7 @@
         "lastSeen": "Last Active {{date}}",
         "rememberedUntil": "Remembered Until {{date}}",
         "notRemembered": "Signs out when the browser closes or after inactivity",
+        "address": "IP Address {{address}}",
         "revokeOthers": "Sign Out All Other Devices",
         "revokeTitle": "Sign out all other devices?",
         "revokeBody_one": "{{count}} other device will be signed out and must sign in again. This device stays signed in.",

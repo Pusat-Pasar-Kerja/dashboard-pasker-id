@@ -30,7 +30,7 @@ export function SqlEditor({
       <label htmlFor={id} className="mb-1 block text-sm font-medium">
         {label}
       </label>
-      <div className="flex overflow-hidden rounded-lg border border-line-strong bg-surface font-mono text-[13px] leading-6 focus-within:border-brand-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500">
+      <div className="flex overflow-hidden rounded-lg border border-line-strong bg-surface font-mono text-[0.8125rem] leading-6 focus-within:border-brand-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500">
         {/* Outside the flow: a long statement must not make the box taller. */}
         <div aria-hidden="true" className="relative w-11 shrink-0 border-r border-line bg-canvas">
           <div

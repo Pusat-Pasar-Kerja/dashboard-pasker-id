@@ -107,7 +107,7 @@
     "dataset": "Data yang Dipakai",
     "cannot": "Grafik ini belum bisa digambar dengan pilihan sekarang.",
     "members": "Ditampilkan {{shown}} dari {{all}} kategori.",
-    "people": "Kelompok yang berisi kurang dari {{count}} orang disamarkan."
+    "people": "Kelompok di bawah {{count, number}} orang tidak ditampilkan. Di halaman publik, jumlah orangnya dibulatkan ke kelipatan {{step}}."
   },
   "missing": {
     "dataset": "Pilih data yang dipakai.",

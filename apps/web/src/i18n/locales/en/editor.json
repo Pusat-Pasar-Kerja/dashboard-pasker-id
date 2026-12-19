@@ -107,7 +107,7 @@
     "dataset": "Data to Use",
     "cannot": "This chart cannot be drawn with the present choices yet.",
     "members": "Showing {{shown}} of {{all}} categories.",
-    "people": "Groups of fewer than {{count}} people are hidden."
+    "people": "Groups of fewer than {{count, number}} people are not shown. On public pages, counts of people are rounded to the nearest {{step}}."
   },
   "missing": {
     "dataset": "Choose the data to use.",

@@ -428,6 +428,8 @@
       "rowAccess": "Who May See Rows",
       "rows": "Number of Rows",
       "filters": "Number of Filters",
+      "searched": "Searched For",
+      "page": "Page",
       "version": "Version",
       "visibility": "Status",
       "note": "Note",

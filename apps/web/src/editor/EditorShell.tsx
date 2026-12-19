@@ -151,14 +151,14 @@ export function EditorShell<Draft>({
                 <button
                   type="button"
                   onClick={onReload}
-                  className="min-h-9 rounded-lg px-3 font-semibold underline hover:no-underline"
+                  className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-3 font-semibold underline hover:no-underline"
                 >
                   {t('editor.takeTheirs')}
                 </button>
                 <button
                   type="button"
                   onClick={() => editor.save(true)}
-                  className="min-h-9 rounded-lg px-3 font-semibold underline hover:no-underline"
+                  className="min-h-9 pointer-coarse:min-h-11 rounded-lg px-3 font-semibold underline hover:no-underline"
                 >
                   {t('editor.keepMine')}
                 </button>

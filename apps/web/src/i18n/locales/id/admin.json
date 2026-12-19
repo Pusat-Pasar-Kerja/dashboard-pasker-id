@@ -428,6 +428,8 @@
       "rowAccess": "Yang Boleh Melihat Baris",
       "rows": "Jumlah Baris",
       "filters": "Jumlah Saringan",
+      "searched": "Yang Dicari",
+      "page": "Halaman",
       "version": "Versi",
       "visibility": "Status",
       "note": "Catatan",

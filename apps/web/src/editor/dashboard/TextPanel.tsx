@@ -65,7 +65,7 @@ export function TextPanel({ item, set }: { item: CanvasItem; set: SetConfig }) {
               key={mark}
               type="button"
               onClick={() => put(mark)}
-              className="min-h-9 rounded-lg border border-line px-2 text-xs font-semibold hover:border-brand-300 hover:bg-brand-50"
+              className="min-h-9 pointer-coarse:min-h-11 rounded-lg border border-line px-2 text-xs font-semibold hover:border-brand-300 hover:bg-brand-50"
             >
               {t(`editor.textItem.${mark}`)}
             </button>

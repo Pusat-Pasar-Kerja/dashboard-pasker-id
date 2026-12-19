@@ -71,6 +71,8 @@ export function DataTable({
   const withTotals = style.table?.totals !== false && rows.length > 1 && dims > 0
   const shown = order.slice((current - 1) * pageSize, current * pageSize)
 
+  const tall = onPick ? 'py-1.5 pointer-coarse:py-3' : 'py-1.5'
+
   const choose = (column: number) => {
     setPage(1)
     setSort((now) =>
@@ -110,7 +112,7 @@ export function DataTable({
                       type="button"
                       onClick={() => choose(column)}
                       // The arrow of a figure stands before its name: both end where the figures end.
-                      className={`flex w-full items-center gap-1 px-3 py-2 text-xs font-bold text-brand-800 hover:bg-brand-100 ${
+                      className={`flex w-full items-center gap-1 px-3 py-2 text-xs font-bold text-brand-800 hover:bg-brand-100 pointer-coarse:min-h-11 ${
                         column < dims ? 'text-left' : 'flex-row-reverse text-right'
                       }`}
                     >
@@ -140,7 +142,7 @@ export function DataTable({
                   {row.members.map((member, column) => (
                     <td
                       key={column}
-                      className="border-b border-line px-3 py-1.5 align-top break-words"
+                      className={`relative border-b border-line px-3 align-top break-words ${tall}`}
                     >
                       {column === 0 && onPick && !source.o ? (
                         <button
@@ -152,7 +154,8 @@ export function DataTable({
                               result.dims[0] as ResultDim,
                             )
                           }
-                          className="text-left font-medium text-brand-700 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-600"
+                          // The whole cell answers a tap, not only the letters.
+                          className="text-left font-medium text-brand-700 underline decoration-brand-200 underline-offset-2 after:absolute after:inset-0 hover:decoration-brand-600"
                         >
                           {member}
                         </button>
@@ -164,7 +167,7 @@ export function DataTable({
                   {row.values.map((value, i) => (
                     <td
                       key={i}
-                      className="relative border-b border-line px-3 py-1.5 text-right align-top tabular-nums"
+                      className={`relative border-b border-line px-3 text-right align-top tabular-nums ${tall}`}
                     >
                       {style.table?.bars && value !== null && (largest[i] ?? 0) > 0 && (
                         <span
@@ -225,7 +228,7 @@ export function DataTable({
             disabled={current === 1}
             onClick={() => setPage(current - 1)}
             aria-label={t('pagination.previous')}
-            className="inline-flex size-8 items-center justify-center rounded-lg border border-line-strong hover:bg-canvas disabled:opacity-40"
+            className="inline-flex size-8 items-center justify-center rounded-lg border border-line-strong hover:bg-canvas disabled:opacity-40 pointer-coarse:size-11"
           >
             <ChevronLeft aria-hidden="true" className="size-4" />
           </button>
@@ -234,7 +237,7 @@ export function DataTable({
             disabled={current === pages}
             onClick={() => setPage(current + 1)}
             aria-label={t('pagination.next')}
-            className="inline-flex size-8 items-center justify-center rounded-lg border border-line-strong hover:bg-canvas disabled:opacity-40"
+            className="inline-flex size-8 items-center justify-center rounded-lg border border-line-strong hover:bg-canvas disabled:opacity-40 pointer-coarse:size-11"
           >
             <ChevronRight aria-hidden="true" className="size-4" />
           </button>

@@ -156,7 +156,7 @@ function PageTabs() {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => controls.goPage(item.key)}
-                className={`inline-flex min-h-9 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap ${
+                className={`inline-flex min-h-9 items-center rounded-full px-4 pointer-coarse:min-h-11 text-sm font-semibold whitespace-nowrap ${
                   active ? 'bg-brand-700 text-white' : 'text-ink hover:bg-brand-50'
                 }`}
               >
@@ -195,7 +195,7 @@ function ClickChips() {
             type="button"
             onClick={() => controls.clearPick(key)}
             aria-label={t('board.unpick', { name: text })}
-            className="inline-flex min-h-9 animate-pop-in items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 py-1 pr-2 pl-3 text-left font-semibold text-brand-800 hover:border-brand-500"
+            className="inline-flex min-h-9 animate-pop-in items-center pointer-coarse:min-h-11 gap-1.5 rounded-full border border-brand-200 bg-brand-50 py-1 pr-2 pl-3 text-left font-semibold text-brand-800 hover:border-brand-500"
           >
             {text}
             <X aria-hidden="true" className="size-4 shrink-0" />

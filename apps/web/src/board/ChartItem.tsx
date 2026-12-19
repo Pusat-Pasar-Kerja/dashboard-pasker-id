@@ -9,9 +9,10 @@ import {
   Table2,
   TriangleAlert,
 } from 'lucide-react'
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CloseButton } from '../components/ui/CloseButton'
+import { CardMessage } from '../charts/CardMessage'
 import { ChartSkeleton, ChartView } from '../charts/ChartView'
 import type { Member } from '../charts/shape'
 import { useChartWords } from '../charts/words'
@@ -20,6 +21,7 @@ import { useToast } from '../components/ui/toast-context'
 import { inLocale, useLocale } from '../i18n/use-locale'
 import { apiErrorText } from '../lib/api-errors'
 import { useBoard, useChartAnswer } from './board-context'
+import { NeedsContext } from './measure'
 import { Overlay } from './Overlay'
 import { hasFigures } from './source'
 import { worksheetTitle } from './names'
@@ -41,6 +43,17 @@ export function ChartItem({ item }: { item: CanvasItem }) {
   const onPick = useCallback(
     (member: Member, dim: ResultDim) => pick(key, dim.field, dim.grain, member.key),
     [key, pick],
+  )
+  // What the card puts around a figure (its title, its edges) comes on top of the figure's own.
+  const tell = useContext(NeedsContext)
+  const card = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const onNeed = useCallback(
+    (inside: number) => {
+      if (!card.current || !body.current) return
+      tell(key, card.current.offsetHeight - body.current.offsetHeight + inside)
+    },
+    [key, tell],
   )
   const click = board.state.clicks[key]
   const selected = useMemo(() => (click ? new Set(click.values) : null), [click])
@@ -117,9 +130,26 @@ export function ChartItem({ item }: { item: CanvasItem }) {
     : answer.data && !hasFigures(answer.data)
       ? t(`board.problem.${answer.data.error}`)
       : null
-  const chart = (table: boolean): ReactNode =>
+  const chart = (table: boolean, inCard = false): ReactNode =>
     problem ? (
-      <Problem text={problem} onRetry={() => void answer.refetch()} />
+      <CardMessage
+        icon={TriangleAlert}
+        body={problem}
+        alert
+        small={isKpi}
+        onNeed={inCard ? onNeed : undefined}
+        action={
+          <button
+            type="button"
+            onClick={() => void answer.refetch()}
+            className={`inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-brand-700 hover:bg-brand-50 pointer-coarse:min-h-11 ${
+              isKpi ? '-ml-3' : ''
+            }`}
+          >
+            {t('actions.retry')}
+          </button>
+        }
+      />
     ) : result ? (
       <ChartView
         type={worksheet.chart_type}
@@ -134,6 +164,7 @@ export function ChartItem({ item }: { item: CanvasItem }) {
         onPick={clickable ? onPick : undefined}
         asTable={table}
         busy={answer.isPlaceholderData}
+        onNeed={inCard ? onNeed : undefined}
       />
     ) : (
       <ChartSkeleton />
@@ -141,6 +172,7 @@ export function ChartItem({ item }: { item: CanvasItem }) {
 
   return (
     <section
+      ref={card}
       aria-label={title}
       aria-busy={answer.isFetching}
       className={`flex h-full flex-col ${
@@ -155,7 +187,7 @@ export function ChartItem({ item }: { item: CanvasItem }) {
             <div className="min-w-0 flex-1">
               <h3
                 className={`leading-snug font-bold break-words ${
-                  isKpi ? 'text-[13px] text-ink-muted' : 'text-sm text-brand-800'
+                  isKpi ? 'text-[0.8125rem] text-ink-muted' : 'text-sm text-brand-800'
                 }`}
               >
                 {title}
@@ -189,7 +221,9 @@ export function ChartItem({ item }: { item: CanvasItem }) {
           </span>
         </header>
       )}
-      <div className={`min-h-0 flex-1 ${isKpi ? '' : 'pt-2'}`}>{chart(asTable)}</div>
+      <div ref={body} className={`min-h-0 flex-1 ${isKpi ? '' : 'pt-2'}`}>
+        {chart(asTable, true)}
+      </div>
       {note && !isKpi && (
         <p className="shrink-0 pt-1.5 text-xs leading-snug text-ink-muted">{note}</p>
       )}
@@ -199,26 +233,6 @@ export function ChartItem({ item }: { item: CanvasItem }) {
         </LargeView>
       )}
     </section>
-  )
-}
-
-function Problem({ text, onRetry }: { text: string; onRetry: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div
-      role="alert"
-      className="flex h-full flex-col items-center justify-center gap-1.5 text-center"
-    >
-      <TriangleAlert aria-hidden="true" className="size-6 text-warning" />
-      <p className="max-w-xs text-xs text-ink-muted">{text}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-brand-700 hover:bg-brand-50"
-      >
-        {t('actions.retry')}
-      </button>
-    </div>
   )
 }
 

@@ -75,7 +75,7 @@ export function KpiStyle({
               return (
                 <label
                   key={icon ?? 'none'}
-                  className="relative inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-lg border border-line px-2 text-xs text-ink-muted hover:bg-brand-50 has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:text-brand-800 has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
+                  className="relative inline-flex h-10 min-w-10 cursor-pointer pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center rounded-lg border border-line px-2 text-xs text-ink-muted hover:bg-brand-50 has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:text-brand-800 has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
                 >
                   <input
                     type="radio"

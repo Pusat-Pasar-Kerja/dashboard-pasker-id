@@ -39,7 +39,7 @@ export function SlideList({
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+            className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
           >
             <Plus aria-hidden="true" className="size-4" />
             {t('actions.add')}
@@ -71,7 +71,7 @@ export function SlideList({
                 <span className="flex items-start gap-2">
                   <span
                     aria-hidden="true"
-                    className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700"
+                    className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[0.6875rem] font-bold text-brand-700"
                   >
                     {i + 1}
                   </span>

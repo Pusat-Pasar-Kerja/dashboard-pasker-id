@@ -1,6 +1,6 @@
 import type { Box, CanvasItem } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { dropEmptyRows, growToFit } from './place'
+import { dropEmptyRows, growToFit, mapRows } from './place'
 import { blocksOf, firstLine, plainText } from './rich-text'
 
 const item = (key: string, box: Box) => ({
@@ -42,6 +42,16 @@ describe('growToFit in a row of cards', () => {
       ['provinsi', 0, 3],
       ['grafik', 3, 6],
     ])
+  })
+})
+
+describe('mapRows', () => {
+  it('follows the width of the phone and the size of the text', () => {
+    expect(mapRows(343, 32, false)).toBe(8)
+    expect(mapRows(560, 32, false)).toBeGreaterThan(8)
+    expect(mapRows(343, 32, true)).toBe(9)
+    // Larger text: higher rows, so about as many of them.
+    expect(mapRows(343, 48, false)).toBe(7)
   })
 })
 

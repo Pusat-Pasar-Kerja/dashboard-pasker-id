@@ -5,6 +5,8 @@
   "source": "Sumber: {{source}}",
   "asOf": "Data per {{date}}",
   "refreshed": "Diperbarui {{time}}",
+  "people": "Kelompok di bawah {{count, number}} orang tidak ditampilkan.",
+  "peopleRounded": "Kelompok di bawah {{count, number}} orang tidak ditampilkan, jumlah orang dibulatkan ke kelipatan {{step}}.",
   "button": {
     "link": "Buka Tautan",
     "page": "Buka Halaman"

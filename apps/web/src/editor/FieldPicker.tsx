@@ -65,7 +65,7 @@ export function FieldPicker({
             type="button"
             {...props}
             aria-label={label}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+            className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
           >
             <Plus aria-hidden="true" className="size-4" />
             {t('actions.add')}
@@ -112,7 +112,7 @@ function Choices({
     .filter((group) => group.fields.length > 0)
   const withRows = countRows && t('editor.rows').toLowerCase().includes(asked)
   const item =
-    'flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-brand-50'
+    'flex min-h-10 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-brand-50'
   return (
     <div className="space-y-1">
       <input
@@ -122,7 +122,7 @@ function Choices({
         onChange={(event) => setWords(event.target.value)}
         aria-label={`${t('actions.search')}: ${label}`}
         placeholder={t('editor.searchField')}
-        className="mb-1 min-h-10 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-sm"
+        className="mb-1 min-h-10 pointer-coarse:min-h-11 w-full rounded-lg border border-line-strong bg-surface px-2.5 text-sm"
       />
       <div className="max-h-72 overflow-y-auto">
         {withRows && (

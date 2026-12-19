@@ -53,7 +53,7 @@ export function UserMenu() {
               close()
             }
           }}
-          className="header-tip flex size-11 cursor-pointer list-none items-center justify-center rounded-full hover:bg-neutral-soft [&::-webkit-details-marker]:hidden"
+          className="header-tip flex size-11 cursor-pointer max-sm:size-[44px] list-none items-center justify-center rounded-full hover:bg-neutral-soft [&::-webkit-details-marker]:hidden"
           aria-label={t('shell.signedInAs', { name })}
           data-tip={name}
           data-tip-align="end"
@@ -79,7 +79,7 @@ export function UserMenu() {
                 <span className="block truncate text-xs text-ink-muted">{me.data.email}</span>
               )}
               {role && (
-                <span className="mt-1 inline-block rounded-full bg-brand-50 px-2 text-[11px] font-semibold text-brand-700">
+                <span className="mt-1 inline-block rounded-full bg-brand-50 px-2 text-[0.6875rem] font-semibold text-brand-700">
                   {t(`codes.systemRole.${role}`)}
                 </span>
               )}

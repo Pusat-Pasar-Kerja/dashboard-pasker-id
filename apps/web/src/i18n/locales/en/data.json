@@ -426,6 +426,7 @@
     "suffix": "Suffix",
     "formatExample": "Example:",
     "descriptionHint": "What this column means or how it is worked out, for colleagues who use it.",
+    "frozen": "Public pages keep the names and formulas that were approved. Changes appear there once the next request is approved.",
     "delete": "Delete This Column",
     "deleteTitle": "Delete column {{name}}?",
     "deleteBody": "Its formula is lost. The original data does not change.",

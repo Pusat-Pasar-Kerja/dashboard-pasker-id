@@ -192,7 +192,7 @@ function Blockers({ request }: { request: PublishRequestDto }) {
           <li key={data.dataset_id} className="flex flex-wrap items-center gap-x-2">
             <Link
               to={`${spacePath(request.content.workspace_code, 'data')}/${data.dataset_id}`}
-              className="inline-flex min-h-8 items-center font-semibold break-words text-brand-700 underline hover:text-brand-800"
+              className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center font-semibold break-words text-brand-700 underline hover:text-brand-800"
             >
               {data.name || t('admin.requests.deletedData')}
             </Link>
