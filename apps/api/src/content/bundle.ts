@@ -1,0 +1,341 @@
+import type {
+  BundleDataset,
+  BundleField,
+  BundleSlide,
+  BundleWorksheet,
+  CanvasItem,
+  CanvasPage,
+  ChartQuery,
+  ChartStyle,
+  ChartType,
+  ContentBundle,
+  ContentKind,
+  DashboardBundle,
+  DashboardInteraction,
+  DashboardState,
+  DashboardTheme,
+  ItemConfig,
+  ItemLayout,
+  ItemType,
+  StoryBundle,
+  WorksheetBundle,
+} from '@dashboard/shared'
+import { parseJson, select, selectOne, type Db } from '../db/tx.js'
+import { toBundleDataset, toBundleField } from '../data/datasets.js'
+import { usedFields, type DataService } from '../data/service.js'
+import { AppError } from '../lib/errors.js'
+
+/**
+ * Puts a saved chart, dashboard or story together from its rows: one object that holds
+ * everything needed to draw it, except the figures.
+ */
+const marks = (ids: readonly string[]) => ids.map(() => '?').join(', ')
+
+interface WorksheetRow {
+  id: string
+  dataset_id: string
+  title: string
+  title_en: string | null
+  subtitle: string | null
+  subtitle_en: string | null
+  note: string | null
+  note_en: string | null
+  chart_type: ChartType
+  query_json: unknown
+  style_json: unknown
+}
+
+async function worksheetsByIds(db: Db, ids: string[]): Promise<Record<string, BundleWorksheet>> {
+  if (ids.length === 0) return {}
+  const rows = await select<WorksheetRow>(
+    db,
+    `SELECT id, dataset_id, title, title_en, subtitle, subtitle_en, note, note_en, chart_type,
+            query_json, style_json
+       FROM worksheets WHERE id IN (${marks(ids)})`,
+    ids,
+  )
+  return Object.fromEntries(
+    rows.map((row) => [
+      String(row.id),
+      {
+        id: String(row.id),
+        dataset_id: String(row.dataset_id),
+        title: row.title,
+        title_en: row.title_en,
+        subtitle: row.subtitle,
+        subtitle_en: row.subtitle_en,
+        note: row.note,
+        note_en: row.note_en,
+        chart_type: row.chart_type,
+        query: parseJson<ChartQuery>(row.query_json) as ChartQuery,
+        style: parseJson<ChartStyle>(row.style_json) ?? {},
+      },
+    ]),
+  )
+}
+
+/** Which fields of which dataset a bundle touches. */
+type Uses = Map<string, Set<string>>
+
+function note(uses: Uses, datasetId: string, fieldIds: Iterable<string>) {
+  const known = uses.get(datasetId) ?? new Set<string>()
+  for (const id of fieldIds) known.add(id)
+  uses.set(datasetId, known)
+}
+
+async function datasetsFor(data: DataService, uses: Uses): Promise<Record<string, BundleDataset>> {
+  const out: Record<string, BundleDataset> = {}
+  for (const [datasetId, fieldIds] of uses) {
+    const meta = await data.meta(datasetId)
+    if (!meta) continue
+    const fields: Record<string, BundleField> = {}
+    for (const field of meta.fields.values()) {
+      if (!field.is_hidden || fieldIds.has(field.id)) fields[field.id] = toBundleField(field)
+    }
+    // Looked-up fields sit with the dataset that borrows them.
+    for (const id of fieldIds) {
+      if (fields[id]) continue
+      for (const relation of meta.relations) {
+        const field = (await data.meta(relation.right_dataset_id))?.fields.get(id)
+        if (field) fields[id] = toBundleField(field)
+      }
+    }
+    out[datasetId] = { ...toBundleDataset(meta), fields }
+  }
+  return out
+}
+
+export async function worksheetBundle(
+  db: Db,
+  data: DataService,
+  id: string,
+): Promise<WorksheetBundle> {
+  const worksheet = (await worksheetsByIds(db, [id]))[id]
+  if (!worksheet) throw new AppError(404, 'NOT_FOUND', 'Chart not found.')
+  const uses: Uses = new Map()
+  note(uses, worksheet.dataset_id, usedFields(worksheet.query))
+  return { kind: 'WORKSHEET', worksheet, datasets: await datasetsFor(data, uses) }
+}
+
+export async function dashboardBundle(
+  db: Db,
+  data: DataService,
+  id: string,
+): Promise<DashboardBundle> {
+  const row = await selectOne<{
+    title: string
+    title_en: string | null
+    description: string | null
+    description_en: string | null
+    banner_file_id: string | null
+    theme_json: unknown
+    interaction_json: unknown
+  }>(
+    db,
+    `SELECT title, title_en, description, description_en, banner_file_id, theme_json,
+            interaction_json
+       FROM dashboards WHERE id = ?`,
+    [id],
+  )
+  if (!row) throw new AppError(404, 'NOT_FOUND', 'Dashboard not found.')
+  const pageRows = await select<{ id: string; title: string; title_en: string | null }>(
+    db,
+    'SELECT id, title, title_en FROM dashboard_pages WHERE dashboard_id = ? ORDER BY sort_order, id',
+    [id],
+  )
+  const itemRows = await select<{
+    page_id: string
+    item_type: ItemType
+    worksheet_id: string | null
+    file_id: string | null
+    config_json: unknown
+    layout_json: unknown
+  }>(
+    db,
+    `SELECT i.page_id, i.item_type, i.worksheet_id, i.file_id, i.config_json, i.layout_json
+       FROM dashboard_items i JOIN dashboard_pages p ON p.id = i.page_id
+      WHERE p.dashboard_id = ? ORDER BY i.sort_order, i.id`,
+    [id],
+  )
+  // Pages have no settings column of their own; their stable names are kept with the theme.
+  const { page_keys: pageKeys = [], ...theme } =
+    parseJson<DashboardTheme & { page_keys?: string[] }>(row.theme_json) ?? {}
+  const pages = pageRows.map((page, i): CanvasPage => ({
+    key: pageKeys[i] ?? `halaman-${i + 1}`,
+    title: page.title,
+    title_en: page.title_en,
+    items: itemRows
+      .filter((item) => item.page_id === page.id)
+      .map((item): CanvasItem => ({
+        type: item.item_type,
+        worksheet_id: item.worksheet_id === null ? null : String(item.worksheet_id),
+        file_id: item.file_id === null ? null : String(item.file_id),
+        config: parseJson<ItemConfig>(item.config_json) as ItemConfig,
+        layout: parseJson<ItemLayout>(item.layout_json) as ItemLayout,
+      })),
+  }))
+  const items = pages.flatMap((page) => page.items)
+  const worksheets = await worksheetsByIds(db, [
+    ...new Set(items.flatMap((item) => (item.worksheet_id ? [item.worksheet_id] : []))),
+  ])
+  const uses: Uses = new Map()
+  for (const w of Object.values(worksheets)) note(uses, w.dataset_id, usedFields(w.query))
+  for (const item of items) {
+    for (const target of item.config.targets ?? []) note(uses, target.dataset, [target.field])
+  }
+  return {
+    kind: 'DASHBOARD',
+    title: row.title,
+    title_en: row.title_en,
+    description: row.description,
+    description_en: row.description_en,
+    banner_file_id: row.banner_file_id === null ? null : String(row.banner_file_id),
+    theme,
+    interaction: parseJson<DashboardInteraction>(row.interaction_json) ?? {},
+    pages,
+    worksheets,
+    datasets: await datasetsFor(data, uses),
+  }
+}
+
+export async function storyBundle(db: Db, data: DataService, id: string): Promise<StoryBundle> {
+  const row = await selectOne<{
+    title: string
+    title_en: string | null
+    description: string | null
+    description_en: string | null
+    theme_json: unknown
+  }>(
+    db,
+    'SELECT title, title_en, description, description_en, theme_json FROM stories WHERE id = ?',
+    [id],
+  )
+  if (!row) throw new AppError(404, 'NOT_FOUND', 'Story not found.')
+  const slides = await select<{
+    worksheet_id: string | null
+    dashboard_id: string | null
+    title: string
+    title_en: string | null
+    narrative: string | null
+    narrative_en: string | null
+    state_json: unknown
+  }>(
+    db,
+    `SELECT worksheet_id, dashboard_id, title, title_en, narrative, narrative_en, state_json
+       FROM story_slides WHERE story_id = ? ORDER BY sort_order, id`,
+    [id],
+  )
+  const bundle: StoryBundle = {
+    kind: 'STORY',
+    title: row.title,
+    title_en: row.title_en,
+    description: row.description,
+    description_en: row.description_en,
+    theme: parseJson<DashboardTheme>(row.theme_json) ?? {},
+    slides: slides.map((slide, i): BundleSlide => {
+      const { key, ...state } =
+        parseJson<DashboardState & { key?: string }>(slide.state_json) ??
+        ({} as DashboardState & { key?: string })
+      return {
+        key: key ?? `slide-${i + 1}`,
+        title: slide.title || null,
+        title_en: slide.title_en,
+        narrative: slide.narrative,
+        narrative_en: slide.narrative_en,
+        worksheet_id: slide.worksheet_id === null ? null : String(slide.worksheet_id),
+        dashboard_id: slide.dashboard_id === null ? null : String(slide.dashboard_id),
+        state: { ...state, filters: state.filters ?? {}, clicks: state.clicks ?? {} },
+      }
+    }),
+    dashboards: {},
+    worksheets: {},
+  }
+  for (const slide of bundle.slides) {
+    if (slide.dashboard_id && !bundle.dashboards[slide.dashboard_id]) {
+      bundle.dashboards[slide.dashboard_id] = await dashboardBundle(db, data, slide.dashboard_id)
+    }
+    if (slide.worksheet_id && !bundle.worksheets[slide.worksheet_id]) {
+      bundle.worksheets[slide.worksheet_id] = await worksheetBundle(db, data, slide.worksheet_id)
+    }
+  }
+  return bundle
+}
+
+export function liveBundle(
+  db: Db,
+  data: DataService,
+  kind: ContentKind,
+  id: string,
+): Promise<ContentBundle> {
+  if (kind === 'WORKSHEET') return worksheetBundle(db, data, id)
+  return kind === 'DASHBOARD' ? dashboardBundle(db, data, id) : storyBundle(db, data, id)
+}
+
+/** Datasets behind a bundle, by id. */
+export function bundleDatasets(bundle: ContentBundle): Record<string, BundleDataset> {
+  if (bundle.kind !== 'STORY') return bundle.datasets
+  return Object.assign(
+    {},
+    ...Object.values(bundle.dashboards).map((d) => d.datasets),
+    ...Object.values(bundle.worksheets).map((w) => w.datasets),
+  ) as Record<string, BundleDataset>
+}
+
+/** Pictures a bundle shows. */
+export function bundleFiles(bundle: ContentBundle): Set<string> {
+  const out = new Set<string>()
+  const dashboards =
+    bundle.kind === 'DASHBOARD'
+      ? [bundle]
+      : bundle.kind === 'STORY'
+        ? Object.values(bundle.dashboards)
+        : []
+  for (const dashboard of dashboards) {
+    if (dashboard.banner_file_id) out.add(dashboard.banner_file_id)
+    for (const page of dashboard.pages) {
+      for (const item of page.items) if (item.file_id) out.add(item.file_id)
+    }
+  }
+  return out
+}
+
+/** Leave out fields nobody sees and internal names before a bundle goes to the public. */
+export function publicBundle(bundle: ContentBundle): ContentBundle {
+  const trim = <B extends DashboardBundle | WorksheetBundle>(part: B): B => {
+    const used = new Set<string>()
+    const worksheets = part.kind === 'WORKSHEET' ? [part.worksheet] : Object.values(part.worksheets)
+    for (const w of worksheets) for (const id of usedFields(w.query)) used.add(id)
+    if (part.kind === 'DASHBOARD') {
+      for (const page of part.pages) {
+        for (const item of page.items) for (const t of item.config.targets ?? []) used.add(t.field)
+      }
+    }
+    const all = Object.values(part.datasets).flatMap((d) => Object.values(d.fields))
+    // A click on "Provinsi" also filters other datasets that have the same column.
+    const keys = new Set(all.filter((f) => used.has(f.id)).map((f) => f.key))
+    const datasets = Object.fromEntries(
+      Object.entries(part.datasets).map(([id, dataset]) => [
+        id,
+        {
+          ...dataset,
+          name: dataset.source_label,
+          name_en: dataset.source_label_en,
+          fields: Object.fromEntries(
+            Object.entries(dataset.fields).filter(([, f]) => used.has(f.id) || keys.has(f.key)),
+          ),
+        },
+      ]),
+    )
+    return { ...part, datasets }
+  }
+  if (bundle.kind !== 'STORY') return trim(bundle)
+  return {
+    ...bundle,
+    dashboards: Object.fromEntries(
+      Object.entries(bundle.dashboards).map(([id, d]) => [id, trim(d)]),
+    ),
+    worksheets: Object.fromEntries(
+      Object.entries(bundle.worksheets).map(([id, w]) => [id, trim(w)]),
+    ),
+  }
+}

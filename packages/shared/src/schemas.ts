@@ -251,6 +251,11 @@ export const datasetCreateSchema = z.object({
   source: datasetSourceSchema,
   /** FILE: what the upload answered. */
   upload_id: z.uuid().optional(),
+  /** Asked on purpose: data about people hides small groups. */
+  is_people: z.boolean(),
+  /** Column (by its key) that holds a number of people; null = one row, one person. */
+  people_field_key: z.string().max(64).nullable().default(null),
+  data_as_of: daySchema.nullable().optional(),
 })
 
 export const datasetUpdateSchema = z
@@ -261,16 +266,21 @@ export const datasetUpdateSchema = z
     source: datasetSourceSchema.optional(),
     prep_steps: z.array(prepStepSchema).max(60).optional(),
     data_producer: optionalText(200),
-    source_label: name(200).optional(),
-    source_label_en: optionalText(200),
+    source_label: name(300).optional(),
+    source_label_en: optionalText(300),
     classification_code: z.enum(CLASSIFICATIONS).optional(),
     is_people: z.boolean().optional(),
     people_field_key: optionalText(64),
-    min_cell_size: z.number().int().min(1).max(1000).optional(),
+    min_cell_size: z.number().int().min(0).max(1000).optional(),
     row_access_code: z.enum(ROW_ACCESS).optional(),
     mask_order: z.array(z.string().max(64)).max(20).nullable().optional(),
     drop_alert_percent: z.number().int().min(1).max(100).optional(),
     refresh_interval_minutes: z.number().int().min(15).max(43200).nullable().optional(),
+    /** Daily or rarer: the time of day in WIB. */
+    refresh_time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
     fields: z.array(fieldInputSchema).min(1).max(300).optional(),
   })
   .refine(notEmpty, NOTHING)
@@ -282,6 +292,27 @@ export const relationCreateSchema = z.object({
   right_field: z.string().max(64),
 })
 
+export const uploadPreviewSchema = z.object({
+  sheet: text(100).nullable().optional(),
+  header_row: z.number().int().min(1).max(50).nullable().optional(),
+})
+
+/** What one upload may weigh, and the rows one dataset may hold. */
+export const UPLOAD_LIMITS = {
+  csvBytes: 200 * 1024 * 1024,
+  xlsxBytes: 40 * 1024 * 1024,
+  imageBytes: 10 * 1024 * 1024,
+  rows: 3_000_000,
+  columns: 300,
+} as const
+
+export const ruleSetSchema = z.object({
+  user_id: idString,
+  field_id: idString,
+  operator_code: z.enum(['IN', 'NOT_IN']),
+  values: z.array(z.string().max(500).nullable()).min(1).max(500),
+})
+
 export const snapshotUploadSchema = z.object({
   upload_id: z.uuid(),
   source: datasetSourceSchema,
@@ -291,7 +322,7 @@ export const refreshSchema = z.object({ data_as_of: daySchema.nullable().optiona
 
 export const rowGrantSchema = z.object({
   user_id: idString,
-  purpose: text(500).min(10),
+  purpose: text(300).min(10),
   expires_at: daySchema,
 })
 
@@ -366,6 +397,11 @@ export const storySaveSchema = z.object({
 export type StorySaveInput = z.input<typeof storySaveSchema>
 
 export const copySchema = z.object({ title: name(200).optional() })
+
+export const fileUpdateSchema = z.object({
+  alt_text: optionalText(300),
+  alt_text_en: optionalText(300),
+})
 export const restoreRevisionSchema = z.object({ version: z.number().int().min(1) })
 
 export const bookmarkSchema = z.object({
@@ -388,18 +424,24 @@ export const slugSchema = z
 
 export const publishInternalSchema = z.object({ visibility: z.enum(['PRIVATE', 'USER_ONLY']) })
 export const publishRequestSchema = z.object({
-  request_note: optionalText(1000),
+  request_note: optionalText(500),
 })
 export const publishDecisionSchema = z
   .object({
     decision: z.enum(['APPROVED', 'REJECTED']),
-    decision_note: optionalText(1000),
+    decision_note: optionalText(500),
     slug: slugSchema.optional(),
   })
   .refine((v) => v.decision === 'APPROVED' || Boolean(v.decision_note), {
     path: ['decision_note'],
     message: 'Say what to change',
   })
+
+/** An administrator shows something at once: request and approval in one step. */
+export const publishDirectSchema = z.object({
+  slug: slugSchema.optional(),
+  note: optionalText(500),
+})
 
 export const shareLinkUpdateSchema = z
   .object({
@@ -424,13 +466,33 @@ export const shareLinkUpdateSchema = z
 
 export const previewQuerySchema = z.object({ dataset_id: idString, query: querySchema })
 
-export const itemQuerySchema = z.object({
-  item: keySchema,
+/** The same for a page that is still being composed: every chart sends its own question. */
+export const batchQuerySchema = z.object({
+  questions: z
+    .array(z.object({ key: keySchema, dataset_id: idString, query: querySchema }))
+    .min(1)
+    .max(80),
+})
+export type BatchQueryInput = z.input<typeof batchQuerySchema>
+
+/** Everything one page shows, asked in one go so all its figures belong together. */
+export const itemsQuerySchema = z.object({
+  items: z.array(keySchema).min(1).max(80),
   /** Story: which slide. */
   slide: keySchema.optional(),
   state: dashboardStateSchema.default({ filters: {}, clicks: {} }),
 })
-export type ItemQueryInput = z.input<typeof itemQuerySchema>
+export type ItemsQueryInput = z.input<typeof itemsQuerySchema>
+
+export const usageEventSchema = z.object({
+  event: z.enum(['VIEW', 'DOWNLOAD']),
+  /** Website an iframe sits on. */
+  host: z
+    .string()
+    .max(253)
+    .regex(/^[a-z0-9.-]*$/i)
+    .default(''),
+})
 
 export const rowsQuerySchema = z.object({
   filters: querySchema.shape.filters,
@@ -450,7 +512,7 @@ export const sqlRunSchema = z.object({
 export const savedQuerySchema = z.object({
   connection_id: idString,
   title: name(200),
-  description: optionalText(1000),
+  description: optionalText(500),
   sql: z.string().trim().min(6).max(20_000),
   is_shared: z.boolean().default(false),
 })

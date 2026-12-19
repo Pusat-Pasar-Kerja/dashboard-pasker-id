@@ -1,0 +1,571 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import sharp from 'sharp'
+import { select, selectOne } from '../src/db/tx.js'
+import { runRetention } from '../src/maintenance/retention.js'
+import {
+  addMember,
+  Client,
+  createHarness,
+  createWorkspace,
+  signedIn,
+  unique,
+} from './support/harness.js'
+
+/** From a chart to a page anyone may open, and back. Made-up figures. */
+const h = await createHarness()
+// Stands in for the built website.
+h.config.webDist = join(h.config.storageDir, 'dist')
+mkdirSync(h.config.webDist, { recursive: true })
+writeFileSync(
+  join(h.config.webDist, 'index.html'),
+  `<!doctype html><html lang="id"><head><meta name="robots" content="index, follow" />
+<meta name="description" content="umum" /><meta property="og:title" content="umum" />
+<meta property="og:description" content="umum" /><title>umum</title></head><body></body></html>`,
+)
+afterAll(async () => {
+  await h.services.refresher.idle()
+  await h.pool.end()
+})
+
+let admin: Client
+let editor: Client
+let viewer: Client
+const anyone = new Client(h)
+let ws = ''
+let workspaceId = ''
+let dataset = ''
+let signInAgain = async () => {}
+const field: Record<string, string> = {}
+
+const CSV = [
+  'provinsi,sektor,bulan,lowongan',
+  'Jawa Barat,Industri,2026-01-01,120',
+  'Jawa Barat,Jasa,2026-02-01,150',
+  'Bali,Jasa,2026-01-01,30',
+  'Bali,Industri,2026-02-01,25',
+  'Papua,Jasa,2026-02-01,5',
+].join('\n')
+
+async function newDataset(client: Client, name = 'Lowongan') {
+  const up = await client.upload(`${ws}/uploads`, { name: 'data.csv', data: CSV })
+  const made = await client.post(`${ws}/datasets`, {
+    name,
+    source_label: 'Data Uji',
+    source: { kind: 'FILE' },
+    upload_id: up.json.upload_id,
+    is_people: false,
+  })
+  expect(made.status, JSON.stringify(made.json)).toBe(201)
+  return made.json.dataset_id as string
+}
+
+beforeAll(async () => {
+  const workspace = await createWorkspace(h.pool)
+  ws = `/workspaces/${workspace.code}`
+  workspaceId = workspace.id
+  const boss = await signedIn(h, { siteAdmin: true, name: 'Admin Uji' })
+  admin = boss.client
+  const a = await signedIn(h, { name: 'Penyunting Uji' })
+  const b = await signedIn(h, { name: 'Pembaca Uji' })
+  editor = a.client
+  viewer = b.client
+  signInAgain = async () => {
+    await admin.login(boss.user.email)
+    await editor.login(a.user.email)
+    await viewer.login(b.user.email)
+  }
+  await addMember(h.pool, workspace.id, a.user.id, 'EDITOR')
+  await addMember(h.pool, workspace.id, b.user.id, 'VIEWER')
+  dataset = await newDataset(editor)
+  const detail = await editor.get(`${ws}/datasets/${dataset}`)
+  for (const f of detail.json.fields) field[f.field_key] = f.id
+})
+
+const worksheet = (title = 'Lowongan per Provinsi', extra: Record<string, unknown> = {}) => ({
+  title,
+  dataset_id: dataset,
+  chart_type: 'BAR',
+  query: {
+    dims: [{ field: field.provinsi }],
+    measures: [{ field: field.lowongan, agg: 'SUM' }],
+    sort: { by: 'VALUE', dir: 'DESC' },
+  },
+  ...extra,
+})
+
+const place = (x: number, y: number, w: number, hh: number) => ({ lg: { x, y, w, h: hh } })
+
+const dashboard = (chart: string, extra: Record<string, unknown> = {}) => ({
+  title: 'Lowongan Kerja',
+  description: 'Ringkasan lowongan menurut provinsi.',
+  pages: [
+    {
+      key: 'p1',
+      title: 'Ringkasan',
+      items: [
+        {
+          type: 'FILTER',
+          config: {
+            key: 'f1',
+            control: 'SELECT',
+            targets: [{ dataset, field: field.sektor }],
+            title: 'Sektor',
+          },
+          layout: place(0, 0, 3, 2),
+        },
+        {
+          type: 'WORKSHEET',
+          worksheet_id: chart,
+          config: { key: 'c1', click: true },
+          layout: place(0, 2, 12, 8),
+        },
+      ],
+    },
+  ],
+  ...extra,
+})
+
+async function made(client: Client, path: string, body: unknown) {
+  const res = await client.post(`${ws}/${path}`, body)
+  expect(res.status, JSON.stringify(res.json)).toBe(201)
+  return res.json
+}
+
+const openData = () => admin.patch(`${ws}/datasets/${dataset}`, { classification_code: 'TERBUKA' })
+const closeData = () =>
+  admin.patch(`${ws}/datasets/${dataset}`, { classification_code: 'TERBATAS' })
+
+describe('charts and dashboards', () => {
+  it('saves, answers with filters and clicks, and keeps versions', async () => {
+    const chart = await made(editor, 'worksheets', worksheet())
+    expect(chart).toMatchObject({ current_version: 1, visibility_code: 'PRIVATE', can_edit: true })
+    const page = await made(editor, 'dashboards', dashboard(chart.id))
+    const ask = (state: unknown) =>
+      editor.post(`${ws}/dashboards/${page.id}/query`, { items: ['c1', 'f1'], state })
+    const all = await ask({ filters: {}, clicks: {} })
+    expect(all.status, JSON.stringify(all.json)).toBe(200)
+    expect(all.json.results.c1.totals).toEqual([330])
+    expect(all.json.results.f1.rows.map((r: { d: string[] }) => r.d[0])).toEqual([
+      'Industri',
+      'Jasa',
+    ])
+    const services = await ask({ filters: { f1: { values: ['Jasa'] } }, clicks: {} })
+    expect(services.json.results.c1.totals).toEqual([185])
+
+    const second = await editor.put(`${ws}/dashboards/${page.id}`, {
+      ...dashboard(chart.id, { title: 'Lowongan Kerja 2026' }),
+      base_version: 1,
+    })
+    expect(second.json).toMatchObject({ current_version: 2 })
+    const stale = await editor.put(`${ws}/dashboards/${page.id}`, {
+      ...dashboard(chart.id),
+      base_version: 1,
+    })
+    expect(stale.status).toBe(409)
+    expect(stale.json.error.details[0].message).toMatch(/^NEWER\|/)
+    const back = await editor.post(`${ws}/dashboards/${page.id}/restore`, { version: 1 })
+    expect(back.json).toMatchObject({ current_version: 3, bundle: { title: 'Lowongan Kerja' } })
+    const history = await editor.get(`${ws}/dashboards/${page.id}/revisions`)
+    expect(history.json.map((r: { version_number: number }) => r.version_number)).toEqual([3, 2, 1])
+
+    const copy = await editor.post(`${ws}/dashboards/${page.id}/copy`, {})
+    expect(copy.json.bundle.title).toBe('Lowongan Kerja (Salinan)')
+    expect(copy.json.id).not.toBe(page.id)
+    const list = await editor.get(`${ws}/dashboards`)
+    expect(list.json.length).toBeGreaterThanOrEqual(2)
+    expect(list.json[0].sketch.length).toBe(2)
+  })
+
+  it('refuses a chart about a field or dataset it may not use', async () => {
+    const unknown = await editor.post(
+      `${ws}/worksheets`,
+      worksheet('Salah', {
+        query: { dims: [{ field: '999999' }], measures: [{ field: null }] },
+      }),
+    )
+    expect(unknown.status).toBe(422)
+    const other = await createWorkspace(h.pool)
+    const elsewhere = await admin.post(`/workspaces/${other.code}/worksheets`, worksheet())
+    expect(elsewhere.status).toBe(422)
+  })
+
+  it('gives readers the published version only', async () => {
+    const chart = await made(editor, 'worksheets', worksheet())
+    const page = await made(editor, 'dashboards', dashboard(chart.id))
+    expect((await viewer.get(`${ws}/dashboards/${page.id}`)).status).toBe(404)
+    expect((await viewer.post(`${ws}/dashboards`, dashboard(chart.id))).status).toBe(403)
+    const shown = await editor.post(`${ws}/dashboards/${page.id}/visibility`, {
+      visibility: 'USER_ONLY',
+    })
+    expect(shown.json).toMatchObject({ visibility_code: 'USER_ONLY', published_version: 1 })
+    await editor.put(`${ws}/dashboards/${page.id}`, dashboard(chart.id, { title: 'Draf Baru' }))
+    const seen = await viewer.get(`${ws}/dashboards/${page.id}`)
+    expect(seen.json).toMatchObject({ can_edit: false, bundle: { title: 'Lowongan Kerja' } })
+    const figures = await viewer.post(`${ws}/dashboards/${page.id}/query`, { items: ['c1'] })
+    expect(figures.json.results.c1.totals).toEqual([330])
+    const list = await viewer.get(`${ws}/dashboards`)
+    expect(list.json.map((d: { id: string }) => d.id)).toEqual([page.id])
+    // Own views are for readers too.
+    const view = await viewer.post(`${ws}/dashboards/${page.id}/bookmarks`, {
+      name: 'Bali saja',
+      state: { filters: { f1: { values: ['Jasa'] } }, clicks: {} },
+      is_default: true,
+    })
+    expect(view.json).toEqual([expect.objectContaining({ name: 'Bali saja', is_default: true })])
+  })
+
+  it('tells a story out of charts and dashboards', async () => {
+    const chart = await made(editor, 'worksheets', worksheet())
+    const page = await made(editor, 'dashboards', dashboard(chart.id))
+    const story = await made(editor, 'stories', {
+      title: 'Pasar Kerja Awal Tahun',
+      slides: [
+        { key: 's1', title: 'Pembuka', narrative: 'Lowongan naik.' },
+        {
+          key: 's2',
+          title: 'Sektor Jasa',
+          dashboard_id: page.id,
+          state: { filters: { f1: { values: ['Jasa'] } }, clicks: {} },
+        },
+        { key: 's3', worksheet_id: chart.id },
+      ],
+    })
+    const two = await editor.post(`${ws}/stories/${story.id}/query`, {
+      slide: 's2',
+      items: ['c1'],
+      state: { filters: { f1: { values: ['Jasa'] } }, clicks: {} },
+    })
+    expect(two.status, JSON.stringify(two.json)).toBe(200)
+    expect(two.json.results.c1.totals).toEqual([185])
+    const used = await editor.delete(`${ws}/dashboards/${page.id}`)
+    expect(used.json.error.details[0].message).toBe('IN_USE|Pasar Kerja Awal Tahun')
+  })
+})
+
+describe('the way to the public', () => {
+  it('needs open data and an administrator, and keeps showing the approved version', async () => {
+    const chart = await made(editor, 'worksheets', worksheet())
+    const page = await made(
+      editor,
+      'dashboards',
+      dashboard(chart.id, { title: `Publik ${unique('A')}` }),
+    )
+    const path = `${ws}/dashboards/${page.id}`
+    const asked = await editor.post(`${path}/request`, { request_note: 'Siap tayang' })
+    expect(asked.json.pending).toMatchObject({ version_number: 1 })
+    expect((await editor.post(`${path}/publish`, {})).status).toBe(403)
+    expect((await editor.get('/admin/requests')).status).toBe(403)
+
+    const waiting = await admin.get('/admin/requests')
+    const request = waiting.json.find((r: { content: { id: string } }) => r.content.id === page.id)
+    expect(request.blocked_by).toEqual([
+      expect.objectContaining({ dataset_id: dataset, classification: 'TERBATAS' }),
+    ])
+    const decide = (body: unknown) => admin.post(`/admin/requests/${request.id}/decision`, body)
+    const blocked = await decide({ decision: 'APPROVED' })
+    expect(blocked.status).toBe(409)
+    expect(blocked.json.error.details[0].message).toMatch(/^NOT_OPEN\|/)
+    expect((await decide({ decision: 'REJECTED' })).status).toBe(422)
+
+    await openData()
+    const slug = unique('lowongan-').toLowerCase()
+    const approved = await decide({ decision: 'APPROVED', slug })
+    expect(approved.status, JSON.stringify(approved.json)).toBe(200)
+
+    const shared = await anyone.get(`/public/shares/${slug}`)
+    expect(shared.status, JSON.stringify(shared.json)).toBe(200)
+    expect(shared.json).toMatchObject({ kind: 'DASHBOARD', slug })
+    expect(JSON.stringify(shared.json)).not.toContain('"name":"Lowongan"')
+    const figures = await anyone.post(`/public/shares/${slug}/query`, { items: ['c1'] })
+    expect(figures.json.results.c1.totals).toEqual([330])
+    const gallery = await anyone.get('/public/gallery')
+    expect(gallery.json).toEqual([expect.objectContaining({ slug, sources: ['Data Uji'] })])
+    const short = await anyone.get(`/public/short/${shared.json.short_code.toLowerCase()}`)
+    expect(short.json).toEqual({ slug })
+
+    // A later draft stays inside until it is approved as well.
+    await editor.put(path, dashboard(chart.id, { title: 'Judul Baru' }))
+    expect((await anyone.get(`/public/shares/${slug}`)).json.bundle.title).toMatch(/^Publik/)
+    const again = await editor.post(`${path}/request`, {})
+    const next = await admin.post(`/admin/requests/${again.json.pending.id}/decision`, {
+      decision: 'APPROVED',
+    })
+    expect(next.status, JSON.stringify(next.json)).toBe(200)
+    expect((await anyone.get(`/public/shares/${slug}`)).json.bundle.title).toBe('Judul Baru')
+
+    // Editors shape the frame; switching off is for administrators.
+    const frame = await editor.patch(`${path}/share`, {
+      sizing_code: 'RATIO',
+      ratio_width: 16,
+      ratio_height: 9,
+    })
+    expect(frame.json.share).toMatchObject({ sizing_code: 'RATIO', ratio_width: 16 })
+    expect((await editor.patch(`${path}/share`, { is_active: false })).status).toBe(403)
+    expect((await editor.delete(path)).status).toBe(403)
+
+    const links = await admin.get('/admin/shares')
+    const link = links.json.find((l: { slug: string }) => l.slug === slug)
+    await admin.patch(`/admin/shares/${link.id}`, { is_listed: false })
+    expect((await anyone.get('/public/gallery')).json).toEqual([])
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(200)
+    await admin.patch(`/admin/shares/${link.id}`, { is_active: false })
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(404)
+    await admin.patch(`/admin/shares/${link.id}`, { is_active: true })
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(200)
+
+    // The main switch closes everything, and so does data that is no longer open.
+    await admin.put('/admin/settings', { 'public.enabled': false })
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(404)
+    await admin.put('/admin/settings', { 'public.enabled': true })
+    await closeData()
+    const shut = await anyone.post(`/public/shares/${slug}/query`, { items: ['c1'] })
+    expect(shut.json.results.c1).toEqual({ error: 'NOT_ALLOWED' })
+    await openData()
+  })
+
+  it('serves the page with its own title, and only to the websites on the list', async () => {
+    const chart = await made(editor, 'worksheets', worksheet('Grafik "A" & <B>'))
+    const slug = unique('grafik-').toLowerCase()
+    const live = await admin.post(`${ws}/worksheets/${chart.id}/publish`, { slug })
+    expect(live.status, JSON.stringify(live.json)).toBe(200)
+
+    const page = await anyone.raw(`/page/lihat/${slug}`)
+    expect(page.status).toBe(200)
+    expect(page.text).toContain('<title>Grafik &quot;A&quot; &amp; &lt;B&gt; · Dashboard Pasker ID')
+    expect(page.headers.get('x-frame-options')).toBe('DENY')
+    expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
+
+    const embed = await anyone.raw(`/page/embed/${slug}`)
+    expect(embed.headers.get('x-frame-options')).toBeNull()
+    expect(embed.headers.get('content-security-policy')).toContain(
+      "frame-ancestors 'self' https://paskerid.kemnaker.go.id https://*.kemnaker.go.id;",
+    )
+    const { share } = (await admin.get(`${ws}/worksheets/${chart.id}`)).json
+    await admin.patch(`/admin/shares/${share.id}`, {
+      allowed_origins: ['https://mitra.contoh.id/'],
+    })
+    const own = await anyone.raw(`/page/embed/${slug}`)
+    expect(own.headers.get('content-security-policy')).toContain(
+      "frame-ancestors 'self' https://mitra.contoh.id;",
+    )
+
+    const short = await anyone.raw(`/page/s/${share.short_code}`)
+    expect(short.status).toBe(302)
+    expect(short.headers.get('location')).toBe(`${h.config.siteUrl}lihat/${slug}`)
+    const gone = await anyone.raw('/page/lihat/tidak-ada')
+    expect(gone.status).toBe(404)
+    expect(gone.text).toContain('noindex')
+    const map = await anyone.raw('/page/sitemap.xml')
+    expect(map.text).toContain(`/lihat/${slug}`)
+
+    for (const event of ['VIEW', 'VIEW', 'DOWNLOAD']) {
+      const res = await anyone.raw(`/api/v1/public/shares/${slug}/event`, {
+        method: 'POST',
+        body: { event, host: 'mitra.contoh.id' },
+      })
+      expect(res.status).toBe(204)
+    }
+    const counted = await selectOne<{ view_count: number; download_count: number }>(
+      h.pool,
+      'SELECT view_count, download_count FROM usage_daily WHERE share_link_id = ?',
+      [share.id],
+    )
+    expect(counted).toMatchObject({ view_count: 2, download_count: 1 })
+  })
+
+  it('returns a rejected request with the reason', async () => {
+    const chart = await made(editor, 'worksheets', worksheet())
+    const path = `${ws}/worksheets/${chart.id}`
+    const asked = await editor.post(`${path}/request`, {})
+    await admin.post(`/admin/requests/${asked.json.pending.id}/decision`, {
+      decision: 'REJECTED',
+      decision_note: 'Judulnya belum jelas.',
+    })
+    expect((await editor.get(path)).json).toMatchObject({
+      pending: null,
+      rejected: { decision_note: 'Judulnya belum jelas.' },
+      visibility_code: 'PRIVATE',
+    })
+    const done = await admin.get('/admin/requests?status=DONE')
+    expect(done.json[0]).toMatchObject({ status_code: 'REJECTED' })
+  })
+})
+
+describe('pictures and the trash', () => {
+  it('redraws pictures, shows them publicly only when a public page uses them', async () => {
+    const png = await sharp({
+      create: { width: 40, height: 20, channels: 3, background: '#1f6cbc' },
+    })
+      .png()
+      .toBuffer()
+    const up = await editor.upload(
+      `${ws}/files`,
+      { name: 'spanduk.png', data: png },
+      { kind: 'BANNER', alt: 'Spanduk' },
+    )
+    expect(up.status, JSON.stringify(up.json)).toBe(201)
+    expect(up.json).toMatchObject({ mime_type: 'image/webp', alt_text: 'Spanduk' })
+    const fake = await editor.upload(`${ws}/files`, { name: 'x.png', data: '<svg onload=1>' })
+    expect(fake.status).toBe(415)
+
+    const chart = await made(editor, 'worksheets', worksheet())
+    const page = await made(
+      editor,
+      'dashboards',
+      dashboard(chart.id, { banner_file_id: up.json.id }),
+    )
+    const slug = unique('spanduk-').toLowerCase()
+    await admin.post(`${ws}/dashboards/${page.id}/publish`, { slug })
+    const seen = await anyone.raw(`/api/v1/public/shares/${slug}/files/${up.json.id}`)
+    expect(seen.status).toBe(200)
+    expect(seen.headers.get('content-type')).toBe('image/webp')
+    expect(seen.headers.get('cache-control')).toContain('public')
+    const other = await editor.upload(`${ws}/files`, { name: 'lain.png', data: png })
+    expect((await anyone.raw(`/api/v1/public/shares/${slug}/files/${other.json.id}`)).status).toBe(
+      404,
+    )
+    expect((await anyone.raw(`/api/v1${ws}/files/${up.json.id}`)).status).toBe(401)
+    expect((await viewer.raw(`/api/v1${ws}/files/${up.json.id}`)).status).toBe(200)
+    const used = await editor.delete(`${ws}/files/${up.json.id}`)
+    expect(used.json.error.details[0].message).toMatch(/^IN_USE\|/)
+    expect((await editor.delete(`${ws}/files/${other.json.id}`)).status).toBe(204)
+  })
+
+  it('brings deleted things back, or removes them for good in the right order', async () => {
+    const data = await newDataset(editor, 'Sementara')
+    const chart = await made(
+      editor,
+      'worksheets',
+      worksheet('Sementara', {
+        dataset_id: data,
+        query: { measures: [{ field: null }] },
+        chart_type: 'KPI',
+      }),
+    )
+    const page = await made(
+      editor,
+      'dashboards',
+      dashboard(chart.id, {
+        pages: [
+          {
+            key: 'p1',
+            title: 'Satu',
+            items: [
+              {
+                type: 'WORKSHEET',
+                worksheet_id: chart.id,
+                config: { key: 'c1' },
+                layout: place(0, 0, 6, 6),
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    expect((await editor.delete(`${ws}/datasets/${data}`)).json.error.details[0].message).toBe(
+      'IN_USE|Sementara',
+    )
+    expect((await editor.delete(`${ws}/worksheets/${chart.id}`)).status).toBe(409)
+    for (const path of [`dashboards/${page.id}`, `worksheets/${chart.id}`, `datasets/${data}`]) {
+      const res = await editor.delete(`${ws}/${path}`)
+      expect(res.status, JSON.stringify(res.json)).toBe(204)
+    }
+    const trash = await editor.get(`${ws}/trash`)
+    expect(
+      trash.json
+        .slice(0, 3)
+        .map((t: { kind: string }) => t.kind)
+        .sort(),
+    ).toEqual(['DASHBOARD', 'DATASET', 'WORKSHEET'])
+    const early = await editor.post(`${ws}/trash/dashboard/${page.id}/restore`)
+    expect(early.json.error.details[0].message).toBe('IN_TRASH|Sementara')
+    for (const path of [`dataset/${data}`, `worksheet/${chart.id}`, `dashboard/${page.id}`]) {
+      const res = await editor.post(`${ws}/trash/${path}/restore`)
+      expect(res.status, JSON.stringify(res.json)).toBe(200)
+    }
+    const again = await editor.post(`${ws}/dashboards/${page.id}/query`, { items: ['c1'] })
+    expect(again.json.results.c1.totals).toEqual([5])
+
+    for (const path of [`dashboards/${page.id}`, `worksheets/${chart.id}`, `datasets/${data}`]) {
+      await editor.delete(`${ws}/${path}`)
+    }
+    expect((await editor.delete(`${ws}/trash/dataset/${data}`)).status).toBe(403)
+    const needed = await admin.delete(`${ws}/trash/dataset/${data}`)
+    expect(needed.json.error.details[0].message).toBe('STILL_USED')
+
+    // The daily clean-up finds the order by itself, and only after the waiting time.
+    const settings = await h.settings.get()
+    const now = new Date(Date.now() + 31 * 86_400_000)
+    const dry = await runRetention(h.pool, h.services.storage, settings, { dryRun: true })
+    expect(dry.trash_purged).toBe(0)
+    const report = await runRetention(h.pool, h.services.storage, settings, { now })
+    expect(report.trash_purged).toBeGreaterThanOrEqual(3)
+    expect(await select(h.pool, 'SELECT id FROM datasets WHERE id = ?', [data])).toEqual([])
+    // A month later every sign-in has ended too.
+    expect(report.sessions_removed).toBeGreaterThanOrEqual(3)
+    await signInAgain()
+    expect((await editor.get(`${ws}/trash`)).json).toEqual([])
+  })
+})
+
+describe('accounts and workspaces', () => {
+  it('lets administrators arrange people, and only the Admin Utama other administrators', async () => {
+    const head = (await signedIn(h, { superAdmin: true })).client
+    const person = await admin.post('/admin/users', {
+      email: `${unique('p').toLowerCase()}@test.invalid`,
+      display_name: 'Orang Baru',
+      workspace_id: workspaceId,
+      workspace_role: 'VIEWER',
+    })
+    expect(person.status, JSON.stringify(person.json)).toBe(201)
+    expect(person.json.temporary_password).toHaveLength(20)
+    expect(person.json.user.workspaces).toEqual([expect.objectContaining({ role_code: 'VIEWER' })])
+    const id = person.json.user.id
+    expect((await admin.patch(`/admin/users/${id}`, { system_role: 'ADMIN' })).status).toBe(403)
+    expect((await head.patch(`/admin/users/${id}`, { system_role: 'ADMIN' })).json).toMatchObject({
+      system_role: 'ADMIN',
+    })
+    expect((await admin.patch(`/admin/users/${id}`, { display_name: 'X' })).status).toBe(403)
+    await head.patch(`/admin/users/${id}`, { system_role: 'NONE' })
+    const off = await admin.delete(`${ws}/members/${id}`)
+    expect(off.json.some((m: { user: { id: string } }) => m.user.id === id)).toBe(false)
+    const history = await admin.get(`/admin/users/${id}/history`)
+    expect(history.json.erasable).toBe(true)
+    expect((await admin.delete(`/admin/users/${id}`)).json).toEqual({ mode: 'REMOVED' })
+    expect((await editor.get('/admin/users')).status).toBe(403)
+  })
+
+  it('creates, renames, archives and removes a workspace', async () => {
+    const code = unique('BARU')
+    const made = await admin.post('/admin/workspaces', { workspace_code: code, name: 'Baru' })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    const id = made.json.id
+    expect(
+      (await admin.post('/admin/workspaces', { workspace_code: code, name: 'X' })).status,
+    ).toBe(409)
+    const archived = await admin.patch(`/admin/workspaces/${id}`, { is_archived: true })
+    expect(archived.json).toMatchObject({ is_archived: true, role_code: 'VIEWER' })
+    expect((await admin.post(`/workspaces/${code}/stories`, {})).status).toBe(403)
+    expect((await admin.delete(`/admin/workspaces/${id}`)).status).toBe(204)
+    const full = await admin.delete(`/admin/workspaces/${workspaceId}`)
+    expect(full.json.error.details[0].message).toBe('NOT_EMPTY')
+    const list = await editor.get('/workspaces')
+    expect(list.json).toEqual([expect.objectContaining({ role_code: 'EDITOR' })])
+  })
+
+  it('writes down what happened, in words', async () => {
+    const log = await admin.get('/admin/audit-logs?entity_type=dashboard&page_size=50')
+    expect(log.status).toBe(200)
+    expect(log.json.total).toBeGreaterThan(5)
+    const actions = new Set(log.json.data.map((e: { action_code: string }) => e.action_code))
+    expect(actions.has('CREATE')).toBe(true)
+    expect(log.json.data.every((e: { entity_label: string | null }) => e.entity_label)).toBe(true)
+    expect((await viewer.get('/admin/audit-logs')).status).toBe(403)
+  })
+})
+
+it('left no unexpected error behind', () => {
+  expect(h.errors).toEqual([])
+})

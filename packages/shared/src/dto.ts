@@ -26,7 +26,7 @@ import type {
   WorkspaceRole,
 } from './enums.js'
 import type { NumberFormat } from './format.js'
-import type { DataStamp } from './query.js'
+import type { DataStamp, QueryResult } from './query.js'
 import type { DatasetSource, MariadbConfig, PrepStep } from './schemas.js'
 
 export interface UserRef {
@@ -208,6 +208,27 @@ export interface DatasetDetail extends DatasetListItem {
   fields: DatasetFieldDto[]
   relations: RelationDto[]
   can_view_rows: boolean
+  latest: SnapshotDto | null
+}
+
+/** Answer after creating or refreshing: what happened to the data. */
+export interface RefreshAnswer {
+  dataset_id: IdString
+  snapshot: SnapshotDto
+  /** Headings left out because they hold personal data. */
+  dropped: string[]
+}
+
+export interface SourceTable {
+  name: string
+  comment: string | null
+  rows: number | null
+  columns: { name: string; type: string; comment: string | null }[]
+}
+
+/** One page of figures: per item its answer, or why there is none. */
+export interface ItemsAnswer {
+  results: Record<string, QueryResult | { error: 'NO_DATA_YET' | 'NOT_ALLOWED' | 'BROKEN' }>
 }
 
 /** Everything the chart editor needs to know about one dataset. */
@@ -227,8 +248,21 @@ export interface UploadPreview {
   header_row: number
   columns: { key: string; label: string; type: FieldType; samples: string[] }[]
   row_count: number
-  /** Columns whose name or content looks like personal data. */
-  warnings: string[]
+  /** Columns that will not be stored: their name or content is personal data. */
+  personal: string[]
+  /** Columns a person should look at before storing them. */
+  doubtful: string[]
+  /** The columns speak about people (age, sex, job seekers). */
+  looks_like_people: boolean
+}
+
+/** Which rows one person may see in this dataset's charts. */
+export interface RuleDto {
+  id: IdString
+  user: UserRef
+  field: { id: IdString; label: string }
+  operator_code: 'IN' | 'NOT_IN'
+  values: (string | null)[]
 }
 
 export interface GrantDto {
@@ -404,7 +438,8 @@ export interface SavedQueryDto {
 }
 
 export interface SqlResult {
-  columns: { name: string; type: FieldType }[]
+  /** `hidden`: the column holds personal data, so its values stay on the server. */
+  columns: { name: string; type: FieldType; hidden?: boolean }[]
   rows: (string | number | null)[][]
   row_count: number
   truncated: boolean
@@ -427,6 +462,13 @@ export interface FileDto {
   file_bytes: number
   alt_text: string | null
   alt_text_en: string | null
+}
+
+/** What an administrator approves: the version, and what is public now. */
+export interface ContentTarget {
+  kind: ContentKind
+  id: IdString
+  version: number
 }
 
 export interface AdminSummary {

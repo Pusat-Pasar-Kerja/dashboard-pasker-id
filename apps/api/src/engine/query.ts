@@ -104,9 +104,15 @@ export function runQuery(data: EngineData, query: ChartQuery): QueryResult {
     dimCodes.map((codes, d) => ({ codes, size: sizes[d] as number })),
   )
   const values = measures.map((m) => measureValues(data, m, rows, groups))
-  const hidden = data.people
-    ? hideSmallGroups(peopleIn(data, rows, groups), groups.codes, data.people.min)
-    : null
+  const people = data.people ? peopleIn(data, rows, groups) : null
+  // A list of names without figures (the choices of a filter) simply leaves small groups out.
+  const namesOnly = measures.length === 0
+  const hidden =
+    people && data.people && !namesOnly
+      ? hideSmallGroups(people, groups.codes, data.people.min)
+      : null
+  const offered = (g: number) =>
+    !namesOnly || !people || (people[g] as number) >= (data.people?.min ?? 0)
 
   const position = members.map((m, d) => memberOrder(m, d))
   function memberOrder(m: Members, d: number): Float64Array {
@@ -142,18 +148,20 @@ export function runQuery(data: EngineData, query: ChartQuery): QueryResult {
         query.sort?.dir === 'DESC' ? -1 : 1,
       )
     : null
-  const order = Array.from({ length: groups.count }, (_, g) => g).sort((a, b) => {
-    const difference = flatCompare?.(a, b) ?? 0
-    if (difference !== 0) return difference
-    for (let d = 0; d < position.length; d += 1) {
-      const rank = position[d] as Float64Array
-      const codes = groups.codes[d] as Uint32Array
-      const x = rank[codes[a] as number] as number
-      const y = rank[codes[b] as number] as number
-      if (x !== y) return x < y ? -1 : 1
-    }
-    return 0
-  })
+  const order = Array.from({ length: groups.count }, (_, g) => g)
+    .filter(offered)
+    .sort((a, b) => {
+      const difference = flatCompare?.(a, b) ?? 0
+      if (difference !== 0) return difference
+      for (let d = 0; d < position.length; d += 1) {
+        const rank = position[d] as Float64Array
+        const codes = groups.codes[d] as Uint32Array
+        const x = rank[codes[a] as number] as number
+        const y = rank[codes[b] as number] as number
+        if (x !== y) return x < y ? -1 : 1
+      }
+      return 0
+    })
 
   let masked = 0
   const out = order.slice(0, QUERY_LIMITS.rows).map((g): ResultRow => {

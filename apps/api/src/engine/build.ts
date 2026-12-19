@@ -137,9 +137,9 @@ const MONTHS: Record<string, number> = {}
 /** A day number from the ways dates are written in Indonesian files, or null. */
 export function readDay(text: string): number | null {
   const value = text.trim()
-  let y = 0
-  let m = 0
-  let d = 1
+  let y: number
+  let m: number
+  let d: number
   let match = /^(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[T ].*)?$/.exec(value)
   if (match) {
     y = Number(match[1])

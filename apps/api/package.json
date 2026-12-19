@@ -1,0 +1,35 @@
+{
+  "name": "@dashboard/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API Dashboard Pasker ID (Hono + Node.js)",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --conditions=source src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "admin:create-super": "tsx --conditions=source scripts/create-super-admin.ts",
+    "admin:protect": "tsx --conditions=source scripts/protect-super-admin.ts",
+    "db:seed": "tsx --conditions=source scripts/seed-demo.ts",
+    "maintenance": "node dist/maintenance/cli.js"
+  },
+  "dependencies": {
+    "@dashboard/shared": "*",
+    "@hono/node-server": "^2.1.9",
+    "@node-rs/argon2": "~2.2.2",
+    "busboy": "^1.6.0",
+    "hono": "^4.13.19",
+    "mysql2": "~3.24.6",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/busboy": "^1.5.5",
+    "@types/node": "^24.19.2",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.1"
+  }
+}
