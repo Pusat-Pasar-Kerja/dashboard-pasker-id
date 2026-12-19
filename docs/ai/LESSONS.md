@@ -63,9 +63,11 @@ _Technical traps found in this project, and their fixes._
   pieces._
 
 - **Excel kantor bukan tabel murni.** Ada judul, judul kolom dua baris, "(1) (2) (3)", sel gabungan, baris JUMLAH, dan tanda
-  tangan. Aturannya ada di `data/headings.ts` dan `data/report.ts`. Uji dengan berkas seperti itu, bukan hanya CSV yang rapi.
-  _Office workbooks are not plain tables: titles, headings on two lines, merged cells, totals and signatures. The rules live
-  in data/headings.ts and data/report.ts; test with such files, not only with tidy CSVs._
+  tangan. Tabel pivot menulis nama kelompok sekali saja dan menamai jumlahnya "Aceh Total". Aturannya ada di
+  `data/headings.ts` dan `data/report.ts`. Uji dengan berkas seperti itu, bukan hanya CSV yang rapi.
+  _Office workbooks are not plain tables: titles, headings on two lines, merged cells, totals and signatures; a pivot table
+  names a group once and calls its total "Aceh Total". The rules live in data/headings.ts and data/report.ts; test with such
+  files, not only with tidy CSVs._
 
 ## Server
 

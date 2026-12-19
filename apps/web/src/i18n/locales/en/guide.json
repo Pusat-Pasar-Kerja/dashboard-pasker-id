@@ -110,6 +110,7 @@
       "facts": [
         "Columns that clearly hold personal data, such as ID numbers, email addresses and phone numbers, are not stored.",
         "Headings on two rows and cells merged downwards in Excel are understood. Totals, notes and signatures are skipped; the step **$t(data.new.step2)** says which.",
+        "An Excel pivot table is understood in its tabular form: choose Design, Report Layout, then Show in Tabular Form.",
         "Data from a database is refreshed on a schedule. Data from a file is refreshed by sending a new file. Both are managed in the tab **$t(data.tab.updates)**.",
         "When 10% or more of the rows are missing, the new data is held back until someone decides. This limit can be changed for each dataset.",
         "The limit is 3,000,000 rows and 300 columns."

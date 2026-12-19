@@ -110,6 +110,8 @@
     "summariesTitle": "Periksa Baris Ini",
     "summaries_one": "{{rows}} baris ikut disimpan, padahal mungkin hanya merangkum baris lain: {{names}}. Bila benar, hapus dari berkasnya lalu kirim ulang, supaya angkanya tidak terhitung dua kali.",
     "summaries_other": "{{rows}} baris ikut disimpan, padahal mungkin hanya merangkum baris lain: {{names}}. Bila benar, hapus dari berkasnya lalu kirim ulang, supaya angkanya tidak terhitung dua kali.",
+    "timesTitle": "Angkanya Terhitung {{times}} Kali",
+    "times": "Bila dijumlahkan, semua baris menjadi {{times}} kali {{names}}. Artinya jumlah tiap kelompok, misalnya provinsi, ikut tersimpan di antara rinciannya. Hapus baris jumlahnya, lalu kirim ulang. Untuk tabel pivot Excel, cukup pilih Design, Report Layout, Show in Tabular Form.",
     "lastRow": "baris terakhir",
     "refused": {
       "TYPE": "Jenis berkas ini tidak bisa dibaca. Pilih berkas Excel (.xlsx) atau CSV.",

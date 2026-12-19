@@ -110,6 +110,8 @@
     "summariesTitle": "Check These Rows",
     "summaries_one": "{{rows}} row is stored although it may only sum up others: {{names}}. If so, delete it from the file and send the file again, so nothing is counted twice.",
     "summaries_other": "{{rows}} rows are stored although they may only sum up others: {{names}}. If so, delete them from the file and send it again, so nothing is counted twice.",
+    "timesTitle": "The Figures Are Counted {{times}} Times",
+    "times": "Added up, the rows make {{times}} times {{names}}. The total of every group, such as a province, is stored among its rows. Delete those totals and send the file again. For an Excel pivot table, choosing Design, Report Layout, Show in Tabular Form is enough.",
     "lastRow": "the last row",
     "refused": {
       "TYPE": "This type of file cannot be read. Choose an Excel (.xlsx) or CSV file.",

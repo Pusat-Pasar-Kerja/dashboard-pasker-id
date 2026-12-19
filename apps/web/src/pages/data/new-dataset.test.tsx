@@ -46,6 +46,7 @@ describe('a file', () => {
     row_count: 1200,
     skipped: { rows: 0, labels: [] },
     summaries: { rows: 0, labels: [] },
+    times_counted: 1,
     personal: ['email'],
     doubtful: ['kontak'],
     looks_like_people: false,
@@ -124,6 +125,22 @@ describe('a file', () => {
       await screen.findByText(/^1\.204 baris .* “JUMLAH”, baris terakhir, “Sumber: Contoh”, …\.$/),
     ).toBeInTheDocument()
     expect(screen.getByText(/^1 baris ikut disimpan, .* “Jumlah Jawa”\./)).toBeInTheDocument()
+  })
+
+  it('says so when its totals stand among the rows', async () => {
+    const { user } = show({
+      uploadData: () =>
+        Promise.resolve({
+          ...preview,
+          summaries: { rows: 1, labels: ['Grand Total'] },
+          times_counted: 2,
+        }),
+    })
+    await user.click(await screen.findByRole('radio', { name: /Berkas Excel atau CSV/ }))
+    await user.upload(screen.getByLabelText(/Pilih Berkas/), new File(['a'], 'pivot.csv'))
+    await user.click(await screen.findByRole('button', { name: 'Periksa Kolom' }))
+    expect(await screen.findByText('Angkanya Terhitung 2 Kali')).toBeInTheDocument()
+    expect(screen.getByText(/semua baris menjadi 2 kali “Grand Total”\./)).toBeInTheDocument()
   })
 
   it('that cannot be read is refused before it is sent', async () => {

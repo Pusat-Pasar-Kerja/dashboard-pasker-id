@@ -90,6 +90,7 @@ export class Uploads {
       header_row: content.headerRow,
       skipped: content.skipped,
       summaries: content.summaries,
+      times_counted: content.times,
       ...describeRaw(content.raw),
     }
   }

@@ -16,6 +16,39 @@ const read = (lines: string[]) => {
   }
 }
 
+type Value = string | number
+
+const cell = (ref: string, value: Value) =>
+  typeof value === 'number'
+    ? `<c r="${ref}"><v>${value}</v></c>`
+    : `<c r="${ref}" t="inlineStr"><is><t>${value}</t></is></c>`
+
+/** Reads a workbook with one sheet, given as the cells of every row. */
+const readBook = (rows: string[][], merged: string[] = []) => {
+  const text = new TextEncoder()
+  const file = (name: string, content: string) => ({ name, data: text.encode(content) })
+  const book = buildZip([
+    file('[Content_Types].xml', '<Types/>'),
+    file(
+      'xl/workbook.xml',
+      '<workbook><sheets><sheet name="Data" sheetId="1" r:id="r1"/></sheets></workbook>',
+    ),
+    file(
+      'xl/_rels/workbook.xml.rels',
+      '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>',
+    ),
+    file(
+      'xl/worksheets/sheet1.xml',
+      `<worksheet><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.join('')}</row>`).join('')}</sheetData>` +
+        `<mergeCells count="${merged.length}">${merged.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells></worksheet>`,
+    ),
+  ])
+  const { raw } = readDataFile(Buffer.from(book), 'xlsx', {})
+  return Array.from({ length: raw.rows }, (_, row) =>
+    raw.columns.map((column) => cellValue(column, row)),
+  )
+}
+
 describe('totals', () => {
   it('stay behind when they add up', () => {
     const table = read([
@@ -120,8 +153,91 @@ describe('totals', () => {
     })
   })
 
+  it('of a group carry its name, which a pivot table writes only once', () => {
+    const report = read([
+      'Provinsi,Kabupaten,Lowongan',
+      'Aceh,Contoh A,10',
+      'Aceh,Contoh B,20',
+      'Jumlah Provinsi Aceh,,30',
+      'Bali,Contoh C,40',
+      'Jumlah Bali,,40',
+      'JUMLAH,,70',
+    ])
+    expect(report.first).toEqual(['Aceh', 'Aceh', 'Bali'])
+    expect(report.skipped.rows).toBe(3)
+    const pivot = read([
+      'Sum of Lowongan,,Bulan,,',
+      'Provinsi,Kabupaten,Januari,Februari,Grand Total',
+      'Aceh,Contoh A,4,6,10',
+      ',Contoh B,8,12,20',
+      'Aceh Total,,12,18,30',
+      'Bali,Contoh C,40,,40',
+      'Bali Total,,40,,40',
+      'Grand Total,,52,18,70',
+    ])
+    expect(pivot.headerRow).toBe(2)
+    expect(pivot.first).toEqual(['Aceh', 'Aceh', 'Bali'])
+    expect(pivot.skipped.labels).toEqual(['Aceh Total', 'Bali Total', 'Grand Total'])
+  })
+
+  it('of a year close it as well, and those of its groups', () => {
+    const table = readBook([
+      [cell('A1', 'Tahun'), cell('B1', 'Pulau'), cell('C1', 'Provinsi'), cell('D1', 'Orang')],
+      [cell('A2', 2025), cell('B2', 'Sumatera'), cell('C2', 'Aceh'), cell('D2', 10)],
+      [cell('C3', 'Riau'), cell('D3', 20)],
+      [cell('B4', 'Sumatera Total'), cell('D4', 30)],
+      [cell('B5', 'Jawa'), cell('C5', 'Banten'), cell('D5', 5)],
+      [cell('B6', 'Jawa Total'), cell('D6', 5)],
+      [cell('A7', '2025 Total'), cell('D7', 35)],
+      [cell('A8', 2026), cell('B8', 'Sumatera'), cell('C8', 'Aceh'), cell('D8', 7)],
+      [cell('B9', 'Sumatera Total'), cell('D9', 7)],
+      [cell('A10', '2026 Total'), cell('D10', 7)],
+      [cell('A11', 'Grand Total'), cell('D11', 42)],
+    ])
+    expect(table).toEqual([
+      [2025, 'Sumatera', 'Aceh', 10],
+      [2025, 'Sumatera', 'Riau', 20],
+      [2025, 'Jawa', 'Banten', 5],
+      [2026, 'Sumatera', 'Aceh', 7],
+    ])
+  })
+
+  it('of a group are pointed out when they do not add up', () => {
+    const table = read([
+      'Provinsi,Kabupaten,Lowongan',
+      'Aceh,Contoh A,10',
+      'Aceh,Contoh B,20',
+      'Total Aceh,,35',
+      'Bali,Contoh C,15',
+      'Bali,Contoh D,25',
+      'Total Bali,,41',
+      'Jumlah Seluruhnya,,90',
+    ])
+    expect(table).toMatchObject({
+      rows: 7,
+      times: 1,
+      summaries: { rows: 3, labels: ['Total Aceh', 'Total Bali', 'Jumlah Seluruhnya'] },
+    })
+  })
+
+  it('without a word beside them show in the total of everything', () => {
+    // The usual layout of a pivot table: a province above its regencies, in the same column.
+    const table = read([
+      'Row Labels,Sum of Lowongan',
+      ...['Aceh,30', 'Contoh A,10', 'Contoh B,20', 'Bali,40', 'Contoh C,40'],
+      'Grand Total,70',
+    ])
+    expect(table).toMatchObject({
+      rows: 6,
+      times: 2,
+      summaries: { rows: 1, labels: ['Grand Total'] },
+    })
+  })
+
   it('are not mistaken for data that happens to be called so', () => {
     const none = { rows: 0, labels: [] }
+    const terms = read(['Barang,Arti', 'Harga,Nilai satu barang', 'Harga Total,Nilai semuanya'])
+    expect(terms).toMatchObject({ rows: 2, skipped: none, summaries: none })
     const shops = read([
       'Perusahaan,Lowongan',
       'Contoh Abadi,12',
@@ -220,10 +336,6 @@ describe('headings on two lines', () => {
 
 describe('merged cells', () => {
   it('hold for every row they span, but an amount is counted once', () => {
-    const cell = (ref: string, value: string | number) =>
-      typeof value === 'number'
-        ? `<c r="${ref}"><v>${value}</v></c>`
-        : `<c r="${ref}" t="inlineStr"><is><t>${value}</t></is></c>`
     const rows = [
       [cell('A1', 'Tahun'), cell('B1', 'Provinsi'), cell('C1', 'Bulan'), cell('D1', 'Orang')],
       [cell('A2', 2026), cell('B2', 'Aceh'), cell('C2', 'Januari'), cell('D2', 30)],
@@ -231,28 +343,7 @@ describe('merged cells', () => {
       ['<c r="C4" s="1"/>'],
       [cell('B5', 'Bali'), cell('C5', 'Januari'), cell('D5', 4)],
     ]
-    const text = new TextEncoder()
-    const file = (name: string, content: string) => ({ name, data: text.encode(content) })
-    const book = buildZip([
-      file('[Content_Types].xml', '<Types/>'),
-      file(
-        'xl/workbook.xml',
-        '<workbook><sheets><sheet name="Data" sheetId="1" r:id="r1"/></sheets></workbook>',
-      ),
-      file(
-        'xl/_rels/workbook.xml.rels',
-        '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>',
-      ),
-      file(
-        'xl/worksheets/sheet1.xml',
-        `<worksheet><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.join('')}</row>`).join('')}</sheetData>` +
-          '<mergeCells count="3"><mergeCell ref="A2:A5"/><mergeCell ref="B2:B4"/><mergeCell ref="D2:D4"/></mergeCells></worksheet>',
-      ),
-    ])
-    const { raw } = readDataFile(Buffer.from(book), 'xlsx', {})
-    const table = Array.from({ length: raw.rows }, (_, row) =>
-      raw.columns.map((column) => cellValue(column, row)),
-    )
+    const table = readBook(rows, ['A2:A5', 'B2:B4', 'D2:D4'])
     expect(table).toEqual([
       [2026, 'Aceh', 'Januari', 30],
       [2026, 'Aceh', 'Februari', null],

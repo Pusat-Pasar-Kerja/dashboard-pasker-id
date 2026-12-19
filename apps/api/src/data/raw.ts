@@ -19,6 +19,7 @@ import {
   summaryOf,
   type Aside,
   type Cell,
+  type Verdict,
 } from './report.js'
 import { openWorkbook, WorkbookError } from './xlsx.js'
 
@@ -131,8 +132,8 @@ interface Collected {
   last: { line: number; cells: Cell[] } | null
 }
 
-/** Read the rows; with `drop`, all of them except those lines. */
-function collect(read: Reader, headerRow: number, drop?: Set<number>): Collected {
+/** Read the rows; with a verdict, all of them except the lines it leaves out. */
+function collect(read: Reader, headerRow: number, verdict?: Verdict): Collected {
   let line = 0
   let headings: string[] = []
   let builders: ValueBuilder[] = []
@@ -148,6 +149,9 @@ function collect(read: Reader, headerRow: number, drop?: Set<number>): Collected
   /** A list of one column has no totals and no notes. */
   let isTable = false
   let empty = false
+  const groupColumns = new Set(verdict?.groups.values())
+  /** The name of the group a row belongs to, by column. */
+  const groupNames = new Map<number, Cell>()
 
   const add = (cells: Cell[], at: number) => {
     // Values to the right of the last heading still belong to somebody: give them a name.
@@ -195,12 +199,22 @@ function collect(read: Reader, headerRow: number, drop?: Set<number>): Collected
     }
     const afterEmpty = empty
     empty = false
-    if (drop) {
-      if (!drop.has(line)) add(cells, line)
+    if (verdict) {
+      if (verdict.drop.has(line)) {
+        groupNames.delete(verdict.groups.get(line) ?? -1)
+        return
+      }
+      // A pivot table names a group in its first row only.
+      for (const column of groupColumns) {
+        if (isFilled(cells[column])) groupNames.set(column, cells[column] as Cell)
+        else cells[column] = groupNames.get(column) ?? null
+      }
+      add(cells, line)
       return
     }
     if (isTable && aside.length < MOST_ASIDE) {
-      const found = (rows === 0 && aside.length === 0 ? orderOf(cells) : null) ?? summaryOf(cells)
+      const isFirst = rows === 0 && aside.length === 0
+      const found = (isFirst ? orderOf(cells) : null) ?? summaryOf(cells, last?.cells ?? [])
       if (found) {
         aside.push({ ...found, line, at: rows, cells })
         return
@@ -238,16 +252,18 @@ function readWith(read: Reader, shape: FileShape): Omit<FileContent, 'sheets' | 
   }
   let table = collect(read, headerRow)
   const { aside } = table
-  const { drop, skipped, summaries } = judge(table, aside)
-  // Something that was set apart is data after all: read once more, now that this is known.
-  if (aside.length !== drop.size || aside.some((row) => !drop.has(row.line))) {
-    table = collect(read, headerRow, drop)
+  const verdict = judge(table, aside)
+  const { drop, groups, skipped, summaries, times } = verdict
+  // Something that was set apart is data after all, or names are missing: read once more.
+  if (groups.size > 0 || aside.length !== drop.size || aside.some((row) => !drop.has(row.line))) {
+    table = collect(read, headerRow, verdict)
   }
   const { headings, columns, used, rows } = table
   return {
     headerRow,
     skipped,
     summaries,
+    times,
     raw: {
       headings: headings.map((h, i) => h || `Kolom ${i + 1}`).filter((_, i) => used[i]),
       columns: columns.filter((_, i) => used[i]),
@@ -260,6 +276,7 @@ export interface FileContent {
   raw: RawTable
   skipped: LeftOut
   summaries: LeftOut
+  times: number
   sheets: { name: string; rows: number }[]
   sheet: string | null
   headerRow: number

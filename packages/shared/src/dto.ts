@@ -259,6 +259,8 @@ export interface UploadPreview {
   skipped: LeftOut
   /** Rows that are stored, although they may only sum up the others. */
   summaries: LeftOut
+  /** How often the rows add up to their own total: 2 when totals of groups hide among them. */
+  times_counted: number
   /** Columns that will not be stored: their name or content is personal data. */
   personal: string[]
   /** Columns a person should look at before storing them. */
