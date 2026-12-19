@@ -45,9 +45,14 @@ application runs as the locked Linux user "dashboard", and the script switches t
 - Sambungan dari server ke `github.com`, `registry.npmjs.org`, dan `nodejs.org`.
 - Akun admin MySQL untuk migrasi dan pemulihan. Kata sandinya diketik saat diminta dan tidak disimpan.
 
+Panduan ini berlaku bila aplikasi dan database `dashboard` berada di server yang sama. Bila terpisah, hubungi pengembang
+sebelum mulai. Sambungannya harus lewat jalur tertutup, misalnya jaringan internal atau SSH tunnel, bukan dengan membuka
+port 3306 ke internet.
+
 _Same Apache and MariaDB as Testboard, the dashboard database with its 33 tables, about 1.5 GB of free memory while
 building, 3 GB of disk, a few standard programs, outgoing access to GitHub, npm and nodejs.org, and a MySQL admin account
-that is typed when asked and never stored._
+that is typed when asked and never stored. The guide assumes that the application and its database share one server; ask
+the developer first when they do not, and never open port 3306 to the internet._
 
 ## 3. Pemasangan Pertama
 
@@ -171,9 +176,12 @@ touched._
 - [ ] Admin Utama sudah masuk dan mengganti kata sandi sementaranya di Profil Saya.
 - [ ] Di Pengaturan Situs, Kontak Bantuan dan Situs yang Boleh Memasang Iframe sudah diisi.
 - [ ] Uji backup di Langkah 9 berhasil, dan satu salinannya sudah disimpan di tempat lain.
+- [ ] Alamat `http://DOMAIN/dashboard/` berpindah sendiri ke `https://`. Pengalihan ini dan header HSTS diatur di domain
+      atau firewall-nya, karena berlaku untuk semua website di domain itu. Aplikasi ini tidak mengirim header HSTS.
 
 _Before sharing: address checks pass, the site opens on mobile data, Testboard still works, the administrator changed the
-temporary password, site settings are filled in, and a tested backup is stored elsewhere._
+temporary password, site settings are filled in, a tested backup is stored elsewhere, and http moves on to https, which
+the domain or its firewall arranges together with HSTS._
 
 ## 5. Menyambungkan Database Sumber
 

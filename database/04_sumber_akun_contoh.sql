@@ -50,9 +50,11 @@ SELECT 'Kolom data pribadi di tabel siap pakai' AS pemeriksaan,
        END AS hasil
 FROM information_schema.columns
 WHERE table_schema = 'GANTI_DATABASE_SIAP_PAKAI'
-  AND (column_name REGEXP '(^|_)(nik|nip|ktp|kk|npwp|email|surel|phone|telepon|telp|tlp|hp|nohp|handphone|ponsel|wa|nowa|whatsapp)(_|$)'
-    OR column_name REGEXP '(^|_)(kontak|contact|alamat|address|kecamatan|kelurahan|lahir|birth|dob|agama|religion|marital)(_|$)'
-    OR column_name REGEXP '(^|_)(perkawinan|kawin|nikah|disabilitas|disability|password|token)(_|$)'
+  AND (column_name REGEXP '(^|_)(nik|nip|ktp|kk|npwp|paspor|passport|rekening|bpjs|email|surel|password|kata_sandi|token)(_|$)'
+    OR column_name REGEXP '(^|_)(phone|telepon|telp|tlp|hp|nohp|handphone|ponsel|wa|nowa|whatsapp)(_|$)'
+    OR column_name REGEXP '(^|_)(kontak|contact|narahubung|pic|alamat|address|kecamatan|kelurahan|lahir|birth|dob)(_|$)'
+    OR column_name REGEXP '(^|_)(agama|religion|marital|perkawinan|kawin|nikah|disabilitas|disability)(_|$)'
     OR column_name REGEXP '(^|_)(deskripsi|description|kualifikasi|qualifications?|benefits?)(_|$)'
-    OR column_name REGEXP '^(nama|name|nama_lengkap|full_?name|nama_(pencaker|pelamar|ibu|cp))$'
+    OR column_name REGEXP '^(nama|name|nama_(lengkap|depan|belakang|panggilan)|(full|first|last|nick)_?name)$'
+    OR column_name REGEXP '^nama_(pencaker|pencari_kerja|pelamar|pekerja|peserta|siswa|karyawan|pegawai|pengguna|ibu|ayah|cp)$'
     OR column_name REGEXP '^(id_(pencaker|pelamar|user|job_?seeker)|(pencaker|pelamar|user|job_?seeker)_id)$');

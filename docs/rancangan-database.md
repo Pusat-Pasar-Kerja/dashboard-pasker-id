@@ -1,6 +1,7 @@
 # Rancangan Database Dashboard Pasker ID
 
-Status: databasenya dipasang pada 19 Desember 2026. Aplikasinya belum dibuat.
+Status: databasenya dipasang pada 19 Desember 2026. Aplikasinya selesai sebagai versi 0.1.0 pada 20 Desember 2026 dan
+belum dipasang di server.
 
 Dashboard Pasker ID adalah alat untuk menyusun dashboard. Tim database menyiapkan datanya, penyunting menyusun grafiknya,
 dan admin menentukan mana yang tampil ke publik. Dokumen ini menjelaskan database yang dibutuhkan alat itu. Skripnya ada
@@ -56,7 +57,8 @@ hapus database `dashboard` selama belum ada isinya, lalu ulangi dari berkas nomo
 - Admin berlaku untuk seluruh website (`user_system_roles`). Satu akun admin pemilik tidak bisa dicabut dari website.
 - Penyunting dan Pembaca diatur per ruang kerja (`workspace_members`). Satu orang bisa menjadi Penyunting di satu tim dan
   Pembaca di tim lain.
-- Izin untuk satu dashboard atau satu dataset saja bisa diberikan per orang (`content_permissions`).
+- Izin membuka baris rinci diberikan per orang (`content_permissions`). Tabel itu juga bisa menyimpan izin untuk satu
+  dashboard saja, tetapi versi 0.1.0 belum menyediakan pengaturannya.
 
 ## 4. Tampilan Publik
 
@@ -99,8 +101,8 @@ Database sumber
 - Grafik tidak dihitung langsung dari database. Pada uji dengan 2,4 juta lowongan, satu grafik yang dihitung langsung
   butuh 4 sampai lebih dari 30 detik. Semua grafik satu halaman yang dihitung dari cuplikan di memori server selesai
   dalam 0,1 sampai 0,35 detik, dengan memori 132 MB untuk dua dashboard.
-- Tabel rinci lowongan dibaca dari tabel siap pakai, 100 baris per halaman. Pada uji yang sama, satu halaman tampil dalam
-  waktu kurang dari 1 detik. Tabel rinci pencari kerja dibaca dari cuplikan yang sudah disamarkan.
+- Tabel rinci dibaca dari cuplikan yang sama, paling banyak 100 baris per halaman. Baris data tentang orang disamarkan
+  dulu sebelum ditampilkan.
 - Bila jumlah baris data baru turun lebih dari 10%, cuplikannya ditahan sampai disetujui. Cuplikan lama tetap dipakai.
 
 ## 6. Tabel
@@ -182,7 +184,7 @@ Ketiga dashboard Tableau dan 18 grafik kecil di halaman Informasi Pasar Kerja me
 
 | Fitur | Tempat di database |
 |---|---|
-| Halaman galeri | `dashboards.thumbnail_file_id` dan `share_links.is_listed` |
+| Halaman galeri | `share_links.is_listed`; gambar kartunya digambar dari susunan dashboard-nya |
 | Kartu angka, batang, donat, garis, serta gabungan batang dan garis | `worksheets.chart_type` dan `query_json` |
 | 10 besar dan 10 terendah | `worksheets.query_json` |
 | Klik satu batang menyaring grafik lain | `dashboards.interaction_json` |
@@ -214,11 +216,10 @@ Pengaturannya ada di `share_links`:
 Tinggi paling kecil dan paling besar bisa diatur. Tata letak setiap isi dashboard disimpan terpisah untuk laptop, tablet,
 dan HP (`dashboard_items.layout_json`).
 
-Contoh kode yang nanti dipasang:
+Contoh kodenya, yang bisa disalin dari tombol **Bagikan**:
 
 ```html
-<iframe data-pasker src="https://paskerid.kemnaker.go.id/dashboard/embed/d/kebutuhan-tenaga-kerja"
-        style="width:100%;border:0" title="Kebutuhan Tenaga Kerja"></iframe>
+<iframe data-dashboard-pasker data-min="320" data-maks="20000" src="https://paskerid.kemnaker.go.id/dashboard/embed/kebutuhan-tenaga-kerja" title="Kebutuhan Tenaga Kerja" loading="lazy" allow="fullscreen; clipboard-write" style="width:100%;height:640px;border:0"></iframe>
 <script src="https://paskerid.kemnaker.go.id/dashboard/embed.js" async></script>
 ```
 
@@ -276,8 +277,8 @@ Mengikuti Testboard (keputusan Pemilik, 19 Desember 2026):
 - Susunan folder `apps/web`, `apps/api`, dan `packages/shared`. Tidak memakai Vue.
 - Perubahan tabel setelah pemasangan pertama lewat berkas migrasi bernomor, bukan diubah langsung di DBeaver.
 - Langkah pemasangan, pembaruan, dan cadangan sama. Akun Linux, folder data, dan port dibuat terpisah.
-- Database `dashboard` dan berkas unggahan dicadangkan setiap malam. Cuplikan tidak perlu dicadangkan, karena bisa dibuat
-  ulang dari sumbernya.
+- Database `dashboard`, cuplikan, dan berkas unggahan dicadangkan bersama setiap malam, supaya pemulihannya langsung
+  menampilkan angka yang sama.
 
 ## 12. Hasil Uji
 
@@ -294,6 +295,7 @@ Diuji di MariaDB 10.4 pada komputer pengembang, dengan versi dan mode SQL yang s
 | 18 grafik kecil dengan iframe masing-masing | Tersimpan lengkap |
 | Akun baca membuka tabel mentah, NIK, atau mengubah data (tabel tiruan) | Ditolak oleh database |
 | Kecepatan pada 2,4 juta lowongan tiruan | Lihat bagian 5 |
+| Pemasangan di Linux kosong: akun admin, cadangan, pemulihan, pembaruan, dan kembali ke versi lama | Lolos, dan diulang otomatis setiap rilis |
 
 Skrip 1 dan 2 sudah dijalankan di server, dan hasil pemeriksaannya sesuai. Belum diuji: kecepatan di server dan data
 sumber yang asli.

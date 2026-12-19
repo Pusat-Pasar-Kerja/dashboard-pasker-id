@@ -11,7 +11,7 @@ on:
       - .github/**
       - .htaccess
       - apps/web/public/.htaccess
-      - apps/api/package.json
+      - apps/api/**
       - database/**
       - ops/**
       - package-lock.json
