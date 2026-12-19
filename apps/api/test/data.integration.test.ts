@@ -148,6 +148,39 @@ describe('files', () => {
     expect(made.json.snapshot.row_count).toBe(2)
   })
 
+  it('stores the data of a report, not its total or its signature', async () => {
+    const report = (bali: number) =>
+      [
+        'Provinsi,Bulan,Lowongan,Pelamar',
+        'Aceh,2026-01-01,10,5',
+        `Bali,2026-01-01,${bali},8`,
+        'Riau,2026-01-01,30,9',
+        `JUMLAH,,${40 + bali},22`,
+        ',,,',
+        ',,"Jakarta, 5 Januari 2026",',
+        ',,NIP 400101010101010001,',
+      ].join('\n')
+    const data = await datasetFrom(editor, report(20))
+    expect(data.up.json).toMatchObject({
+      row_count: 3,
+      skipped: { rows: 3, labels: ['JUMLAH', 'Jakarta, 5 Januari 2026'] },
+      summaries: { rows: 0, labels: [] },
+    })
+    expect(data.detail.row_count).toBe(3)
+    // The next file is read the same way.
+    const next = await editor.upload(`${ws}/uploads`, { name: 'baru.csv', data: report(50) })
+    const refreshed = await editor.post(`${ws}/datasets/${data.id}/file`, {
+      upload_id: next.json.upload_id,
+      source: { kind: 'FILE' },
+    })
+    expect(refreshed.json.snapshot.row_count).toBe(3)
+    const answer = await editor.post(`${ws}/query`, {
+      dataset_id: data.id,
+      query: { measures: [{ field: data.field('lowongan'), agg: 'SUM' }] },
+    })
+    expect(answer.json.result.totals).toEqual([90])
+  })
+
   it('refuses something that is not a table, and does not keep it', async () => {
     const exe = await editor.upload(`${ws}/uploads`, { name: 'x.exe', data: 'MZ' })
     expect(exe.status).toBe(415)

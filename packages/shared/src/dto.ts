@@ -241,6 +241,12 @@ export interface DatasetSchemaDto extends BundleDataset {
   stamp: DataStamp
 }
 
+/** Rows of a file by what they are called: at most six names, "…" for the rest, '' for none. */
+export interface LeftOut {
+  rows: number
+  labels: string[]
+}
+
 export interface UploadPreview {
   upload_id: string
   filename: string
@@ -249,6 +255,10 @@ export interface UploadPreview {
   header_row: number
   columns: { key: string; label: string; type: FieldType; samples: string[] }[]
   row_count: number
+  /** Rows that are no data and stay behind: totals, column numbers, notes, a signature. */
+  skipped: LeftOut
+  /** Rows that are stored, although they may only sum up the others. */
+  summaries: LeftOut
   /** Columns that will not be stored: their name or content is personal data. */
   personal: string[]
   /** Columns a person should look at before storing them. */

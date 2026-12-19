@@ -22,6 +22,8 @@ const preview = (more: Partial<UploadPreview>): UploadPreview => ({
   header_row: 1,
   columns: [],
   row_count: 0,
+  skipped: { rows: 0, labels: [] },
+  summaries: { rows: 0, labels: [] },
   personal: [],
   doubtful: [],
   looks_like_people: false,

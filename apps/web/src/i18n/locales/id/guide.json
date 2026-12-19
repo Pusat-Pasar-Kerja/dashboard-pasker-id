@@ -109,6 +109,7 @@
       ],
       "facts": [
         "Kolom yang jelas berisi data pribadi, seperti NIK, email, dan nomor telepon, tidak ikut disimpan.",
+        "Judul kolom dua baris dan sel yang digabung ke bawah di Excel langsung terbaca. Baris jumlah, catatan, dan tanda tangan dilewati; yang dilewati disebutkan di langkah **$t(data.new.step2)**.",
         "Data dari database diperbarui sesuai jadwal. Data dari berkas diperbarui dengan mengirim berkas baru. Keduanya diatur di tab **$t(data.tab.updates)**.",
         "Bila barisnya berkurang 10% atau lebih, data barunya ditahan sampai ada yang memutuskan. Batas ini bisa diubah untuk setiap data.",
         "Batasnya 3.000.000 baris dan 300 kolom."

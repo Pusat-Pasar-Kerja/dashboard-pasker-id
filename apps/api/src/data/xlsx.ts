@@ -16,13 +16,21 @@ export interface SheetInfo {
 /** Numbers stay numbers, so 1.234 is never mistaken for Indonesian 1.234. */
 export type SheetCell = string | number
 
+/**
+ * A row of a sheet. Of cells merged downwards only the first holds the value, but "Aceh" beside
+ * three rows belongs to all three: texts are repeated. Numbers are only handed over in `held`,
+ * by column, since an amount merged over three rows may not be counted three times.
+ */
+type OnSheetRow = (cells: SheetCell[], row: number, held: [number, number][]) => boolean | void
+
 export interface Workbook {
   sheets: SheetInfo[]
   /** Calls back with every row, empty ones included, until it answers false. */
-  read(sheet: string, onRow: (cells: SheetCell[], row: number) => boolean | void): void
+  read(sheet: string, onRow: OnSheetRow): void
 }
 
 const MAX_COLUMNS = 300
+const MAX_MERGES = 200_000
 const BUILTIN_DATES = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57])
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
@@ -93,6 +101,27 @@ function columnIndex(ref: string): number {
   return col - 1
 }
 
+/** Cells merged downwards, by their first row. */
+function mergedDown(xml: string): Map<number, { column: number; last: number }[]> {
+  const found = new Map<number, { column: number; last: number }[]>()
+  const from = Math.max(0, xml.lastIndexOf('sheetData>'))
+  let count = 0
+  for (const { attributes } of elements(xml, 'mergeCell', '', from)) {
+    count += 1
+    if (count > MAX_MERGES) break
+    const ref = /^([A-Z]{1,3})(\d+):[A-Z]{1,3}(\d+)$/.exec(attribute(attributes, 'ref') ?? '')
+    if (!ref) continue
+    const column = columnIndex(ref[1] as string)
+    const first = Number(ref[2])
+    const last = Number(ref[3])
+    if (last <= first || column >= MAX_COLUMNS) continue
+    const same = found.get(first)
+    if (same) same.push({ column, last })
+    else found.set(first, [{ column, last }])
+  }
+  return found
+}
+
 export function openWorkbook(bytes: Buffer): Workbook {
   const check = checkOfficePackage(bytes, 'xlsx')
   if (check !== 'OK') throw new WorkbookError(check)
@@ -147,7 +176,7 @@ export function openWorkbook(bytes: Buffer): Workbook {
   }
   if (paths.size === 0) throw new WorkbookError('NO_SHEETS')
 
-  function read(sheet: string, onRow: (cells: SheetCell[], row: number) => boolean | void) {
+  function read(sheet: string, onRow: OnSheetRow) {
     const path = paths.get(sheet)
     const xml = path ? part(path) : null
     if (!xml) throw new WorkbookError('SHEET_NOT_FOUND')
@@ -158,18 +187,38 @@ export function openWorkbook(bytes: Buffer): Workbook {
     let column = -1
     let type: string | null = null
     let style = '0'
-    const flush = () =>
-      !open ||
-      onRow(
-        Array.from(cells, (v) => v ?? ''),
-        row,
-      ) !== false
+    const merges = mergedDown(xml)
+    /** What still covers the rows below, one for each column. */
+    const covers = new Map<number, { last: number; value: SheetCell }>()
+    const flush = () => {
+      if (!open) return true
+      const held: [number, number][] = []
+      // A merged cell may also run over a line that was left empty.
+      const isEmpty = cells.every((value) => value === '')
+      for (const [at, { last, value }] of covers) {
+        if (row > last) covers.delete(at)
+        else if (isEmpty || (cells[at] ?? '') !== '') continue
+        else if (typeof value === 'number') held.push([at, value])
+        else cells[at] = value
+      }
+      for (const { column: at, last } of merges.get(row) ?? []) {
+        const value = cells[at] ?? ''
+        if (value !== '') covers.set(at, { last, value })
+      }
+      return (
+        onRow(
+          Array.from(cells, (v) => v ?? ''),
+          row,
+          held,
+        ) !== false
+      )
+    }
     for (const { name, attributes, body } of elements(xml, 'row|c|v|is', 'v|is', start)) {
       if (name === 'row') {
         if (!flush()) return
         const next = Number(attribute(attributes, 'r') ?? row + 1)
         // Excel leaves empty rows out; they still count for the heading row number.
-        for (let gap = row + 1; gap < next && next - row < 1000; gap += 1) onRow([], gap)
+        for (let gap = row + 1; gap < next && next - row < 1000; gap += 1) onRow([], gap, [])
         row = next
         cells = []
         open = true

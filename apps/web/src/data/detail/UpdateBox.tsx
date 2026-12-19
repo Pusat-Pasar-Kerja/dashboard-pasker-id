@@ -12,6 +12,7 @@ import { apiErrorText } from '../../lib/api-errors'
 import { useDataSource } from '../../services/use-data-source'
 import { FileDrop } from '../FileDrop'
 import { LeaveGuard } from '../guard'
+import { RowNotes } from '../RowNotes'
 import { SheetPicker } from '../SheetPicker'
 import { useDataChanged } from '../use-data-changed'
 import { Notice } from './ProtectionPart'
@@ -119,6 +120,7 @@ export function ReplaceFileBox({ code, dataset }: { code: string; dataset: Datas
         {preview && (
           <div className="animate-fade-in space-y-5">
             <SheetPicker code={code} preview={preview} onPreview={setPreview} />
+            <RowNotes preview={preview} />
             {missing.length > 0 && (
               <FormAlert
                 message={t('data.update.fileMissing', {

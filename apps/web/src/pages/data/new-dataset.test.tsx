@@ -44,6 +44,8 @@ describe('a file', () => {
       { key: 'jumlah', label: 'Jumlah', type: 'INTEGER', samples: ['12'] },
     ],
     row_count: 1200,
+    skipped: { rows: 0, labels: [] },
+    summaries: { rows: 0, labels: [] },
     personal: ['email'],
     doubtful: ['kontak'],
     looks_like_people: false,
@@ -67,6 +69,8 @@ describe('a file', () => {
 
     // Personal columns are named, and a doubtful one waits for an answer.
     expect(await screen.findByText(/tidak disalin ke sini: email/)).toBeInTheDocument()
+    expect(screen.queryByText('Baris yang Bukan Data Dilewati')).not.toBeInTheDocument()
+    expect(screen.queryByText('Periksa Baris Ini')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Lanjut ke Keterangan' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Masih ada kolom yang perlu Anda putuskan')
     await user.click(screen.getByRole('radio', { name: 'Bukan Data Pribadi' }))
@@ -102,6 +106,24 @@ describe('a file', () => {
       'href',
       '/ruang/CONTOH/worksheet/baru?data=5',
     )
+  })
+
+  it('names the rows that are no data, and those that may be none', async () => {
+    const { user } = show({
+      uploadData: () =>
+        Promise.resolve({
+          ...preview,
+          skipped: { rows: 1204, labels: ['JUMLAH', '', 'Sumber: Contoh', '…'] },
+          summaries: { rows: 1, labels: ['Jumlah Jawa'] },
+        }),
+    })
+    await user.click(await screen.findByRole('radio', { name: /Berkas Excel atau CSV/ }))
+    await user.upload(screen.getByLabelText(/Pilih Berkas/), new File(['a'], 'rekap.csv'))
+    await user.click(await screen.findByRole('button', { name: 'Periksa Kolom' }))
+    expect(
+      await screen.findByText(/^1\.204 baris .* “JUMLAH”, baris terakhir, “Sumber: Contoh”, …\.$/),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/^1 baris ikut disimpan, .* “Jumlah Jawa”\./)).toBeInTheDocument()
   })
 
   it('that cannot be read is refused before it is sent', async () => {

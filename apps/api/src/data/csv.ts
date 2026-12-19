@@ -18,7 +18,7 @@ export function findDelimiter(text: string): string {
   for (const delimiter of DELIMITERS) {
     const counts: number[] = []
     readCsv(sample, delimiter, (cells) => {
-      counts.push(cells.length)
+      if (cells.length > 1 || cells[0] !== '') counts.push(cells.length)
       return counts.length < 12
     })
     const width = counts[0] ?? 1
@@ -34,8 +34,8 @@ export function findDelimiter(text: string): string {
 }
 
 /**
- * Read CSV text row by row (quotes, doubled quotes, line breaks inside quotes). Stops when
- * `onRow` answers false.
+ * Read CSV text row by row (quotes, doubled quotes, line breaks inside quotes), empty lines
+ * included, so that rows have the number people see. Stops when `onRow` answers false.
  */
 export function readCsv(
   text: string,
@@ -92,7 +92,7 @@ export function readCsv(
     }
     if (text.charCodeAt(i) === 13) i += 1
     if (text.charCodeAt(i) === 10) i += 1
-    if (row.length > 1 || row[0] !== '') if (onRow(row) === false) return
+    if (onRow(row) === false) return
     row = []
   }
   if (row.length > 1 || (row.length === 1 && row[0] !== '')) onRow(row)

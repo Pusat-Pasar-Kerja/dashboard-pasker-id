@@ -95,6 +95,10 @@ Hanya Admin yang bisa mengurangi perlindungan ini.
 ditanyakan kepada penyunting. Bila ragu, anggap data pribadi. Pemeriksaan ini hanya pengaman kedua. Yang pertama adalah
 tabel sumber yang memang tidak memuat kolom pribadi, jadi mintalah tabel seperti itu kepada tim database.
 
+**Baris jumlah.** Baris seperti "JUMLAH" di Excel tidak ikut disimpan bila angkanya sama dengan penjumlahan baris di atasnya.
+Bila tidak sama, baris itu tetap disimpan dan langkah **Periksa Kolom** memberitahukannya. Betulkan atau hapus di berkasnya,
+lalu kirim ulang, supaya angkanya tidak terhitung dua kali.
+
 **Data yang ditahan.** Bila barisnya berkurang 10% atau lebih, data baru ditahan dan grafiknya tetap memakai angka lama.
 Buka datanya, tab **Pembaruan**, lalu pilih **Pakai Data Ini** atau **Buang**. Tanyakan dulu kepada pemilik datanya kenapa
 jumlahnya berkurang.

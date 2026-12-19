@@ -25,6 +25,8 @@ Versi pertama. Semua bagiannya sudah bisa dipakai dengan data contoh. Pemasangan
 
 - Data dari berkas Excel dan CSV atau dari database MySQL dan MariaDB, dengan perapian otomatis, kolom hitungan, data
   pelengkap, dan jadwal pembaruan.
+- Excel yang disusun sebagai laporan langsung terbaca: judul di atas tabel, judul kolom dua baris, dan sel yang digabung ke
+  bawah. Baris jumlah, catatan, dan tanda tangan dilewati, jadi angkanya tidak terhitung dua kali.
 - Penyusun grafik dengan 12 jenis grafik, penyusun dashboard yang isinya digeser di kanvas, dan penyusun cerita data.
 - Riwayat versi yang bisa dikembalikan, dan Tempat Sampah selama 30 hari.
 - SQL Lab untuk melihat isi database sumber tanpa bisa mengubahnya, bila diizinkan Admin.

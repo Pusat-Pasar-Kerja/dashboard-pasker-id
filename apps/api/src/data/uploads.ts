@@ -88,6 +88,8 @@ export class Uploads {
       sheets: content.sheets,
       sheet: content.sheet,
       header_row: content.headerRow,
+      skipped: content.skipped,
+      summaries: content.summaries,
       ...describeRaw(content.raw),
     }
   }

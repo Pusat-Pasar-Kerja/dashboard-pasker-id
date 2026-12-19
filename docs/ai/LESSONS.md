@@ -62,6 +62,11 @@ _Technical traps found in this project, and their fixes._
   _A promise that may fail before anyone awaits it needs its own .catch at once; test uploads with a stream that arrives in
   pieces._
 
+- **Excel kantor bukan tabel murni.** Ada judul, judul kolom dua baris, "(1) (2) (3)", sel gabungan, baris JUMLAH, dan tanda
+  tangan. Aturannya ada di `data/headings.ts` dan `data/report.ts`. Uji dengan berkas seperti itu, bukan hanya CSV yang rapi.
+  _Office workbooks are not plain tables: titles, headings on two lines, merged cells, totals and signatures. The rules live
+  in data/headings.ts and data/report.ts; test with such files, not only with tidy CSVs._
+
 ## Server
 
 - **`nohup node` tetap mati bersama terminalnya,** karena Node mengatur ulang SIGHUP saat mulai. Jalankan di sesi sendiri:

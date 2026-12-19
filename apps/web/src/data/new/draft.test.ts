@@ -32,6 +32,8 @@ const upload: UploadPreview = {
   header_row: 1,
   columns: [],
   row_count: 3,
+  skipped: { rows: 0, labels: [] },
+  summaries: { rows: 0, labels: [] },
   personal: [],
   doubtful: [],
   looks_like_people: false,

@@ -1,7 +1,25 @@
-import { fieldKey, fieldLabel, UPLOAD_LIMITS, type UploadPreview } from '@dashboard/shared'
-import { guessType, privacyOf, TextBuilder } from '../engine/build.js'
+import {
+  fieldKey,
+  fieldLabel,
+  UPLOAD_LIMITS,
+  type LeftOut,
+  type UploadPreview,
+} from '@dashboard/shared'
+import { guessRole, guessType, privacyOf, TextBuilder } from '../engine/build.js'
 import { cellValue, type Column } from '../engine/table.js'
 import { decodeText, findDelimiter, readCsv } from './csv.js'
+import { findHeaderRow, headingText, joinHeadings, orderOf } from './headings.js'
+import {
+  countFilled,
+  isFilled,
+  judge,
+  LONGEST_FOOTER,
+  MOST_ASIDE,
+  startsFooter,
+  summaryOf,
+  type Aside,
+  type Cell,
+} from './report.js'
 import { openWorkbook, WorkbookError } from './xlsx.js'
 
 /** A refresh that cannot go on. `code` is translated on the screen, `detail` is shown as is. */
@@ -97,47 +115,41 @@ export interface FileShape {
   header_row?: number | null
 }
 
-type Reader = (onRow: (cells: (string | number | null)[]) => boolean | void) => void
+/** `held`: numbers of cells merged downwards that also cover this row, by column. */
+type OnRow = (cells: Cell[], held?: [number, number][]) => boolean | void
+type Reader = (onRow: OnRow) => void
 
-/**
- * Official tables often start with a title and an empty line. The heading row is the first
- * one that is about as wide as the widest of the first rows.
- */
-export function findHeaderRow(rows: (string | number | null)[][]): number {
-  const filled = rows.map((r) => r.filter((v) => v !== null && String(v).trim() !== '').length)
-  const widest = Math.max(1, ...filled)
-  const at = filled.findIndex((n) => n >= Math.max(1, Math.ceil(widest * 0.7)))
-  return (at < 0 ? 0 : at) + 1
+/** Everything below the headings, a column for every cell of a row. */
+interface Collected {
+  headings: string[]
+  columns: Column[]
+  /** Has a heading or a value: the others are only the empty margin of a sheet. */
+  used: boolean[]
+  rows: number
+  /** Rows that do not look like data; not in `columns`. */
+  aside: Aside[]
+  last: { line: number; cells: Cell[] } | null
 }
 
-function readWith(read: Reader, shape: FileShape): { raw: RawTable; headerRow: number } {
-  let headerRow = shape.header_row ?? 0
-  if (!headerRow) {
-    const first: (string | number | null)[][] = []
-    read((cells) => {
-      first.push(cells)
-      return first.length < 25
-    })
-    headerRow = findHeaderRow(first)
-  }
+/** Read the rows; with `drop`, all of them except those lines. */
+function collect(read: Reader, headerRow: number, drop?: Set<number>): Collected {
   let line = 0
   let headings: string[] = []
   let builders: ValueBuilder[] = []
   let rows = 0
-  read((cells) => {
-    line += 1
-    if (line < headerRow) return
-    if (line === headerRow) {
-      if (cells.length > UPLOAD_LIMITS.columns) throw new DataProblem('TOO_MANY_COLUMNS')
-      headings = cells.map((v) =>
-        String(v ?? '')
-          .replace(/\s+/g, ' ')
-          .trim(),
-      )
-      builders = headings.map(() => new ValueBuilder())
-      return
-    }
-    if (cells.every((v) => v === null || v === undefined || String(v).trim() === '')) return
+  let last: Collected['last'] = null
+  let above: Cell[] = []
+  /** Columns such as a year or a code: merged downwards, they hold for every row. */
+  let repeats: boolean[] = []
+  const aside: Aside[] = []
+  let footer: Aside[] = []
+  /** How many cells a line below the table may fill. */
+  let narrow = 0
+  /** A list of one column has no totals and no notes. */
+  let isTable = false
+  let empty = false
+
+  const add = (cells: Cell[], at: number) => {
     // Values to the right of the last heading still belong to somebody: give them a name.
     while (builders.length < Math.min(cells.length, UPLOAD_LIMITS.columns)) {
       const builder = new ValueBuilder()
@@ -146,17 +158,99 @@ function readWith(read: Reader, shape: FileShape): { raw: RawTable; headerRow: n
       headings.push('')
     }
     builders.forEach((builder, i) => builder.push(cells[i] ?? null))
+    last = { line: at, cells }
     rows += 1
     if (rows > UPLOAD_LIMITS.rows) {
       throw new DataProblem('TOO_MANY_ROWS', UPLOAD_LIMITS.rows.toLocaleString('id-ID'))
     }
+  }
+
+  /** The table goes on, so what seemed to stand below it is part of it. */
+  const release = () => {
+    for (const row of footer) add(row.cells, row.line)
+    footer = []
+  }
+
+  read((cells, held) => {
+    line += 1
+    if (line < headerRow) {
+      above = cells
+      return
+    }
+    if (line === headerRow) {
+      if (cells.length > UPLOAD_LIMITS.columns) throw new DataProblem('TOO_MANY_COLUMNS')
+      headings = joinHeadings(above, cells) ?? cells.map(headingText)
+      builders = headings.map(() => new ValueBuilder())
+      repeats = headings.map((h) => guessRole(fieldKey(h, new Set()), 'INTEGER') === 'DIMENSION')
+      const width = countFilled(headings)
+      isTable = width > 1
+      narrow = Math.min(3, Math.max(1, Math.floor(width / 3)))
+      return
+    }
+    for (const [column, value] of held ?? []) if (repeats[column]) cells[column] = value
+    const filled = countFilled(cells)
+    if (filled === 0) {
+      empty = true
+      return
+    }
+    const afterEmpty = empty
+    empty = false
+    if (drop) {
+      if (!drop.has(line)) add(cells, line)
+      return
+    }
+    if (isTable && aside.length < MOST_ASIDE) {
+      const found = (rows === 0 && aside.length === 0 ? orderOf(cells) : null) ?? summaryOf(cells)
+      if (found) {
+        aside.push({ ...found, line, at: rows, cells })
+        return
+      }
+    }
+    if (isTable && filled <= narrow && (footer.length > 0 || startsFooter(cells, afterEmpty))) {
+      footer.push({ kind: 'NOTE', label: headingText(cells.find(isFilled)), line, at: rows, cells })
+      if (footer.length <= LONGEST_FOOTER) return
+      narrow = 0
+      release()
+      return
+    }
+    release()
+    add(cells, line)
   })
-  const keep = builders.map((b, i) => headings[i] !== '' || !b.isEmpty)
+  return {
+    headings,
+    columns: builders.map((b) => b.finish()),
+    used: builders.map((b, i) => headings[i] !== '' || !b.isEmpty),
+    rows,
+    aside: [...aside, ...footer],
+    last,
+  }
+}
+
+function readWith(read: Reader, shape: FileShape): Omit<FileContent, 'sheets' | 'sheet'> {
+  let headerRow = shape.header_row ?? 0
+  if (!headerRow) {
+    const first: Cell[][] = []
+    read((cells) => {
+      first.push(cells)
+      return first.length < 25
+    })
+    headerRow = findHeaderRow(first)
+  }
+  let table = collect(read, headerRow)
+  const { aside } = table
+  const { drop, skipped, summaries } = judge(table, aside)
+  // Something that was set apart is data after all: read once more, now that this is known.
+  if (aside.length !== drop.size || aside.some((row) => !drop.has(row.line))) {
+    table = collect(read, headerRow, drop)
+  }
+  const { headings, columns, used, rows } = table
   return {
     headerRow,
+    skipped,
+    summaries,
     raw: {
-      headings: headings.map((h, i) => h || `Kolom ${i + 1}`).filter((_, i) => keep[i]),
-      columns: builders.filter((_, i) => keep[i]).map((b) => b.finish()),
+      headings: headings.map((h, i) => h || `Kolom ${i + 1}`).filter((_, i) => used[i]),
+      columns: columns.filter((_, i) => used[i]),
       rows,
     },
   }
@@ -164,6 +258,8 @@ function readWith(read: Reader, shape: FileShape): { raw: RawTable; headerRow: n
 
 export interface FileContent {
   raw: RawTable
+  skipped: LeftOut
+  summaries: LeftOut
   sheets: { name: string; rows: number }[]
   sheet: string | null
   headerRow: number
@@ -174,14 +270,17 @@ export function readDataFile(bytes: Buffer, ext: 'csv' | 'xlsx', shape: FileShap
   if (ext === 'csv') {
     const text = decodeText(bytes)
     const delimiter = findDelimiter(text)
-    const { raw, headerRow } = readWith((onRow) => readCsv(text, delimiter, onRow), shape)
-    return { raw, sheets: [], sheet: null, headerRow }
+    const read = readWith((onRow) => readCsv(text, delimiter, onRow), shape)
+    return { ...read, sheets: [], sheet: null }
   }
   try {
     const workbook = openWorkbook(bytes)
     const sheet = shape.sheet ?? (workbook.sheets[0]?.name as string)
-    const { raw, headerRow } = readWith((onRow) => workbook.read(sheet, onRow), shape)
-    return { raw, sheets: workbook.sheets, sheet, headerRow }
+    const read = readWith(
+      (onRow) => workbook.read(sheet, (cells, _row, held) => onRow(cells, held)),
+      shape,
+    )
+    return { ...read, sheets: workbook.sheets, sheet }
   } catch (error) {
     if (error instanceof WorkbookError) {
       throw new DataProblem(

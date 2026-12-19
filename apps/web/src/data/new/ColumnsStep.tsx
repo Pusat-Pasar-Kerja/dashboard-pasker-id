@@ -8,6 +8,7 @@ import { Section } from '../../components/ui/Section'
 import { useLocale } from '../../i18n/use-locale'
 import { formatNumber } from '../../lib/format'
 import type { DraftColumn } from '../columns'
+import { RowNotes } from '../RowNotes'
 import {
   columnProblem,
   keptColumns,
@@ -81,6 +82,8 @@ export function ColumnsStep({
             </div>
           </div>
         )}
+
+        {source.kind === 'FILE' && <RowNotes preview={source.upload} />}
 
         <div className="rounded-xl border border-line">
           <div
