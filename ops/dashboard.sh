@@ -425,9 +425,13 @@ cmd_start() {
   fi
   node_ok || die "Node.js belum terpasang. Jalankan: bash ops/dashboard.sh setup"
   [ -f "$APP_DIR/apps/api/dist/index.js" ] || die "API belum di-build. Jalankan: bash ops/dashboard.sh deploy"
+  # In a session of its own: Node.js forgets what nohup asked for, so without it the API could
+  # stop together with the terminal window it was started from.
+  local apart=(nohup)
+  if command -v setsid >/dev/null 2>&1; then apart=(setsid nohup); fi
   (
     cd "$APP_DIR/apps/api"
-    DASHBOARD_ENV_FILE="$ENV_FILE" nohup node dist/index.js </dev/null >>"$LOG_DIR/api.log" 2>&1 &
+    DASHBOARD_ENV_FILE="$ENV_FILE" "${apart[@]}" node dist/index.js </dev/null >>"$LOG_DIR/api.log" 2>&1 &
     echo $! >"$PID_FILE"
   )
   if wait_healthy; then ok "API berjalan (pid $(cat "$PID_FILE")), sehat"; else

@@ -51,5 +51,10 @@ function shutdown(signal: string) {
   })
 }
 
+// One forgotten promise must not take the website down with it; the log says which one it was.
+process.on('unhandledRejection', (reason) => {
+  console.error('[dashboard-api] unhandled rejection', reason)
+})
+
 process.on('SIGINT', () => shutdown('SIGINT'))
 process.on('SIGTERM', () => shutdown('SIGTERM'))

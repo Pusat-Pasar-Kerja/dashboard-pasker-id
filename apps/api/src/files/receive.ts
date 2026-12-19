@@ -3,7 +3,7 @@ import type { Context } from 'hono'
 import { createWriteStream } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { Readable } from 'node:stream'
+import { pipeline, Readable } from 'node:stream'
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
 import { AppError } from '../lib/errors.js'
 import type { AppEnv } from '../types.js'
@@ -55,6 +55,12 @@ export async function receiveFile(
         limits: { files: 1, fileSize: largest + 1, fields: 10, fieldSize: 1024, parts: 12 },
       })
       let work: Promise<Received> | null = null
+      const keep = (promise: Promise<Received>) => {
+        // Waited for when the form ends. Without this, a failure before that moment counts as
+        // unhandled and would stop the whole API.
+        promise.catch(() => undefined)
+        work = promise
+      }
       parser.on('field', (name, value) => {
         fields[name] = value
       })
@@ -64,42 +70,42 @@ export async function receiveFile(
         const limit = limits[ext]
         if (limit === undefined) {
           stream.resume()
-          work = Promise.reject(
-            new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'This kind of file is not accepted.'),
+          keep(
+            Promise.reject(
+              new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'This kind of file is not accepted.'),
+            ),
           )
           return
         }
-        work = new Promise<Received>((done, fail) => {
-          let size = 0
-          const out = createWriteStream(path, { flags: 'wx' })
-          stream.on('data', (chunk: Buffer) => {
-            size += chunk.length
-          })
-          stream.on('error', fail)
-          out.on('error', fail)
-          out.on('finish', () => {
-            if (stream.truncated || size > limit) {
-              fail(new AppError(413, 'PAYLOAD_TOO_LARGE', 'The file is larger than allowed.'))
-            } else if (size === 0) {
-              fail(new AppError(422, 'VALIDATION_ERROR', 'The file is empty.'))
-            } else done({ filename, ext, size, fields })
-          })
-          stream.pipe(out)
-        })
-        // Handled below; without this an early failure counts as unhandled.
-        work.catch(() => undefined)
+        keep(
+          new Promise<Received>((done, fail) => {
+            let size = 0
+            stream.on('data', (chunk: Buffer) => {
+              size += chunk.length
+            })
+            // Closes both ends as well when the visitor leaves halfway.
+            pipeline(stream, createWriteStream(path, { flags: 'wx' }), (error) => {
+              if (error) fail(error)
+              else if (stream.truncated || size > limit) {
+                fail(new AppError(413, 'PAYLOAD_TOO_LARGE', 'The file is larger than allowed.'))
+              } else if (size === 0) {
+                fail(new AppError(422, 'VALIDATION_ERROR', 'The file is empty.'))
+              } else done({ filename, ext, size, fields })
+            })
+          }),
+        )
       })
-      parser.on('error', () =>
-        reject(new AppError(400, 'VALIDATION_ERROR', 'The upload was interrupted.')),
-      )
+      const interrupted = () => {
+        reject(new AppError(400, 'VALIDATION_ERROR', 'The upload was interrupted.'))
+        parser.destroy()
+      }
+      parser.on('error', interrupted)
       parser.on('close', () => {
         if (work) work.then(resolve, reject)
         else reject(new AppError(400, 'VALIDATION_ERROR', 'No file was sent.'))
       })
       const source = Readable.fromWeb(body as unknown as NodeReadableStream)
-      source.on('error', () =>
-        reject(new AppError(400, 'VALIDATION_ERROR', 'The upload was interrupted.')),
-      )
+      source.on('error', interrupted)
       source.pipe(parser)
     })
     return received

@@ -172,6 +172,7 @@ jobs:
         run: |
           cd "$APP"
           sudo install -o dashboard -m 600 "$RUNNER_TEMP/db/root-client.cnf" /home/dashboard/admin.cnf
+          echo 'isi berkas' | sudo -u dashboard tee "$DATA/storage/uji.txt"
           sudo bash ops/dashboard.sh backup uji
           folder="$(sudo find "$DATA/backups" -maxdepth 1 -name '*-uji')"
           sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf bash ops/dashboard.sh restore "$folder"
@@ -180,8 +181,10 @@ jobs:
         run: |
           cd "$APP"
           folder="$(sudo find "$DATA/backups" -maxdepth 1 -name '*-uji')"
+          sudo rm "$DATA/storage/uji.txt"
           echo dashboard | sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf \
             script -qec "bash ops/dashboard.sh restore $folder --production" /dev/null
+          sudo grep -x 'isi berkas' "$DATA/storage/uji.txt"
           sudo bash ops/dashboard.sh status | tee "$RUNNER_TEMP/status.txt"
           grep -q 'API berjalan' "$RUNNER_TEMP/status.txt"
           curl -sS -o "$RUNNER_TEMP/user.json" -H 'Content-Type: application/json' -H 'Origin: https://dashboard.test' \
