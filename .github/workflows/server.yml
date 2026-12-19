@@ -108,7 +108,19 @@ jobs:
           sudo a2enmod -q rewrite proxy proxy_http headers ssl deflate filter
           sudo a2dissite -q 000-default
           sudo a2ensite -q dashboard
-          sudo systemctl restart apache2
+          sudo apache2ctl configtest
+          # Its package has started Apache a moment ago: let go of the ports before starting again.
+          sudo systemctl stop apache2
+          ports='( sport = :80 or sport = :443 )'
+          for _ in $(seq 1 30); do
+            [ -n "$(sudo ss -Hltn "$ports")" ] || break
+            sleep 1
+          done
+          if ! sudo systemctl start apache2; then
+            sudo ss -ltnp "$ports"
+            sudo journalctl -u apache2 -n 25 --no-pager
+            exit 1
+          fi
 
       - name: Start MariaDB
         run: bash .github/mariadb.sh 3306 "$RUNNER_TEMP/db"
