@@ -1,4 +1,10 @@
-import { tidyName, type FieldRole, type FieldType, type PrepStep } from '@dashboard/shared'
+import {
+  fieldKey,
+  tidyName,
+  type FieldRole,
+  type FieldType,
+  type PrepStep,
+} from '@dashboard/shared'
 import {
   dayNumber,
   makeCodes,
@@ -345,49 +351,122 @@ function pick(column: Column, index: Int32Array): Column {
 
 // ---------------------------------------------------------------------------- personal data
 
-/** Column names that only ever hold personal data; such columns are never stored. */
+const words = (...list: string[]) => new RegExp(`(^|_)(${list.join('|')})(_|$)`)
+
+/** Names of columns that only ever hold personal data; such columns are never stored. */
 const PERSONAL_NAMES = [
   // Numbers and addresses of one person, wherever they stand in the name.
-  /(^|_)(nik|nip|ktp|npwp|paspor|passport|rekening|email|surel|password|kata_sandi|token)(_|$)/,
-  /(^|_)(phone|telepon|telp|tlp|nohp|hp|handphone|ponsel|nowa|whatsapp)(_|$)/,
-  /(^|_)(no|nomor)_(wa|kk|bpjs)(_|$)|^(wa|kk)$/,
-  /^(tanggal|tgl|tempat)_lahir$|^(birth_date|date_of_birth|dob)$/,
-  // Names of people; "nama_perusahaan" or "nama_jabatan" are no such thing.
-  /^(nama|name|nama_lengkap|nama_(depan|belakang|panggilan)|(full|first|last|nick)_?name)$/,
-  /^nama_(pencaker|pencari_kerja|pelamar|pekerja|peserta|siswa|karyawan|pegawai|pengguna)$/,
-  /^nama_(ibu|ayah|cp|pic|kontak|narahubung)$|^(narahubung|pic|contact_(person|name)|pic_name)$/,
+  words('nik', 'nip', 'ktp', 'noktp', 'npwp', 'paspor', 'passport', 'rekening', 'norek'),
+  words('email', 'surel', 'password', 'kata_sandi', 'token', 'tanda_tangan', 'ttd'),
+  words('phone', 'telepon', 'telp', 'tlp', 'notelp', 'nohp', 'hp', 'handphone', 'ponsel'),
+  words(
+    'nowa',
+    'whatsapp',
+    '(no|nomor)_(wa|kk|bpjs|sim|identitas|induk(?!_berusaha))',
+    'kartu_keluarga',
+  ),
+  /^(wa|kk|ttl)$/,
+  // Day and place of birth; the year alone says less and is only pointed out.
+  words('(tanggal|tgl|tempat|tmpt?|waktu)_?(lahir|lhr)', 'birth_?(date|day|place)'),
+  words('date_of_birth', 'place_of_birth', 'dob'),
   /^id_(pencaker|pelamar|user|job_?seeker)$|^(pencaker|pelamar|user|job_?seeker)_id$/,
+  /^(narahubung|pic|contact_person)$/,
 ]
-const isPersonalName = (key: string) => PERSONAL_NAMES.some((name) => name.test(key))
 
-/** Names that often do; people are asked to look. */
-const DOUBTFUL_NAME =
-  /(^|_)(kontak|contact|alamat|address|kecamatan|kelurahan|lahir|birth|agama|religion|marital|perkawinan|kawin|nikah|disabilitas|disability|deskripsi|description|kualifikasi|qualifications?)(_|$)/
+/** "Nama" with one of these is somebody's name … */
+const NAME = words('nama', 'nm', 'name')
+const PERSON = words(
+  ...['lengkap', 'depan', 'belakang', 'panggilan', 'asli', 'orang', 'individu', 'kontak', 'cp'],
+  ...['pencaker', 'pencari_kerja', 'pelamar', 'pendaftar', 'pemohon', 'peserta', 'penerima'],
+  ...['pekerja', 'karyawan', 'pegawai', 'petugas', 'siswa', 'mahasiswa', 'alumni', 'lulusan'],
+  ...['responden', 'anggota', 'pengguna', 'pemilik', 'penanggung_jawab', 'pimpinan', 'direktur'],
+  ...['ibu', 'ayah', 'suami', 'istri', 'anak', 'wali', 'pmi', 'tki', 'tka', 'pic', 'narahubung'],
+  ...['full', 'first', 'last', 'middle', 'nick', 'family', 'contact', 'user', 'applicant'],
+  ...['candidate', 'employee', 'person', 'job_?seeker'],
+)
+const JOINED_NAME = /^(nama(lengkap|depan|belakang|panggilan)|(full|first|last|nick|user)name)$/
+/** … unless it is the name of one of these. */
+const THING = words(
+  ...['perusahaan', 'company', 'pt', 'jabatan', 'pekerjaan', 'job', 'lembaga', 'instansi', 'unit'],
+  ...['sekolah', 'kampus', 'universitas', 'program', 'pelatihan', 'kegiatan', 'kelompok', 'grup'],
+  ...['group', 'kategori', 'jenis', 'provinsi', 'kabupaten', 'kota', 'negara', 'wilayah'],
+  ...['kecamatan', 'kelurahan', 'desa', 'produk', 'usaha', 'bidang', 'sektor', 'jurusan'],
+)
+
+/** Next to people these are theirs; next to companies they are often public. */
+const THEIRS = words(
+  ...['alamat', 'address', 'username', 'instagram', 'facebook', 'linkedin', 'twitter', 'tiktok'],
+  ...['telegram', 'foto', 'photo', 'url_cv', 'cv_url', 'file_cv', 'cv_file', 'latitude'],
+  ...['longitude'],
+)
+
+/** Names that often hold something personal; people are asked to look. */
+const DOUBTFUL_NAME = words(
+  ...['kontak', 'contact', 'kecamatan', 'kelurahan', 'lahir', 'birth', 'agama', 'religion'],
+  ...['marital', 'perkawinan', 'kawin', 'nikah', 'disabilitas', 'disability', 'deskripsi'],
+  ...['description', 'kualifikasi', 'qualifications?'],
+)
+
+function privacyOfName(key: string, aboutPeople: boolean): Privacy {
+  if (PERSONAL_NAMES.some((name) => name.test(key)) || JOINED_NAME.test(key)) return 'PERSONAL'
+  // "Nama" in a list of provinces is not a person; "nama" next to people is.
+  if (/^(nama|nm|name)$/.test(key)) return aboutPeople ? 'PERSONAL' : 'DOUBTFUL'
+  if (NAME.test(key) && PERSON.test(key)) return THING.test(key) ? 'DOUBTFUL' : 'PERSONAL'
+  if (THEIRS.test(key)) return aboutPeople ? 'PERSONAL' : 'DOUBTFUL'
+  return DOUBTFUL_NAME.test(key) ? 'DOUBTFUL' : null
+}
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i
 const PHONE = /(?:^|\D)(?:\+?62|0)(?:8\d{8,11}|[ -]?8\d{1,2}[ -]\d{3,4}[ -]?\d{3,5})(?:\D|$)/
 const NIK = /(?:^|\D)\d{16}(?:\D|$)/
+/** Stored as a number: region, birth date (women: day + 40) and a serial number. */
+const NIK_NUMBER =
+  /^(1[1-9]|[2-9]\d)\d{4}(0[1-9]|[12]\d|3[01]|4[1-9]|[56]\d|7[01])(0[1-9]|1[0-2])\d{6}$/
+const PHONE_NUMBER = /^(62)?8[1-9]\d{7,10}$/
+
+/** About 2,000 values, spread over the whole column. */
+function sample<T>(values: ArrayLike<T>): T[] {
+  const step = Math.max(1, Math.floor(values.length / 2000))
+  const out: T[] = []
+  for (let i = 0; i < values.length; i += step) out.push(values[i] as T)
+  return out
+}
+
+function privacyOfValues(column: Column): Privacy {
+  if (column.kind === 'text') {
+    const texts = sample(column.dict)
+    const found = texts.filter((v) => EMAIL.test(v) || PHONE.test(v) || NIK.test(v)).length
+    return found === 0 ? null : found / texts.length >= 0.3 ? 'PERSONAL' : 'DOUBTFUL'
+  }
+  if (column.kind === 'number') {
+    const texts = sample(column.values)
+      .filter((v) => !Number.isNaN(v))
+      .map(String)
+    const share = (pattern: RegExp) => texts.filter((v) => pattern.test(v)).length / texts.length
+    // Amounts may look like one now and then; a whole column of them does not.
+    if (texts.length > 0 && share(NIK_NUMBER) >= 0.3) return 'PERSONAL'
+    if (texts.length >= 5 && share(PHONE_NUMBER) >= 0.8) return 'PERSONAL'
+  }
+  return null
+}
 
 export type Privacy = 'PERSONAL' | 'DOUBTFUL' | null
 
-/** Judge one column by its name and by what is in it. */
-export function privacyOf(key: string, column: Column, aboutPeople: boolean): Privacy {
-  if (isPersonalName(key)) {
-    // "Nama" in a list of provinces is not a person; "nama" next to people is.
-    if (/^(nama|name)$/.test(key) && !aboutPeople) return 'DOUBTFUL'
-    return 'PERSONAL'
-  }
-  if (column.kind === 'text' && column.dict.length > 0) {
-    const step = Math.max(1, Math.floor(column.dict.length / 2000))
-    let checked = 0
-    let found = 0
-    for (let i = 0; i < column.dict.length; i += step) {
-      const text = column.dict[i] as string
-      checked += 1
-      if (EMAIL.test(text) || PHONE.test(text) || NIK.test(text)) found += 1
-    }
-    if (found / checked >= 0.3) return 'PERSONAL'
-    if (found > 0) return 'DOUBTFUL'
-  }
-  return DOUBTFUL_NAME.test(key) ? 'DOUBTFUL' : null
+/**
+ * Judge one column by its name, by what it is called in its own table, and by what is in it.
+ * It catches mistakes, not intentions: somebody who may write SQL can always rename things.
+ * Source databases should offer views without personal columns.
+ */
+export function privacyOf(
+  key: string,
+  column: Column,
+  aboutPeople: boolean,
+  origin?: string,
+): Privacy {
+  const found = [
+    privacyOfName(key, aboutPeople),
+    origin ? privacyOfName(fieldKey(origin, new Set()), aboutPeople) : null,
+    privacyOfValues(column),
+  ]
+  return found.includes('PERSONAL') ? 'PERSONAL' : found.includes('DOUBTFUL') ? 'DOUBTFUL' : null
 }

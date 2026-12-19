@@ -84,18 +84,19 @@ export function clearSessionCookies(c: Context<AppEnv>, config: AppConfig): void
 }
 
 /**
- * Client address for login throttling and audit. The API only listens on loopback, so the
- * one hop allowed to talk to it is the local Apache proxy, which APPENDS the real client
- * address to X-Forwarded-For. Earlier entries are whatever the client sent and are never
- * trusted (a spoofed header must not bypass the login lockout).
+ * Client address for login throttling and audit. The API only listens on loopback, so only the
+ * local Apache talks to it, and Apache APPENDS the address it was called from to
+ * X-Forwarded-For. A firewall in front of Apache does the same one step earlier. Counted from
+ * the end, entry number PROXY_HOPS is the visitor; what comes before it is whatever the client
+ * sent and is never trusted (a spoofed header must not bypass the login lockout).
  */
 export function clientIp(c: Context<AppEnv>): string | null {
   const hops = (c.req.header('X-Forwarded-For') ?? '')
     .split(',')
     .map((hop) => hop.trim())
     .filter(Boolean)
-  const last = hops.at(-1)
-  if (last) return last.slice(0, 45)
+  const visitor = hops[Math.max(0, hops.length - (c.get('proxyHops') ?? 1))]
+  if (visitor) return visitor.slice(0, 45)
   try {
     return getConnInfo(c).remote.address?.slice(0, 45) ?? null
   } catch {

@@ -76,10 +76,16 @@ export function createApp({
     const { pool, config, settings } = services
     const shares = new PublicShares(services)
 
+    api.use('*', async (c, next) => {
+      c.set('proxyHops', config.proxyHops)
+      await next()
+    })
     const jsonLimit = bodyLimit({ maxSize: 1024 * 1024 })
     api.use('*', (c, next) =>
       c.req.method === 'POST' && UPLOAD_PATH.test(c.req.path) ? next() : jsonLimit(c, next),
     )
+    // A visitor only sends a handful of choices.
+    api.use('/public/*', bodyLimit({ maxSize: 64 * 1024 }))
     api.use('*', sessionMiddleware(pool, config, settings))
     api.use('*', csrfMiddleware(config))
     api.use('*', async (c, next) => {

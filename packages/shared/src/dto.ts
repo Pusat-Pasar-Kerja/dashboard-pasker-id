@@ -50,6 +50,7 @@ export interface SessionDeviceDto {
   current: boolean
   remembered: boolean
   user_agent: string
+  ip_address: string | null
   created_at: string
   last_seen_at: string
   expires_at: string

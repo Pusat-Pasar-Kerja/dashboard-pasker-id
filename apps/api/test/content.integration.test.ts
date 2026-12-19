@@ -359,10 +359,173 @@ describe('the way to the public', () => {
     await admin.put('/admin/settings', { 'public.enabled': false })
     expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(404)
     await admin.put('/admin/settings', { 'public.enabled': true })
+    await admin.patch(`/admin/shares/${link.id}`, { is_listed: true })
+    const listed = async () => (await anyone.get('/public/gallery')).json.length
+    expect(await listed()).toBe(1)
     await closeData()
-    const shut = await anyone.post(`/public/shares/${slug}/query`, { items: ['c1'] })
-    expect(shut.json.results.c1).toEqual({ error: 'NOT_ALLOWED' })
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(404)
+    expect((await anyone.post(`/public/shares/${slug}/query`, { items: ['c1'] })).status).toBe(404)
+    expect((await anyone.get(`/public/short/${shared.json.short_code}`)).status).toBe(404)
+    expect((await anyone.raw(`/page/lihat/${slug}`)).status).toBe(404)
+    expect(await listed()).toBe(0)
     await openData()
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(200)
+    expect(await listed()).toBe(1)
+    await admin.patch(`/admin/shares/${link.id}`, { is_active: false })
+  })
+
+  it('keeps names and formulas as they were approved', async () => {
+    const data = await newDataset(editor, 'Rumus')
+    const path = `${ws}/datasets/${data}`
+    const plain = (fields: Record<string, unknown>[]) =>
+      fields.map(({ used_by: _used, ...rest }) => rest)
+    const save = async (formula: string, label: string) => {
+      const before = plain((await editor.get(path)).json.fields)
+      const fields = before
+        .filter((f) => f.field_key !== 'hitung')
+        .concat({
+          ...before.find((f) => f.field_key === 'hitung'),
+          field_key: 'hitung',
+          label,
+          field_role: 'MEASURE',
+          data_type: 'DECIMAL',
+          formula,
+        })
+      const res = await editor.patch(path, { fields })
+      expect(res.status, JSON.stringify(res.json)).toBe(200)
+      return res.json.dataset.fields.find((f: { field_key: string }) => f.field_key === 'hitung')
+        .id as string
+    }
+    const id = await save('SUM([lowongan])', 'Jumlah')
+    const chart = await made(
+      editor,
+      'worksheets',
+      worksheet('Rumus', {
+        dataset_id: data,
+        chart_type: 'KPI',
+        query: { measures: [{ field: id }] },
+      }),
+    )
+    const chartPath = `${ws}/worksheets/${chart.id}`
+    expect(JSON.stringify((await editor.get(chartPath)).json.bundle)).not.toContain('"formula"')
+    await admin.patch(path, { classification_code: 'TERBUKA' })
+    const slug = unique('rumus-').toLowerCase()
+    expect((await admin.post(`${chartPath}/publish`, { slug })).status).toBe(200)
+    const seen = async () => {
+      const page = await anyone.get(`/public/shares/${slug}`)
+      expect(JSON.stringify(page.json)).not.toContain('"formula"')
+      const { grafik } = (await anyone.post(`/public/shares/${slug}/query`, { items: ['grafik'] }))
+        .json.results
+      return [grafik.measures[0].label, grafik.totals[0]]
+    }
+    expect(await seen()).toEqual(['Jumlah', 330])
+
+    // An editor changes both; visitors see it only after the next approval.
+    expect(await save('SUM([lowongan]) * 2', 'Dua Kali')).toBe(id)
+    expect(await seen()).toEqual(['Jumlah', 330])
+    const draft = await editor.post(`${ws}/query`, {
+      dataset_id: data,
+      query: { measures: [{ field: id }] },
+    })
+    expect(draft.json.result.totals).toEqual([660])
+    await editor.put(chartPath, {
+      ...worksheet('Rumus', {
+        dataset_id: data,
+        chart_type: 'KPI',
+        query: { measures: [{ field: id }] },
+      }),
+    })
+    const asked = await editor.post(`${chartPath}/request`, {})
+    await admin.post(`/admin/requests/${asked.json.pending.id}/decision`, { decision: 'APPROVED' })
+    expect(await seen()).toEqual(['Dua Kali', 660])
+  })
+
+  it('looks behind a relation: closed data does not come along with open data', async () => {
+    const left = await newDataset(editor, 'Kiri')
+    const up = await editor.upload(`${ws}/uploads`, {
+      name: 'wilayah.csv',
+      data: 'provinsi,pulau\nJawa Barat,Jawa\nBali,Bali\nPapua,Papua',
+    })
+    const right = (
+      await editor.post(`${ws}/datasets`, {
+        name: 'Wilayah Tertutup',
+        source_label: 'Data Uji',
+        source: { kind: 'FILE' },
+        upload_id: up.json.upload_id,
+        is_people: false,
+      })
+    ).json.dataset_id
+    const joined = await editor.post(`${ws}/relations`, {
+      left_dataset_id: left,
+      right_dataset_id: right,
+      left_field: 'provinsi',
+      right_field: 'provinsi',
+    })
+    expect(joined.status, JSON.stringify(joined.json)).toBe(201)
+    const pulau = (await editor.get(`${ws}/datasets/${right}`)).json.fields.find(
+      (f: { field_key: string }) => f.field_key === 'pulau',
+    ).id
+    const chart = await made(
+      editor,
+      'worksheets',
+      worksheet('Pulau', {
+        dataset_id: left,
+        query: { dims: [{ field: pulau }], measures: [{ field: null }] },
+      }),
+    )
+    await admin.patch(`${ws}/datasets/${left}`, { classification_code: 'TERBUKA' })
+    const slug = unique('pulau-').toLowerCase()
+    const publish = () => admin.post(`${ws}/worksheets/${chart.id}/publish`, { slug })
+    const refused = await publish()
+    expect(refused.status).toBe(409)
+    expect(refused.json.error.details).toEqual([
+      { field: 'classification', message: 'NOT_OPEN|Wilayah Tertutup' },
+    ])
+    await admin.patch(`${ws}/datasets/${right}`, { classification_code: 'TERBUKA' })
+    expect((await publish()).status).toBe(200)
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(200)
+    await admin.patch(`${ws}/datasets/${right}`, { classification_code: 'TERBATAS' })
+    expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(404)
+  })
+
+  it('answers made-up choices with "no data", and counts made-up websites together', async () => {
+    const chart = await made(editor, 'worksheets', worksheet())
+    const page = await made(editor, 'dashboards', dashboard(chart.id))
+    const slug = unique('pilihan-').toLowerCase()
+    const live = await admin.post(`${ws}/dashboards/${page.id}/publish`, { slug })
+    expect(live.status, JSON.stringify(live.json)).toBe(200)
+    const ask = async (f1: unknown) =>
+      (
+        await anyone.post(`/public/shares/${slug}/query`, {
+          items: ['c1'],
+          state: { filters: { f1 }, clicks: {} },
+        })
+      ).json.results.c1
+    expect((await ask({ values: ['Jasa'] })).totals).toEqual([185])
+    expect((await ask({ values: ['Jasa', 'Karangan'] })).totals).toEqual([185])
+    const none = await ask({ values: ['Karangan Satu'] })
+    expect(none.rows).toEqual([])
+    expect(await ask({ values: ['Karangan Dua'] })).toEqual(none)
+
+    const large = await anyone.post(`/public/shares/${slug}/query`, {
+      items: ['c1'],
+      state: { filters: { f1: { values: ['x'.repeat(70_000)] } }, clicks: {} },
+    })
+    expect(large.status).toBe(413)
+
+    for (const host of ['satu.jahat.test', 'dua.jahat.test', 'paskerid.kemnaker.go.id']) {
+      await anyone.post(`/public/shares/${slug}/event`, { event: 'VIEW', host })
+    }
+    const hosts = await select<{ origin_host: string; view_count: number }>(
+      h.pool,
+      `SELECT u.origin_host, u.view_count FROM usage_daily u
+         JOIN share_links s ON s.id = u.share_link_id WHERE s.slug = ? ORDER BY u.origin_host`,
+      [slug],
+    )
+    expect(hosts.map((r) => [r.origin_host, Number(r.view_count)])).toEqual([
+      ['lainnya', 2],
+      ['paskerid.kemnaker.go.id', 1],
+    ])
   })
 
   it('serves the page with its own title, and only to the websites on the list', async () => {

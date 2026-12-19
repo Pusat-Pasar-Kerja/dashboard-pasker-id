@@ -81,7 +81,7 @@ export async function sourceAccess(
   }
   const password = row.secret_name ? config.sourceSecret(row.secret_name) : null
   if (password === null) throw new DataProblem('SOURCE_SECRET_MISSING', row.secret_name ?? '')
-  return { config: settings, password }
+  return { config: settings, password, own: own?.database }
 }
 
 const DATE_NAME = /tanggal|tgl|periode|date|bulan|waktu/
@@ -332,7 +332,7 @@ export function shape(
   const labels = new Map<string, string>()
   raw.columns.forEach((column, i) => {
     const key = keys[i] as string
-    if (privacyOf(key, column, meta.is_people) === 'PERSONAL') {
+    if (privacyOf(key, column, meta.is_people, raw.origins?.[i]) === 'PERSONAL') {
       dropped.push(raw.headings[i] as string)
       return
     }

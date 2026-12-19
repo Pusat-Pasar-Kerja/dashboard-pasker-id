@@ -6,20 +6,29 @@ interface Entry {
   bytes: number
 }
 
+interface Answer {
+  value: unknown
+  bytes: number
+}
+
+const ANSWER_BYTES = 64 * 1024 * 1024
+
 /**
- * Snapshots kept in memory, least recently used ones leaving first. Visitors that arrive
- * together share one read from disk.
+ * Snapshots and finished answers kept in memory, least recently used ones leaving first.
+ * Visitors that arrive together share one read from disk and one calculation.
  */
 export class TableStore {
   private readonly tables = new Map<string, Entry>()
   private readonly loading = new Map<string, Promise<Table>>()
-  private readonly results = new Map<string, unknown>()
+  private readonly answers = new Map<string, Answer>()
+  private readonly working = new Map<string, Promise<unknown>>()
   private bytes = 0
+  private answerBytes = 0
 
   constructor(
     private readonly storage: PrivateStorage,
     private readonly maxBytes: number,
-    private readonly maxResults = 2000,
+    private readonly maxAnswerBytes = ANSWER_BYTES,
   ) {}
 
   async table(path: string): Promise<Table> {
@@ -63,24 +72,58 @@ export class TableStore {
     this.bytes -= entry.bytes
   }
 
+  /**
+   * Let go of everything worked out about the tables. A calculation that is still running keeps
+   * the table it started with, so it never writes into the new one.
+   */
+  forgetDerived(): void {
+    for (const entry of this.tables.values()) {
+      entry.table = { ...entry.table, cache: new Map() }
+    }
+    this.answers.clear()
+    this.answerBytes = 0
+  }
+
+  /** Whether an answer is ready, or on its way because somebody else asked. */
+  knows(key: string): boolean {
+    return this.answers.has(key) || this.working.has(key)
+  }
+
   /** Answers are worked out once per snapshot; a new snapshot has a new key. */
-  async answer<T>(key: string, make: () => Promise<T>): Promise<T> {
-    if (this.results.has(key)) {
-      const known = this.results.get(key) as T
-      this.results.delete(key)
-      this.results.set(key, known)
-      return known
+  async answer<T>(
+    key: string,
+    make: () => Promise<T>,
+    bytesOf: (value: T) => number = () => 1000,
+  ): Promise<T> {
+    const known = this.answers.get(key)
+    if (known) {
+      this.answers.delete(key)
+      this.answers.set(key, known)
+      return known.value as T
     }
-    const value = await make()
-    this.results.set(key, value)
-    if (this.results.size > this.maxResults) {
-      const oldest = this.results.keys().next().value
-      if (oldest !== undefined) this.results.delete(oldest)
+    const pending = this.working.get(key)
+    if (pending) return pending as Promise<T>
+    const work = make()
+      .then((value) => {
+        this.keep(key, { value, bytes: bytesOf(value) + key.length * 2 })
+        return value
+      })
+      .finally(() => this.working.delete(key))
+    this.working.set(key, work)
+    return work
+  }
+
+  private keep(key: string, answer: Answer): void {
+    this.answers.set(key, answer)
+    this.answerBytes += answer.bytes
+    for (const [oldest, { bytes }] of this.answers) {
+      if (this.answerBytes <= this.maxAnswerBytes) break
+      this.answers.delete(oldest)
+      this.answerBytes -= bytes
     }
-    return value
   }
 
   get usedBytes() {
-    return this.bytes
+    return this.bytes + this.answerBytes
   }
 }

@@ -32,6 +32,11 @@ const EnvSchema = z.object({
     .url()
     .default('http://127.0.0.1:5183/dashboard/')
     .transform((value) => (value.endsWith('/') ? value : `${value}/`)),
+  /**
+   * Proxies in front of the API that add an address to X-Forwarded-For. 1 = only Apache; 2 =
+   * a firewall that passes the visitor's address on, and then Apache.
+   */
+  PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
   /** The built website; the API serves its page for shared dashboards. */
   WEB_DIST: z.string().min(1).optional(),
   /** Memory for data snapshots, in megabytes. */
@@ -56,6 +61,7 @@ export interface AppConfig {
   rememberDays: number
   storageDir: string
   siteUrl: string
+  proxyHops: number
   webDist: string
   dataCacheBytes: number
   jobsEnabled: boolean
@@ -151,6 +157,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     rememberDays: values.SESSION_REMEMBER_DAYS,
     storageDir,
     siteUrl: values.SITE_URL,
+    proxyHops: values.PROXY_HOPS,
     webDist: resolve(values.WEB_DIST ?? resolve(REPO_ROOT, 'apps/web/dist')),
     dataCacheBytes: values.DATA_CACHE_MB * 1024 * 1024,
     jobsEnabled: values.JOBS_ENABLED ?? values.NODE_ENV !== 'test',

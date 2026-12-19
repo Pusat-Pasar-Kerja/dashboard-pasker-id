@@ -18,6 +18,8 @@ describe('what may be sent to a source database', () => {
       "SELECT 'hapus; DROP TABLE x' AS kalimat",
       'SELECT `delete` FROM t -- sleep(5)',
       '(SELECT 1) UNION (SELECT 2)',
+      // One text: the session reads a backslash the same way.
+      "SELECT 'a\\' ; DROP TABLE t -- ' AS kalimat",
     ])
       expect(sqlProblem(sql), sql).toBeNull()
   })
@@ -33,8 +35,33 @@ describe('what may be sent to a source database', () => {
       ["SELECT LOAD_FILE('/etc/passwd')", 'FORBIDDEN'],
       ['SELECT /*!50000 SLEEP(5) */ 1', 'FORBIDDEN'],
       ['SELECT 1 INTO @a', 'FORBIDDEN'],
+      // A quote inside a comment opens nothing, so the rest is still read.
+      ["SELECT 1 /* ' */ INTO OUTFILE '/tmp/a' -- '", 'FORBIDDEN'],
+      ["SELECT 1 -- it's\n; DROP TABLE t -- '", 'MANY_STATEMENTS'],
+      ["SELECT 1 # '\n INTO @a # '", 'FORBIDDEN'],
+      ["SELECT 'a", 'UNCLOSED'],
+      ['SELECT 1 /* a', 'UNCLOSED'],
+      ['SELECT `a FROM t', 'UNCLOSED'],
     ]
     for (const [sql, problem] of problems) expect(sqlProblem(sql), sql).toBe(problem)
+  })
+
+  it('never reads the database of this website', () => {
+    const own = (sql: string) => sqlProblem(sql, 'dashboard')
+    for (const sql of [
+      'SELECT * FROM dashboard.users',
+      'SELECT * FROM `dashboard` . `users`',
+      'SELECT * FROM lowongan, Dashboard/**/.users',
+      'SELECT (SELECT COUNT(*) FROM "dashboard".users)',
+    ])
+      expect(own(sql), sql).toBe('OWN_DATABASE')
+    for (const sql of [
+      'SELECT dashboard FROM lowongan',
+      "SELECT 'dashboard.users' AS teks FROM lowongan -- dashboard.users",
+      'SELECT l.dashboard.x FROM l',
+      'SELECT * FROM data_dashboard.lowongan',
+    ])
+      expect(own(sql), sql).toBeNull()
   })
 
   it('looks past comments and quoted text', () => {

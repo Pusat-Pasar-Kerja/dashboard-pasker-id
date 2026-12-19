@@ -29,5 +29,7 @@ export interface AppEnv {
   Variables: RequestIdVariables & {
     auth: AuthContext | null
     workspace: WorkspaceAccess
+    /** Proxies that add an address to X-Forwarded-For (PROXY_HOPS). */
+    proxyHops: number
   }
 }

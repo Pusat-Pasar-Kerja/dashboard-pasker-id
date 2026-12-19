@@ -18,18 +18,18 @@ export interface EngineField {
   label_en: string | null
   type: FieldType
   format: NumberFormat
-  /** Checked formula of a calculated field. */
+  /** Checked formula of a calculated field; it only reads plain columns. */
   formula: { node: FormulaNode; aggregate: boolean } | null
+  /** Looked up in another dataset and lined up with this table's rows; `name` is its identity. */
+  borrowed?: { name: string; column: Column }
 }
 
 /** Everything one question needs besides the question itself. */
 export interface EngineData {
   table: Table
   fields: Map<string, EngineField>
-  /** Reads a field that lives in a related dataset, lined up with this table's rows. */
-  related?: (fieldId: string) => Column | null
-  /** Set for data about people: groups below `min` are hidden. */
-  people: { column: string | null; min: number } | null
+  /** Set for data about people: groups below `min` are hidden, visitors get rounded figures. */
+  people: { column: string | null; min: number; rounded?: boolean } | null
   stamp: DataStamp
 }
 
@@ -56,26 +56,34 @@ export function fieldOf(data: EngineData, id: string): EngineField {
   return field
 }
 
+/**
+ * Says what a field contains, not just which field it is: what is remembered about it stays
+ * right when a formula or a looked-up dataset changes.
+ */
+export function nameOf(data: EngineData, id: string): string {
+  const field = fieldOf(data, id)
+  if (field.formula) return `formula:${JSON.stringify(field.formula.node)}`
+  return field.borrowed?.name ?? `column:${field.key}`
+}
+
 export function columnFor(data: EngineData, id: string): Column {
   const field = fieldOf(data, id)
   if (field.formula) {
     if (field.formula.aggregate) throw new QueryProblem('AGGREGATE_AS_DIMENSION', id)
     const { node } = field.formula
-    return cached(data.table, `formula:${id}:${JSON.stringify(node)}`, () =>
+    return cached(data.table, nameOf(data, id), () =>
       rowColumn(node, data.table.rows, (inner) => columnFor(data, inner)),
     )
   }
-  const column = data.related?.(id) ?? data.table.columns.get(field.key)
+  const column = field.borrowed?.column ?? data.table.columns.get(field.key)
   if (!column) throw new QueryProblem('UNKNOWN_FIELD', id)
   return column
 }
 
 export function membersFor(data: EngineData, dim: { field: string; grain?: DateGrain }): Members {
-  const field = fieldOf(data, dim.field)
   const column = columnFor(data, dim.field)
   if (dim.grain && column.kind !== 'date') throw new QueryProblem('NOT_A_DATE', dim.field)
-  const formula = field.formula ? JSON.stringify(field.formula.node) : ''
-  return cached(data.table, `members:${dim.field}:${dim.grain ?? ''}:${formula}`, () =>
+  return cached(data.table, `members:${dim.grain ?? ''}:${nameOf(data, dim.field)}`, () =>
     membersOf(column, dim.grain ?? null),
   )
 }

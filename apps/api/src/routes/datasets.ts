@@ -13,6 +13,7 @@ import {
   uploadPreviewSchema,
   type GrantDto,
   type ItemsAnswer,
+  type QueryFilter,
   type QueryResult,
   type RefreshAnswer,
   type RowsPage,
@@ -48,14 +49,14 @@ import {
 } from '../db/tx.js'
 import { membersOf } from '../engine/members.js'
 import { makeSafe, pickRows, rowsPage, safeTable } from '../engine/rows.js'
-import { QueryProblem, type EngineData } from '../engine/select.js'
+import { QueryProblem, selectRows, type EngineData } from '../engine/select.js'
 import { cellValue } from '../engine/table.js'
 import { disposition } from '../files/receive.js'
 import { writeAudit } from '../lib/audit.js'
 import { AppError } from '../lib/errors.js'
 import { idParam, parseBody } from '../lib/validation.js'
 import type { Services } from '../services.js'
-import type { AppEnv, WorkspaceAccess } from '../types.js'
+import type { AppEnv, AuthContext, WorkspaceAccess } from '../types.js'
 import { requireEditor } from '../workspaces/access.js'
 
 /** Wait this long for a small refresh, so most people never see a spinner. */
@@ -65,13 +66,38 @@ const EXPORT_ROWS = 200_000
 const refuse = (field: string, message: string) =>
   new AppError(422, 'VALIDATION_ERROR', 'The submitted data is invalid.', [{ field, message }])
 
+/** Writing SQL is for administrators, or for everybody when the connection says so. */
+function allowSql(auth: AuthContext, config: unknown): void {
+  if (auth.isAdmin || parseJson<{ allow_sql?: boolean }>(config)?.allow_sql) return
+  throw new AppError(403, 'FORBIDDEN', 'SQL is not allowed on this connection.')
+}
+
+/** One filter in a few signs, for the activity log: "Provinsi = Banten, DKI Jakarta". */
+function filterText(meta: DatasetMeta, { field, op, values, from, to, count }: QueryFilter) {
+  const name = meta.fields.get(field)?.label ?? field
+  const list = (values ?? []).slice(0, 10).map((v) => (v ?? '-').slice(0, 60))
+  const named = list.join(', ') + ((values?.length ?? 0) > list.length ? ', …' : '')
+  const signs: Record<QueryFilter['op'], string> = {
+    IN: `= ${named}`,
+    NOT_IN: `≠ ${named}`,
+    CONTAINS: `~ ${named}`,
+    BETWEEN: `${from ?? ''} – ${to ?? ''}`,
+    GTE: `≥ ${from ?? ''}`,
+    LTE: `≤ ${to ?? ''}`,
+    LAST: `↑ ${count ?? 1}`,
+    IS_NULL: '= -',
+    NOT_NULL: '≠ -',
+  }
+  return `${name} ${signs[op]}`
+}
+
 /** A question the data cannot answer is the asker's mistake, not a server error. */
 export function asQuestionError(error: unknown): unknown {
   return error instanceof QueryProblem ? refuse('query', `${error.code}|${error.field}`) : error
 }
 
 export function datasetRoutes(services: Services) {
-  const { pool, data, refresher, storage } = services
+  const { pool, data, refresher, storage, config } = services
   const uploads = new Uploads(storage)
   const routes = new Hono<AppEnv>()
 
@@ -129,7 +155,7 @@ export function datasetRoutes(services: Services) {
     const body = await parseBody(c, datasetCreateSchema)
     const { source } = body
     if (source.kind === 'SQL') {
-      const problem = sqlProblem(source.sql)
+      const problem = sqlProblem(source.sql, config.db?.database)
       if (problem) throw refuse('source.sql', problem)
     }
     if (source.kind === 'FILE' && !body.upload_id) throw refuse('upload_id', 'REQUIRED')
@@ -153,10 +179,7 @@ export function datasetRoutes(services: Services) {
           [connectionId, workspace.id],
         )
         if (!connection) throw refuse('connection_id', 'UNKNOWN_CONNECTION')
-        const allowed = parseJson<{ allow_sql?: boolean }>(connection.config_json)?.allow_sql
-        if (source.kind === 'SQL' && !allowed && !auth.isAdmin) {
-          throw new AppError(403, 'FORBIDDEN', 'SQL is not allowed on this connection.')
-        }
+        if (source.kind === 'SQL') allowSql(auth, connection.config_json)
       }
       const result = await execute(
         conn,
@@ -254,11 +277,19 @@ export function datasetRoutes(services: Services) {
     if (body.source) {
       if (body.source.kind !== meta.source_kind) throw refuse('source', 'KIND_CHANGED')
       if (body.source.kind === 'SQL') {
-        const problem = sqlProblem(body.source.sql)
+        const problem = sqlProblem(body.source.sql, config.db?.database)
         if (problem) throw refuse('source.sql', problem)
+        if (meta.source.kind !== 'SQL' || meta.source.sql !== body.source.sql) {
+          const connection = await selectOne<{ config_json: unknown }>(
+            pool,
+            'SELECT config_json FROM data_connections WHERE id = ?',
+            [meta.connection_id],
+          )
+          allowSql(auth, connection?.config_json)
+        }
       }
     }
-    const fields = body.fields ? checkFields(meta, body.fields) : null
+    const fields = body.fields ? checkFields(meta, body.fields, isPeople) : null
 
     const set: Record<string, unknown> = {}
     if (body.name !== undefined) set.name = body.name
@@ -482,11 +513,8 @@ export function datasetRoutes(services: Services) {
     const body = await parseBody(c, previewQuerySchema)
     const meta = await datasetOf(data, workspace, body.dataset_id)
     try {
-      const result = await data.answer(
-        meta.id,
-        body.query,
-        await data.rulesFor(meta.id, auth.userId),
-      )
+      const rules = await data.rulesFor(meta.id, auth.userId)
+      const result = await data.answer(meta.id, body.query, { rules })
       return c.json({ result } satisfies { result: QueryResult | null })
     } catch (error) {
       throw asQuestionError(error)
@@ -502,11 +530,10 @@ export function datasetRoutes(services: Services) {
     for (const question of questions) {
       const meta = await datasetOf(data, workspace, question.dataset_id)
       try {
-        results[question.key] = (await data.answer(
-          meta.id,
-          question.query,
-          await data.rulesFor(meta.id, auth.userId),
-        )) ?? { error: 'NO_DATA_YET' }
+        const rules = await data.rulesFor(meta.id, auth.userId)
+        results[question.key] = (await data.answer(meta.id, question.query, { rules })) ?? {
+          error: 'NO_DATA_YET',
+        }
       } catch (error) {
         if (!(error instanceof QueryProblem)) throw error
         results[question.key] = { error: 'BROKEN' }
@@ -624,21 +651,41 @@ export function datasetRoutes(services: Services) {
     const shown = [...meta.fields.values()].filter(
       (f) => !f.is_hidden && !f.formula?.aggregate && !(meta.is_people && f.formula),
     )
-    const question = { filters: [...body.filters, ...rules], sort: body.sort ?? null }
+    // Only what is on the screen can be searched and sorted; trying values on anything else
+    // would tell what the screen leaves out.
+    const open = new Set(shown.map((f) => f.id))
+    const asked = [...body.filters.map((f) => f.field), ...(body.sort ? [body.sort.field] : [])]
+    const hidden = asked.find((id) => !open.has(id))
+    if (hidden) throw new QueryProblem('UNKNOWN_FIELD', hidden)
+
     const full = (await data.engine(
       meta,
-      usedFields({ dims: [], measures: [], filters: question.filters }),
+      usedFields({ dims: [], measures: [], filters: rules }),
     )) as EngineData
-    if (!meta.is_people) return { meta, auth, body, shown, question, engine: full, safe: null }
+    const question = { filters: body.filters, sort: body.sort ?? null }
+    if (!meta.is_people) {
+      const both = { ...question, filters: [...body.filters, ...rules] }
+      return { meta, shown, body, question: both, engine: full, safe: null }
+    }
     const visible = shown.map((f) => f.key)
     const people = { column: meta.people_field_key, min: Math.max(10, meta.min_cell_size) }
-    const safe = makeSafe(full.table, visible, meta.mask_order, people)
+    const allowed =
+      rules.length > 0 ? { name: JSON.stringify(rules), rows: selectRows(full, rules) } : null
+    const safe = makeSafe(full.table, visible, meta.mask_order, people, allowed)
     const engine: EngineData = {
       ...full,
-      table: safeTable(full.table, visible, meta.mask_order, safe),
+      table: safeTable(full.table, visible, meta.mask_order, safe, allowed),
     }
-    return { meta, auth, body, shown, question, engine, safe }
+    return { meta, shown, body, question, engine, safe }
   }
+
+  /** What was opened, in words an auditor can read. */
+  const opened = (meta: DatasetMeta, filters: QueryFilter[]) => ({
+    name: meta.name,
+    ...(filters.length > 0 && {
+      searched: filters.map((f) => filterText(meta, f)).join('; '),
+    }),
+  })
 
   routes.post('/datasets/:id/rows', async (c) => {
     try {
@@ -649,14 +696,13 @@ export function datasetRoutes(services: Services) {
         { ...question, page: body.page, pageSize: body.page_size },
         safe,
       )
-      // Opening people's rows is noted once per visit, not once per page.
-      if (meta.is_people && body.page === 1) {
+      if (meta.is_people) {
         await writeAudit(pool, c, {
           workspaceId: meta.workspace_id,
           entityType: 'dataset',
           entityId: meta.id,
           action: 'VIEW_ROWS',
-          newValues: { name: meta.name, rows: page.total, filters: body.filters.length },
+          newValues: { ...opened(meta, body.filters), rows: page.total, page: body.page },
         })
       }
       return c.json(page)
@@ -667,7 +713,7 @@ export function datasetRoutes(services: Services) {
 
   routes.post('/datasets/:id/rows/export', async (c) => {
     try {
-      const { meta, shown, question, engine, safe } = await detail(c)
+      const { meta, shown, body, question, engine, safe } = await detail(c)
       const rows = pickRows(engine, question, safe)
       if (rows.length > EXPORT_ROWS) {
         throw refuse('rows', `TOO_MANY_ROWS|${EXPORT_ROWS}`)
@@ -677,7 +723,7 @@ export function datasetRoutes(services: Services) {
         entityType: 'dataset',
         entityId: meta.id,
         action: 'EXPORT',
-        newValues: { name: meta.name, rows: rows.length, filters: question.filters.length },
+        newValues: { ...opened(meta, body.filters), rows: rows.length },
       })
       c.header('Content-Type', 'text/csv; charset=utf-8')
       c.header('Content-Disposition', disposition('attachment', `${meta.name}.csv`))

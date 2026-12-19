@@ -274,11 +274,23 @@ export function liveBundle(
 /** Datasets behind a bundle, by id. */
 export function bundleDatasets(bundle: ContentBundle): Record<string, BundleDataset> {
   if (bundle.kind !== 'STORY') return bundle.datasets
-  return Object.assign(
-    {},
-    ...Object.values(bundle.dashboards).map((d) => d.datasets),
-    ...Object.values(bundle.worksheets).map((w) => w.datasets),
-  ) as Record<string, BundleDataset>
+  const out: Record<string, BundleDataset> = {}
+  for (const part of [...Object.values(bundle.dashboards), ...Object.values(bundle.worksheets)]) {
+    for (const [id, dataset] of Object.entries(part.datasets)) {
+      out[id] = { ...dataset, fields: { ...out[id]?.fields, ...dataset.fields } }
+    }
+  }
+  return out
+}
+
+/** Every dataset a bundle shows something of, those it only looks columns up in included. */
+export function bundleSources(bundle: ContentBundle): Set<string> {
+  const out = new Set<string>()
+  for (const [id, dataset] of Object.entries(bundleDatasets(bundle))) {
+    out.add(id)
+    for (const field of Object.values(dataset.fields)) out.add(field.dataset_id)
+  }
+  return out
 }
 
 /** Pictures a bundle shows. */
@@ -299,9 +311,36 @@ export function bundleFiles(bundle: ContentBundle): Set<string> {
   return out
 }
 
+type Part = DashboardBundle | WorksheetBundle
+
+function eachPart(bundle: ContentBundle, change: <B extends Part>(part: B) => B): ContentBundle {
+  if (bundle.kind !== 'STORY') return change(bundle)
+  const all = <B extends Part>(parts: Record<string, B>) =>
+    Object.fromEntries(Object.entries(parts).map(([id, part]) => [id, change(part)]))
+  return { ...bundle, dashboards: all(bundle.dashboards), worksheets: all(bundle.worksheets) }
+}
+
+/** A bundle as it goes out: the checked formulas are only there to work the figures out. */
+export function withoutFormulas(bundle: ContentBundle): ContentBundle {
+  return eachPart(bundle, (part) => ({
+    ...part,
+    datasets: Object.fromEntries(
+      Object.entries(part.datasets).map(([id, dataset]) => [
+        id,
+        {
+          ...dataset,
+          fields: Object.fromEntries(
+            Object.entries(dataset.fields).map(([key, { formula: _, ...field }]) => [key, field]),
+          ),
+        },
+      ]),
+    ),
+  }))
+}
+
 /** Leave out fields nobody sees and internal names before a bundle goes to the public. */
 export function publicBundle(bundle: ContentBundle): ContentBundle {
-  const trim = <B extends DashboardBundle | WorksheetBundle>(part: B): B => {
+  return eachPart(bundle, (part) => {
     const used = new Set<string>()
     const worksheets = part.kind === 'WORKSHEET' ? [part.worksheet] : Object.values(part.worksheets)
     for (const w of worksheets) for (const id of usedFields(w.query)) used.add(id)
@@ -327,15 +366,5 @@ export function publicBundle(bundle: ContentBundle): ContentBundle {
       ]),
     )
     return { ...part, datasets }
-  }
-  if (bundle.kind !== 'STORY') return trim(bundle)
-  return {
-    ...bundle,
-    dashboards: Object.fromEntries(
-      Object.entries(bundle.dashboards).map(([id, d]) => [id, trim(d)]),
-    ),
-    worksheets: Object.fromEntries(
-      Object.entries(bundle.worksheets).map(([id, w]) => [id, trim(w)]),
-    ),
-  }
+  })
 }

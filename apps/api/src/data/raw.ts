@@ -88,6 +88,8 @@ export interface RawTable {
   headings: string[]
   columns: Column[]
   rows: number
+  /** From a database: what each column is called in its table ('' = worked out). */
+  origins?: string[]
 }
 
 export interface FileShape {

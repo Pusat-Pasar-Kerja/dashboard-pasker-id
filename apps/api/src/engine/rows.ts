@@ -15,14 +15,26 @@ export interface SafeRows {
 
 const WITHHELD = 255
 
+/** The rows one person is limited to by an administrator; `name` tells two limits apart. */
+export interface Allowed {
+  name: string
+  rows: Uint32Array
+}
+
+/**
+ * Sameness is judged among the rows this person may see. Somebody limited to one province
+ * knows the province of every row, also where it was left blank.
+ */
 export function makeSafe(
   table: Table,
   visible: string[],
   order: string[],
   people: { column: string | null; min: number },
+  allowed: Allowed | null = null,
 ): SafeRows {
-  return cached(table, `safe:${JSON.stringify([visible, order, people])}`, () => {
-    const level = new Uint8Array(table.rows)
+  const name = JSON.stringify([visible, order, people, allowed?.name ?? ''])
+  return cached(table, `safe:${name}`, () => {
+    const level = new Uint8Array(table.rows).fill(WITHHELD)
     const weight = people.column ? table.columns.get(people.column) : undefined
     const peopleOf = (row: number) => {
       if (weight?.kind !== 'number') return 1
@@ -35,7 +47,9 @@ export function makeSafe(
       if (column && name !== people.column) coded.set(name, membersOf(column, null))
     }
     const blankable = order.filter((name) => coded.has(name))
-    let open: number[] = Array.from({ length: table.rows }, (_, i) => i)
+    let open: number[] = allowed
+      ? [...allowed.rows]
+      : Array.from({ length: table.rows }, (_, i) => i)
     for (let blank = 0; blank <= blankable.length && open.length > 0; blank += 1) {
       const gone = new Set(blankable.slice(0, blank))
       const codes = [...coded].filter(([name]) => !gone.has(name)).map(([, m]) => m.codes)
@@ -53,12 +67,7 @@ export function makeSafe(
       })
       open = rest
     }
-    let withheld = 0
-    for (const row of open) {
-      level[row] = WITHHELD
-      withheld += peopleOf(row)
-    }
-    return { level, withheld }
+    return { level, withheld: open.reduce((sum, row) => sum + peopleOf(row), 0) }
   })
 }
 
@@ -78,8 +87,15 @@ function blanked(column: Column, safe: SafeRows, at: number): Column {
 }
 
 /** The table people may look at: only visible columns, with the blanks in place. */
-export function safeTable(table: Table, visible: string[], order: string[], safe: SafeRows): Table {
-  return cached(table, `safe-table:${JSON.stringify([visible, order])}`, () => {
+export function safeTable(
+  table: Table,
+  visible: string[],
+  order: string[],
+  safe: SafeRows,
+  allowed: Allowed | null = null,
+): Table {
+  const name = JSON.stringify([visible, order, allowed?.name ?? ''])
+  return cached(table, `safe-table:${name}`, () => {
     const blankable = order.filter((name) => visible.includes(name) && table.columns.has(name))
     const columns = new Map<string, Column>()
     for (const name of visible) {

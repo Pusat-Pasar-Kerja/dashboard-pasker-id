@@ -11,6 +11,7 @@ import {
   type FieldType,
 } from './enums.js'
 import type { NumberFormat } from './format.js'
+import type { FormulaNode } from './formula.js'
 import { idString, memberSchema, type ChartQuery } from './query.js'
 
 /** Colour families. Every one is checked for contrast on light and dark backgrounds. */
@@ -234,6 +235,8 @@ export interface BundleField {
   format: NumberFormat
   description: string | null
   description_en: string | null
+  /** A calculated field as it was when this version was saved; stays on the server. */
+  formula?: { node: FormulaNode; aggregate: boolean } | null
 }
 
 export interface BundleDataset {

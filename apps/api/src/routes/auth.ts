@@ -8,7 +8,7 @@ import {
 } from '@dashboard/shared'
 import { Hono } from 'hono'
 import type { Pool } from 'mysql2/promise'
-import { isLoginBlocked, recordLoginAttempt } from '../auth/login-attempts.js'
+import { loginSucceeded, startLoginAttempt } from '../auth/login-attempts.js'
 import { requireAuth } from '../auth/middleware.js'
 import { dummyPasswordHash, hashPassword, verifyPassword } from '../auth/passwords.js'
 import {
@@ -80,8 +80,8 @@ export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsServ
 
   routes.post('/auth/login', async (c) => {
     const input = await parseBody(c, loginSchema)
-    const ip = clientIp(c)
-    if (await isLoginBlocked(pool, input.email, ip)) {
+    const attempt = await startLoginAttempt(pool, input.email, clientIp(c))
+    if (!attempt) {
       throw new AppError(429, 'RATE_LIMITED', 'Too many failed attempts. Try again later.')
     }
 
@@ -97,8 +97,8 @@ export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsServ
       input.password,
     )
     const ok = Boolean(user && user.password_hash && Number(user.is_active) === 1 && valid)
-    await recordLoginAttempt(pool, input.email, ip, ok)
     if (!ok || !user) throw new AppError(401, 'UNAUTHENTICATED', INVALID_LOGIN)
+    await loginSucceeded(pool, attempt)
 
     const userId = String(user.id)
     const sessionConfig = await settings.sessionConfig(config)
@@ -174,6 +174,7 @@ export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsServ
       current: row.id === auth.sessionId,
       remembered: Number(row.remember_device) === 1,
       user_agent: row.user_agent ?? '',
+      ip_address: row.ip_address,
       created_at: row.created_at.toISOString(),
       last_seen_at: row.last_seen_at.toISOString(),
       expires_at: row.expires_at.toISOString(),

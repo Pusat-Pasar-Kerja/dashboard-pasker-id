@@ -25,6 +25,7 @@ const CACHE_MS = 15_000
 
 export function createSettingsService(pool: Pool | null, config: AppConfig): SettingsService {
   let cached: { at: number; value: SiteSettings } | null = null
+  let saves = 0
 
   const defaults = (): SiteSettings => ({
     ...defaultSiteSettings(),
@@ -52,11 +53,14 @@ export function createSettingsService(pool: Pool | null, config: AppConfig): Set
   const service: SettingsService = {
     async get() {
       if (cached && Date.now() - cached.at < CACHE_MS) return cached.value
+      const before = saves
       const value = await load()
-      cached = { at: Date.now(), value }
+      // Read while an administrator was saving: good for this request, not worth keeping.
+      if (saves === before) cached = { at: Date.now(), value }
       return value
     },
     invalidate() {
+      saves += 1
       cached = null
     },
     async sessionConfig(base) {

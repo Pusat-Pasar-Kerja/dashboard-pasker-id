@@ -279,8 +279,18 @@ export function adminRoutes(services: Services, shares: PublicShares) {
           )
         }
       }
-      // A switched-off account is signed out everywhere at once.
-      if (input.is_active === false) await revokeUserSessions(conn, userId)
+      // Another role, address or a switched-off account: signed out everywhere, and a link that
+      // was sent before no longer opens it.
+      if (changesRole || changesEmail || input.is_active === false) {
+        await revokeUserSessions(conn, userId, actor.sessionId)
+        await execute(
+          conn,
+          `UPDATE password_reset_links
+              SET active_user_id = NULL, revoked_at = UTC_TIMESTAMP(3), revoked_by = ?
+            WHERE active_user_id = ?`,
+          [actor.userId, userId],
+        )
+      }
       await writeAudit(conn, c, {
         workspaceId: null,
         entityType: 'user',

@@ -40,20 +40,46 @@ const attribute = (tag: string, name: string): string | null => {
   return match ? decode(match[1] as string) : null
 }
 
+interface Element {
+  name: string
+  attributes: string
+  /** What is inside; only for elements that hold a value. */
+  body: string
+}
+
+/**
+ * Every element with one of these names, in order. `holding` names the ones to read up to
+ * their end. One that never ends stops the search: looking for its end again and again would
+ * take minutes in a file made for that.
+ */
+function* elements(xml: string, names: string, holding = names, from = 0): Generator<Element> {
+  const opening = new RegExp(`<((?:\\w{1,20}:)?)(${names})(?=[\\s/>])([^<>]*)>`, 'g')
+  const holds = new Set(holding.split('|'))
+  opening.lastIndex = from
+  for (let match = opening.exec(xml); match; match = opening.exec(xml)) {
+    const [, prefix = '', name = '', attributes = ''] = match
+    if (!holds.has(name) || attributes.endsWith('/')) {
+      yield { name, attributes, body: '' }
+      continue
+    }
+    const closing = `</${prefix}${name}>`
+    const start = opening.lastIndex
+    const end = xml.indexOf(closing, start)
+    if (end < 0) return
+    opening.lastIndex = end + closing.length
+    yield { name, attributes, body: xml.slice(start, end) }
+  }
+}
+
 /** All <t> texts inside a string item, joined (rich text has several), without phonetics. */
 function plainText(xml: string): string {
-  const body = xml.includes('rPh')
-    ? xml.replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>/g, '')
-    : xml
   let out = ''
-  for (const match of body.matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g)) {
-    out += match[1]
-  }
+  for (const { name, body } of elements(xml, 'rPh|t')) if (name === 't') out += body
   return decode(out)
 }
 
 const isDateFormat = (code: string) => {
-  const bare = code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')
+  const bare = code.slice(0, 300).replace(/"[^"]*"|\[[^\]]*\]|\\./g, '')
   return /[dmy]/i.test(bare) && !/0\.0|#/.test(bare)
 }
 
@@ -81,35 +107,28 @@ export function openWorkbook(bytes: Buffer): Workbook {
   const epoch = /date1904="(1|true)"/.test(workbook) ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30)
 
   const targets = new Map<string, string>()
-  for (const tag of (part('xl/_rels/workbook.xml.rels') ?? '').matchAll(
-    /<(?:\w+:)?Relationship\s([^>]*)>/g,
-  )) {
-    const target = attribute(tag[1] as string, 'Target') ?? ''
+  for (const tag of elements(part('xl/_rels/workbook.xml.rels') ?? '', 'Relationship', '')) {
+    const target = attribute(tag.attributes, 'Target') ?? ''
     targets.set(
-      attribute(tag[1] as string, 'Id') ?? '',
+      attribute(tag.attributes, 'Id') ?? '',
       target.startsWith('/') ? target.slice(1) : posix.normalize(posix.join('xl', target)),
     )
   }
 
   const shared: string[] = []
-  for (const item of (part('xl/sharedStrings.xml') ?? '').matchAll(
-    /<(?:\w+:)?si(?:\s[^>]*)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g,
-  )) {
-    shared.push(item[1] ? plainText(item[1]) : '')
+  for (const item of elements(part('xl/sharedStrings.xml') ?? '', 'si')) {
+    shared.push(plainText(item.body))
   }
 
   const styles = part('xl/styles.xml') ?? ''
   const custom = new Map<number, string>()
-  for (const tag of styles.matchAll(/<(?:\w+:)?numFmt\s([^>]*)>/g)) {
-    custom.set(
-      Number(attribute(tag[1] as string, 'numFmtId')),
-      attribute(tag[1] as string, 'formatCode') ?? '',
-    )
+  for (const { attributes } of elements(styles, 'numFmt', '')) {
+    custom.set(Number(attribute(attributes, 'numFmtId')), attribute(attributes, 'formatCode') ?? '')
   }
   const dateStyles = new Set<string>()
-  const formats = /<(?:\w+:)?cellXfs[\s\S]*?<\/(?:\w+:)?cellXfs>/.exec(styles)?.[0] ?? ''
-  ;[...formats.matchAll(/<(?:\w+:)?xf\s([^>]*)>/g)].forEach((tag, i) => {
-    const id = Number(attribute(tag[1] as string, 'numFmtId') ?? 0)
+  const formats = elements(styles, 'cellXfs').next().value?.body ?? ''
+  ;[...elements(formats, 'xf', '')].forEach(({ attributes }, i) => {
+    const id = Number(attribute(attributes, 'numFmtId') ?? 0)
     if (BUILTIN_DATES.has(id) || isDateFormat(custom.get(id) ?? '')) dateStyles.add(String(i))
   })
 
@@ -119,11 +138,11 @@ export function openWorkbook(bytes: Buffer): Workbook {
   }
 
   const paths = new Map<string, string>()
-  for (const tag of workbook.matchAll(/<(?:\w+:)?sheet\s([^>]*)>/g)) {
-    const name = attribute(tag[1] as string, 'name') ?? ''
-    const id = /(?:^|\s)\w+:id="([^"]*)"/.exec(tag[1] as string)?.[1] ?? ''
+  for (const { attributes } of elements(workbook, 'sheet', '')) {
+    const name = attribute(attributes, 'name') ?? ''
+    const id = /(?:^|\s)\w+:id="([^"]*)"/.exec(attributes)?.[1] ?? ''
     const path = targets.get(id)
-    const hidden = /state="(hidden|veryHidden)"/.test(tag[1] as string)
+    const hidden = /state="(hidden|veryHidden)"/.test(attributes)
     if (path && !hidden && entries.has(path)) paths.set(name, path)
   }
   if (paths.size === 0) throw new WorkbookError('NO_SHEETS')
@@ -132,10 +151,7 @@ export function openWorkbook(bytes: Buffer): Workbook {
     const path = paths.get(sheet)
     const xml = path ? part(path) : null
     if (!xml) throw new WorkbookError('SHEET_NOT_FOUND')
-    const cell =
-      /<(?:\w+:)?(row|c)\b([^>]*?)(\/)?>|<(?:\w+:)?(v|is)(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?\4>/g
     const start = Math.max(0, xml.search(/<(?:\w+:)?sheetData/))
-    cell.lastIndex = start
     let row = 0
     let cells: SheetCell[] = []
     let open = false
@@ -148,33 +164,31 @@ export function openWorkbook(bytes: Buffer): Workbook {
         Array.from(cells, (v) => v ?? ''),
         row,
       ) !== false
-    for (let match = cell.exec(xml); match; match = cell.exec(xml)) {
-      const tag = match[2] ?? ''
-      if (match[1] === 'row') {
+    for (const { name, attributes, body } of elements(xml, 'row|c|v|is', 'v|is', start)) {
+      if (name === 'row') {
         if (!flush()) return
-        const next = Number(attribute(tag, 'r') ?? row + 1)
+        const next = Number(attribute(attributes, 'r') ?? row + 1)
         // Excel leaves empty rows out; they still count for the heading row number.
         for (let gap = row + 1; gap < next && next - row < 1000; gap += 1) onRow([], gap)
         row = next
         cells = []
         open = true
         column = -1
-      } else if (match[1] === 'c') {
-        const ref = /(?:^|\s)r="([A-Z]+)/.exec(tag)?.[1]
+      } else if (name === 'c') {
+        const ref = /(?:^|\s)r="([A-Z]+)/.exec(attributes)?.[1]
         column = ref ? columnIndex(ref) : column + 1
-        type = /(?:^|\s)t="(\w+)"/.exec(tag)?.[1] ?? null
-        style = /(?:^|\s)s="(\d+)"/.exec(tag)?.[1] ?? '0'
-      } else if (column >= 0 && column < MAX_COLUMNS) {
-        const raw = match[5] as string
-        if (match[4] === 'is') cells[column] = plainText(raw)
-        else if (type === 's') cells[column] = shared[Number(raw)] ?? ''
-        else if (type === 'b') cells[column] = raw === '1' ? 'TRUE' : 'FALSE'
+        type = /(?:^|\s)t="(\w+)"/.exec(attributes)?.[1] ?? null
+        style = /(?:^|\s)s="(\d+)"/.exec(attributes)?.[1] ?? '0'
+      } else if (column >= 0 && column < MAX_COLUMNS && body !== '') {
+        if (name === 'is') cells[column] = plainText(body)
+        else if (type === 's') cells[column] = shared[Number(body)] ?? ''
+        else if (type === 'b') cells[column] = body === '1' ? 'TRUE' : 'FALSE'
         else if (type === 'e') cells[column] = ''
-        else if (type === 'str' || type === 'd') cells[column] = decode(raw)
+        else if (type === 'str' || type === 'd') cells[column] = decode(body)
         else {
-          const number = Number(raw)
+          const number = Number(body)
           cells[column] = !Number.isFinite(number)
-            ? decode(raw)
+            ? decode(body)
             : dateStyles.has(style)
               ? asDate(number)
               : number

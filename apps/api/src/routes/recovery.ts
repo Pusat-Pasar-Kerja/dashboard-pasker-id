@@ -247,34 +247,24 @@ export function recoveryPublicRoutes(pool: Pool) {
     const userAgent = (c.req.header('User-Agent') ?? '').slice(0, 255) || null
 
     await withTransaction(pool, async (conn) => {
-      // The same person asking again while the request is still open: merge, don't duplicate.
-      const existing =
-        input.kind === 'FORGOT_PASSWORD'
-          ? await selectOne<{ id: string }>(
-              conn,
-              `SELECT id FROM account_recovery_requests
-                WHERE status_code = 'OPEN' AND request_kind = 'FORGOT_PASSWORD'
-                  AND submitted_email = ?
-                ORDER BY id DESC LIMIT 1 FOR UPDATE`,
-              [email],
-            )
-          : await selectOne<{ id: string }>(
-              conn,
-              `SELECT id FROM account_recovery_requests
-                WHERE status_code = 'OPEN' AND request_kind = 'FORGOT_EMAIL'
-                  AND submitted_name = ? AND contact_info = ?
-                ORDER BY id DESC LIMIT 1 FOR UPDATE`,
-              [input.name, contact],
-            )
+      // The same request again while it is still open: merge, don't duplicate. Another name or
+      // contact is another request, so nobody can put their own number in somebody else's.
+      const existing = await selectOne<{ id: string }>(
+        conn,
+        `SELECT id FROM account_recovery_requests
+          WHERE status_code = 'OPEN' AND request_kind = ? AND submitted_email <=> ?
+            AND submitted_name = ? AND contact_info <=> ?
+          ORDER BY id DESC LIMIT 1 FOR UPDATE`,
+        [input.kind, email, input.name, contact],
+      )
       if (existing) {
         await execute(
           conn,
           `UPDATE account_recovery_requests
               SET submit_count = submit_count + 1, last_submitted_at = UTC_TIMESTAMP(3),
-                  submitted_name = ?, contact_info = COALESCE(?, contact_info),
                   message_text = COALESCE(?, message_text), ip_address = ?, user_agent = ?
             WHERE id = ?`,
-          [input.name, contact, message, ip, userAgent, existing.id],
+          [message, ip, userAgent, existing.id],
         )
         return
       }

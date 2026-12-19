@@ -27,7 +27,7 @@ import { newShortCode } from '../lib/codes.js'
 import { AppError } from '../lib/errors.js'
 import type { Services } from '../services.js'
 import type { AppEnv } from '../types.js'
-import { bundleDatasets } from './bundle.js'
+import { bundleSources } from './bundle.js'
 import {
   contentRow,
   KIND,
@@ -48,7 +48,7 @@ type Blocked = { dataset_id: string; name: string; classification: Classificatio
 /** Datasets of a version that may not be shown to the public. */
 export async function blockedBy(data: DataService, bundle: ContentBundle): Promise<Blocked> {
   const out: Blocked = []
-  for (const id of Object.keys(bundleDatasets(bundle))) {
+  for (const id of bundleSources(bundle)) {
     const meta = await data.meta(id)
     if (!meta || meta.deleted || meta.classification !== 'TERBUKA') {
       out.push({

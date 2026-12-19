@@ -29,8 +29,9 @@ export async function sendFile(
   }
   const etag = `"${row.checksum_sha256.slice(0, 32)}"`
   c.header('ETag', etag)
-  // A file never changes after it is stored, so the browser may keep it for a day.
-  c.header('Cache-Control', options.public ? 'public, max-age=86400' : 'private, max-age=86400')
+  // A file never changes after it is stored, so the browser may keep it for a day. A public page
+  // can be closed at any moment; its pictures are asked for again after five minutes.
+  c.header('Cache-Control', options.public ? 'public, max-age=300' : 'private, max-age=86400')
   if (c.req.header('If-None-Match') === etag) return c.body(null, 304)
   const bytes = await storage.read(row.storage_path).catch(() => null)
   if (!bytes) throw new AppError(404, 'NOT_FOUND', 'Picture not found.')

@@ -37,6 +37,7 @@ describe('loadConfig', () => {
       rememberDays: 30,
       storageDir: expect.stringMatching(/\.private-storage$/),
       siteUrl: 'http://127.0.0.1:5183/dashboard/',
+      proxyHops: 1,
       webDist: expect.stringMatching(/apps[\\/]web[\\/]dist$/),
       dataCacheBytes: 512 * 1024 * 1024,
       jobsEnabled: true,
@@ -104,6 +105,13 @@ describe('loadConfig', () => {
     expect(loadConfig({ NODE_ENV: 'development' }).jobsEnabled).toBe(true)
     expect(loadConfig({ NODE_ENV: 'test' }).jobsEnabled).toBe(false)
     expect(loadConfig({ JOBS_ENABLED: 'false' }).jobsEnabled).toBe(false)
+  })
+
+  it('counts the proxies in front of it, and refuses nonsense', () => {
+    expect(loadConfig({ PROXY_HOPS: '2' }).proxyHops).toBe(2)
+    for (const bad of ['0', '-1', 'satu', '1.5']) {
+      expect(() => loadConfig({ PROXY_HOPS: bad }), bad).toThrow(/PROXY_HOPS/)
+    }
   })
 
   it('always knows the address of the website with its final slash', () => {

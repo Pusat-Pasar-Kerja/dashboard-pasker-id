@@ -32,12 +32,19 @@ interface ConnectionRow {
 }
 
 /** Values of columns that hold personal data never leave the server, not even here. */
-export function hidePersonal(result: SqlResult): SqlResult {
+export function hidePersonal({
+  result,
+  origins = [],
+}: {
+  result: SqlResult
+  origins?: string[]
+}): SqlResult {
   const taken = new Set<string>()
   const hidden = result.columns.map((column, i) => {
     const builder = new ValueBuilder()
     for (const row of result.rows) builder.push(row[i] ?? null)
-    return privacyOf(fieldKey(column.name, taken), builder.finish(), true) === 'PERSONAL'
+    const key = fieldKey(column.name, taken)
+    return privacyOf(key, builder.finish(), true, origins[i]) === 'PERSONAL'
   })
   if (!hidden.some(Boolean)) return result
   return {
@@ -123,7 +130,7 @@ export function sqlLabRoutes(services: Services) {
           why.slice(0, 1000) || null,
         ],
       )
-    const problem = sqlProblem(body.sql)
+    const problem = sqlProblem(body.sql, config.db?.database)
     if (problem) {
       await log('REJECTED', undefined, problem)
       throw new AppError(422, 'VALIDATION_ERROR', 'Only one SELECT is allowed.', [

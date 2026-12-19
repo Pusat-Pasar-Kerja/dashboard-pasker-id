@@ -168,10 +168,19 @@ export interface ResultRow {
   /** Members, in the order of `dims` (series last). */
   d: (string | null)[]
   m: (number | null)[]
-  /** 1 = hidden because the group of people is too small. */
+  /** 1 = an empty figure here speaks about too few people to be shown. */
   x?: 1
   /** 1 = the "Lainnya" member. */
   o?: 1
+}
+
+/** Visitors see numbers of people in fives, so two figures never differ by one known person. */
+export const PEOPLE_STEP = 5
+
+/** Data about people: groups below `min` stay out, and figures may be rounded. */
+export interface PeopleRule {
+  min: number
+  rounded: boolean
 }
 
 export interface DataStamp {
@@ -179,6 +188,7 @@ export interface DataStamp {
   as_of: string | null
   /** When the copy was made. */
   refreshed_at: string | null
+  people?: PeopleRule | null
 }
 
 export interface QueryResult {
@@ -190,10 +200,13 @@ export interface QueryResult {
   totals: (number | null)[]
   /** Members of the first dimension before the limit. */
   members: number
-  /** Rows hidden because the group of people is too small. */
+  /** Groups left out because too few people are in them. */
   masked: number
   truncated: boolean
-  /** Rows of data behind the selection; 0 = "Tidak Ada Data". */
+  /**
+   * Rows of data behind the selection; 0 = "Tidak Ada Data". About people, a selection that is
+   * too small gets the same answer as an empty one.
+   */
   source_rows: number
   stamp: DataStamp
 }

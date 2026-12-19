@@ -9,7 +9,7 @@ import {
   unique,
   type Client,
 } from './support/harness.js'
-import { TEST_SOURCE } from './support/global-setup.js'
+import { TEST_COPY, TEST_SOURCE } from './support/global-setup.js'
 
 /** Figures go in as a file or from a database table, and come out as answers. Made-up data. */
 const h = await createHarness()
@@ -197,9 +197,57 @@ describe('people', () => {
       dataset_id: data.id,
       query: { dims: [{ field: data.field('provinsi') }], measures: [{ field: null }] },
     })
-    expect(answer.json.result.masked).toBeGreaterThanOrEqual(1)
-    const papua = answer.json.result.rows.find((r: { d: string[] }) => r.d[0] === 'Papua')
-    expect(papua?.m[0] ?? null).toBeNull()
+    // Papua alone would be the total minus Bali.
+    expect(answer.json.result).toMatchObject({ rows: [], masked: 2, totals: [16] })
+    const alone = await editor.post(`${ws}/query`, {
+      dataset_id: data.id,
+      query: {
+        measures: [{ field: null }],
+        filters: [{ field: data.field('provinsi'), op: 'IN', values: ['Papua'] }],
+      },
+    })
+    expect(alone.json.result).toMatchObject({ rows: [], masked: 0, totals: [null] })
+  })
+
+  it('never shows the figure of one person, however somebody asks for it', async () => {
+    const wages = [
+      'provinsi,upah',
+      ...Array.from({ length: 12 }, (_, i) => `Bali,${5_000_000 + i}`),
+    ].join('\n')
+    const data = await datasetFrom(editor, wages, { is_people: true })
+    const save = (agg: string) =>
+      editor.post(`${ws}/worksheets`, {
+        title: 'Upah',
+        dataset_id: data.id,
+        chart_type: 'KPI',
+        query: { measures: [{ field: data.field('upah'), agg }] },
+      })
+    const refused = await save('MAX')
+    expect(refused.status).toBe(422)
+    expect(refused.json.error.details[0].message).toBe('ONE_PERSON')
+    expect((await save('AVG')).status).toBe(201)
+    const fields = data.detail.fields.map(
+      ({ used_by: _used, ...field }: Record<string, unknown>) => field,
+    )
+    const patch = (next: unknown[]) => editor.patch(`${ws}/datasets/${data.id}`, { fields: next })
+    const byDefault = await patch(
+      fields.map((f: { field_key: string }) =>
+        f.field_key === 'upah' ? { ...f, default_aggregation: 'MAX' } : f,
+      ),
+    )
+    expect(byDefault.status, JSON.stringify(byDefault.json)).toBe(422)
+    const formula = await patch([
+      ...fields,
+      {
+        field_key: 'tertinggi',
+        label: 'Tertinggi',
+        field_role: 'MEASURE',
+        data_type: 'DECIMAL',
+        formula: 'MAX([upah])',
+      },
+    ])
+    expect(formula.status).toBe(422)
+    expect(JSON.stringify(formula.json.error.details)).toContain('ONE_PERSON')
   })
 
   it('opens detail rows only with a written permission, masked, and writes it down', async () => {
@@ -237,6 +285,32 @@ describe('people', () => {
       [data.id],
     )
     expect(logged).toHaveLength(2)
+    // Every further page and every search is written down as well, in words.
+    await viewer.post(`${ws}/datasets/${data.id}/rows`, {
+      page: 2,
+      filters: [{ field: data.field('provinsi'), op: 'IN', values: ['Bali'] }],
+    })
+    const last = await selectOne<{ new_values_json: string }>(
+      h.pool,
+      `SELECT new_values_json FROM audit_logs
+        WHERE entity_type = 'dataset' AND entity_id = ? ORDER BY id DESC LIMIT 1`,
+      [data.id],
+    )
+    expect(JSON.stringify(last?.new_values_json)).toContain('= Bali')
+    expect(JSON.stringify(last?.new_values_json)).toMatch(/page[^0-9]+2/)
+    // A column that is not shown cannot be searched either.
+    const fields = data.detail.fields.map(
+      ({ used_by: _used, ...field }: Record<string, unknown>) => ({
+        ...field,
+        is_hidden: field.field_key === 'kelamin',
+      }),
+    )
+    expect((await editor.patch(`${ws}/datasets/${data.id}`, { fields })).status).toBe(200)
+    const sly = await viewer.post(`${ws}/datasets/${data.id}/rows`, {
+      filters: [{ field: data.field('kelamin'), op: 'IN', values: ['P'] }],
+    })
+    expect(sly.status).toBe(422)
+
     const off = await admin.delete(`${ws}/datasets/${data.id}/grants/${grant.json[0].id}`)
     expect(off.status).toBe(200)
     expect((await viewer.post(`${ws}/datasets/${data.id}/rows`, {})).status).toBe(403)
@@ -342,6 +416,12 @@ describe('a source database', () => {
     expect(ok.status, JSON.stringify(ok.json)).toBe(200)
     expect(ok.json.columns[1]).toMatchObject({ name: 'email_kontak', hidden: true })
     expect(ok.json.rows.every((row: unknown[]) => row[1] === null)).toBe(true)
+    // Another name does not make it less personal.
+    const renamed = await run(admin, 'SELECT email_kontak AS a, jumlah AS b FROM uji_lowongan')
+    expect(renamed.json.columns.map((col: { hidden?: boolean }) => col.hidden ?? false)).toEqual([
+      true,
+      false,
+    ])
     for (const bad of [
       'DELETE FROM uji_lowongan',
       'SELECT 1; SELECT 2',
@@ -358,9 +438,73 @@ describe('a source database', () => {
       [connection],
     )
     expect(codes.map((r) => [r.status_code, Number(r.n)])).toEqual([
-      ['OK', 1],
+      ['OK', 2],
       ['REJECTED', 4],
     ])
+  })
+
+  it('leaves identity numbers behind, also when they are stored as numbers', async () => {
+    for (let i = 0; i < 12; i += 1) {
+      await execute(
+        h.pool,
+        `INSERT INTO ${TEST_SOURCE}.uji_pelamar (kode, provinsi) VALUES (?, ?)`,
+        [3201010101010001 + i, 'Bali'],
+      )
+    }
+    const made = await editor.post(`${ws}/datasets`, {
+      name: 'Pelamar Uji',
+      source_label: 'Data Uji',
+      connection_id: connection,
+      source: { kind: 'TABLE', table: 'uji_pelamar' },
+      is_people: true,
+    })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    expect(made.json.dropped).toEqual(['kode'])
+  })
+
+  it('lets an editor change everything but the SQL, unless the connection allows it', async () => {
+    const made = await admin.post(`${ws}/datasets`, {
+      name: 'Lewat SQL',
+      source_label: 'Data Uji',
+      connection_id: connection,
+      source: { kind: 'SQL', sql: 'SELECT provinsi, jumlah FROM uji_lowongan' },
+      is_people: false,
+    })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    const path = `${ws}/datasets/${made.json.dataset_id}`
+    const change = (client: Client, sql: string, name = 'Lewat SQL') =>
+      client.patch(path, { name, source: { kind: 'SQL', sql } })
+    const same = await change(editor, 'SELECT provinsi, jumlah FROM uji_lowongan', 'Nama Baru')
+    expect(same.status, JSON.stringify(same.json)).toBe(200)
+    expect((await change(editor, 'SELECT provinsi, 1 AS jumlah FROM uji_lowongan')).status).toBe(
+      403,
+    )
+    expect((await change(admin, 'SELECT provinsi, 1 AS jumlah FROM uji_lowongan')).status).toBe(200)
+  })
+
+  it('is never the database of this website itself', async () => {
+    const own = h.config.db!.database
+    const asked = await admin.post(`${ws}/sql/run`, {
+      connection_id: connection,
+      sql: `SELECT email FROM \`${own}\`.users`,
+    })
+    expect(asked.status).toBe(422)
+    expect(asked.json.error.details[0].message).toBe('OWN_DATABASE')
+    // Whatever name or address it goes by: its tables give it away.
+    const copy = await admin.post('/admin/connections', {
+      name: 'Salinan',
+      secret_name: 'SOURCE_TEST_PASSWORD',
+      config: {
+        host: h.config.db!.host,
+        port: h.config.db!.port,
+        database: TEST_COPY,
+        user: h.config.db!.user,
+      },
+    })
+    const check = await admin.post(`/admin/connections/${copy.json.id}/check`)
+    expect(check.json.last_check_status).not.toBe('OK')
+    expect((await editor.get(`${ws}/connections/${copy.json.id}/tables`)).status).not.toBe(200)
+    await admin.delete(`/admin/connections/${copy.json.id}`)
   })
 
   it('never shows or accepts a password, and cannot point at another secret', async () => {

@@ -62,6 +62,24 @@ describe('login and session', () => {
     expect(locked.status).toBe(429)
   })
 
+  it('counts attempts that arrive together, so a crowd gets no extra guesses', async () => {
+    const user = await createUser(h.pool)
+    const client = new Client(h)
+    const guesses = await Promise.all(
+      Array.from({ length: 15 }, (_, i) =>
+        client.post('/auth/login', { email: user.email, password: `tebakan-ke-${i}` }),
+      ),
+    )
+    const codes = guesses.map((g) => g.status)
+    expect(codes.filter((s) => s === 401).length).toBeLessThanOrEqual(5)
+    expect(codes.every((s) => s === 401 || s === 429)).toBe(true)
+  })
+
+  it('does not count good sign-ins against anybody', async () => {
+    const user = await createUser(h.pool)
+    for (let i = 0; i < 8; i += 1) await new Client(h).login(user.email)
+  })
+
   it('a disabled user cannot sign in', async () => {
     const user = await createUser(h.pool, { active: false })
     const res = await new Client(h).post('/auth/login', { email: user.email, password: PASSWORD })
@@ -217,14 +235,20 @@ describe('"Selalu login di perangkat ini"', () => {
     const user = await createUser(h.pool)
     const laptop = new Client(h)
     const phone = new Client(h)
-    await laptop.post('/auth/login', { email: user.email, password: PASSWORD, remember: true })
+    await laptop.request(
+      'POST',
+      '/auth/login',
+      { email: user.email, password: PASSWORD, remember: true },
+      { 'X-Forwarded-For': '198.51.100.9, 203.0.113.7' },
+    )
     await phone.login(user.email)
 
     const list = await laptop.get('/profile/sessions')
     expect(list.status).toBe(200)
     expect(list.json).toHaveLength(2)
     const current = list.json.find((d: { current: boolean }) => d.current)
-    expect(current).toMatchObject({ remembered: true })
+    // Only the address Apache added itself; what the client sent in front of it is not trusted.
+    expect(current).toMatchObject({ remembered: true, ip_address: '203.0.113.7' })
     expect(current.key).toHaveLength(16)
     expect(JSON.stringify(list.json)).not.toContain(laptop.cookies.get('dp_session'))
 

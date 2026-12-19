@@ -20,7 +20,7 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { requireAdmin, requireAuth } from '../auth/middleware.js'
 import { answerItems } from '../content/answer.js'
-import { bundleDatasets, liveBundle } from '../content/bundle.js'
+import { bundleDatasets, liveBundle, withoutFormulas } from '../content/bundle.js'
 import {
   cancelRequest,
   publishDirect,
@@ -99,7 +99,7 @@ export function contentRoutes(services: Services, shares: PublicShares) {
       kind,
       workspace_id: row.workspace_id,
       ...(await contentState(pool, kind, row)),
-      bundle,
+      bundle: withoutFormulas(bundle),
       created_at: iso(row.created_at) as string,
       updated_at: iso(row.updated_at) as string,
       updated_by: updater(row),

@@ -10,7 +10,7 @@ import type { Context } from 'hono'
 import type { PoolConnection } from 'mysql2/promise'
 import type { z } from 'zod'
 import { requireAuth } from '../auth/middleware.js'
-import { usedFields, type DatasetMeta } from '../data/service.js'
+import { asksForOne, usedFields, type DatasetMeta } from '../data/service.js'
 import { execute, insertedId, select, withTransaction } from '../db/tx.js'
 import { QueryProblem } from '../engine/select.js'
 import { writeAudit } from '../lib/audit.js'
@@ -108,6 +108,16 @@ async function checkQuery(
   const known = await knownFields(services, meta)
   const missing = ids.find((id) => !known.has(id))
   if (missing) throw refuse('query', `UNKNOWN_FIELD|${missing}`)
+  const formulaOf = (id: string | null) => (id ? meta.fields.get(id)?.formula : null)
+  if (
+    meta.is_people &&
+    query.measures.some((m) => {
+      const formula = formulaOf(m.field)
+      return formula?.aggregate ? asksForOne(formula.node) : m.agg === 'MIN' || m.agg === 'MAX'
+    })
+  ) {
+    throw refuse('query', 'ONE_PERSON')
+  }
   try {
     await services.data.answer(meta.id, query)
   } catch (error) {

@@ -10,27 +10,44 @@ import { DataProblem, ValueBuilder, type RawTable } from './raw.js'
 export interface SourceAccess {
   config: MariadbConfig
   password: string
+  /** Name of this website's own database, which is never a data source. */
+  own?: string
 }
 
 const FORBIDDEN =
   /\b(into\s+(outfile|dumpfile|@)|for\s+update|lock\s+in\s+share\s+mode|load_file\s*\(|sleep\s*\(|benchmark\s*\(|get_lock\s*\(|sys_exec|sys_eval)\b|\b(load_file|sleep|benchmark|get_lock)\s*\(/i
 
+/** Quoted text and comments, found in one go: a quote inside a comment opens nothing. */
+const QUOTED_OR_COMMENT =
+  /'(?:[^'\\]|\\[\s\S]|'')*'|"(?:[^"\\]|\\[\s\S]|"")*"|`(?:[^`]|``)*`|\/\*[\s\S]*?\*\/|(?:--(?=\s|$)|#).*/g
+
 /** Comments and quoted text removed, so words inside them never count. */
-export function bareSql(sql: string): string {
-  return sql
-    .replace(/'(?:[^'\\]|\\.|'')*'|"(?:[^"\\]|\\.|"")*"|`(?:[^`]|``)*`/g, "''")
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/(^|\s)(--\s|#).*$/gm, ' ')
-}
+export const bareSql = (sql: string): string =>
+  sql.replace(QUOTED_OR_COMMENT, (part) => (/^['"`]/.test(part) ? "''" : ' '))
+
+/** The same, with quoted names still readable: `dashboard`.`users`. */
+const withNames = (sql: string): string =>
+  sql.replace(QUOTED_OR_COMMENT, (part) =>
+    /^["`]/.test(part) ? part.slice(1, -1) : part.startsWith("'") ? "''" : ' ',
+  )
+
+export type SqlProblem =
+  'NOT_SELECT' | 'MANY_STATEMENTS' | 'FORBIDDEN' | 'UNCLOSED' | 'OWN_DATABASE'
 
 /** Why a text is not one plain question to the database, or null when it is. */
-export function sqlProblem(sql: string): 'NOT_SELECT' | 'MANY_STATEMENTS' | 'FORBIDDEN' | null {
+export function sqlProblem(sql: string, ownDatabase?: string): SqlProblem | null {
   // Conditional comments run on MariaDB even though they look like comments.
   if (/\/\*(!|m!)/i.test(sql)) return 'FORBIDDEN'
   const bare = bareSql(sql).trim().replace(/;\s*$/, '')
+  // Left over: a quote or comment without an end. What the database makes of it is anyone's guess.
+  if (/['"`]/.test(bare.replaceAll("''", '')) || /\/\*|\*\//.test(bare)) return 'UNCLOSED'
   if (bare.includes(';')) return 'MANY_STATEMENTS'
   if (!/^\(*\s*(select|with)\b/i.test(bare)) return 'NOT_SELECT'
   if (FORBIDDEN.test(bare)) return 'FORBIDDEN'
+  if (ownDatabase) {
+    const name = ownDatabase.replace(/[^\w]/g, '\\$&')
+    if (new RegExp(`(?<![\\w$.])${name}\\s*\\.`, 'i').test(withNames(sql))) return 'OWN_DATABASE'
+  }
   return null
 }
 
@@ -80,9 +97,23 @@ async function withConnection<T>(
   // A dropped connection also reaches the running query; without this it ends the process.
   connection.on('error', () => undefined)
   try {
+    // Quotes are read the way sqlProblem() reads them.
+    await run(
+      connection,
+      "SET SESSION sql_mode = REPLACE(REPLACE(@@sql_mode, 'NO_BACKSLASH_ESCAPES', ''), 'ANSI_QUOTES', '')",
+    )
     await run(connection, `SET SESSION max_statement_time = ${Math.max(1, timeoutSeconds)}`)
     await run(connection, 'SET SESSION TRANSACTION READ ONLY')
     await run(connection, 'START TRANSACTION READ ONLY')
+    // Whatever address it is reached by, a database with accounts and versions of this website
+    // is the website's own.
+    const [own] = await run(
+      connection,
+      `SELECT COUNT(*) AS n FROM information_schema.tables
+        WHERE table_schema = DATABASE()
+          AND table_name IN ('user_sessions', 'content_revisions', 'share_links')`,
+    )
+    if (Number(own?.n ?? 0) === 3) throw new DataProblem('SOURCE_DENIED')
     return await work(connection)
   } catch (error) {
     throw translate(error)
@@ -112,6 +143,8 @@ const BINARY = new Set([16, 249, 250, 251, 252, 255])
 
 interface ResultField {
   name: string
+  /** Name of the column in its table, also when the question renames it. */
+  orgName?: string
   columnType?: number
   type?: number
   characterSet?: number
@@ -173,7 +206,7 @@ const number = (value: string | null | undefined) =>
 
 /** Everything a SELECT answers, as columns. */
 export function readSource(access: SourceAccess, sql: string): Promise<RawTable> {
-  const problem = sqlProblem(sql)
+  const problem = sqlProblem(sql, access.own)
   if (problem) return Promise.reject(new DataProblem('SOURCE_SQL', problem))
   return withConnection(access, access.config.timeout_seconds, async (connection) => {
     let fields: ResultField[] = []
@@ -204,19 +237,20 @@ export function readSource(access: SourceAccess, sql: string): Promise<RawTable>
     const keep = fields.map((field) => !isBinary(field))
     return {
       headings: fields.map((f) => f.name).filter((_, i) => keep[i]),
+      origins: fields.map((f) => f.orgName ?? '').filter((_, i) => keep[i]),
       columns: builders.filter((_, i) => keep[i]).map((b) => b.finish()),
       rows,
     }
   })
 }
 
-/** A first look at an answer, for the SQL Lab and the dataset wizard. */
+/** A first look at an answer, with the original name of every column. */
 export async function sampleSource(
   access: SourceAccess,
   sql: string,
   limit: number,
-): Promise<SqlResult> {
-  const problem = sqlProblem(sql)
+): Promise<{ result: SqlResult; origins: string[] }> {
+  const problem = sqlProblem(sql, access.own)
   if (problem) throw new DataProblem('SOURCE_SQL', problem)
   const started = performance.now()
   return withConnection(access, Math.min(60, access.config.timeout_seconds), async (connection) => {
@@ -245,11 +279,14 @@ export async function sampleSource(
       },
     )
     return {
-      columns: fields.map((f) => ({ name: f.name, type: fieldType(f) })),
-      rows,
-      row_count: rows.length,
-      truncated,
-      duration_ms: Math.round(performance.now() - started),
+      origins: fields.map((f) => f.orgName ?? ''),
+      result: {
+        columns: fields.map((f) => ({ name: f.name, type: fieldType(f) })),
+        rows,
+        row_count: rows.length,
+        truncated,
+        duration_ms: Math.round(performance.now() - started),
+      },
     }
   })
 }

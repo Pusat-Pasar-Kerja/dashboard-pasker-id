@@ -4,7 +4,7 @@ import { neededBy, visibleVersions } from '../content/in-use.js'
 import { execute, type Db } from '../db/tx.js'
 import { AppError } from '../lib/errors.js'
 import { fieldUses } from './datasets.js'
-import { formulaType, type DatasetMeta } from './service.js'
+import { asksForOne, formulaType, type DatasetMeta } from './service.js'
 
 type FieldInput = z.output<typeof fieldInputSchema>
 
@@ -15,9 +15,16 @@ const refuse = (field: string, message: string) =>
  * Check every formula against the fields that will exist after saving, and settle the type
  * of each calculated field from its formula.
  */
-export function checkFields(meta: DatasetMeta, fields: FieldInput[]): FieldInput[] {
+export function checkFields(
+  meta: DatasetMeta,
+  fields: FieldInput[],
+  isPeople = meta.is_people,
+): FieldInput[] {
   const keys = new Set<string>()
   fields.forEach((field, i) => {
+    if (isPeople && ['MIN', 'MAX'].includes(field.default_aggregation)) {
+      throw refuse(`fields.${i}.default_aggregation`, 'ONE_PERSON')
+    }
     if (keys.has(field.field_key)) throw refuse(`fields.${i}.field_key`, 'DUPLICATE_KEY')
     keys.add(field.field_key)
     const old = field.id ? meta.fields.get(field.id) : undefined
@@ -46,6 +53,7 @@ export function checkFields(meta: DatasetMeta, fields: FieldInput[]): FieldInput
     if (!parsed.ok) {
       throw refuse(`fields.${index}.formula`, `${parsed.error}|${parsed.at}|${parsed.detail ?? ''}`)
     }
+    if (isPeople && asksForOne(parsed.node)) throw refuse(`fields.${index}.formula`, 'ONE_PERSON')
     const type =
       parsed.type === 'number'
         ? field.data_type === 'INTEGER'

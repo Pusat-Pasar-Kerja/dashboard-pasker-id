@@ -1,6 +1,5 @@
-import { parseFormula, querySchema, type ChartQueryInput, type FieldType } from '@dashboard/shared'
+import { type ChartQueryInput, type FieldType } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { hideSmallGroups } from '../src/engine/aggregate.js'
 import {
   applySteps,
   convert,
@@ -9,10 +8,7 @@ import {
   numberReader,
   privacyOf,
   readDay,
-  TextBuilder,
 } from '../src/engine/build.js'
-import { runQuery } from '../src/engine/query.js'
-import { makeSafe, pickRows, rowsPage, safeTable } from '../src/engine/rows.js'
 import { QueryProblem, type EngineData, type EngineField } from '../src/engine/select.js'
 import {
   cellValue,
@@ -21,19 +17,19 @@ import {
   encodeTable,
   makeTable,
   type Column,
-  type Table,
 } from '../src/engine/table.js'
-
-const textColumn = (values: (string | null)[]): Column => {
-  const builder = new TextBuilder()
-  for (const v of values) builder.push(v)
-  return builder.finish()
-}
-const column = (values: (string | null)[], type: FieldType) =>
-  convert(textColumn(values), type).column
+import {
+  askOf,
+  dataOf,
+  pairs,
+  STAMP,
+  textColumn,
+  withFormula,
+  type Source,
+} from './support/engine.js'
 
 /** Made-up vacancies: 8 rows. */
-const VACANCIES: Record<string, [(string | null)[], FieldType]> = {
+const VACANCIES: Source = {
   tanggal: [
     [
       '2026-01-10',
@@ -59,29 +55,9 @@ const VACANCIES: Record<string, [(string | null)[], FieldType]> = {
   ],
 }
 
-function build(source: typeof VACANCIES): { table: Table; fields: Map<string, EngineField> } {
-  const columns = new Map<string, Column>()
-  const fields = new Map<string, EngineField>()
-  let rows = 0
-  Object.entries(source).forEach(([key, [values, type]], i) => {
-    columns.set(key, column(values, type))
-    rows = values.length
-    const id = String(i + 1)
-    fields.set(id, { id, key, label: key, label_en: null, type, format: {}, formula: null })
-  })
-  return { table: makeTable(rows, columns), fields }
-}
-
-const STAMP = { as_of: '2026-03-31', refreshed_at: null }
-const data = (source = VACANCIES, people: EngineData['people'] = null): EngineData => ({
-  ...build(source),
-  people,
-  stamp: STAMP,
-})
+const data = () => dataOf(VACANCIES)
 const [DATE, PROVINCE, KIND, OPENINGS, WAGE] = ['1', '2', '3', '4', '5']
-const ask = (input: ChartQueryInput, on = data()) => runQuery(on, querySchema.parse(input))
-const pairs = (result: ReturnType<typeof ask>) =>
-  result.rows.map((r) => [...r.d, ...r.m] as (string | number | null)[])
+const ask = (input: ChartQueryInput, on = data()) => askOf(on, input)
 
 describe('reading values', () => {
   it('reads Indonesian and English numbers', () => {
@@ -164,7 +140,9 @@ describe('personal data', () => {
     }
     expect(privacyOf('nama', plain, true)).toBe('PERSONAL')
     expect(privacyOf('nama', plain, false)).toBe('DOUBTFUL')
-    expect(privacyOf('alamat', plain, true)).toBe('DOUBTFUL')
+    // An address next to people is theirs; next to companies it is usually public.
+    expect(privacyOf('alamat', plain, true)).toBe('PERSONAL')
+    expect(privacyOf('alamat', plain, false)).toBe('DOUBTFUL')
     expect(privacyOf('provinsi', plain, true)).toBeNull()
     expect(privacyOf('kolom_x', textColumn(['0812345678901', '0813345678901']), true)).toBe(
       'PERSONAL',
@@ -173,10 +151,37 @@ describe('personal data', () => {
     for (const phone of ['0812-3456-7890', '+62 812 345 6789', '62 813-4567-890']) {
       expect(privacyOf('kolom_z', textColumn([phone]), true), phone).toBe('PERSONAL')
     }
+    for (const key of ['nama_lengkap_pencaker', 'nama_pendaftar', 'tgl_lhr', 'namalengkap']) {
+      expect(privacyOf(key, plain, false), key).toBe('PERSONAL')
+    }
+    expect(privacyOf('nama_pemilik_usaha', plain, false)).toBe('DOUBTFUL')
+    expect(privacyOf('nomor_induk_berusaha', plain, false)).toBeNull()
+    // Renaming a column does not change what is in it.
+    expect(privacyOf('a', plain, false, 'nama_lengkap')).toBe('PERSONAL')
+    expect(privacyOf('a', plain, false, 'provinsi')).toBeNull()
     // Dates, figures and codes look a little like phone numbers too.
     for (const other of ['08-12-2026 10:20', '8.000.000', '2026-08-12', '0801.10.200']) {
       expect(privacyOf('kolom_z', textColumn([other]), true), other).toBeNull()
     }
+  })
+})
+
+describe('personal data stored as numbers', () => {
+  const numbers = (...values: number[]): Column => ({
+    kind: 'number',
+    values: Float64Array.from(values),
+  })
+
+  it('recognises identity and phone numbers', () => {
+    expect(privacyOf('kolom', numbers(3273014508900001, 3204112203850002), false)).toBe('PERSONAL')
+    const phones = [81234567890, 6281234567891, 82134567892, 85734567893, 89534567894]
+    expect(privacyOf('kolom', numbers(...phones), false)).toBe('PERSONAL')
+  })
+
+  it('leaves amounts alone', () => {
+    expect(privacyOf('investasi', numbers(1714200000000000, 1431100000000000), false)).toBeNull()
+    expect(privacyOf('nilai', numbers(81234567890, 1200, 3500, 90, 12), false)).toBeNull()
+    expect(privacyOf('kolom', numbers(NaN, NaN), false)).toBeNull()
   })
 })
 
@@ -383,36 +388,10 @@ describe('questions', () => {
 })
 
 describe('formulas', () => {
-  const on = data()
-  const resolve = (key: string) => {
-    const field = [...on.fields.values()].find((f) => f.key === key)
-    if (!field) return null
-    const type =
-      field.type === 'INTEGER' || field.type === 'DECIMAL'
-        ? ('number' as const)
-        : field.type === 'DATE'
-          ? ('date' as const)
-          : ('text' as const)
-    return { id: field.id, type }
-  }
-  const withFormula = (text: string): EngineData => {
-    const parsed = parseFormula(text, resolve)
-    if (!parsed.ok) throw new Error(`${parsed.error} at ${parsed.at}`)
-    const fields = new Map(on.fields)
-    fields.set('9', {
-      id: '9',
-      key: 'hitung',
-      label: 'Hitung',
-      label_en: null,
-      type: parsed.type === 'number' ? 'DECIMAL' : 'TEXT',
-      format: {},
-      formula: { node: parsed.node, aggregate: parsed.aggregate },
-    })
-    return { ...on, fields }
-  }
+  const withRule = (text: string) => withFormula(data(), text)
 
   it('works per row', () => {
-    const kind = withFormula("IF([formasi] >= 10, 'Besar', 'Kecil')")
+    const kind = withRule("IF([formasi] >= 10, 'Besar', 'Kecil')")
     expect(pairs(ask({ dims: [{ field: '9' }], measures: [{ field: null }] }, kind))).toEqual([
       ['Besar', 3],
       ['Kecil', 5],
@@ -420,7 +399,7 @@ describe('formulas', () => {
   })
 
   it('works on totals per group, with division by nothing left empty', () => {
-    const ratio = withFormula('SUM([upah]) / COUNT([upah])')
+    const ratio = withRule('SUM([upah]) / COUNT([upah])')
     const result = ask({ dims: [{ field: PROVINCE }], measures: [{ field: '9' }] }, ratio)
     expect(pairs(result)).toEqual([
       ['Bali', 4_250_000],
@@ -434,96 +413,8 @@ describe('formulas', () => {
   })
 
   it('reads dates', () => {
-    const first = withFormula('COUNT(IF(MONTH([tanggal]) = 3, 1, NULL))')
+    const first = withRule('COUNT(IF(MONTH([tanggal]) = 3, 1, NULL))')
     expect(ask({ measures: [{ field: '9' }] }, first).rows[0]?.m).toEqual([3])
-  })
-})
-
-describe('data about people', () => {
-  const people = (counts: number[], min = 10) =>
-    data(
-      {
-        jurusan: [['Bisnis', 'Hukum', 'Seni', 'Teknik'].slice(0, counts.length), 'TEXT'],
-        orang: [counts.map(String), 'INTEGER'],
-      },
-      { column: 'orang', min },
-    )
-  const byMajor = { dims: [{ field: '1' }], measures: [{ field: '2', agg: 'SUM' as const }] }
-
-  it('hides small groups, and one more so the total gives nothing away', () => {
-    const result = ask(byMajor, people([500, 40, 4, 80]))
-    expect(result.rows).toEqual([
-      { d: ['Bisnis'], m: [500] },
-      { d: ['Hukum'], m: [null], x: 1 },
-      { d: ['Seni'], m: [null], x: 1 },
-      { d: ['Teknik'], m: [80] },
-    ])
-    expect(result.masked).toBe(2)
-    expect(result.totals).toEqual([624])
-  })
-
-  it('hides everything when the whole selection is too small', () => {
-    const result = ask(byMajor, people([3, 2]))
-    expect(result.rows.every((r) => r.m[0] === null && r.x === 1)).toBe(true)
-    expect(result.totals).toEqual([null])
-  })
-
-  it('leaves large groups alone', () => {
-    expect(ask(byMajor, people([500, 40, 10])).masked).toBe(0)
-  })
-
-  it('protects both directions of a cross table', () => {
-    // Rows A B C by columns X Y Z; only A-X is small.
-    const sizes = Float64Array.from([4, 50, 60, 70, 80, 90, 100, 110, 120])
-    const a = Uint32Array.from([0, 0, 0, 1, 1, 1, 2, 2, 2])
-    const b = Uint32Array.from([0, 1, 2, 0, 1, 2, 0, 1, 2])
-    const hidden = hideSmallGroups(sizes, [a, b], 10)
-    for (const axis of [a, b]) {
-      for (let line = 0; line < 3; line += 1) {
-        const count = [...hidden].filter((h, g) => h === 1 && axis[g] === line).length
-        expect(count).not.toBe(1)
-      }
-    }
-    expect(hidden[0]).toBe(1)
-    expect([...hidden].filter(Boolean).length).toBeLessThan(9)
-  })
-
-  it('blanks detail rows until nobody stands out, and only counts the rest', () => {
-    const rows = [
-      ...Array.from({ length: 12 }, () => ['Bandung', 'Teknik']),
-      ...Array.from({ length: 6 }, () => ['Cimahi', 'Hukum']),
-      ...Array.from({ length: 6 }, () => ['Cimahi', 'Seni']),
-      ['Sumedang', 'Musik'],
-    ]
-    const on = data(
-      {
-        kota: [rows.map((r) => r[0] as string), 'TEXT'],
-        jurusan: [rows.map((r) => r[1] as string), 'TEXT'],
-      },
-      { column: null, min: 10 },
-    )
-    const visible = ['kota', 'jurusan']
-    const order = ['jurusan', 'kota']
-    const safe = makeSafe(on.table, visible, order, { column: null, min: 10 })
-    expect(safe.withheld).toBe(1)
-    const shown: EngineData = { ...on, table: safeTable(on.table, visible, order, safe) }
-    const page = rowsPage(
-      shown,
-      [...on.fields.values()],
-      { filters: [], sort: { field: '1', dir: 'DESC' }, page: 1, pageSize: 100 },
-      safe,
-    )
-    expect(page.total).toBe(24)
-    expect(page.withheld).toBe(1)
-    expect(page.rows[0]).toEqual(['Cimahi', null])
-    expect(page.rows[23]).toEqual(['Bandung', 'Teknik'])
-    // What is blank cannot be found with a filter either.
-    const found = pickRows(
-      shown,
-      { filters: [{ field: '2', op: 'IN', values: ['Hukum'] }], sort: null },
-      safe,
-    )
-    expect(found.length).toBe(0)
   })
 })
 

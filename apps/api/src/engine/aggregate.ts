@@ -1,8 +1,17 @@
-import type { Aggregation, QueryMeasure } from '@dashboard/shared'
+import { PEOPLE_STEP, type Aggregation, type QueryMeasure } from '@dashboard/shared'
 import { groupValues, rowColumn } from './evaluate.js'
-import { membersOf } from './members.js'
-import { cached, columnFor, fieldOf, membersFor, numbersFor, type EngineData } from './select.js'
-import type { Codes } from './table.js'
+import { membersOf, type Members } from './members.js'
+import { asShare, countsPeople, filledIn, inFives, weightsOf } from './people.js'
+import {
+  cached,
+  columnFor,
+  fieldOf,
+  membersFor,
+  nameOf,
+  QueryProblem,
+  type EngineData,
+} from './select.js'
+import type { Codes, Column } from './table.js'
 
 export interface Grouping {
   count: number
@@ -67,27 +76,45 @@ function countRows(groups: Grouping): Float64Array {
   return out
 }
 
-function countMembers(
-  distinct: boolean,
-  codes: Codes,
-  size: number,
+/** Rows with a value, or the people in those rows. */
+function countFilled(
+  column: Column,
   rows: Uint32Array,
   groups: Grouping,
+  weight: Float64Array | null = null,
 ): Float64Array {
+  const filled = filledIn(column)
+  const out = new Float64Array(groups.count)
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i] as number
+    if (!filled(row)) continue
+    const g = groups.of[i] as number
+    out[g] = (out[g] as number) + peopleOf(weight, row)
+  }
+  return out
+}
+
+/** People in one row; a number that is missing counts as one person, the least it can be. */
+function peopleOf(weight: Float64Array | null, row: number): number {
+  const n = weight ? (weight[row] as number) : 1
+  return Number.isNaN(n) ? 1 : n
+}
+
+function countMembers(members: Members, rows: Uint32Array, groups: Grouping): Float64Array {
   const { of, count } = groups
+  const { codes } = members
+  const size = members.keys.length
   const out = new Float64Array(count)
-  const dense = count * size <= 1 << 26 ? new Uint8Array(distinct ? count * size : 0) : null
+  const dense = count * size <= 1 << 26 ? new Uint8Array(count * size) : null
   const sparse = new Set<number>()
   for (let i = 0; i < of.length; i += 1) {
     const code = codes[rows[i] as number] as number
     if (code === 0) continue
     const g = of[i] as number
-    if (distinct) {
-      const at = g * size + code
-      if (dense ? dense[at] === 1 : sparse.has(at)) continue
-      if (dense) dense[at] = 1
-      else sparse.add(at)
-    }
+    const at = g * size + code
+    if (dense ? dense[at] === 1 : sparse.has(at)) continue
+    if (dense) dense[at] = 1
+    else sparse.add(at)
     out[g] = (out[g] as number) + 1
   }
   return out
@@ -123,7 +150,7 @@ function median(values: Float64Array, rows: Uint32Array, groups: Grouping): Floa
 }
 
 function totalNumbers(
-  agg: Aggregation,
+  agg: Exclude<Aggregation, 'COUNT' | 'COUNT_DISTINCT'>,
   values: Float64Array,
   rows: Uint32Array,
   groups: Grouping,
@@ -147,114 +174,154 @@ function totalNumbers(
   for (let g = 0; g < count; g += 1) {
     const n = filled[g] as number
     // Nothing filled in is "no data"; only a count can honestly be zero.
-    if (agg === 'COUNT') out[g] = n
-    else if (n === 0) out[g] = NaN
+    if (n === 0) out[g] = NaN
     else if (agg === 'AVG') out[g] = (out[g] as number) / n
   }
   return out
 }
 
+/** How many people are in each group; NaN = nobody knows. */
+export function peopleIn(data: EngineData, rows: Uint32Array, groups: Grouping): Float64Array {
+  const weight = weightsOf(data)
+  return weight ? totalNumbers('SUM', weight, rows, groups) : countRows(groups)
+}
+
 /** One measure for every group. */
-export function measureValues(
+export interface Figures {
+  values: Float64Array
+  /** Data about people: how many of them each figure speaks about. */
+  people: Float64Array | null
+  /** The figure as visitors get it, never finer than one person. */
+  coarse: (value: number, people: number) => number
+}
+
+/** A column to total: a field of its own, or the inside of SUM( ) in a formula. */
+interface Source {
+  column: Column
+  name: string
+  /** Worked out per row, where 0 may mean "does not count": IF([kota] = 'A', [upah], 0). */
+  calculated: boolean
+  members: () => Members
+}
+
+const exact = (value: number) => value
+
+/** How many people a total speaks about: not those without a value. */
+function speakers(
+  data: EngineData,
+  agg: Aggregation,
+  { column, name, calculated }: Source,
+  rows: Uint32Array,
+  groups: Grouping,
+): { people: Float64Array; heads: boolean } {
+  const weight = weightsOf(data)
+  if (column.kind !== 'number' || (agg !== 'SUM' && agg !== 'AVG')) {
+    return { people: countFilled(column, rows, groups, weight), heads: false }
+  }
+  const { values } = column
+  const heads = countsPeople(data, name, values)
+  if (!heads && !calculated) {
+    return { people: countFilled(column, rows, groups, weight), heads }
+  }
+  const people = new Float64Array(groups.count)
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i] as number
+    const v = values[row] as number
+    if (Number.isNaN(v) || v === 0) continue
+    const g = groups.of[i] as number
+    people[g] = (people[g] as number) + (heads ? v : peopleOf(weight, row))
+  }
+  return { people, heads }
+}
+
+function totalOf(
+  data: EngineData,
+  agg: Aggregation,
+  source: Source,
+  rows: Uint32Array,
+  groups: Grouping,
+): Figures {
+  const { column } = source
+  // The smallest and the largest value always belong to one person.
+  if (data.people && (agg === 'MIN' || agg === 'MAX')) {
+    const values = new Float64Array(groups.count).fill(NaN)
+    return { values, people: new Float64Array(groups.count), coarse: exact }
+  }
+  let values: Float64Array
+  if (agg === 'COUNT') values = countFilled(column, rows, groups)
+  else if (agg === 'COUNT_DISTINCT') values = countMembers(source.members(), rows, groups)
+  else if (column.kind === 'number') values = totalNumbers(agg, column.values, rows, groups)
+  else throw new QueryProblem('NOT_A_NUMBER', source.name)
+  if (!data.people) return { values, people: null, coarse: exact }
+
+  const { people, heads } = speakers(data, agg, source, rows, groups)
+  let coarse: Figures['coarse'] = asShare(1)
+  if (agg === 'COUNT' || (agg === 'SUM' && heads)) coarse = inFives
+  // Part of everybody, such as 37 of 1,200: five people more or less must not show.
+  else if (agg === 'AVG' && heads) coarse = asShare(PEOPLE_STEP)
+  else if (agg === 'COUNT_DISTINCT') {
+    // Nearly as many different values as people: the column numbers the people themselves.
+    coarse = (value, n) => (value * 2 > n ? inFives(value) : value)
+  }
+  return { values, people, coarse }
+}
+
+/** The smallest number of people behind any part of a formula. */
+const fewest = (a: Float64Array | null, b: Float64Array): Float64Array =>
+  a
+    ? a.map((n, g) => {
+        const m = b[g] as number
+        return n === 0 ? m : m === 0 ? n : Math.min(n, m)
+      })
+    : b
+
+export function figuresFor(
   data: EngineData,
   measure: QueryMeasure,
   rows: Uint32Array,
   groups: Grouping,
-): Float64Array {
-  if (measure.field === null) return countRows(groups)
-  const field = fieldOf(data, measure.field)
-  if (field.formula?.aggregate) {
-    return groupValues(field.formula.node, groups.count, (call) => {
-      const argument = call.args[0]
-      if (!argument) return countRows(groups)
-      const column = cached(data.table, `formula:part:${JSON.stringify(argument)}`, () =>
-        rowColumn(argument, data.table.rows, (id) => columnFor(data, id)),
-      )
-      const agg = call.fn as Aggregation
-      if (column.kind === 'number' && agg !== 'COUNT_DISTINCT') {
-        return totalNumbers(agg, column.values, rows, groups)
-      }
-      const members = membersOf(column, null)
-      return countMembers(
-        agg === 'COUNT_DISTINCT',
-        members.codes,
-        members.keys.length,
-        rows,
-        groups,
-      )
-    })
-  }
-  if (measure.agg === 'COUNT' || measure.agg === 'COUNT_DISTINCT') {
-    const members = membersFor(data, { field: measure.field })
-    return countMembers(
-      measure.agg === 'COUNT_DISTINCT',
-      members.codes,
-      members.keys.length,
-      rows,
-      groups,
-    )
-  }
-  return totalNumbers(measure.agg, numbersFor(data, measure.field), rows, groups)
-}
-
-/** How many people stand behind each group. */
-export function peopleIn(data: EngineData, rows: Uint32Array, groups: Grouping): Float64Array {
-  const key = data.people?.column
-  const column = key ? data.table.columns.get(key) : undefined
-  if (column?.kind !== 'number') return countRows(groups)
-  return totalNumbers('SUM', column.values, rows, groups)
-}
-
-/**
- * Hide groups that are too small. Where exactly one group of a line is hidden, its number
- * could be worked out from the total, so the next smallest is hidden with it.
- */
-export function hideSmallGroups(
-  people: Float64Array,
-  codes: Uint32Array[],
-  min: number,
-): Uint8Array {
-  const hidden = new Uint8Array(people.length)
-  let any = false
-  people.forEach((n, g) => {
-    if (n > 0 && n < min) {
-      hidden[g] = 1
-      any = true
-    }
+): Figures {
+  const everybody = (): Figures => ({
+    values: countRows(groups),
+    people: data.people ? peopleIn(data, rows, groups) : null,
+    coarse: data.people ? inFives : exact,
   })
-  if (!any) return hidden
-  const axes = Math.max(1, codes.length)
-  const linesOf = (axis: number) => {
-    const lines = new Map<string, number[]>()
-    const others = codes.filter((_, d) => d !== axis)
-    for (let g = 0; g < people.length; g += 1) {
-      const line = others.map((c) => c[g]).join('|')
-      const list = lines.get(line)
-      if (list) list.push(g)
-      else lines.set(line, [g])
+  const { field: id } = measure
+  if (id === null) return everybody()
+  const field = fieldOf(data, id)
+  if (!field.formula?.aggregate) {
+    const source = {
+      column: columnFor(data, id),
+      name: nameOf(data, id),
+      calculated: field.formula !== null,
+      members: () => membersFor(data, { field: id }),
     }
-    return [...lines.values()]
-  }
-  const perAxis = Array.from({ length: axes }, (_, axis) => linesOf(axis))
-  for (let pass = 0; pass < 20; pass += 1) {
-    let changed = false
-    for (const lines of perAxis) {
-      for (const line of lines) {
-        let count = 0
-        let next = -1
-        for (const g of line) {
-          if (hidden[g]) count += 1
-          else if ((people[g] as number) > 0) {
-            if (next < 0 || (people[g] as number) < (people[next] as number)) next = g
-          }
-        }
-        if (count === 1 && next >= 0) {
-          hidden[next] = 1
-          changed = true
-        }
-      }
+    if (source.column.kind !== 'number' && !measure.agg.startsWith('COUNT')) {
+      throw new QueryProblem('NOT_A_NUMBER', id)
     }
-    if (!changed) break
+    return totalOf(data, measure.agg, source, rows, groups)
   }
-  return hidden
+
+  let people: Float64Array | null = null
+  const values = groupValues(field.formula.node, groups.count, (call) => {
+    const argument = call.args[0]
+    let part: Figures
+    if (argument) {
+      const name = `formula:${JSON.stringify(argument)}`
+      const column = cached(data.table, name, () =>
+        rowColumn(argument, data.table.rows, (inner) => columnFor(data, inner)),
+      )
+      const members = () => cached(data.table, `members::${name}`, () => membersOf(column, null))
+      const source = { column, name, calculated: argument.t !== 'field', members }
+      part = totalOf(data, call.fn as Aggregation, source, rows, groups)
+    } else part = everybody()
+    if (!part.people) return part.values
+    const speaking = part.people
+    people = fewest(people, speaking)
+    // Every part is rounded by itself, so subtracting two of them reveals nobody either.
+    return data.people?.rounded
+      ? part.values.map((v, g) => (Number.isNaN(v) ? v : part.coarse(v, speaking[g] as number)))
+      : part.values
+  })
+  return { values, people, coarse: exact }
 }

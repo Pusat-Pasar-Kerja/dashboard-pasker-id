@@ -76,6 +76,10 @@ describe('forgot e-mail / password requests', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]?.submit_count).toBe(2)
 
+    // Somebody else's number never replaces the one that is already there.
+    await ask({ kind: 'FORGOT_PASSWORD', email, name: 'Ulang', contact: 'WA 0812-0000-0001' })
+    expect((await requestsFor(email)).map((r) => r.submit_count)).toEqual([2, 1])
+
     const botEmail = `${unique('bot').toLowerCase()}@test.invalid`
     const bot = await ask({ kind: 'FORGOT_PASSWORD', email: botEmail, name: 'x', website: 'spam' })
     expect(bot.status).toBe(202)
@@ -230,6 +234,26 @@ describe('reset links', () => {
     expect(Number(audit?.n)).toBe(1)
     // The account is free for a new link again.
     expect((await admin.post(`/admin/users/${user.id}/reset-link`, {})).status).toBe(201)
+  })
+
+  it('ends with another role, and so do the open sessions', async () => {
+    const user = await createUser(h.pool, { name: 'Naik Jabatan' })
+    const session = new Client(h)
+    await session.login(user.email)
+    const { token } = (await admin.post(`/admin/users/${user.id}/reset-link`, {})).json
+    const check = () => visitor.post('/auth/reset-password/check', { token })
+    expect((await check()).status).toBe(200)
+    // A new name changes nothing about who may do what.
+    const renamed = await admin.patch(`/admin/users/${user.id}`, { display_name: 'Nama Baru' })
+    expect(renamed.status, JSON.stringify(renamed.json)).toBe(200)
+    expect((await session.get('/auth/me')).status).toBe(200)
+
+    const raised = await admin.patch(`/admin/users/${user.id}`, { system_role: 'ADMIN' })
+    expect(raised.status, JSON.stringify(raised.json)).toBe(200)
+    expect((await session.get('/auth/me')).status).toBe(401)
+    expect((await check()).status).not.toBe(200)
+    const again = await admin.post(`/admin/users/${user.id}/reset-link`, {})
+    expect(again.status, JSON.stringify(again.json)).toBe(201)
   })
 
   it('follows the validity setting, expires, and can be revoked', async () => {

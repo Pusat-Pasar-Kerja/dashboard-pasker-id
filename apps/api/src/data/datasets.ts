@@ -236,7 +236,7 @@ export async function datasetSchema(
     related,
     is_people: meta.is_people,
     min_cell_size: meta.min_cell_size,
-    stamp: meta.snapshot?.stamp ?? { as_of: null, refreshed_at: null },
+    stamp: await data.stampOf(meta.id),
   }
 }
 
@@ -252,6 +252,7 @@ export const toBundleField = (field: FieldMeta) => ({
   format: field.format,
   description: field.description,
   description_en: field.description_en,
+  ...(field.formula && { formula: field.formula }),
 })
 
 export const toBundleDataset = (meta: DatasetMeta) => ({

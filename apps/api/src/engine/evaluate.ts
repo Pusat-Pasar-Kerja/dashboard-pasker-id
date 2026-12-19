@@ -13,7 +13,13 @@ const toDay = (value: Value): Value => {
   return match ? dayNumber(Number(match[1]), Number(match[2]), Number(match[3])) : null
 }
 
-const isDate = (node: FormulaNode) => node.t === 'field' && node.type === 'date'
+/** Whether a part of a formula is a day: a date column, or a choice between dates. */
+function isDate(node: FormulaNode): boolean {
+  if (node.t === 'field') return node.type === 'date'
+  if (node.t !== 'call') return false
+  if (node.fn === 'IF') return node.args.slice(1).some(isDate)
+  return node.fn === 'COALESCE' && node.args.some(isDate)
+}
 
 type CallNode = Extract<FormulaNode, { t: 'call' }>
 type BinaryNode = Extract<FormulaNode, { t: 'bin' }>
