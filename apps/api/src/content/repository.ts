@@ -19,7 +19,7 @@ import { execute, iso, parseJson, select, selectOne, type Db } from '../db/tx.js
 import type { DataService } from '../data/service.js'
 import { AppError } from '../lib/errors.js'
 import type { WorkspaceAccess } from '../types.js'
-import { liveBundle } from './bundle.js'
+import { liveBundle, showsTheSame } from './bundle.js'
 
 /** Table and foreign key of each kind. Only these constants ever reach an SQL text. */
 export const KIND = {
@@ -318,7 +318,7 @@ export async function settleVersion(
 ): Promise<{ version: number; bundle: ContentBundle }> {
   const bundle = await liveBundle(db, data, kind, row.id)
   const last = await revisionBundle(db, kind, row.id, row.current_version)
-  if (last && JSON.stringify(last) === JSON.stringify(bundle)) {
+  if (last && showsTheSame(last, bundle)) {
     return { version: row.current_version, bundle }
   }
   const version = row.current_version + 1

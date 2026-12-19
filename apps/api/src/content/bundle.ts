@@ -320,6 +320,26 @@ function eachPart(bundle: ContentBundle, change: <B extends Part>(part: B) => B)
   return { ...bundle, dashboards: all(bundle.dashboards), worksheets: all(bundle.worksheets) }
 }
 
+/**
+ * Whether two versions show the same. The classification of the data does not count: it
+ * decides who may see a version, and is looked up again every time.
+ */
+export function showsTheSame(a: ContentBundle, b: ContentBundle): boolean {
+  const shown = (bundle: ContentBundle) =>
+    JSON.stringify(
+      eachPart(bundle, (part) => ({
+        ...part,
+        datasets: Object.fromEntries(
+          Object.entries(part.datasets).map(([id, dataset]) => [
+            id,
+            { ...dataset, classification: 'TERBUKA' as const },
+          ]),
+        ),
+      })),
+    )
+  return shown(a) === shown(b)
+}
+
 /** A bundle as it goes out: the checked formulas are only there to work the figures out. */
 export function withoutFormulas(bundle: ContentBundle): ContentBundle {
   return eachPart(bundle, (part) => ({

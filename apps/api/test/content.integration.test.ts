@@ -374,6 +374,30 @@ describe('the way to the public', () => {
     await admin.patch(`/admin/shares/${link.id}`, { is_active: false })
   })
 
+  it('asks for the version that was saved, also when its data was opened afterwards', async () => {
+    await closeData()
+    const chart = await made(editor, 'worksheets', worksheet())
+    const page = await made(editor, 'dashboards', dashboard(chart.id))
+    const story = await made(editor, 'stories', {
+      title: unique('Cerita '),
+      slides: [
+        { key: 's1', title: 'Pembuka', narrative: 'Lowongan naik.', dashboard_id: page.id },
+        { key: 's2', worksheet_id: chart.id },
+      ],
+    })
+    await openData()
+    for (const path of [`worksheets/${chart.id}`, `dashboards/${page.id}`, `stories/${story.id}`]) {
+      const asked = await editor.post(`${ws}/${path}/request`, {})
+      expect(asked.json.pending, path).toMatchObject({ version_number: 1 })
+      expect((await editor.delete(`${ws}/${path}/request`)).status, path).toBe(200)
+    }
+    // What readers do see still makes a new version.
+    await editor.put(`${ws}/worksheets/${chart.id}`, worksheet('Judul Lain'))
+    const changed = await editor.post(`${ws}/stories/${story.id}/request`, {})
+    expect(changed.json.pending).toMatchObject({ version_number: 2 })
+    await editor.delete(`${ws}/stories/${story.id}/request`)
+  })
+
   it('keeps names and formulas as they were approved', async () => {
     const data = await newDataset(editor, 'Rumus')
     const path = `${ws}/datasets/${data}`
