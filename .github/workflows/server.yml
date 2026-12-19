@@ -1,0 +1,208 @@
+name: Server
+
+# Installs the site on an empty Linux machine, command by command as docs/deploy/vps-deploy.md
+# says, and then does what an administrator may have to do one day: update, back up, restore,
+# go back, start again. All data in here is made up and every password is new for each run.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - .github/**
+      - .htaccess
+      - apps/web/public/.htaccess
+      - apps/api/package.json
+      - database/**
+      - ops/**
+      - package-lock.json
+      - scripts/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API with MariaDB 10.4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash ${{ github.workspace }}/.github/step.sh {0}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start MariaDB
+        run: bash .github/mariadb.sh 3316 .local-db
+      - name: Accounts and settings of a developer
+        run: |
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          docker cp .local-db/root-client.cnf mariadb:/root/client.cnf
+          docker exec mariadb mysql --defaults-extra-file=/root/client.cnf -e "
+            CREATE USER 'dashboard_dev'@'127.0.0.1' IDENTIFIED BY '$password';
+            CREATE USER 'dashboard_dev'@'localhost' IDENTIFIED BY '$password';"
+          cp apps/api/.env.example apps/api/.env
+          printf 'DB_HOST=127.0.0.1\nDB_PORT=3316\nDB_NAME=dashboard\nDB_USER=dashboard_dev\nDB_PASSWORD=%s\n' \
+            "$password" >>apps/api/.env
+      - run: npm run test:integration
+
+  install:
+    name: Install, update, back up and restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SITE: https://dashboard.test/dashboard/
+      APP: /var/www/html/dashboard
+      DATA: /home/dashboard/dashboard-data
+    defaults:
+      run:
+        shell: bash ${{ github.workspace }}/.github/step.sh {0}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: An empty server without Node.js
+        run: |
+          for name in node npm npx corepack; do
+            while command -v "$name" >/dev/null; do sudo rm -f "$(command -v "$name")"; hash -r; done
+          done
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apache2 mariadb-client cron >/dev/null
+          mysqldump --version
+
+      - name: Apache in the same set-up as the server
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=dashboard.test \
+            -addext subjectAltName=DNS:dashboard.test -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem"
+          sudo install -m 644 "$RUNNER_TEMP/cert.pem" /etc/ssl/certs/dashboard.pem
+          sudo install -m 600 "$RUNNER_TEMP/key.pem" /etc/ssl/private/dashboard.key
+          sudo install -m 644 "$RUNNER_TEMP/cert.pem" /usr/local/share/ca-certificates/dashboard.crt
+          sudo update-ca-certificates
+          echo '127.0.0.1 dashboard.test' | sudo tee -a /etc/hosts
+          sudo tee /etc/apache2/sites-available/dashboard.conf >/dev/null <<'CONF'
+          <VirtualHost *:80>
+            ServerName dashboard.test
+            DocumentRoot /var/www/html
+          </VirtualHost>
+          <VirtualHost *:443>
+            ServerName dashboard.test
+            DocumentRoot /var/www/html
+            SSLEngine on
+            SSLCertificateFile /etc/ssl/certs/dashboard.pem
+            SSLCertificateKeyFile /etc/ssl/private/dashboard.key
+          </VirtualHost>
+          <Directory /var/www/html>
+            Options Indexes FollowSymLinks
+            AllowOverride All
+            Require all granted
+          </Directory>
+          CONF
+          sudo a2enmod -q rewrite proxy proxy_http headers ssl deflate filter
+          sudo a2dissite -q 000-default
+          sudo a2ensite -q dashboard
+          sudo systemctl restart apache2
+
+      - name: Start MariaDB
+        run: bash .github/mariadb.sh 3306 "$RUNNER_TEMP/db"
+
+      - name: Database scripts 1 to 3
+        run: |
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          (umask 077 && printf '%s' "$password" >"$RUNNER_TEMP/db/app-password")
+          client=(mysql --defaults-extra-file="$RUNNER_TEMP/db/root-client.cnf" --default-character-set=utf8mb4)
+          "${client[@]}" <database/01_tabel.sql
+          "${client[@]}" <database/01_tabel.sql
+          sed "s/GANTI_KATA_SANDI_APLIKASI/$password/" database/03_akun_contoh.sql | "${client[@]}"
+          "${client[@]}" -N <database/02_periksa.sql | tee "$RUNNER_TEMP/periksa.txt"
+          [ "$(grep -c 'OK$' "$RUNNER_TEMP/periksa.txt")" = "$(wc -l <"$RUNNER_TEMP/periksa.txt")" ]
+
+      - name: Clone, check and set up
+        run: |
+          sudo git clone -q "https://github.com/$GITHUB_REPOSITORY.git" "$APP"
+          cd "$APP"
+          sudo bash ops/dashboard.sh check
+          sudo PUBLIC_URL="$SITE" bash ops/dashboard.sh setup
+          password="$(cat "$RUNNER_TEMP/db/app-password")"
+          sudo sed -i "s/__DB_USER__/dashboard_app/; s/__DB_PASSWORD__/$password/" "$DATA/config/api.env"
+          [ "$(sudo stat -c %a "$DATA/config/api.env")" = 600 ]
+          sudo crontab -l -u dashboard | grep -c 'ops/dashboard.sh'
+
+      - name: First installation
+        run: |
+          cd "$APP"
+          sudo bash ops/dashboard.sh deploy "$GITHUB_SHA"
+
+      - name: Public address
+        run: |
+          cd "$APP"
+          sudo bash ops/dashboard.sh smoke
+          ps -o user= -p "$(sudo cat "$DATA/run/api.pid")" | grep -x dashboard
+
+      - name: First administrator signs in
+        run: |
+          cd "$APP"
+          sudo bash ops/dashboard.sh create-admin --email admin@example.test --name 'Admin Contoh' >"$RUNNER_TEMP/admin.txt"
+          sudo bash ops/dashboard.sh protect-admin --email admin@example.test
+          password="$(grep -A 1 'Temporary password' "$RUNNER_TEMP/admin.txt" | tail -n 1 | tr -d ' ')"
+          echo "::add-mask::$password"
+          (umask 077 && printf '{"email":"admin@example.test","password":"%s","remember":false}' "$password" >"$RUNNER_TEMP/login.json")
+          curl -sS -o "$RUNNER_TEMP/user.json" -D - -c "$RUNNER_TEMP/cookies" -H 'Content-Type: application/json' \
+            -H 'Origin: https://dashboard.test' --data @"$RUNNER_TEMP/login.json" "${SITE}api/v1/auth/login" |
+            sed -E 's/(set-cookie: [^=]+=)[^;]*/\1***/I'
+          grep -q '"email":"admin@example.test"' "$RUNNER_TEMP/user.json"
+          curl -fsS -b "$RUNNER_TEMP/cookies" "${SITE}api/v1/auth/me" | grep -q 'SUPER_ADMIN'
+
+      - name: Other websites cannot sign in with it
+        run: |
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://lain.test' \
+            --data @"$RUNNER_TEMP/login.json" "${SITE}api/v1/auth/login")"
+          echo "answer: $code"
+          [ "$code" = 403 ]
+
+      - name: Backup and test restore
+        run: |
+          cd "$APP"
+          sudo install -o dashboard -m 600 "$RUNNER_TEMP/db/root-client.cnf" /home/dashboard/admin.cnf
+          sudo bash ops/dashboard.sh backup uji
+          folder="$(sudo find "$DATA/backups" -maxdepth 1 -name '*-uji')"
+          sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf bash ops/dashboard.sh restore "$folder"
+
+      - name: Restore into the live database
+        run: |
+          cd "$APP"
+          folder="$(sudo find "$DATA/backups" -maxdepth 1 -name '*-uji')"
+          echo dashboard | sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf \
+            script -qec "bash ops/dashboard.sh restore $folder --production" /dev/null
+          sudo bash ops/dashboard.sh status | tee "$RUNNER_TEMP/status.txt"
+          grep -q 'API berjalan' "$RUNNER_TEMP/status.txt"
+          curl -sS -o "$RUNNER_TEMP/user.json" -H 'Content-Type: application/json' -H 'Origin: https://dashboard.test' \
+            --data @"$RUNNER_TEMP/login.json" "${SITE}api/v1/auth/login"
+          grep -q '"email":"admin@example.test"' "$RUNNER_TEMP/user.json"
+
+      - name: The API stops by accident
+        run: |
+          cd "$APP"
+          sudo kill -9 "$(sudo cat "$DATA/run/api.pid")"
+          sleep 1
+          sudo bash ops/dashboard.sh watchdog
+          sudo bash ops/dashboard.sh status | tee "$RUNNER_TEMP/status.txt"
+          grep -q 'API berjalan' "$RUNNER_TEMP/status.txt"
+
+      - name: Update and go back
+        run: |
+          cd "$APP"
+          sudo cp ops/update.sh.example update.sh && sudo chmod +x update.sh
+          sudo ./update.sh "$GITHUB_SHA"
+          sudo bash ops/dashboard.sh rollback
+          sudo bash ops/dashboard.sh smoke
+          sudo bash ops/dashboard.sh maintenance --dry-run
+          sudo bash ops/dashboard.sh logs 20
