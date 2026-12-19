@@ -135,7 +135,7 @@ function Entry({ entry, people }: { entry: AuditLogEntry; people: People }) {
           <button
             type="button"
             onClick={() => setAll(true)}
-            className="inline-flex min-h-9 items-center text-xs font-semibold text-brand-700 hover:underline"
+            className="inline-flex min-h-9 items-center text-xs font-semibold text-brand-700 hover:underline pointer-coarse:min-h-11"
           >
             {t('admin.audit.more', { count: details.length - SHORT })}
           </button>

@@ -68,7 +68,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-brand-700 px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-white"
       >
         {t('shell.skipToContent')}
       </a>
@@ -110,9 +110,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
       <AnnouncementBanner />
 
       <div
-        className={`flex-1 ${
+        className={`flex flex-1 flex-col ${
           wide
-            ? 'flex flex-col'
+            ? ''
             : 'lg:grid lg:grid-cols-[288px_minmax(0,1fr)] xl:grid-cols-[304px_minmax(0,1fr)]'
         }`}
       >
@@ -122,7 +122,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </aside>
         )}
 
-        <div className={`flex min-w-0 flex-col ${wide ? 'flex-1' : ''}`}>
+        <div className="flex min-w-0 flex-1 flex-col">
           <main
             id="main"
             tabIndex={-1}

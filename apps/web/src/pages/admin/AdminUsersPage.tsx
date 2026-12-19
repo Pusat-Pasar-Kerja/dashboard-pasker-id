@@ -151,7 +151,7 @@ function AccountRow({ account, me }: { account: AdminUserDto; me: CurrentUser })
               <li key={space.workspace_code}>
                 <Link
                   to={spacePath(space.workspace_code, 'anggota')}
-                  className="font-medium text-brand-700 hover:underline"
+                  className="tap-area font-medium text-brand-700 hover:underline"
                 >
                   {space.workspace_code}
                 </Link>{' '}

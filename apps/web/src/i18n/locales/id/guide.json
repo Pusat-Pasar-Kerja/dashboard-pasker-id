@@ -70,7 +70,7 @@
       "facts": [
         "**Data per** adalah tanggal terakhir yang dicakup datanya. **Diperbarui** adalah waktu datanya diambil.",
         "**$t(chart.noValue)** bukan berarti nol. Angkanya memang belum ada.",
-        "Angka tentang kelompok yang kurang dari 10 orang disamarkan, supaya tidak ada orang yang bisa dikenali.",
+        "Angka tentang kelompok yang terlalu kecil disamarkan, supaya tidak ada orang yang bisa dikenali.",
         "Saat mengutip angka, tulis juga sumber dan tanggal datanya."
       ]
     },
@@ -187,7 +187,7 @@
       "intro": "Data baru selalu dimulai sebagai **$t(data.classification.TERBATAS)**. Hanya Admin yang bisa menandainya **$t(data.classification.TERBUKA)**.",
       "facts": [
         "Hanya data **$t(data.classification.TERBUKA)** yang bisa tampil di halaman publik.",
-        "Pilih **$t(data.protect.peopleYes)** untuk data yang berisi orang, supaya kelompok yang kurang dari 10 orang disamarkan.",
+        "Pilih **$t(data.protect.peopleYes)** untuk data yang berisi orang, supaya kelompok yang terlalu kecil disamarkan.",
         "Baris rinci data orang hanya terbuka lewat **$t(data.grant.title)**, lengkap dengan keperluan dan tanggal berakhirnya. Setiap kali dibuka, tercatat di **$t(nav.audit)**.",
         "Baris rinci tidak pernah tampil di halaman publik."
       ]

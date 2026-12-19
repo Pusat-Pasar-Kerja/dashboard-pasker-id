@@ -173,7 +173,7 @@ function ContentCard({
             <span className="min-w-0">{title}</span>
           </span>
           {item.description && (
-            <span className="line-clamp-2 text-sm text-ink-muted">{item.description}</span>
+            <span className="line-clamp-4 text-sm text-ink-muted">{item.description}</span>
           )}
           <span
             className={`mt-auto flex min-h-11 items-end text-xs text-ink-muted ${canEdit ? 'pr-11' : ''}`}

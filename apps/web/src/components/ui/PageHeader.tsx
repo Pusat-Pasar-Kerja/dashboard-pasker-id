@@ -37,7 +37,10 @@ export function PageHeader({
               <li key={`${crumb.label}-${index}`} className="flex items-center gap-1">
                 {index > 0 && <ChevronRight aria-hidden="true" className="size-3.5" />}
                 {crumb.to ? (
-                  <Link to={crumb.to} className="rounded hover:text-brand-700 hover:underline">
+                  <Link
+                    to={crumb.to}
+                    className="tap-area rounded hover:text-brand-700 hover:underline"
+                  >
                     {crumb.label}
                   </Link>
                 ) : (

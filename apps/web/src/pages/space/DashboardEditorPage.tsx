@@ -308,7 +308,7 @@ function DashboardEditor({
                           setPageKey(p.key)
                           setSelected(null)
                         }}
-                        className="inline-flex min-h-9 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap hover:bg-brand-50 aria-[current=page]:bg-brand-700 aria-[current=page]:text-white"
+                        className="inline-flex min-h-9 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap hover:bg-brand-50 pointer-coarse:min-h-11 aria-[current=page]:bg-brand-700 aria-[current=page]:text-white"
                       >
                         {inLocale(locale, p.title, p.title_en) || t('editor.pages.unnamed')}
                       </button>

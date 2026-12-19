@@ -109,8 +109,9 @@ export function DataTable({
                     <button
                       type="button"
                       onClick={() => choose(column)}
+                      // The arrow of a figure stands before its name: both end where the figures end.
                       className={`flex w-full items-center gap-1 px-3 py-2 text-xs font-bold text-brand-800 hover:bg-brand-100 ${
-                        column < dims ? 'justify-start text-left' : 'justify-end text-right'
+                        column < dims ? 'text-left' : 'flex-row-reverse text-right'
                       }`}
                     >
                       <span className="break-words">{name}</span>

@@ -46,7 +46,7 @@
   --color-pastel-sky-ink: #12597f;
 
   --color-logo-ink: #15406a;
-  --color-logo-muted: #6b7a8c;
+  --color-logo-muted: #5b6a7c;
 
   --color-ink: #1d2939;
   --color-ink-muted: #556273;
@@ -65,6 +65,22 @@
   --color-info-soft: #e3f0fb;
   --color-neutral: #556273;
   --color-neutral-soft: #edf2f8;
+
+  /*
+   * The same colours as text. The dark theme lifts these and not the fills above, for every
+   * state of a text alike: plain, hovered, picked.
+   */
+  --text-color-brand-500: var(--color-brand-500);
+  --text-color-brand-600: var(--color-brand-600);
+  --text-color-brand-700: var(--color-brand-700);
+  --text-color-brand-800: var(--color-brand-800);
+  --text-color-brand-900: var(--color-brand-900);
+  --text-color-teal-600: var(--color-teal-600);
+  --text-color-teal-700: var(--color-teal-700);
+  --text-color-danger: var(--color-danger);
+  --text-color-warning: var(--color-warning);
+  --text-color-success: var(--color-success);
+  --text-color-info: var(--color-info);
 
   --font-sans:
     'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
@@ -341,6 +357,54 @@ select:not([multiple]):not([size]) {
   }
 }
 
+/* A slider in the colours of the theme; the browser's own is a white bar on a dark page. */
+@utility slider {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--color-line-strong);
+  }
+  &::-moz-range-track {
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--color-line-strong);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: -0.4375rem;
+    border: 2px solid var(--color-surface);
+    border-radius: 999px;
+    background: var(--color-brand-700);
+    box-shadow: 0 0 0 1px var(--color-brand-700);
+  }
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--color-surface);
+    border-radius: 999px;
+    background: var(--color-brand-700);
+    box-shadow: 0 0 0 1px var(--color-brand-700);
+  }
+}
+
+/* A link of one line of text that a finger can hit: the area grows, the look stays. */
+@utility tap-area {
+  position: relative;
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -0.75rem -0.25rem;
+    }
+  }
+}
+
 /* ------------------------------------------------------------------------------------------
  * Charts and the dashboard canvas
  * ---------------------------------------------------------------------------------------- */
@@ -529,8 +593,8 @@ html[data-reduce-motion='on'] ::after {
 
 /*
  * Dark theme: the same Kemnaker blues on a deep navy canvas. Neutral and tint tokens flip;
- * blue/status tokens keep their role as button fills (white text stays >= 4.5:1), and the
- * text utilities that use them are lifted to light shades below.
+ * blue/status tokens keep their role as button fills (white text stays >= 4.5:1), and their
+ * --text-color twins are lifted to light shades.
  */
 html[data-theme='dark'] {
   color-scheme: dark;
@@ -570,33 +634,20 @@ html[data-theme='dark'] {
   --color-info-soft: #112a42;
   --color-neutral: #a9b8ca;
   --color-neutral-soft: #1a2c44;
+  --text-color-brand-500: #8fc2f3;
+  --text-color-brand-600: #8fc2f3;
+  --text-color-brand-700: #8fc2f3;
+  --text-color-brand-800: #d7e8fa;
+  --text-color-brand-900: #d7e8fa;
+  --text-color-teal-600: #62d5c3;
+  --text-color-teal-700: #62d5c3;
+  --text-color-danger: #ff9d93;
+  --text-color-warning: #f4c56a;
+  --text-color-success: #6fd7a4;
+  --text-color-info: #8fc6f3;
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4);
   --shadow-sm: 0 8px 24px -10px rgb(0 0 0 / 0.6), 0 1px 2px 0 rgb(0 0 0 / 0.4);
   --shadow-lg: 0 18px 44px -14px rgb(0 0 0 / 0.7), 0 2px 6px 0 rgb(0 0 0 / 0.4);
-}
-html[data-theme='dark'] :is(.text-brand-500, .text-brand-600, .text-brand-700) {
-  color: #8fc2f3;
-}
-html[data-theme='dark'] .hover\:text-brand-700:hover {
-  color: #b5d7f8;
-}
-html[data-theme='dark'] :is(.text-brand-800, .text-brand-900) {
-  color: #d7e8fa;
-}
-html[data-theme='dark'] :is(.text-teal-600, .text-teal-700) {
-  color: #62d5c3;
-}
-html[data-theme='dark'] :is(.text-danger, .hover\:text-danger:hover) {
-  color: #ff9d93;
-}
-html[data-theme='dark'] .text-warning {
-  color: #f4c56a;
-}
-html[data-theme='dark'] .text-success {
-  color: #6fd7a4;
-}
-html[data-theme='dark'] .text-info {
-  color: #8fc6f3;
 }
 html[data-theme='dark'] .card-pasker {
   background-image: linear-gradient(165deg, #152842, #122136);
@@ -666,7 +717,7 @@ html[data-theme='contrast'] .board-banner-shade {
   background-image: none;
   background-color: rgb(3 27 54 / 0.92);
 }
-html[data-theme='contrast'] a:not([class*='bg-']) {
+html[data-theme='contrast'] a:not([class*='bg-'], .brand-link) {
   text-decoration-line: underline;
   text-underline-offset: 0.2em;
 }

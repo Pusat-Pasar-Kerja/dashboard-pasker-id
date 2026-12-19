@@ -104,7 +104,7 @@ export function StoryView({
             const active = i === at
             const name = slideName(story, s, locale)
             return (
-              <li key={s.key} className="min-w-40 flex-1 snap-center">
+              <li key={s.key} className="min-w-52 flex-1 snap-center">
                 <button
                   type="button"
                   aria-current={active ? 'step' : undefined}
@@ -124,7 +124,7 @@ export function StoryView({
                   >
                     {i + 1}
                   </span>
-                  <span className="line-clamp-2 break-words">{name}</span>
+                  <span className="line-clamp-3 break-words">{name}</span>
                 </button>
               </li>
             )

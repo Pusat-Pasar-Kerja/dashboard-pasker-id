@@ -459,6 +459,7 @@
     "leadOne": "Pilih satu penggantinya.",
     "kind": "Jenis",
     "none": "Buat dulu di tab baru, lalu kembali ke sini.",
+    "add_zero": "Tambahkan",
     "add_one": "Tambahkan {{count}}",
     "add_other": "Tambahkan {{count}}"
   },

@@ -111,11 +111,11 @@ export function GalleryPage() {
                 value={words}
                 onSearch={(value) => change('cari', value)}
               />
-              <div className="flex items-end gap-4">
+              <div className="flex items-end gap-4 max-sm:w-full">
                 <p role="status" className="pb-3 text-sm text-ink-muted">
                   {t('public.gallery.count', { count: items.length })}
                 </p>
-                <div>
+                <div className="max-sm:flex-1">
                   <label htmlFor={sortId} className="mb-1 block text-xs font-medium text-ink-muted">
                     {t('public.gallery.sort')}
                   </label>
@@ -123,7 +123,7 @@ export function GalleryPage() {
                     id={sortId}
                     value={sort}
                     onChange={(event) => change('urut', event.target.value, 'newest')}
-                    className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm"
+                    className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm max-sm:w-full"
                   >
                     {SORTS.map((name) => (
                       <option key={name} value={name}>
@@ -173,7 +173,7 @@ function GalleryCard({ item }: { item: GalleryItem }) {
           {inLocale(locale, item.title, item.title_en)}
         </span>
         {item.description && (
-          <span className="line-clamp-3 text-sm leading-relaxed text-ink-muted">
+          <span className="line-clamp-4 text-sm leading-relaxed text-ink-muted">
             {inLocale(locale, item.description, item.description_en)}
           </span>
         )}

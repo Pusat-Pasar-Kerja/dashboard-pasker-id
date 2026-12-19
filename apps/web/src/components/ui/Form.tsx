@@ -167,7 +167,7 @@ export function CheckboxField({
         {...input}
       />
       <div className="min-w-0">
-        <label htmlFor={id} className="block cursor-pointer text-sm font-medium">
+        <label htmlFor={id} className="tap-area block cursor-pointer text-sm font-medium">
           {label}
         </label>
         {hint && (

@@ -60,12 +60,12 @@ export function TopBar({
           <Link
             to={home}
             aria-label={homeLabel}
-            className="inline-flex shrink-0 items-center rounded-lg"
+            className="brand-link inline-flex min-h-11 shrink-0 items-center rounded-lg"
           >
-            <BrandMark className="size-9 text-brand-mark sm:hidden" />
-            <span className="hidden sm:inline-flex">
-              <BrandLogo size="md" />
-            </span>
+            {/* The name stands beside the mark on every phone but the narrowest. */}
+            <BrandMark className="size-9 text-brand-mark min-[360px]:hidden" />
+            <BrandLogo size="sm" className="max-[359px]:hidden sm:hidden" />
+            <BrandLogo size="md" className="max-sm:hidden" />
           </Link>
         </div>
 

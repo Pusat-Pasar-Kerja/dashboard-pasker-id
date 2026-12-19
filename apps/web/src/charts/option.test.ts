@@ -144,6 +144,19 @@ describe('drawing charts', () => {
     expect(narrow.option.yAxis.axisLabel.show).toBe(true)
   })
 
+  it('shows three years of months in half a page, and scrolls when there are far more', () => {
+    const months = (count: number) =>
+      result(
+        [MONTH],
+        Array.from({ length: count }, (_, i) => [
+          [`${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`],
+          i,
+        ]),
+      )
+    expect(draw('COMBO', months(35), { width: 485, height: 320 }).input.width).toBe(485)
+    expect(draw('BAR', months(84), { width: 485, height: 320 }).input.width).toBeGreaterThan(900)
+  })
+
   it('writes the last figure beside lines that reach the end, and above one that stops early', () => {
     const series = dim('tahun')
     const rows: [string[], number][] = []

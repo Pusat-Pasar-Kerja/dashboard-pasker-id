@@ -56,7 +56,7 @@ export function FilterItem({ item, inline = false }: { item: CanvasItem; inline?
     <div
       className={
         inline
-          ? 'w-full sm:w-56'
+          ? `w-full ${control === 'DATE_RANGE' ? 'sm:w-80' : control === 'BUTTONS' ? 'sm:w-auto' : 'sm:w-56'}`
           : 'flex h-full flex-col justify-center rounded-2xl border border-line bg-surface shadow-xs'
       }
     >
@@ -382,7 +382,7 @@ function SliderControl({ item, title, value, set }: ControlProps) {
           value={at}
           aria-valuetext={name}
           onChange={(event) => go(Number(event.target.value))}
-          className="h-9 min-w-0 flex-1 accent-brand-700"
+          className="slider h-9 min-w-0 flex-1 rounded-full"
         />
         <button
           type="button"

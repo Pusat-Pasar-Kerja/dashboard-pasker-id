@@ -17,15 +17,19 @@ function HeaderAction() {
   const { t } = useTranslation()
   const me = useCurrentUser()
   // Until we know who this is, keep the place empty: never flash "Masuk" to a signed-in user.
-  if (me.isPending) return <span aria-hidden="true" className="inline-block h-11 w-28" />
+  if (me.isPending) return <span aria-hidden="true" className="inline-block h-11 w-11 sm:w-28" />
   const target = me.data
     ? { to: lastPage(homeOf(me.data)), label: t('nav.openApp'), icon: ArrowRight }
     : { to: '/login', label: t('nav.signIn'), icon: LogIn }
   const Icon = target.icon
   return (
-    <Link to={target.to} aria-label={target.label} className={`inline-flex ${HEADER_PILL}`}>
+    <Link
+      to={target.to}
+      aria-label={target.label}
+      className={`inline-flex max-sm:w-11 max-sm:justify-center max-sm:px-0 ${HEADER_PILL}`}
+    >
       <Icon aria-hidden="true" className="size-4" />
-      <span className={me.data ? 'hidden sm:inline' : ''}>{target.label}</span>
+      <span className="hidden sm:inline">{target.label}</span>
     </Link>
   )
 }

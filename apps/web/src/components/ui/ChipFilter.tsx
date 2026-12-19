@@ -31,7 +31,7 @@ export function ChipFilter({
             type="button"
             aria-pressed={pressed}
             onClick={() => onChange(choice.value)}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors pointer-coarse:min-h-11 ${
               pressed
                 ? 'border-brand-700 bg-brand-700 font-semibold text-white'
                 : 'border-line-strong bg-surface text-ink hover:bg-brand-50'

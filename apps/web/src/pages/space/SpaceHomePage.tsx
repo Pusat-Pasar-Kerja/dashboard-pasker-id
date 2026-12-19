@@ -314,7 +314,7 @@ function DashboardCard({
           {inLocale(locale, item.title, item.title_en)}
         </span>
         {item.description && (
-          <span className="line-clamp-2 text-sm text-ink-muted">{item.description}</span>
+          <span className="line-clamp-4 text-sm text-ink-muted">{item.description}</span>
         )}
         <span className="mt-auto block pt-2 text-xs text-ink-muted">
           {t('board.list.updated', { time: formatWib(item.updated_at, locale) })}

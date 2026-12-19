@@ -2,12 +2,13 @@ import { BrandMark } from './BrandMark'
 
 /*
  * Proportions measured from the hub logos (Karirhub/Skillhub/Maganghub):
- * symbol height ~1.4x the wordmark font size, endorsement line ~0.3x, gap ~0.25x.
+ * symbol height ~1.4x the wordmark font size, gap ~0.25x. Their endorsement line is ~0.3x;
+ * ours is a little larger, because it is part of the name and has to be readable.
  */
 const SIZES = {
-  sm: { mark: 'size-[25px]', word: 'text-[18px]', tagline: 'text-[6.5px]', gap: 'gap-1' },
-  md: { mark: 'size-[33px]', word: 'text-[24px]', tagline: 'text-[7.5px]', gap: 'gap-1.5' },
-  lg: { mark: 'size-[56px]', word: 'text-[40px]', tagline: 'text-[11px]', gap: 'gap-2.5' },
+  sm: { mark: 'size-[25px]', word: 'text-[18px]', tagline: 'text-[7.5px]', gap: 'gap-1' },
+  md: { mark: 'size-[33px]', word: 'text-[24px]', tagline: 'text-[9px]', gap: 'gap-1.5' },
+  lg: { mark: 'size-[56px]', word: 'text-[40px]', tagline: 'text-[14px]', gap: 'gap-2.5' },
 } as const
 
 /**

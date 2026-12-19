@@ -459,6 +459,7 @@
     "leadOne": "Choose the one to put in its place.",
     "kind": "Kind",
     "none": "Make one in a new tab, then come back here.",
+    "add_zero": "Add",
     "add_one": "Add {{count}}",
     "add_other": "Add {{count}}"
   },

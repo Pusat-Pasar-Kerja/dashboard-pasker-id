@@ -70,7 +70,7 @@
       "facts": [
         "**Data as of** is the last date the data covers. **Refreshed** is when the data was fetched.",
         "**$t(chart.noValue)** does not mean zero. There is no figure yet.",
-        "Figures about groups of fewer than 10 people are masked, so that nobody can be recognised.",
+        "Figures about groups that are too small are masked, so that nobody can be recognised.",
         "When you quote a figure, name its source and date too."
       ]
     },
@@ -187,7 +187,7 @@
       "intro": "New data always starts as **$t(data.classification.TERBATAS)**. Only an administrator can mark it as **$t(data.classification.TERBUKA)**.",
       "facts": [
         "Only **$t(data.classification.TERBUKA)** data can show on public pages.",
-        "Choose **$t(data.protect.peopleYes)** for data that contains people, so that groups of fewer than 10 people are masked.",
+        "Choose **$t(data.protect.peopleYes)** for data that contains people, so that groups that are too small are masked.",
         "Detail rows about people open only through **$t(data.grant.title)**, with a purpose and an end date. Every view is recorded in the **$t(nav.audit)**.",
         "Detail rows never show on public pages."
       ]

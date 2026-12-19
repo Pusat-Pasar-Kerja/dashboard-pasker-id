@@ -34,17 +34,37 @@ function Mark({
   const soft = { fill: 'currentColor', opacity: 0.16 }
   if (width < 4 || height < 3) return null
   switch (item.chart) {
-    case 'KPI':
+    case 'KPI': {
+      // The figure, and its small line where there is room for one.
+      const large = height > 30
       return (
-        <rect
-          x={left}
-          y={top}
-          width={Math.min(width, 26)}
-          height={Math.min(8, height)}
-          rx={2}
-          fill={first}
-        />
+        <>
+          <rect
+            x={left}
+            y={top}
+            width={Math.min(width, large ? 72 : 26)}
+            height={Math.min(large ? 20 : 8, height)}
+            rx={large ? 4 : 2}
+            fill={first}
+          />
+          {large && (
+            <polyline
+              points={[0.9, 0.6, 0.75, 0.4, 0.5, 0.1]
+                .map(
+                  (s, i, all) =>
+                    `${left + (width * i) / (all.length - 1)},${top + 28 + (height - 28) * s}`,
+                )
+                .join(' ')}
+              fill="none"
+              stroke={first}
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+        </>
       )
+    }
     case 'BAR':
     case 'COMBO': {
       const count = Math.max(3, Math.min(8, Math.floor(width / 9)))
@@ -120,7 +140,8 @@ function Mark({
       )
     }
     case 'DONUT': {
-      const r = Math.min(width, height) / 2 - 2
+      // The ring is as thick as 0.55 r, half of it outside the circle.
+      const r = (Math.min(width, height) / 2 - 1) / 1.275
       const around = 2 * Math.PI * r
       const middle = { cx: x + w / 2, cy: top + height / 2, r, fill: 'none', strokeWidth: r * 0.55 }
       return r > 3 ? (
@@ -138,7 +159,7 @@ function Mark({
     case 'MAP':
     case 'HEATMAP':
     case 'TREEMAP': {
-      const size = 8
+      const size = Math.max(8, Math.sqrt((width * height) / 72))
       const columns = Math.max(2, Math.floor(width / size))
       const rows = Math.max(1, Math.floor(height / size))
       return (
@@ -179,13 +200,14 @@ function Mark({
       )
     case 'TABLE': {
       const count = Math.max(2, Math.min(8, Math.floor(height / 6)))
+      const step = Math.max(6, height / count)
       return (
         <>
           {Array.from({ length: count }, (_, i) => (
             <rect
               key={i}
               x={left}
-              y={top + i * 6}
+              y={top + i * step}
               width={width}
               height={i === 0 ? 3.5 : 1.5}
               {...(i === 0 ? { fill: first } : soft)}
@@ -222,8 +244,9 @@ export function Sketch({
   const theme = useChartTheme()
   const colors = paletteColors(palette ?? 'PASKER', theme.dark)
   const rows = items.reduce((max, item) => Math.max(max, item.y + item.h), 0)
-  // Rows as high as on a real page, squeezed a little when the page is long.
-  const row = Math.max(6, Math.min(11, HEIGHT / Math.max(1, rows)))
+  // Rows as high as on a real page, squeezed a little when the page is long. One chart on its
+  // own fills the picture.
+  const row = items.length === 1 ? HEIGHT / rows : Math.max(6, Math.min(11, HEIGHT / rows))
   return (
     <svg
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}

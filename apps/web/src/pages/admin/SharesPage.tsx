@@ -84,7 +84,7 @@ function ShareCard({ share, spaceName }: { share: ShareLinkDto; spaceName: strin
           <h2 className="text-base font-semibold break-words">
             <Link
               to={contentPath(share.workspace_code, content.kind, content.id)}
-              className="hover:text-brand-700 hover:underline"
+              className="tap-area hover:text-brand-700 hover:underline"
             >
               {content.title}
             </Link>

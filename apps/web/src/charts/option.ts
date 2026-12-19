@@ -99,10 +99,12 @@ export function innerSize(
     return { width, height: Math.max(height, Math.round(n * row + 44)) }
   }
   if (type === 'BAR' || type === 'COMBO') {
-    const needs = (least: number) => Math.round(n * Math.max(least, beside * 10 + 8)) + 48
+    const time = isTime(shape.dim)
+    const needs = (least: number, each: number) =>
+      Math.round(n * Math.max(least, beside * each + each - 2)) + 48
     // A little less room per column is better than a chart whose last column is out of sight.
-    if (width >= needs(isTime(shape.dim) ? 12 : 26)) return { width, height }
-    return { width: needs(isTime(shape.dim) ? 12 : 34), height }
+    if (width >= (time ? needs(9, 5) : needs(26, 10))) return { width, height }
+    return { width: time ? needs(12, 7) : needs(34, 10), height }
   }
   if (type === 'HEATMAP') {
     return {
@@ -164,12 +166,16 @@ const tooltip = (input: ChartInput, extra: Record<string, unknown>) =>
 const dimmed = (input: ChartInput, member: Member | undefined) =>
   Boolean(input.selected && member && (member.other || !input.selected.has(member.key)))
 
+/**
+ * The room of the plot. Names on the axes make it smaller where they would leave the picture;
+ * on the right they may stand in the room kept for the figures beside the lines.
+ */
 const grid = (left: number, right: number, top: number, bottom: number) => ({
   left,
   right,
   top,
   bottom,
-  outerBoundsMode: 'same',
+  outerBounds: { left, right: Math.min(right, 2), top, bottom },
   outerBoundsContain: 'axisLabel',
 })
 
@@ -617,7 +623,7 @@ function cartesian(input: ChartInput): Drawing {
     splitLine: { show: false },
     position: 'right',
   }
-  const right = longest > 0 ? longest + 12 : hasRight ? 0 : 10
+  const right = longest > 0 ? longest + 16 : hasRight ? 0 : 10
 
   return {
     option: {
