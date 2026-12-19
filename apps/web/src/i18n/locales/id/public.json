@@ -8,8 +8,6 @@
     "newest": "Terbaru",
     "popular": "Paling Banyak Dilihat",
     "name": "Urut Nama",
-    "kind": "Jenis",
-    "allKinds": "Semua Jenis",
     "count_one": "{{count}} tayangan",
     "count_other": "{{count}} tayangan",
     "views_one": "{{count}} kali dilihat",

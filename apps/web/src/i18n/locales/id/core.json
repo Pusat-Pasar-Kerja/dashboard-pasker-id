@@ -85,7 +85,6 @@
     "save": "Simpan",
     "cancel": "Batal",
     "edit": "Ubah",
-    "create": "Buat",
     "add": "Tambah",
     "remove": "Keluarkan",
     "archive": "Arsipkan",
@@ -98,16 +97,10 @@
     "duplicate": "Duplikat",
     "open": "Buka",
     "apply": "Terapkan",
-    "download": "Unduh",
-    "share": "Bagikan",
-    "next": "Lanjut",
     "reload": "Muat Ulang",
-    "more": "Tindakan Lain",
     "moveUp": "Naikkan",
     "moveDown": "Turunkan",
     "removeThis": "Buang",
-    "refresh": "Segarkan",
-    "showAll": "Tampilkan Semua",
     "undo": "Urungkan",
     "redo": "Ulangi"
   },
@@ -118,9 +111,7 @@
     "tooShort": "Terlalu pendek (minimal {{min}} karakter)",
     "unsavedTitle": "Tinggalkan halaman ini?",
     "unsavedBody": "Perubahan yang belum disimpan akan hilang.",
-    "leave": "Tinggalkan",
-    "conflict": "Data ini sudah diubah orang lain. Muat ulang untuk melihat versi terbaru.",
-    "alreadyUsed": "Sudah dipakai"
+    "leave": "Tinggalkan"
   },
   "states": {
     "loading": "Memuat data…",
@@ -128,15 +119,13 @@
     "filteredTitle": "Tidak Ada Hasil",
     "errorTitle": "Data gagal dimuat",
     "loadingPage": "Memuat halaman...",
-    "saving": "Menyimpan…",
     "noSearchResult": "Tidak ada yang cocok dengan pencarian ini."
   },
   "filters": {
     "keyword": "Kata Kunci",
     "all": "Semua",
     "more": "Saring Lebih Lanjut",
-    "status": "Status",
-    "type": "Jenis"
+    "status": "Status"
   },
   "pagination": {
     "label": "Navigasi Halaman",
@@ -168,12 +157,7 @@
     "status": "Status",
     "role": "Peran",
     "description": "Deskripsi",
-    "updatedAt": "Diperbarui",
-    "createdAt": "Dibuat",
-    "actions": "Tindakan",
-    "type": "Jenis",
     "title": "Judul",
-    "titleEn": "Judul (English)",
     "nameEn": "Nama (English)",
     "descriptionEn": "Deskripsi (English)"
   },

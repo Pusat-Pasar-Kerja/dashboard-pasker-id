@@ -85,7 +85,6 @@
     "save": "Save",
     "cancel": "Cancel",
     "edit": "Edit",
-    "create": "Create",
     "add": "Add",
     "remove": "Remove",
     "archive": "Archive",
@@ -98,16 +97,10 @@
     "duplicate": "Duplicate",
     "open": "Open",
     "apply": "Apply",
-    "download": "Download",
-    "share": "Share",
-    "next": "Next",
     "reload": "Reload",
-    "more": "More Actions",
     "moveUp": "Move Up",
     "moveDown": "Move Down",
     "removeThis": "Remove",
-    "refresh": "Refresh",
-    "showAll": "Show All",
     "undo": "Undo",
     "redo": "Redo"
   },
@@ -118,9 +111,7 @@
     "tooShort": "Too short (at least {{min}} characters)",
     "unsavedTitle": "Leave this page?",
     "unsavedBody": "Unsaved changes will be lost.",
-    "leave": "Leave",
-    "conflict": "Someone else changed this item. Reload to see the latest version.",
-    "alreadyUsed": "Already used"
+    "leave": "Leave"
   },
   "states": {
     "loading": "Loading data…",
@@ -128,15 +119,13 @@
     "filteredTitle": "No Results",
     "errorTitle": "Could not load data",
     "loadingPage": "Loading the page...",
-    "saving": "Saving…",
     "noSearchResult": "Nothing matches this search."
   },
   "filters": {
     "keyword": "Keyword",
     "all": "All",
     "more": "More Filters",
-    "status": "Status",
-    "type": "Type"
+    "status": "Status"
   },
   "pagination": {
     "label": "Pagination",
@@ -168,12 +157,7 @@
     "status": "Status",
     "role": "Role",
     "description": "Description",
-    "updatedAt": "Updated",
-    "createdAt": "Created",
-    "actions": "Actions",
-    "type": "Type",
     "title": "Title",
-    "titleEn": "Title (English)",
     "nameEn": "Name (English)",
     "descriptionEn": "Description (English)"
   },

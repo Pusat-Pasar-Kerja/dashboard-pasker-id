@@ -13,6 +13,8 @@ import { useHistory, type Edits, type History } from './use-history'
 
 /** Work that moves along from the address of a new thing to the address it gets. */
 let handedOver: { name: string; history: unknown; saved: string } | null = null
+/** With its version: work left behind must never replace what was saved after it. */
+const nameOf = (kind: ContentKind, id: string, version: number) => `${kind}:${id}:${version}`
 
 export interface Editor<Draft> extends Edits<Draft> {
   dirty: boolean
@@ -58,16 +60,16 @@ export function useEditor<Draft, Bundle extends ContentBundle>({
   const navigate = useNavigate()
   const { show } = useToast()
   const changed = useContentChanged()
-  const name = `${kind}:${detail?.id ?? ''}`
+  const name = detail ? nameOf(kind, detail.id, detail.current_version) : null
   const [start] = useState(() =>
-    detail && handedOver?.name === name
+    name && handedOver?.name === name
       ? { history: handedOver.history as History<Draft>, saved: handedOver.saved }
       : { history: initial, saved: detail ? JSON.stringify(initial) : '' },
   )
   const edits = useHistory<Draft>(start.history)
   const { value: draft, undo, redo } = edits
   const [saved, setSaved] = useState(start.saved)
-  const [created, setCreated] = useState<string | null>(null)
+  const [created, setCreated] = useState<{ id: string; version: number } | null>(null)
   const [untouched] = useState(() => JSON.stringify(initial))
 
   const save = useMutation({
@@ -84,18 +86,19 @@ export function useEditor<Draft, Bundle extends ContentBundle>({
       setSaved(JSON.stringify(sent.draft))
       changed(code, result)
       show(t('editor.saved'))
-      if (!detail) setCreated(result.id)
+      if (!detail) setCreated({ id: result.id, version: result.current_version })
     },
   })
 
   const { history } = edits
   useEffect(() => {
     if (!created) return
-    handedOver = { name: `${kind}:${created}`, history, saved }
-    void navigate(`${spacePath(code)}/${KIND_PATH[kind]}/${created}/ubah`, { replace: true })
+    handedOver = { name: nameOf(kind, created.id, created.version), history, saved }
+    const address = `${spacePath(code)}/${KIND_PATH[kind]}/${created.id}/ubah`
+    void navigate(address, { replace: true })
   }, [created, kind, code, navigate, history, saved])
   useEffect(() => {
-    if (handedOver?.name === name) handedOver = null
+    if (name && handedOver?.name === name) handedOver = null
   }, [name])
 
   const now = useMemo(() => JSON.stringify(draft), [draft])

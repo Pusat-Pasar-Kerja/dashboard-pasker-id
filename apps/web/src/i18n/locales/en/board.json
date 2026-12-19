@@ -191,7 +191,6 @@
     "slide": "Part {{at}} of {{total}}: {{title}}",
     "slides": "Story Parts",
     "previous": "Previous",
-    "next": "Next",
-    "position": "{{at}} / {{total}}"
+    "next": "Next"
   }
 }

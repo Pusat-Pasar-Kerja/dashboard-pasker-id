@@ -58,7 +58,10 @@ async function save(
       old = await contentRow(conn, kind, id, workspace.id)
       if (baseVersion !== undefined && baseVersion !== old.current_version) {
         throw new AppError(409, 'CONFLICT', 'Somebody else saved a newer version.', [
-          { field: 'base_version', message: `NEWER|${old.updater_name ?? ''}` },
+          {
+            field: 'base_version',
+            message: old.updater_name ? `NEWER|${old.updater_name}` : 'NEWER_VERSION',
+          },
         ])
       }
     }

@@ -14,6 +14,7 @@ const content = (id: string, more: Partial<ContentListItem> = {}): ContentListIt
   title_en: null,
   description: null,
   chart_type: null,
+  dataset_id: null,
   dataset_name: null,
   parts: 1,
   updated_at: `2026-12-0${id}T00:00:00.000Z`,

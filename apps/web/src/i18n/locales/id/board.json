@@ -191,7 +191,6 @@
     "slide": "Bagian {{at}} dari {{total}}: {{title}}",
     "slides": "Bagian Cerita",
     "previous": "Sebelumnya",
-    "next": "Berikutnya",
-    "position": "{{at}} / {{total}}"
+    "next": "Berikutnya"
   }
 }

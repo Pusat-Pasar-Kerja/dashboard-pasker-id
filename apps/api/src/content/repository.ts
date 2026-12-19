@@ -147,14 +147,14 @@ export async function listContent(
 ): Promise<ContentListItem[]> {
   const { table, column } = KIND[kind]
   const own = {
-    WORKSHEET: `t.subtitle AS description, t.chart_type, d.name AS dataset_name,
+    WORKSHEET: `t.subtitle AS description, t.chart_type, t.dataset_id, d.name AS dataset_name,
       (SELECT COUNT(DISTINCT p.dashboard_id) FROM dashboard_items i
          JOIN dashboard_pages p ON p.id = i.page_id
          JOIN dashboards b ON b.id = p.dashboard_id AND b.deleted_at IS NULL
         WHERE i.worksheet_id = t.id) AS parts`,
-    DASHBOARD: `t.description, NULL AS chart_type, NULL AS dataset_name,
+    DASHBOARD: `t.description, NULL AS chart_type, NULL AS dataset_id, NULL AS dataset_name,
       (SELECT COUNT(*) FROM dashboard_pages p WHERE p.dashboard_id = t.id) AS parts`,
-    STORY: `t.description, NULL AS chart_type, NULL AS dataset_name,
+    STORY: `t.description, NULL AS chart_type, NULL AS dataset_id, NULL AS dataset_name,
       (SELECT COUNT(*) FROM story_slides s WHERE s.story_id = t.id) AS parts`,
   }[kind]
   const rows = await select<
@@ -162,6 +162,7 @@ export async function listContent(
       title_en: string | null
       description: string | null
       chart_type: ChartType | null
+      dataset_id: string | null
       dataset_name: string | null
       parts: number
       request_id: string | null
@@ -204,6 +205,7 @@ export async function listContent(
       title_en: row.title_en,
       description: row.description,
       chart_type: row.chart_type,
+      dataset_id: row.dataset_id === null ? null : String(row.dataset_id),
       dataset_name: row.dataset_name,
       parts: Number(row.parts),
       visibility_code: row.visibility_code,

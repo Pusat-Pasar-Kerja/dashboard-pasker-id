@@ -8,8 +8,6 @@
     "newest": "Newest",
     "popular": "Most Viewed",
     "name": "By Name",
-    "kind": "Type",
-    "allKinds": "All Types",
     "count_one": "{{count}} item",
     "count_other": "{{count}} items",
     "views_one": "{{count}} view",

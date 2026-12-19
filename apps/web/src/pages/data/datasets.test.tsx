@@ -156,20 +156,21 @@ describe('one dataset', () => {
   })
 
   it('cannot be deleted while a chart uses it, and says which one', async () => {
-    const chart = {
-      id: '9',
-      title: 'Grafik Contoh',
-      title_en: null,
-      dataset_name: 'Lowongan Contoh',
-    }
+    const name = { title_en: null, dataset_name: 'Lowongan Contoh' }
+    const charts = [
+      { ...name, id: '9', title: 'Grafik Contoh', dataset_id: '5' },
+      // Other data may carry the same name.
+      { ...name, id: '10', title: 'Grafik Data Lain', dataset_id: '6' },
+    ]
     const { user } = show({
       ...signedIn(),
       getDataset: () => Promise.resolve(dataset({ worksheet_count: 1 })),
-      listContent: () => Promise.resolve([chart as ContentListItem]),
+      listContent: () => Promise.resolve(charts as ContentListItem[]),
     })
     await user.click(await screen.findByRole('button', { name: 'Hapus Data Ini' }))
     const dialog = screen.getByRole('alertdialog', { name: 'Hapus Lowongan Contoh?' })
     expect(await within(dialog).findByText('Grafik Contoh')).toBeInTheDocument()
+    expect(within(dialog).queryByText('Grafik Data Lain')).not.toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Hapus Data Ini' })).toBeDisabled()
   })
 

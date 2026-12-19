@@ -311,6 +311,8 @@ export interface ContentListItem extends ContentState {
   title_en: string | null
   description: string | null
   chart_type: ChartType | null
+  /** The data of a chart. Names are not unique, so compare the id. */
+  dataset_id: IdString | null
   dataset_name: string | null
   /** Pages of a dashboard, slides of a story, uses of a chart. */
   parts: number

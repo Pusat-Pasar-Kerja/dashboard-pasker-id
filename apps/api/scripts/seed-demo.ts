@@ -368,7 +368,6 @@ async function seed(): Promise<void> {
   say('Restart the API if it is running, so it forgets the previous sample.')
 }
 
-/** Empty the sample workspace through the trash, in the order things depend on each other. */
 /** The sample source of `npm run db:source`, so that the SQL Lab has something to read. */
 async function connectSource(admin: Visitor, workspaceId: string): Promise<void> {
   const name = 'Database Contoh'
@@ -389,6 +388,7 @@ async function connectSource(admin: Visitor, workspaceId: string): Promise<void>
   say('The sample source is connected.')
 }
 
+/** Empty the sample workspace through the trash, in the order things depend on each other. */
 async function clear(admin: Visitor, base: string): Promise<void> {
   for (const kind of ['stories', 'dashboards', 'worksheets', 'datasets'] as const) {
     const list = await admin.get<Pick<ContentListItem, 'id'>[]>(`${base}/${kind}`)

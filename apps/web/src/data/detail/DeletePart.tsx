@@ -29,7 +29,7 @@ export function DeletePart({ code, dataset }: { code: string; dataset: DatasetDe
   const name = inLocale(locale, dataset.name, dataset.name_en)
   const users = [
     ...(charts.data ?? [])
-      .filter((chart) => chart.dataset_name === dataset.name)
+      .filter((chart) => chart.dataset_id === dataset.id)
       .map((chart) => inLocale(locale, chart.title, chart.title_en)),
     ...dataset.relations
       .filter((relation) => relation.right_dataset.id === dataset.id)

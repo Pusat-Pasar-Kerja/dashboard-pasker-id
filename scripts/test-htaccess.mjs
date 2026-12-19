@@ -83,7 +83,7 @@ const SECRETS = [
   'apps/api/.env',
   'apps/api/src/index.ts',
   'apps/api/dist/index.js',
-  'database/02_tabel.sql',
+  'database/01_tabel.sql',
   'docs/deploy/vps-deploy.md',
   'node_modules/hono/index.js',
   'ops/dashboard.sh',
