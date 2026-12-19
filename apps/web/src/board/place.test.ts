@@ -1,7 +1,7 @@
 import type { Box, CanvasItem } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
 import { dropEmptyRows, growToFit } from './place'
-import { blocksOf, plainText } from './rich-text'
+import { blocksOf, firstLine, plainText } from './rich-text'
 
 const item = (key: string, box: Box) => ({
   item: { type: 'TEXT', config: { key }, layout: { lg: box } } as CanvasItem,
@@ -29,6 +29,22 @@ describe('growToFit', () => {
   })
 })
 
+describe('growToFit in a row of cards', () => {
+  it('keeps things that stand side by side equally high', () => {
+    const row = [
+      item('tahun', { x: 0, y: 0, w: 2, h: 2 }),
+      item('provinsi', { x: 2, y: 0, w: 2, h: 2 }),
+      item('grafik', { x: 0, y: 2, w: 4, h: 6 }),
+    ]
+    const next = growToFit(row, { tahun: 118 }, 32)
+    expect(next.map((p) => [p.item.config.key, p.box.y, p.box.h])).toEqual([
+      ['tahun', 0, 3],
+      ['provinsi', 0, 3],
+      ['grafik', 3, 6],
+    ])
+  })
+})
+
 describe('dropEmptyRows', () => {
   it('closes the rows a button left behind, and only those', () => {
     const next = dropEmptyRows([
@@ -48,6 +64,12 @@ describe('text boxes', () => {
       { kind: 'list', items: ['satu', 'dua'] },
       { kind: 'paragraph', text: 'lanjutan' },
     ])
+  })
+
+  it('calls a text by its heading or its first line', () => {
+    expect(firstLine('# Judul **Bagian**\nTulis penjelasannya di sini.')).toBe('Judul Bagian')
+    expect(firstLine('- satu\n- dua')).toBe('satu')
+    expect(firstLine('  ')).toBe('')
   })
 
   it('takes the marks out for pictures', () => {

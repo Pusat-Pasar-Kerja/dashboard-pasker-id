@@ -286,7 +286,7 @@
       "ACCOUNT_INACTIVE": "The account is inactive. Activate it before creating a reset link."
     },
     "request": {
-      "title": "Contact the Administrators",
+      "title": "Contact the Admins",
       "subtitle": "An Admin will help you recover your account. Your request goes straight to their list.",
       "introPassword": "Enter the e-mail of your account. After confirming who you are, an administrator sends you a link to set a new password.",
       "introEmail": "Enter your name and a way to reach you. An administrator will look up your account and tell you the registered e-mail.",
@@ -296,7 +296,7 @@
       "contactHint": "E.g. office WhatsApp number or another e-mail, so the administrator can confirm it is you.",
       "message": "Message to the administrators",
       "messageHintEmail": "E.g. your unit or the e-mail you think you used.",
-      "submit": "Send to the Administrators",
+      "submit": "Send to the Admins",
       "tooMany": "Too many requests from this network. Try again in 1 hour.",
       "sentTitle": "Request Sent",
       "sentBody": "If the details match an account, an administrator will contact you using the details you gave. Never share your password with anyone, administrators included."
@@ -309,7 +309,7 @@
       "doneBody": "Every device that was still signed in has been signed out. Sign in with your new password.",
       "toLogin": "Sign In Now",
       "askAgain": "Ask the administrators for a new link with the \"Forgot Password\" form.",
-      "newRequest": "Contact the Administrators",
+      "newRequest": "Contact the Admins",
       "problem": {
         "INVALID": "This link is unknown or incomplete.",
         "EXPIRED": "This link has expired.",
@@ -474,8 +474,7 @@
       "save": "Save Settings",
       "saved": "Site settings saved.",
       "noChanges": "Nothing to save.",
-      "lastChanged": "Changed {{date}} by {{name}}",
-      "isDefault": "Default Value",
+      "lastChanged": "Changed {{date}} by {{name}}.",
       "linkHours": "Reset Link Validity (Hours)",
       "linkHoursHint": "1-168 hours. Applies to links created from now on.",
       "rememberDays": "\"Keep Me Signed In\" Duration (Days)",

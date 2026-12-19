@@ -57,7 +57,12 @@ export function ColumnsStep({
       action={
         <p className="text-sm text-ink-muted tabular-nums">
           {rows !== null &&
-            `${t('data.rows', { count: rows, rows: formatNumber(rows, locale) })} · `}
+            `${
+              // A database only estimates how long its tables are.
+              source.kind === 'TABLE'
+                ? t('data.sql.aboutRows', { rows: formatNumber(rows, locale) })
+                : t('data.rows', { count: rows, rows: formatNumber(rows, locale) })
+            } · `}
           {t('data.new.kept', { count: kept.length })}
         </p>
       }

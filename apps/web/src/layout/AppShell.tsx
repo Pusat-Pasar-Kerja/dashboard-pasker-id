@@ -75,6 +75,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
       <TopBar
         frame="app"
+        panel={!wide}
         home={homeOf(me.data)}
         homeLabel={siteName}
         menuButton={
@@ -111,7 +112,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       <div
         className={`flex-1 ${
           wide
-            ? ''
+            ? 'flex flex-col'
             : 'lg:grid lg:grid-cols-[288px_minmax(0,1fr)] xl:grid-cols-[304px_minmax(0,1fr)]'
         }`}
       >
@@ -121,7 +122,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </aside>
         )}
 
-        <div className="flex min-w-0 flex-col">
+        <div className={`flex min-w-0 flex-col ${wide ? 'flex-1' : ''}`}>
           <main
             id="main"
             tabIndex={-1}

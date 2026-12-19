@@ -1,9 +1,22 @@
 import type { ColorMode, Locale } from '@dashboard/shared'
-import { useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect, useSyncExternalStore } from 'react'
+import { useI18n } from '../i18n/use-locale'
 import { applyA11y, DEFAULT_A11Y, readA11y, type Theme } from '../lib/a11y'
 
 const THEME_OF: Record<ColorMode, Theme> = { LIGHT: 'light', DARK: 'dark', AUTO: 'system' }
+
+/** The language the page on screen was shared in; the default of the site stays out of it. */
+let shared: Locale | null = null
+const listeners = new Set<() => void>()
+const share = (locale: Locale | null) => {
+  shared = locale
+  for (const listener of listeners) listener()
+}
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+export const useSharedLocale = (): Locale | null => useSyncExternalStore(subscribe, () => shared)
 
 /**
  * A shared page may have its own language and colours (set by the admin who shared it). A
@@ -11,17 +24,19 @@ const THEME_OF: Record<ColorMode, Theme> = { LIGHT: 'light', DARK: 'dark', AUTO:
  * visitor's own look comes back when they leave the page.
  */
 export function useShareLook(look: { locale: Locale | null; mode: ColorMode } | null) {
-  const { i18n } = useTranslation()
+  const i18n = useI18n()
   const locale = look?.locale ?? null
   const mode = look?.mode ?? null
 
   useEffect(() => {
-    if (!locale || i18n.language === locale) return
+    if (!locale) return
     const before = i18n.language
-    void i18n.changeLanguage(locale)
+    share(locale)
+    if (before !== locale) void i18n.changeLanguage(locale)
     return () => {
       // Only when the visitor did not change it meanwhile.
-      if (i18n.language === locale) void i18n.changeLanguage(before)
+      if (before !== locale && i18n.language === locale) void i18n.changeLanguage(before)
+      share(null)
     }
   }, [locale, i18n])
 

@@ -1,8 +1,9 @@
 import type { ContentBundle, ContentKind } from '@dashboard/shared'
 import { useMutation } from '@tanstack/react-query'
-import { Plus, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CloseButton } from '../components/ui/CloseButton'
 import { Overlay } from '../board/Overlay'
 import { Sketch } from '../components/Sketch'
 import { Button } from '../components/ui/Button'
@@ -59,14 +60,7 @@ export function ContentPicker({
             {several ? t('editor.pickChart.lead') : t('editor.pickChart.leadOne')}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-neutral-soft"
-        >
-          <X aria-hidden="true" className="size-5" />
-          <span className="sr-only">{t('actions.close')}</span>
-        </button>
+        <CloseButton onClick={onClose} first={false} />
       </header>
       {kinds.length > 1 && (
         <div className="mt-3 max-w-xs shrink-0">

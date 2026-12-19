@@ -17,7 +17,7 @@ export function SiteFooter({
   const { t } = useTranslation()
   const isApp = frame === 'app'
   const link =
-    'inline-flex min-h-8 items-center rounded-md px-1.5 text-ink-muted hover:text-brand-700 hover:underline'
+    'inline-flex min-h-8 items-center rounded-md px-1.5 pointer-coarse:min-h-11 text-ink-muted hover:text-brand-700 hover:underline'
   return (
     <footer className="border-t border-line bg-surface">
       <div

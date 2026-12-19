@@ -1,11 +1,12 @@
 import type { ContentDetail, ContentKind } from '@dashboard/shared'
 import { ArrowLeft, Eye, History, Redo2, Save, TriangleAlert, Undo2, Upload } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { LeaveGuard } from '../data/guard'
 import { KIND_PATH } from '../hooks/content'
+import { usePageTitle } from '../hooks/use-page-title'
 import { useSpace } from '../hooks/use-space'
 import { apiErrorText } from '../lib/api-errors'
 import { spacePath } from '../lib/home'
@@ -50,9 +51,7 @@ export function EditorShell<Draft>({
   const view = detail ? `${list}/${detail.id}` : null
   const back = t(`editor.back.${kind}`)
   const name = title.trim() || suggestion || t(`editor.new.${kind}`)
-  useEffect(() => {
-    document.title = `${t('actions.edit')}: ${name}`
-  }, [t, name])
+  usePageTitle(detail ? `${t('actions.edit')}: ${name}` : name)
   return (
     <div className="space-y-4">
       <LeaveGuard dirty={editor.dirty} />

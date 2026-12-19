@@ -319,10 +319,16 @@ select:not([multiple]):not([size]) {
     opacity: 0;
     transition: opacity 140ms var(--ease-soft);
   }
-  &[data-tip-align='end']::after {
+  &[data-tip-align='end']::after,
+  [role='toolbar'] > &:last-child::after,
+  [role='toolbar'] > :last-child > &::after {
     left: auto;
     right: 0;
     transform: none;
+  }
+  /* The menu it opened stands where the word would be. */
+  &[aria-expanded='true']::after {
+    display: none;
   }
   &:focus-visible::after {
     opacity: 1;

@@ -89,9 +89,9 @@ export function contrast(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
 
-/** Text that stays readable on a filled area. */
+/** Text that stays readable on a filled area (4.5:1); middle tones need plain black for it. */
 export const inkOn = (fill: string) =>
-  contrast(fill, '#ffffff') >= contrast(fill, '#0f1c2e') ? '#ffffff' : '#0f1c2e'
+  ['#ffffff', '#0f1c2e'].find((ink) => contrast(fill, ink) >= 4.5) ?? '#000000'
 
 /**
  * Which colour belongs to which member. The first chart that shows a member gives it its

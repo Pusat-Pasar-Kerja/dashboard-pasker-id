@@ -21,6 +21,7 @@
     "db:start": "node scripts/local-db.mjs start",
     "db:stop": "node scripts/local-db.mjs stop",
     "db:status": "node scripts/local-db.mjs status",
+    "db:source": "node scripts/local-db.mjs source",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "npm run db:seed -w @dashboard/api",
     "brand:share-image": "node scripts/make-share-image.mjs",

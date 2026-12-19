@@ -70,7 +70,7 @@ export function Preview({
               <button
                 type="button"
                 onClick={() => setAsTable(!asTable)}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+                className="-my-1.5 -mr-2 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 pointer-coarse:min-h-11"
               >
                 <Other aria-hidden="true" className="size-4" />
                 {asTable ? t('board.card.asChart') : t('board.card.asTable')}

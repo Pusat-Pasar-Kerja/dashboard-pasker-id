@@ -170,7 +170,7 @@ export function DataTable({
                           aria-hidden="true"
                           className="absolute inset-y-1 right-0 rounded-l opacity-20"
                           style={{
-                            width: `${(Math.abs(value) / (largest[i] as number)) * 100}%`,
+                            width: `calc((100% - 1rem) * ${Math.abs(value) / (largest[i] as number)})`,
                             backgroundColor: color,
                           }}
                         />

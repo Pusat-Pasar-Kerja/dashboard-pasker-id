@@ -12,9 +12,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useWidth } from '../../board/measure'
-import { useNeeds } from '../../board/measure'
-import { NeedsContext } from '../../board/measure'
+import { NeedsContext, useNeeds, useWidth } from '../../board/measure'
 import { boxStyle, canvasHeight, growToFit, rowHeightFor } from '../../board/place'
 import { useChartTheme } from '../../charts/theme'
 import { COLUMNS, nudge, sameBox, shifted, type Boxes, type Mode } from './moves'
@@ -186,7 +184,8 @@ export function EditCanvas({
 
   const rows = canvasRows([...boxes.values()])
   return (
-    <div className="overflow-x-auto p-1">
+    // Room above the first row for the small toolbar of a chosen card.
+    <div className="-mt-4 overflow-x-auto px-1 pt-5 pb-2">
       <p id={helpId} className="sr-only">
         {t('editor.canvas.help')}
       </p>

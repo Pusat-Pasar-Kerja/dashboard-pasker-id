@@ -8,10 +8,10 @@ import {
   Maximize2,
   Table2,
   TriangleAlert,
-  X,
 } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CloseButton } from '../components/ui/CloseButton'
 import { ChartSkeleton, ChartView } from '../charts/ChartView'
 import type { Member } from '../charts/shape'
 import { useChartWords } from '../charts/words'
@@ -146,7 +146,7 @@ export function ChartItem({ item }: { item: CanvasItem }) {
       className={`flex h-full flex-col ${
         item.config.frame === false
           ? ''
-          : `rounded-2xl border border-line bg-surface shadow-xs ${isKpi ? 'px-4 py-3' : 'p-3.5'}`
+          : `rounded-2xl border border-line bg-surface shadow-xs ${isKpi ? 'px-3 py-2.5 sm:px-4 sm:py-3' : 'p-3.5'}`
       }`}
     >
       {(withTitle || actions.length > 0) && (
@@ -165,7 +165,13 @@ export function ChartItem({ item }: { item: CanvasItem }) {
               )}
             </div>
           )}
-          <span className={withTitle ? '-mt-1.5 -mr-2 shrink-0' : 'absolute top-1 right-1 z-10'}>
+          <span
+            className={
+              withTitle
+                ? '-mt-1.5 -mr-2 shrink-0 pointer-coarse:-mt-2.5 pointer-coarse:-mr-3'
+                : 'absolute top-1 right-1 z-10'
+            }
+          >
             <ActionMenu
               label={t('board.card.menu', { title })}
               actions={actions}
@@ -174,7 +180,7 @@ export function ChartItem({ item }: { item: CanvasItem }) {
                   type="button"
                   {...props}
                   aria-label={t('board.card.menu', { title })}
-                  className="inline-flex size-9 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 aria-expanded:bg-brand-50"
+                  className="inline-flex size-9 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 aria-expanded:bg-brand-50 pointer-coarse:size-11"
                 >
                   <EllipsisVertical aria-hidden="true" className="size-4" />
                 </button>
@@ -248,15 +254,7 @@ function LargeView({
             {table ? t('board.card.asChart') : t('board.card.asTable')}
           </span>
         </button>
-        <button
-          type="button"
-          data-autofocus
-          onClick={onClose}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-neutral-soft"
-        >
-          <X aria-hidden="true" className="size-5" />
-          <span className="sr-only">{t('actions.close')}</span>
-        </button>
+        <CloseButton onClick={onClose} />
       </header>
       <div className="min-h-0 flex-1 pt-4">{children(table)}</div>
     </Overlay>

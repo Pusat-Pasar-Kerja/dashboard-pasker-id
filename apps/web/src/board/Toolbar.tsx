@@ -37,7 +37,7 @@ export interface ShareInfo {
 }
 
 const BUTTON =
-  'header-tip inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-brand-50 aria-pressed:text-brand-700 aria-expanded:bg-brand-50'
+  'header-tip inline-flex size-10 shrink-0 items-center justify-center rounded-full text-ink-muted max-sm:h-11 max-sm:w-auto max-sm:min-w-9 max-sm:flex-1 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-brand-50 aria-pressed:text-brand-700 aria-expanded:bg-brand-50'
 
 function ToolButton({
   icon: Icon,
@@ -110,12 +110,12 @@ export function Toolbar({
   const playKey = bundle.interaction.play_filter
   if (buttons.length === 0 && !actions) return null
   return (
-    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full">
       {buttons.length > 0 && (
         <div
           role="toolbar"
           aria-label={t('board.toolbar.label')}
-          className="flex items-center rounded-full border border-line bg-surface px-1 shadow-xs"
+          className="flex items-center rounded-full border border-line bg-surface px-1 shadow-xs max-sm:w-full"
         >
           {has('UNDO') && (
             <ToolButton

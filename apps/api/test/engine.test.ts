@@ -4,8 +4,6 @@ import { hideSmallGroups } from '../src/engine/aggregate.js'
 import {
   applySteps,
   convert,
-  fieldKey,
-  fieldLabel,
   guessRole,
   guessType,
   numberReader,
@@ -128,16 +126,6 @@ describe('reading values', () => {
     expect(lost).toBe(1)
   })
 
-  it('makes stable keys and readable labels', () => {
-    const taken = new Set<string>()
-    expect(fieldKey('Jumlah Orang (Laki-laki)', taken)).toBe('jumlah_orang_laki_laki')
-    expect(fieldKey('Jumlah Orang (Laki laki)', taken)).toBe('jumlah_orang_laki_laki_2')
-    expect(fieldKey('2026', taken)).toBe('kolom_2026')
-    expect(fieldLabel('jumlah_orang')).toBe('Jumlah Orang')
-    expect(fieldLabel('kode_kbji')).toBe('Kode KBJI')
-    expect(fieldLabel('Jenis Kelamin')).toBe('Jenis Kelamin')
-  })
-
   it('cleans values in order and joins the ones that become equal', () => {
     const table = makeTable(
       4,
@@ -168,6 +156,12 @@ describe('personal data', () => {
     expect(privacyOf('email_pencaker', plain, false)).toBe('PERSONAL')
     expect(privacyOf('nama_lengkap', plain, false)).toBe('PERSONAL')
     expect(privacyOf('tanggal_lahir', plain, true)).toBe('PERSONAL')
+    for (const key of ['nama_narahubung', 'no_hp', 'nomor_wa', 'first_name', 'pic']) {
+      expect(privacyOf(key, plain, false), key).toBe('PERSONAL')
+    }
+    for (const key of ['nama_perusahaan', 'nama_jabatan', 'nomor_lowongan', 'nama_provinsi']) {
+      expect(privacyOf(key, plain, true), key).toBeNull()
+    }
     expect(privacyOf('nama', plain, true)).toBe('PERSONAL')
     expect(privacyOf('nama', plain, false)).toBe('DOUBTFUL')
     expect(privacyOf('alamat', plain, true)).toBe('DOUBTFUL')
@@ -176,6 +170,13 @@ describe('personal data', () => {
       'PERSONAL',
     )
     expect(privacyOf('kolom_y', textColumn(['seseorang@contoh.test']), true)).toBe('PERSONAL')
+    for (const phone of ['0812-3456-7890', '+62 812 345 6789', '62 813-4567-890']) {
+      expect(privacyOf('kolom_z', textColumn([phone]), true), phone).toBe('PERSONAL')
+    }
+    // Dates, figures and codes look a little like phone numbers too.
+    for (const other of ['08-12-2026 10:20', '8.000.000', '2026-08-12', '0801.10.200']) {
+      expect(privacyOf('kolom_z', textColumn([other]), true), other).toBeNull()
+    }
   })
 })
 

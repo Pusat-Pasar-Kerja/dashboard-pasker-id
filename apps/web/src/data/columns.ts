@@ -1,4 +1,11 @@
-import type { FieldType, SourceTable, SqlResult, UploadPreview } from '@dashboard/shared'
+import {
+  fieldKey,
+  fieldLabel,
+  type FieldType,
+  type SourceTable,
+  type SqlResult,
+  type UploadPreview,
+} from '@dashboard/shared'
 
 /** A column as the new-dataset steps show it, wherever it comes from. */
 export interface DraftColumn {
@@ -16,57 +23,15 @@ export interface DraftColumn {
   doubtful: boolean
 }
 
-/**
- * The same rule the server uses to name a column. It is only needed for tables and SQL; an
- * uploaded file already answers with its keys.
- */
-function columnKey(name: string, taken: Set<string>): string {
-  let base = name
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 56)
-  if (!/^[a-z]/.test(base)) base = `kolom_${base}`.replace(/_+$/, '')
-  let key = base
-  for (let n = 2; taken.has(key); n += 1) key = `${base}_${n}`
-  taken.add(key)
-  return key
-}
-
+/** The keys the server will give columns of a table or a statement; a file answers with its own. */
 export function columnKeys(names: string[]): string[] {
   const taken = new Set<string>()
-  return names.map((name) => columnKey(name, taken))
+  return names.map((name) => fieldKey(name, taken))
 }
 
 /** A key that is still free, for a calculated field. */
 export const freeKey = (label: string, taken: string[]): string =>
-  columnKey(label.trim() || 'hitungan', new Set(taken))
-
-const SHORT_NAMES = /^(id|kbji|kbli|bps|ump|umk|smk|sma|nib)$/i
-
-/** As long as the server keeps a label. */
-const LONGEST = 150
-
-/** "jumlah_orang" -> "Jumlah Orang"; headings people typed stay as they are. */
-export function columnLabel(name: string): string {
-  const text = name.replace(/\s+/g, ' ').trim()
-  if (/\s/.test(text) || !/^[a-z0-9_]+$/i.test(text)) return text.slice(0, LONGEST)
-  if (/[a-z][A-Z]/.test(text)) {
-    return text.replace(/([a-z])([A-Z])/g, '$1 $2').slice(0, LONGEST)
-  }
-  return text
-    .split('_')
-    .filter(Boolean)
-    .map((word) =>
-      SHORT_NAMES.test(word)
-        ? word.toUpperCase()
-        : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
-    )
-    .join(' ')
-    .slice(0, LONGEST)
-}
+  fieldKey(label.trim() || 'hitungan', new Set(taken))
 
 /** What a database type usually becomes; the server decides from the values themselves. */
 export function typeOfColumn(type: string): FieldType {
@@ -80,7 +45,7 @@ export function typeOfColumn(type: string): FieldType {
 export function fromUpload(preview: UploadPreview): DraftColumn[] {
   // The warning names the heading in the file, the column its label: both are read alike,
   // so no column that might be personal slips through without the question.
-  const same = (name: string) => columnLabel(name).trim()
+  const same = (name: string) => fieldLabel(name).trim()
   const doubtful = new Set(preview.doubtful.map(same))
   const kept = preview.columns.map((column): DraftColumn => ({
     key: column.key,
@@ -95,7 +60,7 @@ export function fromUpload(preview: UploadPreview): DraftColumn[] {
   const personal = preview.personal.map((heading, i): DraftColumn => ({
     key: `personal-${i}`,
     source: heading,
-    label: columnLabel(heading),
+    label: fieldLabel(heading),
     type: 'TEXT',
     samples: [],
     comment: null,
@@ -125,7 +90,7 @@ export function fromSql(result: SqlResult, comments?: SourceTable['columns']): D
     return {
       key: keys[i] as string,
       source: column.name,
-      label: columnLabel(column.name),
+      label: fieldLabel(column.name),
       type: column.type,
       samples,
       comment: known.get(column.name) ?? null,
@@ -141,7 +106,7 @@ export function fromTable(table: SourceTable): DraftColumn[] {
   return table.columns.map((column, i) => ({
     key: keys[i] as string,
     source: column.name,
-    label: columnLabel(column.name),
+    label: fieldLabel(column.name),
     type: typeOfColumn(column.type),
     samples: [],
     comment: column.comment,
@@ -177,6 +142,8 @@ export function peopleColumns(columns: DraftColumn[]): {
   return { choices, likely: choices.find((column) => PEOPLE_COUNT.test(column.key))?.key ?? null }
 }
 
-/** "Lowongan 2026 (final).xlsx" -> "Lowongan 2026 (final)" */
-export const nameFromFile = (filename: string): string =>
-  columnLabel(filename.replace(/\.[^.]+$/, ''))
+/** "lowongan-per_provinsi.xlsx" -> "Lowongan per Provinsi"; real words stay as typed. */
+export const nameFromFile = (filename: string): string => {
+  const name = filename.replace(/\.[^.]+$/, '')
+  return fieldLabel(/\s/.test(name) ? name : name.replaceAll('-', '_'))
+}

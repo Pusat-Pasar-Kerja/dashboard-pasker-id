@@ -3,6 +3,7 @@
  * develop and demonstrate with. Everything goes through the same API as real work.
  *
  *   npm run db:start        start the local database
+ *   npm run db:source       optional: a made-up source database for connections and SQL Lab
  *   npm run db:seed         may be repeated: the workspace "Contoh Pasar Kerja" is rebuilt
  *
  * The password of the sample accounts comes from SEED_PASSWORD, or is made once and kept in a
@@ -200,6 +201,7 @@ async function seed(): Promise<void> {
   say('Accounts and workspace are ready.')
 
   await clear(admin, base)
+  if (config.sourceSecret('SOURCE_CONTOH')) await connectSource(admin, workspace.id)
 
   // ------------------------------------------------------------------ data
   const ids = new Map<DatasetKey, string>()
@@ -367,6 +369,26 @@ async function seed(): Promise<void> {
 }
 
 /** Empty the sample workspace through the trash, in the order things depend on each other. */
+/** The sample source of `npm run db:source`, so that the SQL Lab has something to read. */
+async function connectSource(admin: Visitor, workspaceId: string): Promise<void> {
+  const name = 'Database Contoh'
+  const known = await admin.get<{ name: string }[]>('/admin/connections')
+  if (known.some((c) => c.name === name)) return
+  await admin.post('/admin/connections', {
+    name,
+    workspace_id: workspaceId,
+    secret_name: 'SOURCE_CONTOH',
+    config: {
+      host: '127.0.0.1',
+      port: config.db?.port ?? 3306,
+      database: 'sumber_contoh',
+      user: 'sumber_contoh',
+      allow_sql: true,
+    },
+  })
+  say('The sample source is connected.')
+}
+
 async function clear(admin: Visitor, base: string): Promise<void> {
   for (const kind of ['stories', 'dashboards', 'worksheets', 'datasets'] as const) {
     const list = await admin.get<Pick<ContentListItem, 'id'>[]>(`${base}/${kind}`)

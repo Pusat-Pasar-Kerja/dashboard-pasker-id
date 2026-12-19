@@ -108,6 +108,7 @@ export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsServ
       })
       await writeAudit(conn, c, {
         workspaceId: null,
+        actorId: userId,
         entityType: 'user',
         entityId: userId,
         action: 'LOGIN',

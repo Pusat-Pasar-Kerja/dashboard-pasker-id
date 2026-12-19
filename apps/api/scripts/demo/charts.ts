@@ -811,7 +811,7 @@ function green(find: FindField): ChartDefinition[] {
         dims: [month],
         measures: [
           { ...needed, mark: 'BAR', axis: 'LEFT' },
-          { field: field('jumlah_pelamar'), agg: 'SUM', mark: 'LINE', axis: 'RIGHT' },
+          { field: field('jumlah_pelamar'), agg: 'SUM', mark: 'LINE', axis: 'LEFT' },
         ],
       },
       { subtitle: 'Jumlah orang (data contoh)', subtitle_en: 'Number of people (sample data)' },

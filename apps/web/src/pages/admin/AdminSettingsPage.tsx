@@ -120,16 +120,15 @@ function SettingsForm({ data }: { data: SiteSettingsDto }) {
 
   const set = (key: SiteSettingKey, value: string) =>
     setDraft((before) => ({ ...before, [key]: value }))
-  /** What the setting does, then who changed it last. */
+  /** What the setting does, then who changed it last (nobody: it is as delivered). */
   const hint = (key: SiteSettingKey, text: string) => {
     const changed = data.changed[key]
-    const last = changed
-      ? t('pages.adminSettings.lastChanged', {
-          date: formatShortDateTime(changed.at, locale),
-          name: changed.by?.display_name ?? t('admin.deletedAccount'),
-        })
-      : t('pages.adminSettings.isDefault')
-    return `${text} · ${last}`
+    if (!changed) return text
+    const last = t('pages.adminSettings.lastChanged', {
+      date: formatShortDateTime(changed.at, locale),
+      name: changed.by?.display_name ?? t('admin.deletedAccount'),
+    })
+    return `${text} ${last}`
   }
   const field = (key: SiteSettingKey) => ({
     label: t(`pages.adminSettings.${SETTING_TEXT[key]}`),

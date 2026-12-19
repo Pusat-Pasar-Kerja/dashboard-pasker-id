@@ -5,9 +5,10 @@ import {
   type RevisionDto,
 } from '@dashboard/shared'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Eye, RotateCcw, X } from 'lucide-react'
+import { Eye, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CloseButton } from '../components/ui/CloseButton'
 import { Overlay } from '../board/Overlay'
 import { Badge } from '../components/ui/Badge'
 import { ConfirmDialog } from '../components/ui/Dialog'
@@ -70,15 +71,7 @@ export function RevisionsDialog({
             <h2 className="text-lg font-semibold">{t('editor.versions.title')}</h2>
             <p className="text-sm text-ink-muted">{t('editor.versions.lead')}</p>
           </div>
-          <button
-            type="button"
-            data-autofocus
-            onClick={onClose}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-neutral-soft"
-          >
-            <X aria-hidden="true" className="size-5" />
-            <span className="sr-only">{t('actions.close')}</span>
-          </button>
+          <CloseButton onClick={onClose} />
         </header>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
           {restore.isError && <FormAlert message={apiErrorText(t, restore.error)} />}

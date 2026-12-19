@@ -291,7 +291,7 @@
     "englishHint": "May stay empty. English readers then see the Indonesian text."
   },
   "screen": {
-    "title": "View As",
+    "title": "Screen View",
     "edit": "Arrange",
     "lg": "Laptop",
     "md": "Tablet",

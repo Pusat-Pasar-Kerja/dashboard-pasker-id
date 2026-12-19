@@ -1,9 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 import { ErrorState, LoadingState } from '../components/ui/States'
 import { useCurrentUser } from '../hooks/queries'
 import { storeLocale } from '../i18n'
+import { useI18n } from '../i18n/use-locale'
 
 /**
  * Sends anonymous visitors to /login (keeping where they wanted to go). UX only - the API
@@ -13,16 +13,16 @@ import { storeLocale } from '../i18n'
 export function RequireAuth({ children }: { children: ReactNode }) {
   const me = useCurrentUser()
   const location = useLocation()
-  const { i18n } = useTranslation()
+  const i18n = useI18n()
   const appliedFor = useRef<string | null>(null)
 
   const user = me.data
   useEffect(() => {
     if (!user || appliedFor.current === user.id) return
     appliedFor.current = user.id
+    storeLocale(user.preferred_locale)
     if (i18n.resolvedLanguage !== user.preferred_locale) {
       void i18n.changeLanguage(user.preferred_locale)
-      storeLocale(user.preferred_locale)
     }
   }, [user, i18n])
 

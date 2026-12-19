@@ -5,7 +5,7 @@ import { useFocusTrap } from '../../hooks/use-focus-trap'
 import { Button } from './Button'
 import { useExitRef } from './exit'
 
-/** Accessible modal confirmation (destructive actions always confirm, doc 03). */
+/** Accessible question before anything that cannot simply be undone. */
 export function ConfirmDialog({
   open,
   title,

@@ -240,11 +240,14 @@ export function Check({
 /** One choice out of a few short ones, all in sight. */
 export function Segments<T extends string>({
   label,
+  hideLabel = false,
   value,
   options,
   onValue,
 }: {
   label: string
+  /** Only for screen readers, where the choices speak for themselves. */
+  hideLabel?: boolean
   value: T
   options: readonly (Option<T> & { icon?: LucideIcon })[]
   onValue: (value: T) => void
@@ -252,7 +255,9 @@ export function Segments<T extends string>({
   const name = useId()
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1 text-xs font-semibold text-ink">{label}</legend>
+      <legend className={hideLabel ? 'sr-only' : 'mb-1 text-xs font-semibold text-ink'}>
+        {label}
+      </legend>
       <div className="flex flex-wrap gap-1 rounded-lg bg-neutral-soft p-1">
         {options.map(({ icon: Icon, ...option }) => (
           <label

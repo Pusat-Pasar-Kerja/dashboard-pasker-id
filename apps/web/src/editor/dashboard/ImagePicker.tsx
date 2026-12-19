@@ -1,8 +1,9 @@
 import type { FileDto } from '@dashboard/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ImageUp, X } from 'lucide-react'
+import { ImageUp } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CloseButton } from '../../components/ui/CloseButton'
 import { Overlay } from '../../board/Overlay'
 import { Button } from '../../components/ui/Button'
 import { FormAlert, TextField } from '../../components/ui/Form'
@@ -54,15 +55,7 @@ export function ImagePicker({
             {kind === 'BANNER' ? t('editor.pickImage.bannerLead') : t('editor.pickImage.lead')}
           </p>
         </div>
-        <button
-          type="button"
-          data-autofocus
-          onClick={onClose}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-neutral-soft"
-        >
-          <X aria-hidden="true" className="size-5" />
-          <span className="sr-only">{t('actions.close')}</span>
-        </button>
+        <CloseButton onClick={onClose} />
       </header>
       <div className="mt-4 min-h-0 flex-1 space-y-5 overflow-y-auto p-0.5">
         <form

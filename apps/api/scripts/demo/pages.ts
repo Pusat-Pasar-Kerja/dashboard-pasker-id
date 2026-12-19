@@ -109,7 +109,7 @@ export function dashboards(
         title_en: 'Labour Force Structure',
         description: `Penduduk usia kerja, angkatan kerja, penduduk bekerja, dan pengangguran. ${MADE_UP.id}`,
         description_en: `Working-age population, labour force, employment and unemployment. ${MADE_UP.en}`,
-        theme: { palette: 'PASKER', header: 'BANNER', background: 'SOFT', show_source: true },
+        theme: { palette: 'PASKER', header: 'BANNER', background: 'SOFT' },
         interaction: { play_filter: 'periode', play_seconds: 1.5 },
         pages: [
           page(
@@ -172,7 +172,7 @@ export function dashboards(
         title_en: 'Labour Demand',
         description: `Jumlah, status, dan syarat lowongan kerja dari berbagai sumber. ${MADE_UP.id}`,
         description_en: `Number, status and requirements of vacancies from several sources. ${MADE_UP.en}`,
-        theme: { palette: 'PASKER', header: 'BANNER', background: 'SOFT', show_source: true },
+        theme: { palette: 'PASKER', header: 'BANNER', background: 'SOFT' },
         interaction: { play_filter: 'tahun', play_seconds: 2 },
         pages: [
           page(
@@ -181,7 +181,7 @@ export function dashboards(
             'Summary',
             stack(
               [
-                3,
+                2,
                 filter(2, 'tahun', 'SELECT', ['Tahun', 'Year'], [['lowongan', 'bulan_tayang']], {
                   grain: 'YEAR',
                   ...everywhere,
@@ -270,7 +270,7 @@ export function dashboards(
         title_en: 'Labour Supply',
         description: `Siapa yang mencari kerja, dari mana, dan apa bekalnya. ${MADE_UP.id}`,
         description_en: `Who is looking for work, from where, and with what background. ${MADE_UP.en}`,
-        theme: { palette: 'TEAL', header: 'BANNER', background: 'SOFT', show_source: true },
+        theme: { palette: 'TEAL', header: 'BANNER', background: 'SOFT' },
         interaction: { play_filter: 'tahun', play_seconds: 2 },
         pages: [
           page(
@@ -279,7 +279,7 @@ export function dashboards(
             'Summary',
             stack(
               [
-                3,
+                2,
                 filter(
                   2,
                   'tahun',
@@ -381,7 +381,7 @@ export function dashboards(
         title_en: 'Green Vacancies',
         description: `Kebutuhan tenaga kerja untuk pekerjaan yang menjaga lingkungan. ${MADE_UP.id}`,
         description_en: `Workers needed for jobs that protect the environment. ${MADE_UP.en}`,
-        theme: { palette: 'GREEN', header: 'BANNER', background: 'SOFT', show_source: true },
+        theme: { palette: 'GREEN', header: 'BANNER', background: 'SOFT' },
         interaction: { play_filter: 'kategori', play_seconds: 2 },
         pages: [
           page(
@@ -390,7 +390,7 @@ export function dashboards(
             'Summary',
             stack(
               [
-                3,
+                2,
                 filter(
                   4,
                   'kategori',
@@ -461,7 +461,7 @@ export function dashboards(
         title_en: 'Labour Market at a Glance',
         description: `Empat angka utama dan dua tren dalam satu layar. ${MADE_UP.id}`,
         description_en: `Four key figures and two trends on one screen. ${MADE_UP.en}`,
-        theme: { palette: 'PASKER', header: 'PLAIN', background: 'SOFT', show_source: true },
+        theme: { palette: 'PASKER', header: 'PLAIN', background: 'SOFT' },
         pages: [
           page(
             'utama',
@@ -469,7 +469,7 @@ export function dashboards(
             'Summary',
             stack(
               [
-                3,
+                2,
                 filter(
                   4,
                   'tahun',

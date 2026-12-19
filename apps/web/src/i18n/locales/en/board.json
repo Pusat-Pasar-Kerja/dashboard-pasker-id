@@ -144,7 +144,7 @@
     "internalAction": "Publish Internally",
     "internalUpdate": "Update Internal Version",
     "internalSaved": "Members can now see the newest version.",
-    "waitingTitle": "Waiting for an Administrator",
+    "waitingTitle": "Waiting for an Admin",
     "waitingBody": "Version {{version}} was submitted {{time}}.",
     "cancel": "Withdraw Request",
     "cancelled": "The request was withdrawn.",

@@ -54,6 +54,8 @@ export async function writeAudit(
   c: Context<AppEnv>,
   entry: {
     workspaceId: string | null
+    /** Who did it, where the request itself does not say so yet (signing in). */
+    actorId?: string
     entityType: string
     entityId: string
     action: AuditAction
@@ -70,7 +72,7 @@ export async function writeAudit(
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       entry.workspaceId,
-      auth?.userId ?? null,
+      entry.actorId ?? auth?.userId ?? null,
       entry.entityType,
       entry.entityId,
       entry.action,

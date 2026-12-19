@@ -52,6 +52,14 @@ export const plainText = (text: string) =>
     return link ? (link[1] ?? '') : part.replace(/^\*+|\*+$/g, '')
   })
 
+/** What a text box is called in lists: its heading, or how it begins. */
+export function firstLine(text: string): string {
+  const first = blocksOf(text)[0]
+  if (!first) return ''
+  const words = first.kind === 'list' ? (first.items[0] ?? '') : first.text
+  return plainText(words.split('\n')[0] ?? '').trim()
+}
+
 /** "{data_per}" and "{diperbarui}" in a text follow the data by themselves. */
 export function fillDates(text: string, stamps: Board['stamps'], locale: Locale): string {
   const list = Object.values(stamps)

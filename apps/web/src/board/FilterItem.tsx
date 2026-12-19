@@ -60,7 +60,7 @@ export function FilterItem({ item, inline = false }: { item: CanvasItem; inline?
           : 'flex h-full flex-col justify-center rounded-2xl border border-line bg-surface shadow-xs'
       }
     >
-      <div ref={body} className={inline ? '' : 'px-3 py-1.5'}>
+      <div ref={body} className={inline ? '' : 'px-3 py-1.5 pointer-coarse:py-1'}>
         {control === 'DATE_RANGE' ? (
           <DateRange {...shared} />
         ) : control === 'BUTTONS' ? (

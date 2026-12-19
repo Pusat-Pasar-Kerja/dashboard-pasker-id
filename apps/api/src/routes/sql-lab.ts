@@ -1,4 +1,5 @@
 import {
+  fieldKey,
   savedQuerySchema,
   sqlRunSchema,
   type ConnectionChoice,
@@ -14,7 +15,7 @@ import { DataProblem, ValueBuilder } from '../data/raw.js'
 import { sourceAccess } from '../data/refresh.js'
 import { asAppError } from '../data/uploads.js'
 import { execute, insertedId, iso, parseJson, select, selectOne } from '../db/tx.js'
-import { fieldKey, privacyOf } from '../engine/build.js'
+import { privacyOf } from '../engine/build.js'
 import { writeAudit } from '../lib/audit.js'
 import { AppError } from '../lib/errors.js'
 import { idParam, parseBody } from '../lib/validation.js'

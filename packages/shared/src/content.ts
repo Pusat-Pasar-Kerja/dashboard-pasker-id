@@ -180,7 +180,6 @@ export const dashboardThemeSchema = z
     palette: z.enum(PALETTES).optional(),
     header: z.enum(['BANNER', 'PLAIN', 'NONE']).optional(),
     background: z.enum(['SOFT', 'PLAIN']).optional(),
-    show_source: z.boolean().optional(),
   })
   .strict()
 export type DashboardTheme = z.infer<typeof dashboardThemeSchema>

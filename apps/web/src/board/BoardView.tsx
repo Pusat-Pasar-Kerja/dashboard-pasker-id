@@ -1,10 +1,4 @@
-import {
-  filtersFor,
-  formatDay,
-  formatWib,
-  type CanvasItem,
-  type ToolbarButton,
-} from '@dashboard/shared'
+import { filtersFor, type CanvasItem, type ToolbarButton } from '@dashboard/shared'
 import { Database, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -17,6 +11,7 @@ import { Canvas } from './Canvas'
 import { ChartItem } from './ChartItem'
 import { FilterItem } from './FilterItem'
 import { ButtonItem, ImageItem, TextItem } from './SmallItems'
+import { sourceLines } from './source-lines'
 import { Toolbar, type ShareInfo } from './Toolbar'
 import { useBoardValue } from './use-board-value'
 
@@ -51,7 +46,7 @@ export function BoardView({
   actions?: ReactNode
   /** Level of the title on its page. */
   heading?: 1 | 2
-  /** In a slide: without title, sources and page background. */
+  /** In a slide, which has its own title. */
   compact?: boolean
   bannerUrl?: string | null
 }) {
@@ -92,7 +87,7 @@ export function BoardView({
               {(item) => <ItemView item={item} />}
             </Canvas>
           </div>
-          {!compact && <Sources />}
+          <Sources />
         </div>
       </div>
     </BoardContext>
@@ -215,42 +210,25 @@ function ClickChips() {
 export function Sources() {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { bundle, stamps } = useBoard()
-  const used = new Set(Object.values(bundle.worksheets).map((w) => w.dataset_id))
-  const list = Object.values(bundle.datasets).filter((d) => used.has(d.id))
-  if (list.length === 0) return null
+  const lines = sourceLines(useBoard(), locale, t, { withTime: true })
+  if (lines.length === 0) return null
   return (
     <footer className="rounded-2xl border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
       <ul className="space-y-1">
-        {list.map((dataset) => {
-          const stamp = stamps[dataset.id]
-          return (
-            <li key={dataset.id} className="flex items-start gap-2">
-              <Database aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-              <span className="min-w-0 break-words">
-                <span className="font-semibold text-ink">
-                  {inLocale(locale, dataset.name, dataset.name_en)}
-                </span>
-                {' · '}
-                {t('board.source', {
-                  source: inLocale(locale, dataset.source_label, dataset.source_label_en),
-                })}
-                {stamp?.as_of && (
-                  <>
-                    {' · '}
-                    {t('board.asOf', { date: formatDay(stamp.as_of, locale, true) })}
-                  </>
-                )}
-                {stamp?.refreshed_at && (
-                  <>
-                    {' · '}
-                    {t('board.refreshed', { time: formatWib(stamp.refreshed_at, locale) })}
-                  </>
-                )}
-              </span>
-            </li>
-          )
-        })}
+        {lines.map((line) => (
+          <li key={`${line.name ?? ''} ${line.text}`} className="flex items-start gap-2">
+            <Database aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+            <span className="min-w-0 break-words">
+              {line.name && (
+                <>
+                  <span className="font-semibold text-ink">{line.name}</span>
+                  {' · '}
+                </>
+              )}
+              {line.text}
+            </span>
+          </li>
+        ))}
       </ul>
     </footer>
   )

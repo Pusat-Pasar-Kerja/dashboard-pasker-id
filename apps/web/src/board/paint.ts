@@ -29,7 +29,7 @@ import {
   type ChartWords,
   type Shape,
 } from '../charts/shape'
-import { axisFigure, clip, fittingFigure, textWidth } from '../charts/text'
+import { axisFigure, clip, fittingFigure, provinceNameSize, textWidth } from '../charts/text'
 import { chartTheme, type ChartTheme } from '../charts/theme'
 
 /**
@@ -500,6 +500,7 @@ function paintMap(
     ctx.restore()
     paper.box(box, { stroke: '#c3d0df', radius })
   }
+  const size = provinceNameSize(tile, theme.font)
   for (const province of PROVINCES) {
     const value = figures.get(province.code)?.value ?? null
     const box = { x: left + province.col * step, y: top + province.row * step, w: tile, h: tile }
@@ -507,7 +508,6 @@ function paintMap(
       value === null ? null : rampAt(ramp, high > low ? (value - low) / (high - low) : 0.7)
     if (color) paper.box(box, { fill: color, radius: 6 })
     else hatch(box, 6)
-    const size = Math.min(12, tile * 0.24)
     if (size < 7) continue
     const ink = color ? inkOn(color) : theme.muted
     const withValue = value !== null && tile >= 44
@@ -517,7 +517,7 @@ function paintMap(
       box.y + tile / 2 + (withValue ? -1 : size * 0.35),
       {
         size,
-        weight: 700,
+        weight: 600,
         color: ink,
         align: 'center',
       },
@@ -528,15 +528,16 @@ function paintMap(
         fittingFigure(value, format, locale, tile - 6, small, theme.font),
         box.x + tile / 2,
         box.y + tile / 2 + small * 1.2,
-        { size: small, weight: 600, color: ink, align: 'center' },
+        { size: small, color: ink, align: 'center' },
       )
     }
   }
   // What the colours mean, under the map.
   const y = rect.y + rect.h - 8
   const none = t('chart.noValue')
-  const first = axisFigure(low, format, locale)
-  const last = axisFigure(high, format, locale)
+  const legendScale = { step: (high - low) / 10 || 1, high }
+  const first = axisFigure(low, format, locale, legendScale)
+  const last = axisFigure(high, format, locale, legendScale)
   const width =
     textWidth(first, 11, theme.font) +
     textWidth(last, 11, theme.font) +

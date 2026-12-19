@@ -1,5 +1,6 @@
 import type { BundleField, ChartStyle, ChartType, QueryResult } from '@dashboard/shared'
 import { useTranslation } from 'react-i18next'
+import { showsLabels } from '../../charts/shape'
 import { Check, Group, NumberBox, Segments, Select, TextBox } from '../controls'
 import { PaletteField } from '../PaletteField'
 import { Colors } from './Colors'
@@ -80,8 +81,8 @@ export function StylePanel({
           <Check
             label={t('editor.style.showLabels')}
             hint={t('editor.style.showLabelsHint')}
-            checked={style.labels !== false}
-            onValue={(on) => set({ labels: on ? undefined : false })}
+            checked={showsLabels(type, style)}
+            onValue={(on) => set({ labels: on === showsLabels(type, {}) ? undefined : on })}
           />
           {(several || type === 'DONUT') && (
             <Select

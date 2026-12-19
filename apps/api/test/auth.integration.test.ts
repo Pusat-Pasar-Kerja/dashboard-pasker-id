@@ -5,8 +5,8 @@ import { Client, createHarness, createUser, PASSWORD } from './support/harness.j
 const h = await createHarness()
 afterAll(() => h.pool.end())
 
-describe('login & session (TB-AUTH-001..004)', () => {
-  it('TB-AUTH-001: active user signs in and gets an HttpOnly session cookie', async () => {
+describe('login and session', () => {
+  it('active user signs in and gets an HttpOnly session cookie', async () => {
     const user = await createUser(h.pool, { name: 'Ani Login' })
     const client = new Client(h)
     const res = await client.post('/auth/login', {
@@ -37,7 +37,7 @@ describe('login & session (TB-AUTH-001..004)', () => {
     expect(Number(rows[0]?.n)).toBe(0)
   })
 
-  it('TB-AUTH-002: wrong password gives a generic error, no session, then a lockout', async () => {
+  it('wrong password gives a generic error, no session, then a lockout', async () => {
     const user = await createUser(h.pool)
     const client = new Client(h)
     const wrong = await client.post('/auth/login', {
@@ -62,13 +62,13 @@ describe('login & session (TB-AUTH-001..004)', () => {
     expect(locked.status).toBe(429)
   })
 
-  it('TB-AUTH-003: a disabled user cannot sign in', async () => {
+  it('a disabled user cannot sign in', async () => {
     const user = await createUser(h.pool, { active: false })
     const res = await new Client(h).post('/auth/login', { email: user.email, password: PASSWORD })
     expect(res.status).toBe(401)
   })
 
-  it('TB-AUTH-004: after logout the old session cookie no longer works', async () => {
+  it('after logout the old session cookie no longer works', async () => {
     const user = await createUser(h.pool)
     const client = new Client(h)
     await client.login(user.email)
@@ -84,10 +84,11 @@ describe('login & session (TB-AUTH-001..004)', () => {
     const user = await createUser(h.pool)
     await new Client(h).login(user.email)
     const [rows] = await h.pool.query<RowDataPacket[]>(
-      "SELECT action_code, new_values_json FROM audit_logs WHERE entity_type = 'user' AND entity_id = ?",
+      "SELECT actor_id, action_code, new_values_json FROM audit_logs WHERE entity_type = 'user' AND entity_id = ?",
       [user.id],
     )
-    expect(rows.map((r) => r.action_code)).toContain('LOGIN')
+    const login = rows.find((r) => r.action_code === 'LOGIN')
+    expect(String(login?.actor_id)).toBe(String(user.id))
     expect(JSON.stringify(rows)).not.toContain(PASSWORD)
   })
 })

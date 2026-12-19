@@ -10,6 +10,7 @@
  *   npm run db:start    start the instance in the background
  *   npm run db:stop     stop it
  *   npm run db:status   show version, settings and table count
+ *   npm run db:source   add a made-up source database, to try connections and the SQL Lab
  *   (npm run dev starts it automatically when it is set up)
  *
  * Env overrides: MARIADB_BIN (default C:\xampp\mysql\bin), DASHBOARD_LOCAL_DB_DIR, DASHBOARD_LOCAL_DB_PORT.
@@ -177,6 +178,26 @@ FLUSH PRIVILEGES;`)
   console.log('[db] done. Local passwords are stored only in .local-db/ and apps/api/.env.')
 }
 
+/**
+ * A second database that plays the part of somebody else's, with an account that can only
+ * read. Its password goes to the API settings as SOURCE_CONTOH, like on the server.
+ */
+async function source() {
+  if (!existsSync(API_ENV)) fail('Set up the local database first: npm run db:init')
+  await start()
+  sql(readFileSync(join(repoRoot, 'scripts', 'sample-source.sql'), 'utf8'))
+  if (sql("SELECT COUNT(*) FROM mysql.user WHERE User = 'sumber_contoh'") === '0') {
+    const password = secret()
+    sql(`CREATE USER 'sumber_contoh'@'127.0.0.1' IDENTIFIED BY '${password}';
+GRANT SELECT ON sumber_contoh.* TO 'sumber_contoh'@'127.0.0.1';`)
+    appendFileSync(
+      API_ENV,
+      `\n# Read-only account of the sample source\nSOURCE_CONTOH=${password}\n`,
+    )
+  }
+  console.log('[db] sample source ready; "npm run db:seed" connects it. Restart the API.')
+}
+
 /** Used by `npm run dev`: start the DB if it is set up, otherwise just explain and continue. */
 async function ensure() {
   if (!existsSync(join(DATA, 'my.ini'))) {
@@ -187,7 +208,7 @@ async function ensure() {
   await start()
 }
 
-const commands = { init, start, stop, status, ensure }
+const commands = { init, start, stop, status, source, ensure }
 const command = commands[process.argv[2] ?? '']
-if (!command) fail('usage: node scripts/local-db.mjs <init|start|stop|status|ensure>')
+if (!command) fail('usage: node scripts/local-db.mjs <init|start|stop|status|source|ensure>')
 await command()

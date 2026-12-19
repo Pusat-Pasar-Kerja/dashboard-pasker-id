@@ -1,6 +1,6 @@
 import type { Locale } from '@dashboard/shared'
 
-/** UI timezone. API timestamps are always UTC ISO 8601; display is Asia/Jakarta (doc 10). */
+/** UI timezone. API timestamps are always UTC ISO 8601; display is Asia/Jakarta. */
 export const DISPLAY_TIME_ZONE = 'Asia/Jakarta'
 
 const INTL_LOCALE: Record<Locale, string> = { id: 'id-ID', en: 'en-GB' }

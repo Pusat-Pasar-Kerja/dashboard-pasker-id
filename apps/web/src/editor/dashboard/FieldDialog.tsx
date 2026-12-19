@@ -1,7 +1,7 @@
 import type { BundleDataset, BundleField } from '@dashboard/shared'
-import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CloseButton } from '../../components/ui/CloseButton'
 import { Overlay } from '../../board/Overlay'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { FieldIcon } from '../FieldPicker'
@@ -32,14 +32,7 @@ export function FieldDialog({
           <h2 className="text-lg font-semibold">{t('editor.pickField.title')}</h2>
           <p className="text-sm text-ink-muted">{t('editor.pickField.lead')}</p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-neutral-soft"
-        >
-          <X aria-hidden="true" className="size-5" />
-          <span className="sr-only">{t('actions.close')}</span>
-        </button>
+        <CloseButton onClick={onClose} first={false} />
       </header>
       <input
         type="search"

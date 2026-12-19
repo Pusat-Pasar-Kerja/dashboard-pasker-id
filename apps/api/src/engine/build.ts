@@ -1,4 +1,4 @@
-import type { FieldRole, FieldType, PrepStep } from '@dashboard/shared'
+import { tidyName, type FieldRole, type FieldType, type PrepStep } from '@dashboard/shared'
 import {
   dayNumber,
   makeCodes,
@@ -266,45 +266,7 @@ const DIMENSION_NAME =
 export const guessRole = (key: string, type: FieldType): FieldRole =>
   (type === 'INTEGER' || type === 'DECIMAL') && !DIMENSION_NAME.test(key) ? 'MEASURE' : 'DIMENSION'
 
-/** "Jumlah Orang (Laki-laki)" -> "jumlah_orang_laki_laki" */
-export function fieldKey(label: string, taken: Set<string>): string {
-  let base = label
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 56)
-  if (!/^[a-z]/.test(base)) base = `kolom_${base}`.replace(/_+$/, '')
-  let key = base
-  for (let n = 2; taken.has(key); n += 1) key = `${base}_${n}`
-  taken.add(key)
-  return key
-}
-
-/** "jumlah_orang" -> "Jumlah Orang"; headings people typed stay as they are. */
-export function fieldLabel(source: string): string {
-  const text = source.replace(/\s+/g, ' ').trim()
-  if (/\s/.test(text) || !/^[a-z0-9_]+$/i.test(text)) return text.slice(0, 150)
-  if (/[a-z][A-Z]/.test(text)) return text.replace(/([a-z])([A-Z])/g, '$1 $2').slice(0, 150)
-  return text
-    .split('_')
-    .filter(Boolean)
-    .map((word) =>
-      word.length <= 4 && /^(id|kbji|kbli|bps|ump|umk|smk|sma|nib)$/i.test(word)
-        ? word.toUpperCase()
-        : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
-    )
-    .join(' ')
-    .slice(0, 150)
-}
-
 // ---------------------------------------------------------------------------- clean-up steps
-
-const titleCase = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/(^|[\s\-/(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase())
 
 export function applySteps(table: Table, steps: PrepStep[]): Table {
   let { rows } = table
@@ -326,7 +288,7 @@ export function applySteps(table: Table, steps: PrepStep[]): Table {
             ? v.toUpperCase()
             : step.to === 'LOWER'
               ? v.toLowerCase()
-              : titleCase(v),
+              : tidyName(v),
         ),
       )
     } else if (step.step === 'REPLACE') {
@@ -384,22 +346,33 @@ function pick(column: Column, index: Int32Array): Column {
 // ---------------------------------------------------------------------------- personal data
 
 /** Column names that only ever hold personal data; such columns are never stored. */
-const PERSONAL_NAME =
-  /(^|_)(nik|nip|ktp|npwp|email|surel|phone|telepon|telp|tlp|nohp|handphone|ponsel|nowa|whatsapp|password|kata_sandi|token)(_|$)|^(no_)?(hp|wa|kk)$|^(tanggal|tgl|tempat)_lahir$|^(birth_date|date_of_birth|dob)$|^(nama|name|nama_lengkap|full_?name|nama_(pencaker|pelamar|ibu|cp|pengguna))$|^(id_(pencaker|pelamar|user|job_?seeker)|(pencaker|pelamar|user|job_?seeker)_id)$/
+const PERSONAL_NAMES = [
+  // Numbers and addresses of one person, wherever they stand in the name.
+  /(^|_)(nik|nip|ktp|npwp|paspor|passport|rekening|email|surel|password|kata_sandi|token)(_|$)/,
+  /(^|_)(phone|telepon|telp|tlp|nohp|hp|handphone|ponsel|nowa|whatsapp)(_|$)/,
+  /(^|_)(no|nomor)_(wa|kk|bpjs)(_|$)|^(wa|kk)$/,
+  /^(tanggal|tgl|tempat)_lahir$|^(birth_date|date_of_birth|dob)$/,
+  // Names of people; "nama_perusahaan" or "nama_jabatan" are no such thing.
+  /^(nama|name|nama_lengkap|nama_(depan|belakang|panggilan)|(full|first|last|nick)_?name)$/,
+  /^nama_(pencaker|pencari_kerja|pelamar|pekerja|peserta|siswa|karyawan|pegawai|pengguna)$/,
+  /^nama_(ibu|ayah|cp|pic|kontak|narahubung)$|^(narahubung|pic|contact_(person|name)|pic_name)$/,
+  /^id_(pencaker|pelamar|user|job_?seeker)$|^(pencaker|pelamar|user|job_?seeker)_id$/,
+]
+const isPersonalName = (key: string) => PERSONAL_NAMES.some((name) => name.test(key))
 
 /** Names that often do; people are asked to look. */
 const DOUBTFUL_NAME =
   /(^|_)(kontak|contact|alamat|address|kecamatan|kelurahan|lahir|birth|agama|religion|marital|perkawinan|kawin|nikah|disabilitas|disability|deskripsi|description|kualifikasi|qualifications?)(_|$)/
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i
-const PHONE = /(?:^|\D)(?:\+?62|0)8\d{8,11}(?:\D|$)/
+const PHONE = /(?:^|\D)(?:\+?62|0)(?:8\d{8,11}|[ -]?8\d{1,2}[ -]\d{3,4}[ -]?\d{3,5})(?:\D|$)/
 const NIK = /(?:^|\D)\d{16}(?:\D|$)/
 
 export type Privacy = 'PERSONAL' | 'DOUBTFUL' | null
 
 /** Judge one column by its name and by what is in it. */
 export function privacyOf(key: string, column: Column, aboutPeople: boolean): Privacy {
-  if (PERSONAL_NAME.test(key)) {
+  if (isPersonalName(key)) {
     // "Nama" in a list of provinces is not a person; "nama" next to people is.
     if (/^(nama|name)$/.test(key) && !aboutPeople) return 'DOUBTFUL'
     return 'PERSONAL'

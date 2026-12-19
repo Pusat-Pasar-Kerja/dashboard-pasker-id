@@ -14,7 +14,7 @@ import { useParams } from 'react-router'
 import { BoardContext } from '../../board/board-context'
 import { BoardView, ItemView } from '../../board/BoardView'
 import { useBoardValue } from '../../board/use-board-value'
-import { plainText } from '../../board/rich-text'
+import { firstLine } from '../../board/rich-text'
 import { draftSource } from '../../board/source'
 import { useBoardState } from '../../board/use-board-state'
 import { Button } from '../../components/ui/Button'
@@ -150,7 +150,7 @@ function DashboardEditor({
         if (field) return inLocale(locale, field.label, field.label_en)
       }
       if (it.type === 'TEXT') {
-        const words = plainText(inLocale(locale, config.text ?? '', config.text_en)).trim()
+        const words = firstLine(inLocale(locale, config.text ?? '', config.text_en))
         if (words) return words.length > 60 ? `${words.slice(0, 59)}…` : words
       }
       if (it.type === 'IMAGE' && config.alt) return inLocale(locale, config.alt, config.alt_en)
@@ -278,10 +278,11 @@ function DashboardEditor({
           )}
         </div>
         <div className="order-1 min-w-0 space-y-3 lg:order-2">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="w-full max-w-md">
               <Segments
                 label={t('editor.screen.title')}
+                hideLabel
                 value={view}
                 options={[
                   { value: 'edit', label: t('editor.screen.edit'), icon: MousePointerClick },

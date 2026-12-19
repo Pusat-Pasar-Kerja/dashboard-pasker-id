@@ -1,9 +1,8 @@
-import type { SourceTable, SqlResult, UploadPreview } from '@dashboard/shared'
+import { fieldLabel, type SourceTable, type SqlResult, type UploadPreview } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
 import {
   aboutPeople,
   columnKeys,
-  columnLabel,
   freeKey,
   fromSql,
   fromTable,
@@ -46,12 +45,10 @@ describe('names of columns', () => {
   })
 
   it('become labels people can read', () => {
-    expect(columnLabel('jumlah_orang')).toBe('Jumlah Orang')
-    expect(columnLabel('kode_kbji')).toBe('Kode KBJI')
-    expect(columnLabel('tanggalTutup')).toBe('tanggal Tutup')
-    expect(columnLabel('  Jumlah   Lowongan (Orang) ')).toBe('Jumlah Lowongan (Orang)')
     expect(nameFromFile('lowongan_2026.final.xlsx')).toBe('lowongan_2026.final')
     expect(nameFromFile('lowongan_2026.csv')).toBe('Lowongan 2026')
+    expect(nameFromFile('lowongan-per_provinsi.xlsx')).toBe('Lowongan per Provinsi')
+    expect(nameFromFile('Lowongan 2026 - final.xlsx')).toBe('Lowongan 2026 - final')
   })
 
   it('start with the type the database says', () => {
@@ -84,8 +81,8 @@ describe('columns of a source', () => {
     const columns = fromUpload(
       preview({
         columns: [
-          { key: 'kontak', label: columnLabel('KONTAK'), type: 'TEXT', samples: [] },
-          { key: 'alamat', label: columnLabel(long), type: 'TEXT', samples: [] },
+          { key: 'kontak', label: fieldLabel('KONTAK'), type: 'TEXT', samples: [] },
+          { key: 'alamat', label: fieldLabel(long), type: 'TEXT', samples: [] },
           { key: 'jumlah', label: 'Jumlah', type: 'INTEGER', samples: [] },
         ],
         doubtful: ['KONTAK', long],

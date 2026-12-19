@@ -99,7 +99,7 @@ export async function story(
       'Dari pengangguran, lowongan, pencari kerja, sampai pekerjaan hijau. Seluruh angka di sini adalah data contoh, bukan angka resmi.',
     description_en:
       'From unemployment to vacancies, job seekers and green jobs. All figures here are sample data, not official figures.',
-    theme: { palette: 'PASKER', header: 'PLAIN', background: 'SOFT', show_source: true },
+    theme: { palette: 'PASKER', header: 'PLAIN', background: 'SOFT' },
     slides: [
       {
         key: 'pengangguran',

@@ -110,7 +110,7 @@
       "SITE": "The same list for all public pages.",
       "OWN": "Only for this link."
     },
-    "adminPart": "Administrators switch public pages on or off and change their addresses.",
+    "adminPart": "Admins switch public pages on or off and change their addresses.",
     "saved": "Link settings of {{title}} saved.",
     "invalid": {
       "ratio": "Enter two whole numbers between 1 and 100.",

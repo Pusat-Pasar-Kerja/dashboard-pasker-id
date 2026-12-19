@@ -1,7 +1,8 @@
 import { formatWib, type ContentDetail } from '@dashboard/shared'
-import { Globe, Link2, RotateCcw, Send, Users, X, type LucideIcon } from 'lucide-react'
+import { Globe, Link2, RotateCcw, Send, Users, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CloseButton } from '../components/ui/CloseButton'
 import { Overlay } from '../board/Overlay'
 import { bundleDatasetsOf } from '../board/bundle-parts'
 import { ShareDialog } from '../components/admin/ShareDialog'
@@ -129,15 +130,7 @@ function PublishPanel({
                 : t('board.publish.versions', { version, published: detail.published_version })}
             </p>
           </div>
-          <button
-            type="button"
-            data-autofocus
-            onClick={onClose}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-neutral-soft"
-          >
-            <X aria-hidden="true" className="size-5" />
-            <span className="sr-only">{t('actions.close')}</span>
-          </button>
+          <CloseButton onClick={onClose} />
         </header>
 
         {failed && <FormAlert message={apiErrorText(t, failed.error)} />}

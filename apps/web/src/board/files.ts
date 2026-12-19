@@ -2,7 +2,6 @@ import {
   CSV_MIME,
   filterChoice,
   filtersFor,
-  formatDay,
   formatPeriod,
   formatWib,
   toCsv,
@@ -17,6 +16,7 @@ import type { TFunction } from 'i18next'
 import { memberText, tableOf, type ChartWords } from '../charts/shape'
 import { inLocale } from '../i18n/use-locale'
 import type { Board } from './board-context'
+import { sourceLines } from './source-lines'
 
 /** "Kinerja Pasar Kerja 2026-12-19.pdf": readable, and safe on every computer. */
 export function fileName(title: string, extension: string, now = Date.now()): string {
@@ -90,23 +90,11 @@ export function sourcesInWords(
   board: Pick<Board, 'bundle' | 'stamps'>,
   locale: Locale,
   t: TFunction,
-  worksheets: BundleWorksheet[] = Object.values(board.bundle.worksheets),
+  worksheets?: BundleWorksheet[],
 ): string[] {
-  const used = new Set(worksheets.map((w) => w.dataset_id))
-  return Object.values(board.bundle.datasets)
-    .filter((dataset) => used.has(dataset.id))
-    .map((dataset) => {
-      const stamp = board.stamps[dataset.id]
-      return [
-        inLocale(locale, dataset.name, dataset.name_en),
-        t('board.source', {
-          source: inLocale(locale, dataset.source_label, dataset.source_label_en),
-        }),
-        stamp?.as_of && t('board.asOf', { date: formatDay(stamp.as_of, locale, true) }),
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    })
+  return sourceLines(board, locale, t, { worksheets }).map((line) =>
+    [line.name, line.text].filter(Boolean).join(' · '),
+  )
 }
 
 export const downloadedAt = (locale: Locale, t: TFunction) =>

@@ -1,10 +1,10 @@
 import {
   BarChart,
+  CustomChart,
   HeatmapChart,
   LineChart,
   PieChart,
   ScatterChart,
-  TreemapChart,
 } from 'echarts/charts'
 import {
   AriaComponent,
@@ -24,8 +24,8 @@ echarts.use([
   LineChart,
   PieChart,
   HeatmapChart,
-  TreemapChart,
   ScatterChart,
+  CustomChart,
   GridComponent,
   TooltipComponent,
   LegendScrollComponent,

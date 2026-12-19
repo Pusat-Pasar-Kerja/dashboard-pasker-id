@@ -10,7 +10,7 @@ interface ToastItem {
   message: string
 }
 
-/** Short, polite notifications (doc 03 "toast yang ringkas"), announced to screen readers. */
+/** Short, polite notifications, announced to screen readers. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const [items, setItems] = useState<ToastItem[]>([])

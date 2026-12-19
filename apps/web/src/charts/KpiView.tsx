@@ -35,9 +35,12 @@ export function KpiView({
   const Icon = style.kpi?.icon && width >= 210 ? KPI_ICONS[style.kpi.icon] : undefined
   const text = formatNumber(figure.value, figure.format, locale)
   const room = width - (Icon ? 60 : 0)
-  // As large as the card allows, up to 40 px.
+  // As large as the card allows. Small cards stand side by side, so they share a smaller limit.
   const widest = textWidth(text, 40, theme.font, 800)
-  const size = Math.max(14, Math.min(40, (39 * room) / Math.max(1, widest), height * 0.5))
+  const size = Math.max(
+    14,
+    Math.min(width < 190 ? 28 : 40, (39 * room) / Math.max(1, widest), height * 0.5),
+  )
   const good = style.kpi?.good ?? 'NONE'
   const up = (figure.change ?? 0) > 0
   const flat = figure.change === 0

@@ -21,18 +21,27 @@ export function boxStyle(box: Box, columnWidth: number, row: number) {
 export const canvasHeight = (rows: number, row: number) =>
   rows > 0 ? rows * row + (rows - 1) * GAP : 0
 
-/** Gives things that need more height their rows and pushes what is below them down. */
+/**
+ * Gives things that need more height their rows and pushes what is below them down. What
+ * stood beside them at the same height grows along, so a row of cards stays even.
+ */
 export function growToFit(
   placed: PlacedItem[],
   needs: Readonly<Record<string, number>>,
   row: number,
 ): PlacedItem[] {
   let boxes = new Map(placed.map(({ item, box }) => [item.config.key, box]))
-  for (const { item } of placed) {
+  const line = (box: Box) => `${box.y}/${box.h}`
+  const rows = new Map<string, number>()
+  for (const { item, box } of placed) {
+    const need = Math.ceil(((needs[item.config.key] ?? 0) + GAP) / (row + GAP))
+    rows.set(line(box), Math.max(rows.get(line(box)) ?? box.h, need))
+  }
+  for (const { item, box: before } of placed) {
     const key = item.config.key
     const box = boxes.get(key)
-    const rows = Math.ceil(((needs[key] ?? 0) + GAP) / (row + GAP))
-    if (box && rows > box.h) boxes = moveBox(boxes, key, { ...box, h: rows })
+    const h = rows.get(line(before)) ?? before.h
+    if (box && h > box.h) boxes = moveBox(boxes, key, { ...box, h })
   }
   return placed
     .map(({ item, box }) => ({ item, box: boxes.get(item.config.key) ?? box }))

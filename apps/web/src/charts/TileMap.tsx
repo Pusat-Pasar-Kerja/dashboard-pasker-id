@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { inkOn, rampAt, rampColors } from './palette'
 import { figure, provinceFigures, type ChartWords, type Member, type Shape } from './shape'
-import { axisFigure, fittingFigure } from './text'
+import { axisFigure, fittingFigure, provinceNameSize } from './text'
 import type { ChartTheme } from './theme'
 
 const GAP = 2
@@ -68,7 +68,8 @@ export function TileMap({
   const step = tile + GAP
   const mapWidth = PROVINCE_COLUMNS * step - GAP
   const mapHeight = PROVINCE_ROWS * step - GAP
-  const nameSize = Math.min(12, tile * 0.24)
+  const nameSize = provinceNameSize(tile, theme.font)
+  const scale = { step: (high - low) / 10 || 1, high }
   const withNames = nameSize >= 7.5
   const withValues = style.labels !== false && tile >= 44
   const shown = PROVINCES.find((p) => p.code === active)
@@ -92,7 +93,7 @@ export function TileMap({
             height: tile,
             ...(color && { backgroundColor: color, color: inkOn(color) }),
           }
-          const className = `absolute flex flex-col items-center justify-center overflow-hidden rounded-md leading-none font-bold transition-opacity ${
+          const className = `absolute flex flex-col items-center justify-center overflow-hidden rounded-md leading-none font-semibold transition-opacity ${
             color ? '' : 'tile-empty text-ink-muted'
           } ${faded ? 'opacity-35' : ''}`
           const content = (
@@ -105,7 +106,7 @@ export function TileMap({
               {withValues && value !== null && (
                 <span
                   aria-hidden="true"
-                  className="mt-1 font-semibold tabular-nums"
+                  className="mt-1 font-normal tabular-nums"
                   style={{ fontSize: Math.min(12, tile * 0.22) }}
                 >
                   {fittingFigure(value, format, locale, tile - 6, tile * 0.22, theme.font)}
@@ -183,13 +184,13 @@ export function TileMap({
       >
         {values.length > 0 && (
           <span className="inline-flex items-center gap-1.5 tabular-nums">
-            {axisFigure(low, format, locale)}
+            {axisFigure(low, format, locale, scale)}
             <span
               aria-hidden="true"
               className="h-2.5 w-24 rounded-full"
               style={{ backgroundImage: `linear-gradient(90deg, ${ramp.join(', ')})` }}
             />
-            {axisFigure(high, format, locale)}
+            {axisFigure(high, format, locale, scale)}
           </span>
         )}
         <span className="inline-flex items-center gap-1.5">

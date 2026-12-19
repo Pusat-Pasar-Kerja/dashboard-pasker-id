@@ -1,7 +1,6 @@
-import { X } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useTranslation } from 'react-i18next'
+import { CloseButton } from '../ui/CloseButton'
 import { useFocusTrap } from '../../hooks/use-focus-trap'
 import { useExitRef } from '../ui/exit'
 
@@ -33,7 +32,6 @@ export function PanelDialog({
   footer?: ReactNode
   children: ReactNode
 }) {
-  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const exitRef = useExitRef<HTMLDivElement>()
@@ -67,16 +65,7 @@ export function PanelDialog({
             </h2>
             {subtitle && <p className="mt-0.5 text-sm break-words text-ink-muted">{subtitle}</p>}
           </div>
-          <button
-            type="button"
-            data-autofocus
-            onClick={onClose}
-            disabled={busy}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-neutral-soft disabled:opacity-50"
-          >
-            <X aria-hidden="true" className="size-5" />
-            <span className="sr-only">{t('actions.close')}</span>
-          </button>
+          <CloseButton onClick={onClose} disabled={busy} />
         </header>
         <form
           noValidate

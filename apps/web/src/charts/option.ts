@@ -18,19 +18,30 @@ import {
   type MemberColors,
 } from './palette'
 import {
+  type ChartWords,
   dimLabel,
   figure,
   foldSeries,
   isTime,
-  memberText,
-  slicesOf,
-  type ChartWords,
   type Member,
+  memberText,
   type Series,
   type Shape,
+  showsLabels,
+  slicesOf,
 } from './shape'
-import { axisFigure, clip, fittingFigure, textWidth, wrap } from './text'
+import {
+  axisFigure,
+  axisStep,
+  clip,
+  figuresThatFit,
+  fittingFigure,
+  spread,
+  textWidth,
+  wrap,
+} from './text'
 import type { ChartTheme } from './theme'
+import { boxText, treeBoxes, type TreeBox } from './tiles'
 import { tipElement, type TipRow } from './tip'
 
 export interface MeasureLook {
@@ -88,9 +99,10 @@ export function innerSize(
     return { width, height: Math.max(height, Math.round(n * row + 44)) }
   }
   if (type === 'BAR' || type === 'COMBO') {
-    const least = isTime(shape.dim) ? 12 : 46
-    const column = Math.max(least, beside * 10 + 8)
-    return { width: Math.max(width, Math.round(n * column) + 48), height }
+    const needs = (least: number) => Math.round(n * Math.max(least, beside * 10 + 8)) + 48
+    // A little less room per column is better than a chart whose last column is out of sight.
+    if (width >= needs(isTime(shape.dim) ? 12 : 26)) return { width, height }
+    return { width: needs(isTime(shape.dim) ? 12 : 34), height }
   }
   if (type === 'HEATMAP') {
     return {
@@ -203,16 +215,56 @@ function reference(input: ChartInput, axis: 'xAxis' | 'yAxis') {
   }
 }
 
+/** Lowest and highest figure; of the sums where series are stacked. */
+function extentOf(lists: (number | null)[][], stacked = false): { low: number; high: number } {
+  const longest = lists.reduce((most, list) => Math.max(most, list.length), 0)
+  const figures = stacked
+    ? Array.from({ length: longest }, (_, at) => lists.reduce((sum, l) => sum + (l[at] ?? 0), 0))
+    : lists.flat()
+  let low = Infinity
+  let high = -Infinity
+  for (const value of figures) {
+    if (value === null) continue
+    low = Math.min(low, value)
+    high = Math.max(high, value)
+  }
+  return high >= low ? { low, high } : { low: 0, high: 1 }
+}
+
+/** Ends and step of a value axis, as ECharts is going to round them. */
+function axisOf(extent: { low: number; high: number }, lines: number, fromLowest: boolean) {
+  const splitNumber = Math.max(2, Math.min(5, Math.round(lines)))
+  const low = fromLowest ? extent.low : Math.min(0, extent.low)
+  const high = fromLowest ? extent.high : Math.max(0, extent.high)
+  const step = axisStep(high - low, splitNumber)
+  return {
+    splitNumber,
+    step,
+    from: Math.floor(low / step) * step,
+    to: Math.ceil(high / step) * step,
+    high: Math.max(Math.abs(low), Math.abs(high)),
+  }
+}
+
 function valueAxis(
   input: ChartInput,
   format: NumberFormat,
-  options: { shown: boolean; title?: string },
+  options: {
+    shown: boolean
+    title?: string
+    extent: { low: number; high: number }
+    /** The axis runs from left to right. */
+    flat?: boolean
+    /** Starts at the lowest figure instead of at zero. */
+    fromLowest?: boolean
+  },
 ) {
   const { theme, locale, style } = input
-  const isBar = ['BAR', 'BAR_HORIZONTAL', 'COMBO'].includes(input.type)
+  const { extent, fromLowest = false } = options
+  const axis = axisOf(extent, options.flat ? input.width / 110 : input.height / 70, fromLowest)
   return {
     type: 'value',
-    scale: style.zero === false && !isBar,
+    scale: fromLowest,
     name: options.title ?? '',
     nameLocation: 'end',
     nameGap: 10,
@@ -224,9 +276,9 @@ function valueAxis(
       color: theme.muted,
       fontSize: theme.size,
       hideOverlap: true,
-      formatter: (value: number) => axisFigure(value, format, locale),
+      formatter: (value: number) => axisFigure(value, format, locale, axis),
     },
-    splitNumber: Math.max(2, Math.min(5, Math.round(input.height / 70))),
+    splitNumber: axis.splitNumber,
     splitLine: {
       show: options.shown && style.grid !== false,
       lineStyle: { color: theme.grid, width: 1 },
@@ -331,17 +383,30 @@ function cartesian(input: ChartInput): Drawing {
   const isArea = (i: number) => (combo ? marks[i]?.mark === 'AREA' : type === 'AREA')
   const barCount = series.filter((_, i) => isBar(i)).length
 
-  // Room for one category, to decide which figures fit.
-  const band = (horizontal ? input.height - 30 : input.width - 60) / Math.max(1, members.length)
+  const withLabels = showsLabels(type, style)
+  const size = theme.size
+  const count = Math.max(1, members.length)
+  // A figure on every bar, all spelled alike, or on none of them.
+  const barSeries = barCount === 1 && !stacked ? series.find((_, i) => isBar(i)) : undefined
+  const barTexts =
+    withLabels && barSeries
+      ? figuresThatFit(
+          barSeries.values,
+          barSeries.format,
+          locale,
+          horizontal
+            ? input.width * 0.32 - 12
+            : (input.width - (series.length === 1 ? 10 : 60)) / count - 4,
+          size,
+          theme.font,
+        )
+      : null
+  // Such figures say more than an axis, so the axis then steps aside.
+  const axisShown = !(barTexts && series.length === 1)
+  // Room for one category.
+  const band = (horizontal ? input.height - 30 : input.width - (axisShown ? 60 : 10)) / count
   const thickest = horizontal ? 24 : 30
   const barSize = Math.min(thickest, (band * 0.7) / (stacked ? 1 : Math.max(1, barCount)))
-  const withLabels = style.labels !== false
-  const barLabels = withLabels && barCount === 1 && !stacked && (horizontal || band >= 26)
-  const size = theme.size
-  const labelOf = (value: number, format: NumberFormat) =>
-    horizontal
-      ? figure(value, format, locale)
-      : fittingFigure(value, format, locale, band - 6, size, theme.font)
 
   const shareOf = (s: Series, i: number): number | null => {
     const value = s.values[i] ?? null
@@ -352,8 +417,57 @@ function cartesian(input: ChartInput): Drawing {
   const onRight = (i: number) => combo && marks[i]?.axis === 'RIGHT'
   const hasRight = series.some((_, i) => onRight(i)) && series.some((_, i) => !onRight(i))
 
+  const drawnFigures = series.map((s) => members.map((_, at) => shareOf(s, at)))
+  const title = axisShown ? (locale === 'en' && style.axis_title_en) || style.axis_title : ''
+  const legendSpace = series.length > 1 && style.legend !== 'NONE' ? 30 : 0
+  const onTop = style.legend !== 'BOTTOM'
+  const top =
+    6 + (onTop ? legendSpace : 0) + (title && !horizontal ? 22 : 0) + (horizontal ? 0 : 14)
+  const bottom = onTop ? 2 : legendSpace
+  const fromLowest = style.zero === false && barCount === 0
+  const plot = input.height - top - bottom - size * 1.9
+  const scale = axisOf(extentOf(drawnFigures, stacked), input.height / 70, fromLowest)
+
+  // Lines that reach the end carry their last figure beside it, the others above or below.
+  const endings = new Map<
+    number,
+    { at: number; place: 'right' | 'top' | 'bottom'; text: string; y: number; shift: number }
+  >()
+  if (withLabels && !percent && !combo && series.length > 1 && series.length <= 4) {
+    series.forEach((s, i) => {
+      const figures = drawnFigures[i] as (number | null)[]
+      const at = figures.findLastIndex((value) => value !== null)
+      const value = figures[at]
+      if (isBar(i) || value === null || value === undefined) return
+      const there = drawnFigures.flatMap((list) => list[at] ?? [])
+      const place =
+        at === members.length - 1
+          ? 'right'
+          : value === Math.max(...there)
+            ? 'top'
+            : value === Math.min(...there)
+              ? 'bottom'
+              : null
+      const text = fittingFigure(value, s.format, locale, 90, size, theme.font)
+      const reached = stacked
+        ? drawnFigures.slice(0, i + 1).reduce((sum, list) => sum + (list[at] ?? 0), 0)
+        : value
+      const y = (plot * (scale.to - reached)) / (scale.to - scale.from)
+      if (place) endings.set(i, { at, place, text, y, shift: 0 })
+    })
+    const beside = [...endings.values()].filter((ending) => ending.place === 'right')
+    beside.sort((a, b) => a.y - b.y)
+    const free = spread(
+      beside.map((ending) => ending.y),
+      size * 1.3,
+    )
+    beside.forEach((ending, i) => {
+      ending.shift = (free[i] ?? ending.y) - ending.y
+    })
+  }
+
   const drawn = series.map((s, i) => {
-    const figures = members.map((_, at) => shareOf(s, at))
+    const figures = drawnFigures[i] as (number | null)[]
     const common = {
       id: s.id,
       name: s.label,
@@ -376,7 +490,7 @@ function cartesian(input: ChartInput): Drawing {
           ? { borderColor: theme.surface, borderWidth: 1 }
           : { borderRadius: radius(horizontal, false, barSize) },
         label: {
-          show: barLabels,
+          show: barTexts !== null,
           color: theme.ink,
           fontSize: size,
           fontWeight: 600,
@@ -390,10 +504,10 @@ function cartesian(input: ChartInput): Drawing {
             ...(!stacked &&
               (value ?? 0) < 0 && { borderRadius: radius(horizontal, true, barSize) }),
           },
-          ...(barLabels &&
+          ...(barTexts &&
             value !== null && {
               label: {
-                formatter: labelOf(value, s.format),
+                formatter: barTexts[at],
                 ...(value < 0 && { position: horizontal ? 'left' : 'bottom' }),
               },
             }),
@@ -401,10 +515,11 @@ function cartesian(input: ChartInput): Drawing {
       }
     }
     const known = figures.filter((value) => value !== null).length
-    const last = figures.reduce<number>((found, value, at) => (value === null ? found : at), -1)
+    const last = figures.findLastIndex((value) => value !== null)
+    const alone = series.length === 1 && withLabels
     // Few points: a figure on each. Many: only where the line ends.
-    const everyPoint = series.length === 1 && known <= 14 && band >= 34
-    const atEnd = series.length <= 4 && !combo
+    const everyPoint = alone && known <= 14 && band >= 34
+    const ending = endings.get(i)
     return {
       ...common,
       type: 'line',
@@ -424,14 +539,20 @@ function cartesian(input: ChartInput): Drawing {
         fontWeight: 600,
         position: 'top',
       },
-      labelLayout: { hideOverlap: true },
+      labelLayout: { hideOverlap: everyPoint, dy: ending?.shift ?? 0 },
       data: figures.map((value, at) => ({
         value,
         itemStyle: { opacity: dimmed(input, members[at]) ? 0.35 : 1 },
+        ...(ending?.at === at && {
+          label: {
+            show: true,
+            formatter: ending.text,
+            position: ending.place,
+            ...(ending.place === 'right' && { distance: 8 }),
+          },
+        }),
         ...(value !== null &&
-          withLabels &&
-          !percent &&
-          (everyPoint || (atEnd && at === last)) && {
+          (everyPoint || (alone && at === last)) && {
             label: {
               show: true,
               formatter: fittingFigure(
@@ -450,16 +571,10 @@ function cartesian(input: ChartInput): Drawing {
     }
   })
 
-  const first = series[0]
-  const longest =
-    horizontal && barLabels && first
-      ? Math.max(
-          0,
-          ...first.values.map((v) =>
-            v === null ? 0 : textWidth(labelOf(v, first.format), size, theme.font, 600),
-          ),
-        )
-      : 0
+  const beside = horizontal
+    ? (barTexts ?? [])
+    : [...endings.values()].flatMap((e) => (e.place === 'right' ? e.text : []))
+  const longest = Math.max(0, ...beside.map((text) => textWidth(text, size, theme.font, 600)))
   const categories = {
     type: 'category',
     data: members.map((m) => m.label),
@@ -476,34 +591,38 @@ function cartesian(input: ChartInput): Drawing {
     },
   }
 
-  // A figure on every bar says more than an axis, so the axis then steps aside.
-  const axisShown = !(barLabels && series.length === 1)
-  const title = axisShown ? (locale === 'en' && style.axis_title_en) || style.axis_title : ''
   const whole = percent ? { max: 1 } : {}
-  const leftFormat = series.find((_, i) => !onRight(i))?.format ?? first?.format ?? {}
+  const isSecond = (i: number) => hasRight && onRight(i)
+  const mainFormat = series.find((_, i) => !isSecond(i))?.format ?? {}
   const main = {
-    ...valueAxis(input, percent ? { style: 'PERCENT' } : leftFormat, {
+    ...valueAxis(input, percent ? { style: 'PERCENT' } : mainFormat, {
       shown: axisShown,
       title: title || undefined,
+      extent: percent
+        ? { low: 0, high: 1 }
+        : extentOf(
+            drawnFigures.filter((_, i) => !isSecond(i)),
+            stacked,
+          ),
+      flat: horizontal,
+      fromLowest,
     }),
     ...whole,
   }
   const second = {
-    ...valueAxis(input, series.find((_, i) => onRight(i))?.format ?? {}, { shown: true }),
+    ...valueAxis(input, series.find((_, i) => isSecond(i))?.format ?? {}, {
+      shown: true,
+      extent: extentOf(drawnFigures.filter((_, i) => isSecond(i))),
+    }),
     splitLine: { show: false },
     position: 'right',
   }
-  const legendSpace = series.length > 1 && style.legend !== 'NONE' ? 30 : 0
-  const onTop = style.legend !== 'BOTTOM'
-  const right =
-    horizontal && barLabels ? Math.min(input.width * 0.32, longest + 10) : hasRight ? 0 : 10
-  const top =
-    6 + (onTop ? legendSpace : 0) + (title && !horizontal ? 22 : 0) + (horizontal ? 0 : 14)
+  const right = longest > 0 ? longest + 12 : hasRight ? 0 : 10
 
   return {
     option: {
       ...base(input),
-      grid: grid(0, right, top, onTop ? 2 : legendSpace),
+      grid: grid(0, right, top, bottom),
       legend: legend(
         input,
         series.map((s) => s.label),
@@ -673,11 +792,15 @@ function donut(input: ChartInput): Drawing {
   }
 }
 
+/**
+ * One box per member, sized by its figure. With a second category every member is a framed
+ * group under its own name, so nobody has to learn the colours.
+ */
 function treemap(input: ChartInput): Drawing {
-  const { theme, locale, result, shape, words } = input
+  const { theme, locale, result, shape, words, width, height } = input
   const measure = result.measures[0]
   const format = measure?.format ?? {}
-  const nested = Boolean(shape.seriesDim)
+  const valueName = (measure && dimLabel(measure, locale)) || words.rows
   const order = shape.members
     .map((member, index) => ({
       member,
@@ -691,22 +814,59 @@ function treemap(input: ChartInput): Drawing {
     shape.dim?.field ?? null,
     order.slice(0, MAX_COLORS).map((entry) => entry.member),
   )
-  const labelled = (color: string, label: string, value: number | null) => ({
-    color: inkOn(color),
-    fontSize: theme.size,
-    fontWeight: 600,
-    formatter: `${label.replace(/[{}|]/g, ' ')}\n${figure(value, format, locale)}`,
+  const nested = Boolean(shape.seriesDim)
+  const line = Math.round(theme.size * 1.25)
+  const heads: { name: string; x: number; y: number }[] = []
+  const tiles: (TreeBox & { row: number; name: string; value: number; color: string })[] = []
+  const all = treeBoxes(
+    order.map((entry) => entry.value),
+    { x: 0, y: 0, w: width, h: height },
+    nested ? 10 : 2,
+  )
+  order.forEach((entry, row) => {
+    const box = all[row] as TreeBox
+    const color = colors[row] ?? otherColor(theme.dark)
+    if (!nested) {
+      tiles.push({ ...box, row, name: entry.member.label, value: entry.value, color })
+      return
+    }
+    const head = box.w >= 44 && box.h >= line * 2 ? line + 3 : 0
+    if (head) {
+      heads.push({
+        name: clip(entry.member.label, box.w, theme.size, theme.font, 600),
+        x: box.x,
+        y: box.y,
+      })
+    }
+    const parts = shape.series
+      .map((s) => ({ name: s.label, value: s.values[entry.index] ?? 0 }))
+      .filter((part) => part.value > 0)
+      .sort((a, b) => b.value - a.value)
+    const inside = { x: box.x, y: box.y + head, w: box.w, h: box.h - head }
+    treeBoxes(
+      parts.map((part) => part.value),
+      inside,
+      2,
+    ).forEach((place, i) => {
+      const part = parts[i]
+      if (part) tiles.push({ ...place, row, ...part, color })
+    })
   })
+  const font = (weight: number) => `${weight} ${theme.size}px ${theme.font}`
   return {
     option: {
       ...base(input),
       tooltip: tooltip(input, {
-        formatter: (point: { name: string; value: number; treePathInfo?: { name: string }[] }) => {
-          const path = (point.treePathInfo ?? []).map((p) => p.name).filter(Boolean)
-          return tipElement(path.join(' · ') || point.name, [
+        trigger: 'item',
+        formatter: ({ dataIndex }: { dataIndex: number }) => {
+          const tile = tiles[dataIndex]
+          if (!tile) return ''
+          const group = nested ? order[tile.row]?.member.label : undefined
+          return tipElement(group ?? tile.name, [
             {
-              value: figure(point.value, format, locale),
-              label: (measure && dimLabel(measure, locale)) || words.rows,
+              color: tile.color,
+              value: figure(tile.value, format, locale),
+              label: group ? tile.name : valueName,
             },
           ])
         },
@@ -714,43 +874,62 @@ function treemap(input: ChartInput): Drawing {
       series: [
         {
           id: 'tree',
-          type: 'treemap',
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: 0,
-          roam: false,
-          nodeClick: false,
-          breadcrumb: { show: false },
-          itemStyle: { borderColor: theme.surface, borderWidth: 0, gapWidth: 2, borderRadius: 4 },
-          levels: [{ itemStyle: { gapWidth: 2, borderWidth: 0 } }, { itemStyle: { gapWidth: 1 } }],
-          label: { show: true, overflow: 'break', padding: [4, 6], position: 'insideTopLeft' },
-          data: order.map((entry, i) => {
-            const color = colors[i] ?? otherColor(theme.dark)
-            const itemStyle = { color, opacity: dimmed(input, entry.member) ? 0.3 : 1 }
-            const tile = {
-              name: entry.member.label,
-              value: entry.value,
-              itemStyle,
-              label: labelled(color, entry.member.label, entry.value),
-            }
-            if (!nested) return tile
+          type: 'custom',
+          coordinateSystem: 'none',
+          data: tiles.map((tile) => ({ name: tile.name, value: tile.value, row: tile.row })),
+          renderItem: ({ dataIndex }: { dataIndex: number }) => {
+            const tile = tiles[dataIndex] as (typeof tiles)[number]
+            const ink = inkOn(tile.color)
+            const { lines, value } = boxText(tile.name, tile.value, format, locale, tile, theme)
             return {
-              ...tile,
-              children: shape.series
-                .map((s) => ({ name: s.label, value: s.values[entry.index] ?? 0 }))
-                .filter((child) => child.value > 0)
-                .map((child) => ({
-                  ...child,
-                  itemStyle,
-                  label: labelled(color, child.name, child.value),
+              type: 'group',
+              children: [
+                {
+                  type: 'rect',
+                  shape: { x: tile.x, y: tile.y, width: tile.w, height: tile.h, r: 4 },
+                  style: {
+                    fill: tile.color,
+                    opacity: dimmed(input, order[tile.row]?.member) ? 0.3 : 1,
+                  },
+                  emphasis: { style: { stroke: theme.ink, lineWidth: 1.5 } },
+                },
+                ...[lines.join('\n'), value].map((text, i) => ({
+                  type: 'text',
+                  silent: true,
+                  style: {
+                    text,
+                    x: tile.x + 7,
+                    y: tile.y + 6 + (i === 0 ? 0 : lines.length * line),
+                    fill: ink,
+                    font: font(i === 0 ? 600 : 400),
+                    lineHeight: line,
+                  },
                 })),
+              ],
             }
+          },
+        },
+        {
+          id: 'heads',
+          type: 'custom',
+          coordinateSystem: 'none',
+          silent: true,
+          tooltip: { show: false },
+          data: heads.map((head) => ({ name: head.name, value: 0 })),
+          renderItem: ({ dataIndex }: { dataIndex: number }) => ({
+            type: 'text',
+            style: {
+              text: heads[dataIndex]?.name,
+              x: heads[dataIndex]?.x,
+              y: heads[dataIndex]?.y,
+              fill: theme.ink,
+              font: font(600),
+            },
           }),
         },
       ],
     },
-    pick: nested ? null : 'item',
+    pick: 'item',
     members: order.map((entry) => entry.member),
     left: 0,
   }
@@ -790,7 +969,13 @@ function heatmap(input: ChartInput): Drawing {
         type: 'category',
         data: shape.members.map((m) => m.label),
         ...bare,
-        axisLabel: { color: theme.ink, fontSize: theme.size, hideOverlap: true },
+        axisLabel: {
+          color: theme.ink,
+          fontSize: theme.size,
+          ...(isTime(shape.dim)
+            ? { hideOverlap: true }
+            : axisNames(input, shape.members, cellWidth, false)),
+        },
       },
       yAxis: {
         type: 'category',
@@ -880,10 +1065,14 @@ function scatter(input: ChartInput): Drawing {
   )
   const points = list.reduce((sum, g) => sum + g.rows.length, 0)
   const nameOf = (m: typeof across) => (m && dimLabel(m, locale)) || words.rows
-  const axis = (m: typeof across) => ({
-    ...valueAxis(input, m?.format ?? {}, { shown: true, title: nameOf(m) }),
-    scale: style.zero !== true,
-  })
+  const axis = (m: typeof across, at: 0 | 1) =>
+    valueAxis(input, m?.format ?? {}, {
+      shown: true,
+      title: nameOf(m),
+      extent: extentOf([result.rows.map((row) => row.m[at] ?? null)]),
+      flat: at === 0,
+      fromLowest: style.zero !== true,
+    })
   return {
     option: {
       ...base(input),
@@ -907,12 +1096,12 @@ function scatter(input: ChartInput): Drawing {
         },
       }),
       xAxis: {
-        ...axis(across),
+        ...axis(across, 0),
         nameLocation: 'middle',
         nameGap: 26,
         nameTextStyle: { color: theme.muted, fontSize: theme.size },
       },
-      yAxis: axis(up),
+      yAxis: axis(up, 1),
       series: list.map((group, i) => ({
         id: `g${i}`,
         name: group.member?.label ?? '',

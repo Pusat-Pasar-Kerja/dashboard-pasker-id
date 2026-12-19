@@ -1,6 +1,7 @@
-import { Check, Copy, X } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CloseButton } from '../components/ui/CloseButton'
 import { QrCode } from '../components/QrCode'
 import { Overlay } from './Overlay'
 import type { ShareInfo } from './Toolbar'
@@ -92,15 +93,7 @@ export function BoardShareDialog({
           <h2 className="text-lg font-semibold">{t('board.share.title')}</h2>
           <p className="text-sm break-words text-ink-muted">{share.title}</p>
         </div>
-        <button
-          type="button"
-          data-autofocus
-          onClick={onClose}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-neutral-soft"
-        >
-          <X aria-hidden="true" className="size-5" />
-          <span className="sr-only">{t('actions.close')}</span>
-        </button>
+        <CloseButton onClick={onClose} />
       </header>
       <CopyField label={t('board.share.link')} value={share.url} hint={t('board.share.linkHint')} />
       {share.shortUrl && (

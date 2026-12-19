@@ -79,13 +79,12 @@ describe('chart colours', () => {
       for (const dark of [false, true]) {
         const surface = dark ? '#122136' : '#ffffff'
         const ramp = rampColors(name, dark, surface)
-        // Names on a treemap are bold and large; figures on a map or heatmap are small.
         for (const fill of paletteColors(name, dark)) {
-          expect(contrast(fill, inkOn(fill)), fill).toBeGreaterThan(4)
+          expect(contrast(fill, inkOn(fill)), fill).toBeGreaterThanOrEqual(4.5)
         }
-        for (const share of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
-          const fill = rampAt(ramp, share)
-          expect(contrast(fill, inkOn(fill)), fill).toBeGreaterThan(4)
+        for (let step = 0; step <= 50; step += 1) {
+          const fill = rampAt(ramp, step / 50)
+          expect(contrast(fill, inkOn(fill)), fill).toBeGreaterThanOrEqual(4.5)
         }
       }
     }

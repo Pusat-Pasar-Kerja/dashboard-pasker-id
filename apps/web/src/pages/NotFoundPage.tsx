@@ -14,7 +14,7 @@ export function NotFoundPage({
   const { t } = useTranslation()
   const title = t('pages.notFound.title')
   useEffect(() => {
-    document.title = `${title} - Dashboard Pasker ID`
+    document.title = `${title} · Dashboard Pasker ID`
   }, [title])
   return (
     <div className="flex flex-col items-center gap-4 px-4 py-16 text-center">

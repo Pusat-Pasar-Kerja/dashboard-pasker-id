@@ -45,17 +45,8 @@ export default function EChart({
     }
     if (pick === 'item') {
       const onItem = (event: unknown) => {
-        const { dataIndex, data, name, seriesType } = event as {
-          dataIndex: number
-          data?: { row?: number }
-          name: string
-          seriesType: string
-        }
-        choose(
-          seriesType === 'treemap'
-            ? members.find((m) => m.label === name)
-            : members[data?.row ?? dataIndex],
-        )
+        const { dataIndex, data } = event as { dataIndex: number; data?: { row?: number } }
+        choose(members[data?.row ?? dataIndex])
       }
       instance.on('click', onItem)
       return () => {

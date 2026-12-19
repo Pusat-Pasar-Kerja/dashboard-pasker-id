@@ -22,9 +22,12 @@ interface Placed {
   box: Box
 }
 
-/** Small things (figures, filters, buttons) may sit side by side on narrow screens. */
-const isSmall = (item: CanvasItem, kpi: boolean) =>
-  kpi || item.type === 'FILTER' || item.type === 'BUTTON'
+/**
+ * Figures, filters and buttons may sit side by side on narrow screens, each with their own
+ * kind: a filter next to a figure looks like a mistake.
+ */
+const smallKind = (item: CanvasItem, kpi: boolean) =>
+  kpi ? 'KPI' : item.type === 'FILTER' || item.type === 'BUTTON' ? item.type : null
 
 /**
  * Places for a tablet or phone, worked out from the laptop layout: same reading order, full
@@ -41,7 +44,7 @@ export function autoLayout(
   )
   const width = (item: CanvasItem): number => {
     const lg = item.layout.lg
-    const small = isSmall(item, isKpi(item))
+    const small = smallKind(item, isKpi(item)) !== null
     if (size === 'sm') return small && lg.w <= 6 ? 2 : 4
     if (small) return lg.w <= 2 ? 2 : lg.w <= 4 ? (lg.w === 4 ? 4 : 2) : lg.w <= 6 ? 4 : 8
     return lg.w <= 6 ? 4 : 8
@@ -72,7 +75,7 @@ export function autoLayout(
     const tall = item.layout.lg.h
     const previous = row[0]
     const mixes =
-      previous && isSmall(previous.item, isKpi(previous.item)) !== isSmall(item, isKpi(item))
+      previous && smallKind(previous.item, isKpi(previous.item)) !== smallKind(item, isKpi(item))
     if (x + w > columns || mixes) close()
     const placed = { item, box: { x, y, w, h: tall } }
     row.push(placed)

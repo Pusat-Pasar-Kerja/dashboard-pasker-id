@@ -4,6 +4,8 @@ import {
   formatNumber,
   formatPeriod,
   periodsBetween,
+  type ChartStyle,
+  type ChartType,
   type DateGrain,
   type Locale,
   type NumberFormat,
@@ -52,6 +54,10 @@ const TIME: readonly (DateGrain | null)[] = ['YEAR', 'QUARTER', 'MONTH', 'WEEK',
 export const isTime = (dim: ResultDim | null) =>
   Boolean(dim && (TIME.includes(dim.grain) || (!dim.grain && dim.type === 'DATE')))
 
+/** In a chart of bars and lines the lines would run through the figures of the bars. */
+export const showsLabels = (type: ChartType, style: ChartStyle): boolean =>
+  style.labels ?? type !== 'COMBO'
+
 export const dimLabel = (dim: { label: string; label_en: string | null }, locale: Locale) =>
   (locale === 'en' && dim.label_en) || dim.label
 
@@ -66,6 +72,19 @@ export function memberText(
   if (dim.type === 'DATE' || dim.type === 'DATETIME') return formatDay(key, locale)
   if (dim.type === 'BOOLEAN') return key === 'true' || key === '1' ? words.yes : words.no
   return key
+}
+
+const common = (a: number, b: number): number => (b === 0 ? a : common(b, a % b))
+
+/**
+ * The periods between the first and the last one, in the rhythm of the data: figures of every
+ * February and August are six months apart, so the months between them are no gaps.
+ */
+function rhythm(keys: string[], grain: DateGrain): string[] {
+  const all = periodsBetween(keys[0] as string, keys[keys.length - 1] as string, grain)
+  const places = new Map(all.map((key, at) => [key, at]))
+  const step = keys.reduce((found, key) => common(found, places.get(key) ?? 1), 0) || 1
+  return all.filter((_, at) => at % step === 0)
 }
 
 const SEP = '\u0001'
@@ -114,13 +133,9 @@ export function shapeOf(
   const ascending = isAscending(result, dims.length)
   if (options.fillTime && single && isTime(dim) && ascending && result.rows.length > 1) {
     const keys = result.rows.map((row) => row.d[0]).filter((key): key is string => Boolean(key))
-    const from = keys[0]
-    const to = keys[keys.length - 1]
-    if (from && to) {
-      for (const key of periodsBetween(from, to, dim.grain ?? 'DAY')) {
-        places.set(idOf(key), members.length)
-        members.push({ key, other: false, label: memberText(dim, key, locale, words) })
-      }
+    for (const key of keys.length > 1 ? rhythm(keys, dim.grain ?? 'DAY') : []) {
+      places.set(idOf(key), members.length)
+      members.push({ key, other: false, label: memberText(dim, key, locale, words) })
     }
   }
   const rowPlaces = result.rows.map(placeOf)

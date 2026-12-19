@@ -23,6 +23,7 @@ export function TopBar({
   actions,
   account,
   frame = 'site',
+  panel = true,
   width = 'max-w-6xl',
 }: {
   /** Where the logo leads. */
@@ -38,6 +39,8 @@ export function TopBar({
   account?: ReactNode
   /** "app": full width with the logo above the left panel; "site": a centred column. */
   frame?: 'app' | 'site'
+  /** The left panel stands below the logo (application only), so a line carries on upwards. */
+  panel?: boolean
   /** Width of the centred column (site frame). */
   width?: string
 }) {
@@ -48,7 +51,9 @@ export function TopBar({
       <div className={`mx-auto flex h-16 items-stretch ${app ? '' : `${width} px-4 sm:px-6`}`}>
         <div
           className={`flex shrink-0 items-center gap-1 ${
-            app ? 'pl-2 sm:pl-4 lg:w-[288px] lg:border-r lg:border-line lg:pl-6 xl:w-[304px]' : ''
+            app
+              ? `pl-2 sm:pl-4 ${panel ? 'lg:w-[288px] lg:border-r lg:border-line lg:pl-6 xl:w-[304px]' : ''}`
+              : ''
           }`}
         >
           {menuButton}
