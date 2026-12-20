@@ -208,6 +208,11 @@ Kata sandi database sumber hanya disimpan di server. Website hanya mengenal nama
 
 1. Tim database membuat akun baca dengan `database/04_sumber_akun_contoh.sql`. Akun itu hanya boleh membaca tabel atau
    view yang tidak memuat kolom pribadi. Inilah pengaman yang sebenarnya; pemeriksaan di aplikasi hanya pengaman kedua.
+
+   Sumbernya boleh database `dashboard` sendiri, jadi cukup satu database. Nama tabel atau view-nya diawali `sumber_`, dan
+   akun bacanya tidak bisa melihat tabel lain di sana. Bila berupa view, pemiliknya hanya boleh membaca tabel asalnya
+   supaya data aslinya tidak bisa diubah lewat view, dan `dashboard_app` diberi hak `SHOW VIEW` karena backup
+   membutuhkannya.
 2. Tambahkan kata sandinya di `api.env` dengan nama yang diawali `SOURCE_`, misalnya:
 
    ```text
@@ -219,7 +224,9 @@ Kata sandi database sumber hanya disimpan di server. Website hanya mengenal nama
    Simpan dan Uji.
 
 _The reading account only sees tables or views without personal columns; that is the real lock, the application's own
-check is the second one. Source passwords stay on the server under a SOURCE_ name; the website only refers to that name.
+check is the second one. The source may be the dashboard database itself: its tables or views start with sumber_, and the
+reading account sees nothing else there. The owner of such a view may only read the original table, and dashboard_app needs
+SHOW VIEW for the backup. Source passwords stay on the server under a SOURCE_ name; the website only refers to that name.
 Restart the API after editing api.env, then add the connection on the website and test it._
 
 ## 6. Perintah Sehari-hari

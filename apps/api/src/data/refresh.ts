@@ -69,19 +69,16 @@ export async function sourceAccess(
   }
   const settings = parseJson<SourceAccess['config']>(row.config_json)
   if (!settings) throw new DataProblem('SOURCE_OFF')
-  // This website's own tables are not a data source.
+  // This website's own database may lend out tables; mariadb.ts checks what the account sees.
   const own = config.db
-  if (
-    own &&
+  const shared =
+    !!own &&
     settings.database.toLowerCase() === own.database.toLowerCase() &&
     (settings.host === own.host || (LOOPBACK.has(settings.host) && LOOPBACK.has(own.host))) &&
     settings.port === own.port
-  ) {
-    throw new DataProblem('SOURCE_DENIED')
-  }
   const password = row.secret_name ? config.sourceSecret(row.secret_name) : null
   if (password === null) throw new DataProblem('SOURCE_SECRET_MISSING', row.secret_name ?? '')
-  return { config: settings, password, own: own?.database }
+  return { config: settings, password, own: own?.database, shared }
 }
 
 const DATE_NAME = /tanggal|tgl|periode|date|bulan|waktu/

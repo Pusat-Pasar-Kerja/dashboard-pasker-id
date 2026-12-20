@@ -10,8 +10,10 @@ import { DataProblem, ValueBuilder, type RawTable } from './raw.js'
 export interface SourceAccess {
   config: MariadbConfig
   password: string
-  /** Name of this website's own database, which is never a data source. */
+  /** Name of this website's own database, which nobody's SQL may mention. */
   own?: string
+  /** The connection points at that database, which only lends out its sumber_ tables. */
+  shared?: boolean
 }
 
 const FORBIDDEN =
@@ -106,14 +108,19 @@ async function withConnection<T>(
     await run(connection, 'SET SESSION TRANSACTION READ ONLY')
     await run(connection, 'START TRANSACTION READ ONLY')
     // Whatever address it is reached by, a database with accounts and versions of this website
-    // is the website's own.
-    const [own] = await run(
+    // is the website's own. It only lends out tables called sumber_..., to an account that
+    // sees nothing else in it.
+    const [seen] = await run(
       connection,
-      `SELECT COUNT(*) AS n FROM information_schema.tables
-        WHERE table_schema = DATABASE()
-          AND table_name IN ('user_sessions', 'content_revisions', 'share_links')`,
+      `SELECT COUNT(CASE WHEN table_name IN ('user_sessions', 'content_revisions', 'share_links')
+                         THEN 1 END) AS own,
+              COUNT(CASE WHEN LEFT(table_name, 7) <> 'sumber_' THEN 1 END) AS other
+         FROM information_schema.tables
+        WHERE table_schema = DATABASE()`,
     )
-    if (Number(own?.n ?? 0) === 3) throw new DataProblem('SOURCE_DENIED')
+    if (Number(seen?.own ?? 0) === 3 || (access.shared && Number(seen?.other ?? 0) > 0)) {
+      throw new DataProblem('SOURCE_OWN')
+    }
     return await work(connection)
   } catch (error) {
     throw translate(error)

@@ -3,6 +3,16 @@
 Perubahan Dashboard Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.1.1] - 2026-12-20
+
+Satu database sekarang cukup untuk semuanya, termasuk data sumbernya.
+
+### Berubah
+
+- Database aplikasi ini boleh menjadi sumber data, asalkan akun bacanya hanya bisa melihat tabel atau view berawalan
+  `sumber_`. Akun yang bisa melihat tabel lain di sana ditolak, dan pesannya menyebutkan sebabnya.
+- [Panduan server](docs/deploy/vps-deploy.md) menjelaskan cara memakai satu database.
+
 ## [0.1.0] - 2026-12-20
 
 Versi pertama. Semua bagiannya sudah bisa dipakai dengan data contoh. Pemasangannya mengikuti

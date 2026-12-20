@@ -144,8 +144,10 @@ Satu akun untuk satu orang. Kata sandi tidak pernah diminta oleh siapa pun, term
 4. Tekan **Simpan dan Uji**.
 
 Nyalakan **Izinkan SQL Lab** hanya bila penyuntingnya memang perlu menulis perintah sendiri, karena hasilnya tampil baris
-demi baris. Tanpa izin ini, penyunting memilih dari tabel yang tersedia, dan hanya Admin yang bisa menulis SQL. Database
-milik aplikasi ini sendiri tidak bisa dihubungkan sebagai sumber.
+demi baris. Tanpa izin ini, penyunting memilih dari tabel yang tersedia, dan hanya Admin yang bisa menulis SQL.
+
+Database aplikasi ini sendiri boleh menjadi sumber, asalkan akunnya hanya bisa melihat tabel berawalan `sumber_`. Akun yang
+bisa melihat tabel lain di sana ditolak.
 
 ## 10. Yang Diperiksa Berkala
 

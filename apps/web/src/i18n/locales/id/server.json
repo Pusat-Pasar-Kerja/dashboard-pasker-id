@@ -46,6 +46,7 @@
   "FILE_HAS_NO_SCHEDULE": "Data dari berkas diperbarui dengan mengunggah berkas baru.",
   "SOURCE_OFF": "Koneksi datanya sedang dimatikan.",
   "SOURCE_DENIED": "Database sumber menolak akunnya.",
+  "SOURCE_OWN": "Akun ini bisa melihat tabel milik situs ini sendiri. Pakai akun yang hanya boleh membaca tabel berawalan sumber_.",
   "SOURCE_TIMEOUT": "Database sumber terlalu lama menjawab.",
   "SOURCE_SQL": "Database sumber tidak bisa menjalankan perintahnya: {{detail}}",
   "SOURCE_UNREACHABLE": "Database sumber tidak bisa dihubungi.",

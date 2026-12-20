@@ -10,6 +10,9 @@ export const TEST_DATABASE = 'dashboard_test'
 export const TEST_SOURCE = 'dashboard_test_sumber'
 /** Has the same tables as this website under another name, as a mistaken connection would. */
 export const TEST_COPY = 'dashboard_test_salinan'
+/** Sees one lent-out table of this website's own database, and one that sees a table more. */
+export const LENT_ACCOUNT = 'uji_sumber'
+export const LOOSE_ACCOUNT = 'uji_longgar'
 
 const repoRoot = new URL('../../../../', import.meta.url)
 
@@ -72,7 +75,27 @@ export default async function setup() {
     for (const name of ['user_sessions', 'content_revisions', 'share_links']) {
       await conn.query(`CREATE TABLE ${TEST_COPY}.${name} (id INT) ENGINE=InnoDB`)
     }
+    await conn.query(
+      `CREATE VIEW ${TEST_DATABASE}.sumber_uji AS
+         SELECT provinsi, status, jumlah FROM ${TEST_SOURCE}.uji_lowongan`,
+    )
+    // The same password as the account of the developer, so the tests need no second secret.
+    const [[developer]] = await conn.query<mysql.RowDataPacket[]>(
+      "SELECT authentication_string AS hash FROM mysql.user WHERE User = 'dashboard_dev' LIMIT 1",
+    )
     for (const host of ['127.0.0.1', 'localhost']) {
+      for (const [name, tables] of [
+        [LENT_ACCOUNT, ['sumber_uji']],
+        [LOOSE_ACCOUNT, ['sumber_uji', 'dashboards']],
+      ] as const) {
+        await conn.query(`DROP USER IF EXISTS '${name}'@'${host}'`)
+        await conn.query(`CREATE USER '${name}'@'${host}' IDENTIFIED BY PASSWORD ?`, [
+          developer?.hash,
+        ])
+        for (const table of tables) {
+          await conn.query(`GRANT SELECT ON ${TEST_DATABASE}.${table} TO '${name}'@'${host}'`)
+        }
+      }
       await conn.query(
         `GRANT SELECT, INSERT, UPDATE, DELETE ON ${TEST_DATABASE}.* TO 'dashboard_dev'@'${host}'`,
       )

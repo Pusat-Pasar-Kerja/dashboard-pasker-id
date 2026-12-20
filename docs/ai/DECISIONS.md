@@ -7,6 +7,8 @@ _Never reverse a decision without the owner; add new ones to their section._
 
 - Satu database bernama `dashboard`; pola kode dan hosting sama dengan Testboard.
   _One database called dashboard; the same code and hosting pattern as Testboard._
+- Data sumbernya juga lewat database `dashboard`, sebagai view berawalan `sumber_` (20 Desember 2026).
+  _The source data also comes through the dashboard database, as views starting with sumber_ (20 December 2026)._
 - Tim database menyiapkan datanya dan alat ini hanya membaca; Excel dan CSV tetap bisa diunggah.
   _The database team prepares the data, this tool only reads it; Excel and CSV uploads stay possible._
 - Akun sendiri dengan tiga peran: Admin, Penyunting, dan Pembaca. Publik tidak perlu masuk.
@@ -79,7 +81,7 @@ still waits for an answer is in HANDOFF.md._
 | Hitungan baru dari satu alamat dibatasi 20 detik kerja server per menit. _New questions from one address get 20 seconds of server time per minute._ | Satu orang tidak bisa memperlambat situs bagi yang lain. Jawaban yang sudah ada tidak dihitung, jadi pembaca biasa tidak terkena. _Nobody can slow the site down for others; known answers cost nothing._ |
 | Ganti peran, email, atau status akun mengakhiri semua sesi dan tautan reset orangnya. _A new role, address or status ends every session and reset link._ | Hak lama tidak tertinggal di perangkat lain. _Old rights do not stay behind on another device._ |
 | Permintaan pemulihan dengan kontak yang berbeda tidak digabung. _Recovery requests with different contact details stay apart._ | Orang lain tidak bisa menyisipkan nomornya ke permintaan yang asli. _Nobody can slip a number into someone else's request._ |
-| Menulis SQL butuh izin di koneksinya, dan database aplikasi ini tidak bisa menjadi sumber. _Writing SQL needs the connection's permission; the application's own database is never a source._ | Penyunting tidak bisa melihat akun, log, atau isi ruang kerja lain lewat SQL. _Editors cannot reach accounts, logs or other workspaces through SQL._ |
+| Menulis SQL butuh izin di koneksinya, dan database aplikasi ini hanya meminjamkan tabel berawalan `sumber_` ke akun yang tidak melihat tabel lain. _Writing SQL needs the connection's permission; the application's own database only lends out sumber_ tables, to an account that sees nothing else._ | Penyunting tidak bisa melihat akun, log, atau isi ruang kerja lain lewat SQL. _Editors cannot reach accounts, logs or other workspaces through SQL._ |
 | Alamat IP ditampilkan di daftar perangkat pada Profil Saya. _The list of signed-in devices shows the address._ | Pemilik akun bisa mengenali perangkat asing, dan pengelola server bisa memastikan alamat pengunjung terbaca. _People can spot a strange device, and the server team can see that addresses are read correctly._ |
 
 ## Teknologi / Technology

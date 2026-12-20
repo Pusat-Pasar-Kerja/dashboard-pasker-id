@@ -5,11 +5,11 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.0)._
+_Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.1)._
 
 ## Status
 
-- **Versi / Version:** v0.1.0 dirilis di GitHub, belum dipasang di server / released on GitHub, not installed yet.
+- **Versi / Version:** v0.1.1 dirilis di GitHub, belum dipasang di server / released on GitHub, not installed yet.
 - **Database:** `dashboard`, 33 tabel, sudah terpasang di server; akun aplikasinya belum dibuat / installed on the server,
   the application account is not created yet.
 - **Migrasi / Migrations:** belum ada / none yet.

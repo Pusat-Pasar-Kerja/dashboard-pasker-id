@@ -46,6 +46,7 @@
   "FILE_HAS_NO_SCHEDULE": "Data from a file is refreshed by uploading a new file.",
   "SOURCE_OFF": "The data connection is switched off.",
   "SOURCE_DENIED": "The source database refused the account.",
+  "SOURCE_OWN": "This account can see this website's own tables. Use one that may only read tables whose names start with sumber_.",
   "SOURCE_TIMEOUT": "The source database took too long.",
   "SOURCE_SQL": "The source database could not run the query: {{detail}}",
   "SOURCE_UNREACHABLE": "The source database cannot be reached.",

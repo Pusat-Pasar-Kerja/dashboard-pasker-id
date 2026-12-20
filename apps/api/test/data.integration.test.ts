@@ -9,7 +9,7 @@ import {
   unique,
   type Client,
 } from './support/harness.js'
-import { TEST_COPY, TEST_SOURCE } from './support/global-setup.js'
+import { LENT_ACCOUNT, LOOSE_ACCOUNT, TEST_COPY, TEST_SOURCE } from './support/global-setup.js'
 
 /** Figures go in as a file or from a database table, and come out as answers. Made-up data. */
 const h = await createHarness()
@@ -538,6 +538,40 @@ describe('a source database', () => {
     expect(check.json.last_check_status).not.toBe('OK')
     expect((await editor.get(`${ws}/connections/${copy.json.id}/tables`)).status).not.toBe(200)
     await admin.delete(`/admin/connections/${copy.json.id}`)
+  })
+
+  it('lends out tables of this website itself only to an account that sees nothing else', async () => {
+    const { host, port, database, user } = h.config.db!
+    const connect = async (account: string) => {
+      const made = await admin.post('/admin/connections', {
+        name: `Website Sendiri ${account}`,
+        secret_name: 'SOURCE_TEST_PASSWORD',
+        config: { host, port, database, user: account },
+      })
+      expect(made.status, JSON.stringify(made.json)).toBe(201)
+      const id: string = made.json.id
+      return { id, check: (await admin.post(`/admin/connections/${id}/check`)).json }
+    }
+    const lent = await connect(LENT_ACCOUNT)
+    expect(lent.check.last_check_status, lent.check.last_check_message).toBe('OK')
+    const tables = await editor.get(`${ws}/connections/${lent.id}/tables`)
+    expect(tables.json.map((t: { name: string }) => t.name)).toEqual(['sumber_uji'])
+    const made = await editor.post(`${ws}/datasets`, {
+      name: 'Satu Database',
+      source_label: 'Data Uji',
+      connection_id: lent.id,
+      source: { kind: 'TABLE', table: 'sumber_uji' },
+      is_people: false,
+    })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    expect(made.json.snapshot).toMatchObject({ status_code: 'READY' })
+    // One table more is already too much, and so is the account of the website.
+    for (const account of [LOOSE_ACCOUNT, user]) {
+      const wrong = await connect(account)
+      expect(wrong.check.last_check_message).toBe('SOURCE_OWN')
+      expect((await editor.get(`${ws}/connections/${wrong.id}/tables`)).status).toBe(422)
+      await admin.delete(`/admin/connections/${wrong.id}`)
+    }
   })
 
   it('never shows or accepts a password, and cannot point at another secret', async () => {

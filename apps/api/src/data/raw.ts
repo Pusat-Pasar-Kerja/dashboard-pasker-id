@@ -29,6 +29,7 @@ export class DataProblem extends Error {
     readonly code:
       | 'SOURCE_UNREACHABLE'
       | 'SOURCE_DENIED'
+      | 'SOURCE_OWN'
       | 'SOURCE_SECRET_MISSING'
       | 'SOURCE_TIMEOUT'
       | 'SOURCE_SQL'

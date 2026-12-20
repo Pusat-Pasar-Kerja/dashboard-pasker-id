@@ -134,6 +134,14 @@ jobs:
           "${client[@]}" <database/01_tabel.sql
           "${client[@]}" <database/01_tabel.sql
           sed "s/GANTI_KATA_SANDI_APLIKASI/$password/" database/03_akun_contoh.sql | "${client[@]}"
+          # One database for everything: a view on another table, which the backup has to carry.
+          "${client[@]}" -e "
+            CREATE DATABASE asal; CREATE TABLE asal.lowongan AS SELECT 1 AS jumlah;
+            CREATE USER pemilik_sumber@localhost ACCOUNT LOCK;
+            GRANT SELECT ON asal.lowongan TO pemilik_sumber@localhost;
+            CREATE DEFINER = pemilik_sumber@localhost VIEW dashboard.sumber_lowongan AS
+              SELECT jumlah FROM asal.lowongan;
+            GRANT SHOW VIEW ON dashboard.sumber_lowongan TO 'dashboard_app'@'127.0.0.1';"
           "${client[@]}" -N <database/02_periksa.sql | tee "$RUNNER_TEMP/periksa.txt"
           [ "$(grep -c 'OK$' "$RUNNER_TEMP/periksa.txt")" = "$(wc -l <"$RUNNER_TEMP/periksa.txt")" ]
 
@@ -187,6 +195,7 @@ jobs:
           echo 'isi berkas' | sudo -u dashboard tee "$DATA/storage/uji.txt"
           sudo bash ops/dashboard.sh backup uji
           folder="$(sudo find "$DATA/backups" -maxdepth 1 -name '*-uji')"
+          sudo zgrep -q "VIEW.*sumber_lowongan" "$folder/db.sql.gz"
           sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf bash ops/dashboard.sh restore "$folder"
 
       - name: Restore into the live database

@@ -32,3 +32,14 @@ _What was asked, what changed and what was approved, oldest first; details are i
   _Not seen by the owner yet; the decisions wait for a response._
 - **Catatan / Notes:** belum dipasang di server dan belum memakai data asli.
   _Not installed on the server, and no real data yet._
+
+## v0.1.1 - 2026-12-20
+
+- **Permintaan / Request:** cukup satu database `dashboard` untuk semuanya, termasuk data sumbernya.
+  _One dashboard database for everything, the source data included._
+- **Perubahan / Change:** koneksi ke database aplikasi sendiri diterima bila akunnya hanya melihat tabel berawalan
+  `sumber_`. Alur kerja `Server` ikut menguji backup dan pemulihan yang memuat view.
+  _A connection to the own database is accepted when its account only sees sumber_ tables; the Server workflow also backs
+  up and restores a view._
+- **Persetujuan / Approval:** Pemilik, 20 Desember 2026.
+  _The owner, 20 December 2026._

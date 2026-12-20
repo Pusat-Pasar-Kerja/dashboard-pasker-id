@@ -1,10 +1,10 @@
 # Serah Terima / Handoff
 
-_Diperbarui / Updated: 2026-12-20 · v0.1.0 · cabang / branch `main`._
+_Diperbarui / Updated: 2026-12-20 · v0.1.1 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
-- Database `dashboard` sudah terpasang di server (33 tabel). Aplikasinya selesai, lolos tes, dan dirilis sebagai v0.1.0 di
+- Database `dashboard` sudah terpasang di server (33 tabel). Aplikasinya selesai, lolos tes, dan dirilis sebagai v0.1.1 di
   GitHub, tetapi belum dipasang di server dan belum memakai data asli.
   _The database is installed; the application is finished, tested and released on GitHub, but not installed on the server
   and without real data._
@@ -21,20 +21,19 @@ _The four commands above, then the address; the sample accounts are in a file th
 
 1. **Pemilik mencoba aplikasinya** dengan data contoh dan menanggapi keputusan di `DECISIONS.md`.
    _The owner tries it with sample data and responds to the decisions._
-2. **Pasang di server** mengikuti `docs/deploy/vps-deploy.md`, setelah letak aplikasinya pasti.
-   _Install it, once it is certain where the application will run._
-3. **Hubungkan data pertama**, dimulai dari lowongan, karena bukan data tentang orang. Data pencari kerja menunggu penilaian
+2. **Pasang di server** mengikuti `docs/deploy/vps-deploy.md`, di server yang sama dengan databasenya.
+   _Install it on the server that also holds the database._
+3. **Hubungkan data pertama** lewat view `sumber_` di database `dashboard`; skripnya ada pada Pemilik. Dimulai dari
+   lowongan, karena bukan data tentang orang. Data pencari kerja menunggu penilaian
    dampak pelindungan data.
-   _Connect vacancies first; data about job seekers waits for a data protection impact assessment._
+   _Connect vacancies first, through sumber_ views in the dashboard database; the owner has the script. Data about job seekers waits for a data protection impact assessment._
 4. **Susun ulang tiga dashboard Tableau** dengan data asli, lalu bandingkan angkanya sebelum menggantinya di situs.
    _Rebuild the three Tableau dashboards with real data and compare the figures before replacing them._
 
 ## Menunggu Pemilik / Waiting for the Owner
 
-- Letak aplikasi: di server yang sama dengan database, atau terpisah.
-  _Whether the application runs on the same server as the database._
-- Susunan kolom data sumber. Skrip pembacanya sudah diberikan; isi barisnya tidak diperlukan.
-  _The column structure of the source data; the script was handed over, no rows are needed._
+- Hasil pemasangan di server.
+  _The result of the installation on the server._
 - Batas 10 orang per kelompok, pembulatan ke kelipatan 5 di halaman publik, pembaruan bulanan untuk data pencari kerja, dan
   pejabat yang menyetujui penayangan.
   _The limit of ten people per group, rounding to fives on public pages, the monthly update and who approves publishing._
