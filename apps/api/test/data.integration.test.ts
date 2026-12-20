@@ -75,6 +75,9 @@ async function datasetFrom(
   return { id: made.json.dataset_id as string, made: made.json, detail: detail.json, field, up }
 }
 
+/** The name under which the harness hands over the password of the test accounts. */
+const SOURCE_KEY = 'SOURCE_TEST_PASSWORD'
+
 describe('files', () => {
   it('reads an Indonesian CSV, guesses its types and answers questions', async () => {
     const data = await datasetFrom(editor, CSV)
@@ -355,7 +358,7 @@ describe('a source database', () => {
   beforeAll(async () => {
     const made = await admin.post('/admin/connections', {
       name: 'Sumber Uji',
-      secret_name: 'SOURCE_TEST_PASSWORD',
+      secret_name: SOURCE_KEY,
       config: {
         host: h.config.db!.host,
         port: h.config.db!.port,
@@ -526,7 +529,7 @@ describe('a source database', () => {
     // Whatever name or address it goes by: its tables give it away.
     const copy = await admin.post('/admin/connections', {
       name: 'Salinan',
-      secret_name: 'SOURCE_TEST_PASSWORD',
+      secret_name: SOURCE_KEY,
       config: {
         host: h.config.db!.host,
         port: h.config.db!.port,
@@ -545,7 +548,7 @@ describe('a source database', () => {
     const connect = async (account: string) => {
       const made = await admin.post('/admin/connections', {
         name: `Website Sendiri ${account}`,
-        secret_name: 'SOURCE_TEST_PASSWORD',
+        secret_name: SOURCE_KEY,
         config: { host, port, database, user: account },
       })
       expect(made.status, JSON.stringify(made.json)).toBe(201)
