@@ -126,3 +126,8 @@ _Technical traps found in this project, and their fixes._
   piksel, 22 Desember 2026).
   _Measure contrast in a visible tab or with transitions off: in a hidden tab colour transitions never finish, and
   checks after a theme switch fail falsely._
+- **Nyalakan ulang `npm run dev` sesudah `npm run version:set`.** Web dan API membaca nomor versi dari `package.json`
+  hanya saat dinyalakan, jadi kaki halaman dan `/api/v1/health` di komputer pengembang tetap menyebut versi lama. Build
+  untuk server selalu memakai nomor yang baru.
+  _Restart npm run dev after version:set: web and API read the version only at start, so locally the footer and health
+  check keep the old number; server builds always use the new one._
