@@ -162,7 +162,15 @@ jobs:
       - name: First installation
         run: |
           cd "$APP"
-          sudo bash ops/dashboard.sh deploy "$GITHUB_SHA"
+          # Every migration waits on an empty database, so the deploy asks what the owner answers at
+          # the terminal: YA, then the MariaDB admin account and its password (masked in this log).
+          password="$(sed -n 's/^password=//p' "$RUNNER_TEMP/db/root-client.cnf")"
+          printf 'YA\nroot\n%s\n' "$password" |
+            sudo script -qec "bash ops/dashboard.sh deploy $GITHUB_SHA" /dev/null | tee "$RUNNER_TEMP/deploy.txt"
+          for file in database/migrations/*.sql; do
+            grep -q "\[migrate\] applied $(basename "$file" .sql)" "$RUNNER_TEMP/deploy.txt"
+          done
+          grep -q '\[migrate\] done' "$RUNNER_TEMP/deploy.txt"
 
       - name: Public address
         run: |
