@@ -95,6 +95,14 @@ _Technical traps found in this project, and their fixes._
   _An update from an older release runs that release's cmd_deploy: only commands called through step read the new
   code, so a step the first update needs goes there, as the connection key does in __build._
 
+- **Migrasi yang menunggu membuat `deploy` bertanya, dan GitHub tidak punya terminal.** `deploy` hanya menerapkan migrasi
+  setelah YA dan akun admin MariaDB diketik di terminal. Alur kerja `Server` menjawabnya lewat `script`, seperti saat
+  pemulihan. Hasil alur kerja dibaca lewat API publik GitHub; lognya butuh hak admin repo, jadi bacalah di halaman
+  GitHub sambil masuk.
+  _Waiting migrations make deploy ask for YA and the MariaDB admin at a terminal, which GitHub lacks: the Server workflow
+  answers through script, as the restore does. Workflow results come from GitHub's public API; their logs need admin
+  rights, so read them on GitHub while signed in._
+
 ## Komputer Pengembang / Developer's Computer
 
 - **Git Bash mengubah `VITE_BASE_PATH=/dashboard/` menjadi alamat Windows.** Awali perintahnya dengan `MSYS_NO_PATHCONV=1`.
