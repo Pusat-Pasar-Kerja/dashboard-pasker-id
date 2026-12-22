@@ -1,4 +1,10 @@
-import { formatNumber, PROVINCES, type Locale, type NumberFormat } from '@dashboard/shared'
+import {
+  affixesOf,
+  formatNumber,
+  PROVINCES,
+  type Locale,
+  type NumberFormat,
+} from '@dashboard/shared'
 
 let context: CanvasRenderingContext2D | null | undefined
 
@@ -57,7 +63,8 @@ export function shortFigure(
   const sign = value < 0 ? '-' : ''
   const unit = format.style === 'CURRENCY' ? 'Rp' : ''
   const text = formatNumber(Math.abs(value), { style: 'COMPACT', decimals }, locale)
-  return `${format.prefix ?? ''}${sign}${unit}${text}${format.suffix ?? ''}`
+  const { prefix, suffix } = affixesOf(format, locale)
+  return `${prefix}${sign}${unit}${text}${suffix}`
 }
 
 /** The full figure where it fits, the short one ("1,2 jt") where it does not. */
@@ -83,13 +90,21 @@ export function figuresThatFit(
   font: string,
 ): string[] | null {
   const spellings = [
-    (value: number) => formatNumber(value, format, locale),
-    (value: number) => shortFigure(value, format, locale),
-    (value: number) => shortFigure(value, format, locale, 0),
+    (value: number, as: NumberFormat) => formatNumber(value, as, locale),
+    (value: number, as: NumberFormat) => shortFigure(value, as, locale),
+    (value: number, as: NumberFormat) => shortFigure(value, as, locale, 0),
   ]
+  // A shorter spelling may round, but never turn a figure into zero that was not zero in full:
+  // "0 million" for 0.45 million says something untrue. Words around a figure may hold digits.
+  const bare = { ...format, prefix: '', suffix: '', prefix_en: '', suffix_en: '' }
+  const shown = (text: string) => /[1-9]/.test(text)
+  const full = values.map((value) => value !== null && shown(formatNumber(value, bare, locale)))
   for (const spell of spellings) {
-    const texts = values.map((value) => (value === null ? '' : spell(value)))
-    if (texts.every((text) => textWidth(text, size, font, 600) <= room)) return texts
+    const texts = values.map((value) => (value === null ? '' : spell(value, format)))
+    const keeps = values.every(
+      (value, i) => value === null || !full[i] || shown(spell(value, bare)),
+    )
+    if (keeps && texts.every((text) => textWidth(text, size, font, 600) <= room)) return texts
   }
   return null
 }
@@ -134,6 +149,8 @@ export function axisFigure(
   const step = isPercent(format) ? axis.step * 100 : axis.step
   const decimals = Math.max(0, Math.min(2, Math.ceil(-Math.log10(step) - 1e-9)))
   if (isPercent(format)) return formatNumber(value, { style: 'PERCENT', decimals }, locale)
+  // The foot of an axis reads plainly: "0", not "Rp0M" or "0 million".
+  if (value === 0) return '0'
   return axis.high < 10_000
     ? formatNumber(
         value,

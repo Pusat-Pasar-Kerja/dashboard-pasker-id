@@ -1,10 +1,11 @@
 import { act, render } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeDetails, useExitRef } from './exit'
+import { closeDetails, useExitRef, type Overlay } from './exit'
 import { EXIT_MS } from './use-presence'
 
-function Box({ open }: { open: boolean }) {
-  const ref = useExitRef<HTMLDivElement>()
+function Box({ open, overlay }: { open: boolean; overlay?: Overlay }) {
+  const ref = useExitRef<HTMLDivElement>({ overlay })
   return (
     <section>
       {open && (
@@ -42,6 +43,35 @@ describe('closing copies', () => {
     expect(copied.value).toBe('Bu Sri')
 
     act(() => vi.advanceTimersByTime(EXIT_MS))
+    expect(container.querySelector('[data-closing]')).toBeNull()
+  })
+
+  it('keeps a closing page where it was on screen, under the header', () => {
+    const { container, rerender } = render(<Box open overlay="fixed" />)
+    const box = container.querySelector<HTMLElement>('#kotak')!
+    // A page scrolled down: its top is above the window.
+    box.getBoundingClientRect = () => new DOMRect(16, -1125, 900, 2000)
+    rerender(<Box open={false} overlay="fixed" />)
+
+    const copy = container.querySelector<HTMLElement>('[data-closing]')!
+    expect(copy.style.position).toBe('fixed')
+    expect(copy.style.top).toBe('-1125px')
+    expect(copy.style.left).toBe('16px')
+    expect(copy.style.width).toBe('900px')
+    expect(copy.style.zIndex).toBe('20')
+  })
+
+  it('leaves no copy when a mounted element is only attached again', async () => {
+    // Development mode attaches every ref twice on mount; the page is still there.
+    const { container } = render(
+      <StrictMode>
+        <Box open overlay="fixed" />
+      </StrictMode>,
+    )
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(container.querySelector('#kotak')).not.toBeNull()
     expect(container.querySelector('[data-closing]')).toBeNull()
   })
 

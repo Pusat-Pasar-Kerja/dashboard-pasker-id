@@ -78,6 +78,14 @@ export function EmbedPage() {
   const { slug = '' } = useParams()
   const share = useShare(slug)
   useSendHeight(!share.data || share.data.sizing.code === 'AUTO')
+  // The frame grows with the page and has no scroll bar, so no room is kept for one.
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.embed = ''
+    return () => {
+      delete root.dataset.embed
+    }
+  }, [])
   return (
     <main className="p-1">
       {share.isPending ? (
@@ -160,7 +168,8 @@ function EmbeddedView({ share }: { share: PublicShareDto }) {
           href={siteBase()}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded"
+          // As tall as the link beside it, so a thumb can hit it too.
+          className="inline-flex min-h-11 items-center rounded"
           aria-label={t('public.embed.home')}
         >
           <BrandLogo size="sm" />

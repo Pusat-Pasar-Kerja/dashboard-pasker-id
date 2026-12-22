@@ -25,6 +25,13 @@ _Technical traps found in this project, and their fixes._
   _Text in px ignores the reader's text size, and so do breakpoints in px; use rem and divide the width by the text size._
 - **Tombol di dalam `Popover` ikut lebar pembungkusnya.** Beri `rootClass` bila harus mengisi barisnya.
   _A button inside Popover is as wide as its wrapper; use rootClass to let it fill the row._
+- **Halaman publik tidak mengenal nama data.** `content/bundle.ts` mengganti nama setiap data dengan label sumbernya, jadi
+  judul yang memakai nama data berbunyi "Baris Rinci Data contoh, bukan angka resmi". Halaman publik memakai judul umum.
+  _The public bundle swaps each dataset's name for its source label; public titles use a general wording._
+- **Tema bawaan aplikasi adalah terang, bukan mengikuti perangkat,** jadi meniru `prefers-color-scheme` tidak mengubah
+  apa pun. Untuk memeriksa tema gelap, isi `dp.a11y` di penyimpanan browser, lalu kosongkan lagi.
+  _The default theme is light, not the device's, so emulating prefers-color-scheme changes nothing; set dp.a11y in
+  storage to check the dark theme, then clear it._
 
 ## Grafik / Charts
 
@@ -41,6 +48,10 @@ _Technical traps found in this project, and their fixes._
 
 ## Data dan API / Data and API
 
+- **Angka tepat butuh batas kelompok 0, bukan 1.** Dengan batas 1, kelompok yang jumlahnya tidak diketahui dan
+  tetangganya tetap tersembunyi. Sakelar Angka Tepat melewati penyamaran sama sekali.
+  _Exact figures need a group minimum of 0, not 1, or groups of unknown size and their neighbours stay hidden; the switch
+  skips masking altogether._
 - **Menyembunyikan satu angka tidak cukup.** Totalnya dikurangi yang terlihat menghasilkan yang disembunyikan, dan selisih
   dua saringan bisa berisi satu orang. Aturannya ada di `engine/people.ts`; jangan menghitung data orang di luar itu.
   _Hiding one figure is not enough: the total gives it back, and two filters can differ by one person. The rules live in
@@ -78,6 +89,12 @@ _Technical traps found in this project, and their fixes._
   lewat https, karena https berakhir di firewall.
   _An address without its final slash must go straight to https; Apache's own redirect does not know about the firewall._
 
+- **Pembaruan dari rilis lama menjalankan `cmd_deploy` milik rilis lama.** Shell yang sedang berjalan memegang skrip
+  lama; hanya perintah yang dipanggil lewat `step` (misalnya `__build` dan `smoke`) yang membaca kode baru. Langkah
+  baru yang harus terjadi pada pembaruan pertama ditaruh di jalur itu, seperti kunci kata sandi koneksi di `__build`.
+  _An update from an older release runs that release's cmd_deploy: only commands called through step read the new
+  code, so a step the first update needs goes there, as the connection key does in __build._
+
 ## Komputer Pengembang / Developer's Computer
 
 - **Git Bash mengubah `VITE_BASE_PATH=/dashboard/` menjadi alamat Windows.** Awali perintahnya dengan `MSYS_NO_PATHCONV=1`.
@@ -86,3 +103,18 @@ _Technical traps found in this project, and their fixes._
   _Tests must not be built into dist, or Vitest runs them twice._
 - **jsdom memberi semua kotak lebar 0,** jadi kanvas dashboard kosong di tes. Pakai `onALaptop()` dari `test/sized.ts`.
   _jsdom gives every box the width 0; use onALaptop() from test/sized.ts._
+- **jsdom memangkas teks setiap anak saat menghitung nama tombol.** Spasi antara awalan `sr-only` dan namanya harus menjadi
+  simpul teks sendiri di dalam tombol.
+  _jsdom trims each child's text in an accessible name; the space after an sr-only prefix must be a text node of its
+  own._
+- **jsdom tidak menyembunyikan isi `inert`.** Panel pengaturan dan kartu yang sama di kanvas sama-sama terbaca di tes,
+  jadi cari di dalam panelnya.
+  _jsdom does not hide inert content; scope queries to the settings panel._
+- **Tes web dijalankan dari `apps/web`.** Dari akar repo, Vitest tidak memakai lingkungan jsdom milik web dan setiap
+  tes komponen gagal dengan "HTMLElement is not defined".
+  _Run web tests from apps/web; from the repo root they miss jsdom and fail with "HTMLElement is not defined"._
+- **Ukur kontras di tab yang terlihat, atau matikan transisi dulu.** Di tab browser yang tersembunyi, perubahan warna
+  bertahap tidak selesai, sehingga pengukuran sesudah ganti tema bisa gagal palsu (12 kali di tema gelap pada 375
+  piksel, 22 Desember 2026).
+  _Measure contrast in a visible tab or with transitions off: in a hidden tab colour transitions never finish, and
+  checks after a theme switch fail falsely._

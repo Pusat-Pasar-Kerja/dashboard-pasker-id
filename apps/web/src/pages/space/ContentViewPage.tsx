@@ -92,7 +92,7 @@ function ContentView({
   const [publishing, setPublishing] = useState(false)
   const { kind, id, share } = detail
   const title = bundleTitle(detail.bundle, locale)
-  const siteName = usePublicSettings().data?.['site.name'] ?? 'Dashboard Pasker ID'
+  const siteName = usePublicSettings().data?.['site.name'] ?? 'DashBoard oleh Pasker ID'
   useEffect(() => {
     document.title = `${title} · ${siteName}`
   }, [title, siteName])

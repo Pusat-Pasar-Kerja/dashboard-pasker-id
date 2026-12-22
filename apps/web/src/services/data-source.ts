@@ -10,6 +10,7 @@ import type {
   ConnectionDto,
   ContentBundle,
   ContentDetail,
+  ContentFile,
   ContentKind,
   ContentListItem,
   CurrentUser,
@@ -18,12 +19,19 @@ import type {
   DatasetDetail,
   DatasetListItem,
   DatasetSchemaDto,
+  DraftListInput,
+  FieldValuesDto,
   FileDto,
   GalleryItem,
   GrantDto,
+  ImportPreview,
+  ImportRequestInput,
+  ImportResult,
   IssuedResetLink,
+  ItemListInput,
   ItemsAnswer,
   ItemsQueryInput,
+  ListAnswer,
   Locale,
   Paginated,
   PublicShareDto,
@@ -41,6 +49,7 @@ import type {
   ResetLinkDto,
   ResetLinkIssueInput,
   RevisionDto,
+  RowRequestDto,
   RowsPage,
   RuleDto,
   SavedQueryDto,
@@ -126,6 +135,11 @@ export function createDataSource(api: ApiClient) {
       api.post<void>('/profile/change-password', { current_password, new_password }),
     listMySessions: () => api.get<SessionDeviceDto[]>('/profile/sessions'),
     revokeOtherSessions: () => api.post<void>('/profile/sessions/revoke-others'),
+    /** The files of detail rows this person asked for. */
+    listMyRowRequests: () => api.get<RowRequestDto[]>('/row-requests'),
+    cancelRowRequest: (id: string) => api.post<RowRequestDto>(`/row-requests/${id}/cancel`),
+    /** A plain link: a large file goes straight to disk instead of through the page's memory. */
+    rowRequestFileUrl: (id: string) => api.url(`/row-requests/${id}/file`),
 
     submitRecoveryRequest: (input: RecoveryRequestInput) =>
       api.post<{ accepted: true }>('/auth/recovery-requests', input),
@@ -165,6 +179,12 @@ export function createDataSource(api: ApiClient) {
       api.get<PublishRequestDto[]>(`/admin/requests${query({ status: done ? 'DONE' : '' })}`),
     decideRequest: (id: string, input: In<typeof schemas.publishDecisionSchema>) =>
       api.post<PublishRequestDto[]>(`/admin/requests/${id}/decision`, input),
+    /** Requests for a file of detail rows, all of them; `waiting` keeps the undecided ones. */
+    listRowRequests: (waiting: boolean) =>
+      api.get<RowRequestDto[]>(`/admin/row-requests${query({ status: waiting ? 'WAITING' : '' })}`),
+    decideRowRequest: (id: string, input: In<typeof schemas.rowRequestDecisionSchema>) =>
+      api.post<RowRequestDto>(`/admin/row-requests/${id}/decide`, input),
+    retryRowRequest: (id: string) => api.post<RowRequestDto>(`/admin/row-requests/${id}/retry`),
     listShares: () => api.get<ShareLinkDto[]>('/admin/shares'),
     updateShare: (id: string, input: In<typeof schemas.shareLinkUpdateSchema>) =>
       api.patch<ShareLinkDto>(`/admin/shares/${id}`, input),
@@ -201,6 +221,8 @@ export function createDataSource(api: ApiClient) {
       api.get<DatasetDetail>(`${space(code)}/datasets/${id}`),
     getSchema: (code: string, id: string) =>
       api.get<DatasetSchemaDto>(`${space(code)}/datasets/${id}/schema`),
+    getFieldValues: (code: string, id: string, field: string) =>
+      api.get<FieldValuesDto>(`${space(code)}/datasets/${id}/fields/${field}/values`),
     uploadData: (code: string, file: File, onProgress?: (fraction: number) => void) =>
       api.upload<UploadPreview>(`${space(code)}/uploads`, withFile(file), { onProgress }),
     previewUpload: (code: string, id: string, input: { sheet?: string; header_row?: number }) =>
@@ -230,14 +252,16 @@ export function createDataSource(api: ApiClient) {
       ).result,
     askMany: (code: string, questions: BatchQueryInput['questions']) =>
       api.post<ItemsAnswer>(`${space(code)}/queries`, { questions }),
+    seeAllDraft: (code: string, input: DraftListInput) =>
+      api.post<ListAnswer>(`${space(code)}/query/list`, input),
     addRelation: (code: string, input: In<typeof schemas.relationCreateSchema>) =>
       api.post<RelationDto[]>(`${space(code)}/relations`, input),
     removeRelation: (code: string, id: string) =>
       api.delete<void>(`${space(code)}/relations/${id}`),
-    getRows: (code: string, id: string, input: In<typeof schemas.rowsQuerySchema>) =>
+    getRows: (code: string, id: string, input: In<typeof schemas.datasetRowsSchema>) =>
       api.post<RowsPage>(`${space(code)}/datasets/${id}/rows`, input),
-    exportRows: (code: string, id: string, input: In<typeof schemas.rowsQuerySchema>) =>
-      api.download(`${space(code)}/datasets/${id}/rows/export`, input),
+    requestRows: (code: string, id: string, input: In<typeof schemas.rowRequestSchema>) =>
+      api.post<RowRequestDto>(`${space(code)}/datasets/${id}/requests`, input),
     listGrants: (code: string, id: string) =>
       api.get<GrantDto[]>(`${space(code)}/datasets/${id}/grants`),
     addGrant: (code: string, id: string, input: In<typeof schemas.rowGrantSchema>) =>
@@ -276,8 +300,23 @@ export function createDataSource(api: ApiClient) {
       api.delete<void>(`${content(code, kind)}/${id}`),
     copyContent: (code: string, kind: ContentKind, id: string, title?: string) =>
       api.post<ContentDetail>(`${content(code, kind)}/${id}/copy`, { title }),
+    /** "Unduh Berkas": the latest saved state with what it needs, for another workspace. */
+    exportContent: (code: string, kind: ContentKind, id: string) =>
+      api.get<ContentFile>(`${content(code, kind)}/${id}/export`),
+    previewImport: (code: string, input: ImportRequestInput) =>
+      api.post<ImportPreview>(`${space(code)}/imports/preview`, input),
+    importContent: (code: string, input: ImportRequestInput) =>
+      api.post<ImportResult>(`${space(code)}/imports`, input),
     askContent: (code: string, kind: ContentKind, id: string, input: ItemsQueryInput) =>
       api.post<ItemsAnswer>(`${content(code, kind)}/${id}/query`, input),
+    seeAllContent: (code: string, kind: ContentKind, id: string, input: ItemListInput) =>
+      api.post<ListAnswer>(`${content(code, kind)}/${id}/list`, input),
+    contentRows: (
+      code: string,
+      kind: ContentKind,
+      id: string,
+      input: In<typeof schemas.itemRowsSchema>,
+    ) => api.post<RowsPage>(`${content(code, kind)}/${id}/rows`, input),
     listRevisions: (code: string, kind: ContentKind, id: string) =>
       api.get<RevisionDto[]>(`${content(code, kind)}/${id}/revisions`),
     restoreRevision: (code: string, kind: ContentKind, id: string, version: number) =>
@@ -358,6 +397,10 @@ export function createDataSource(api: ApiClient) {
       api.get<PublicShareDto>(`/public/shares/${encodeURIComponent(slug)}`),
     askShare: (slug: string, input: ItemsQueryInput) =>
       api.post<ItemsAnswer>(`/public/shares/${encodeURIComponent(slug)}/query`, input),
+    seeAllShare: (slug: string, input: ItemListInput) =>
+      api.post<ListAnswer>(`/public/shares/${encodeURIComponent(slug)}/list`, input),
+    shareRows: (slug: string, input: In<typeof schemas.publicRowsSchema>) =>
+      api.post<RowsPage>(`/public/shares/${encodeURIComponent(slug)}/rows`, input),
     shareFileUrl: (slug: string, id: string) =>
       api.url(`/public/shares/${encodeURIComponent(slug)}/files/${id}`),
     countUse: (slug: string, event: 'VIEW' | 'DOWNLOAD', host: string) =>

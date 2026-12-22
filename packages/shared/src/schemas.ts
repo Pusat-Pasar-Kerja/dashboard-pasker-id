@@ -15,13 +15,15 @@ import {
   FIELD_ROLES,
   FIELD_TYPES,
   LOCALES,
+  PUBLIC_ROW_PAGES,
   ROW_ACCESS,
+  ROW_LEVELS,
   SIZING_CODES,
   SYSTEM_ROLES,
   TOOLBAR_BUTTONS,
   WORKSPACE_ROLES,
 } from './enums.js'
-import { numberFormatSchema } from './query.js'
+import { numberFormatSchema, WHOLE_LIST } from './query.js'
 import { idString, querySchema } from './query.js'
 import { originSchema } from './settings.js'
 
@@ -133,7 +135,10 @@ export const memberUpdateSchema = z.object({ role_code: z.enum(WORKSPACE_ROLES) 
 
 // ---------------------------------------------------------------------------- data
 
-/** Passwords of source databases live in the server's settings, never in the database. */
+/**
+ * The older way to give a source database its password: the name of a setting in the server's
+ * api.env. A password typed on the website comes first and replaces it.
+ */
 export const secretNameSchema = z
   .string()
   .trim()
@@ -161,21 +166,41 @@ export const mariadbConfigSchema = z
   .strict()
 export type MariadbConfig = z.infer<typeof mariadbConfigSchema>
 
-export const connectionCreateSchema = z.object({
-  name: name(150),
-  workspace_id: idString.nullable().default(null),
-  config: mariadbConfigSchema,
-  secret_name: secretNameSchema,
-})
+/**
+ * A password typed in the connection form: stored encrypted on the server and never sent back.
+ * Not trimmed, because spaces belong to a password. Empty keeps the one that is stored.
+ */
+export const connectionPasswordSchema = z.string().max(200)
+
+export const connectionCreateSchema = z
+  .object({
+    name: name(150),
+    workspace_id: idString.nullable().default(null),
+    config: mariadbConfigSchema,
+    password: connectionPasswordSchema.default(''),
+    secret_name: secretNameSchema.nullable().default(null),
+  })
+  .refine((input) => input.password !== '' || input.secret_name !== null, {
+    path: ['password'],
+    message: 'REQUIRED',
+  })
 export const connectionUpdateSchema = z
   .object({
     name: name(150).optional(),
     workspace_id: idString.nullable().optional(),
     config: mariadbConfigSchema.optional(),
+    /** A new password; empty or left out keeps the stored one. */
+    password: connectionPasswordSchema.optional(),
+    /** True removes the stored password. */
+    clear_password: z.boolean().optional(),
     secret_name: secretNameSchema.optional(),
     is_active: z.boolean().optional(),
   })
   .refine(notEmpty, NOTHING)
+  .refine((input) => !(input.clear_password && input.password), {
+    path: ['password'],
+    message: 'Type a new password or remove it, not both',
+  })
 
 const identifier = z.string().regex(/^[A-Za-z0-9_$]{1,64}$/)
 export const REFRESH_CHOICES = [60, 180, 360, 720, 1440, 10080, 43200] as const
@@ -215,6 +240,15 @@ export const prepStepSchema = z.discriminatedUnion('step', [
     })
     .strict(),
   z.object({ step: z.literal('FILL'), field: text(64), with: z.string().max(300) }).strict(),
+  /** "Gabungkan Nilai": several spellings of one thing become one name; the source stays as it is. */
+  z
+    .object({
+      step: z.literal('MERGE'),
+      field: text(64),
+      into: z.string().trim().min(1).max(300),
+      values: z.array(z.string().max(300)).min(1).max(500),
+    })
+    .strict(),
   z
     .object({
       step: z.literal('KEEP'),
@@ -258,6 +292,24 @@ export const datasetCreateSchema = z.object({
   data_as_of: daySchema.nullable().optional(),
 })
 
+/** A table or column name in a source database: letters, digits and underscores only. */
+export const sourceNameSchema = z.string().regex(/^[A-Za-z0-9_]{1,64}$/)
+
+/**
+ * Detail rows read straight from a table in the source database, page by page, for tables
+ * too large to hold in memory. The figures of the dataset itself stay a summary.
+ */
+export const liveRowsSchema = z
+  .object({
+    table: sourceNameSchema,
+    /** A column that tells the rows apart and keeps their order, e.g. no_baris. */
+    key: sourceNameSchema,
+    /** Columns with a name or a NIK: hidden until somebody with level 2 opens them. */
+    identity: z.array(sourceNameSchema).max(10).default([]),
+  })
+  .strict()
+export type LiveRows = z.infer<typeof liveRowsSchema>
+
 export const datasetUpdateSchema = z
   .object({
     name: name(200).optional(),
@@ -272,8 +324,10 @@ export const datasetUpdateSchema = z
     is_people: z.boolean().optional(),
     people_field_key: optionalText(64),
     min_cell_size: z.number().int().min(0).max(1000).optional(),
+    exact_people: z.boolean().optional(),
     row_access_code: z.enum(ROW_ACCESS).optional(),
     mask_order: z.array(z.string().max(64)).max(20).nullable().optional(),
+    live_rows: liveRowsSchema.nullable().optional(),
     drop_alert_percent: z.number().int().min(1).max(100).optional(),
     refresh_interval_minutes: z.number().int().min(15).max(43200).nullable().optional(),
     /** Daily or rarer: the time of day in WIB. */
@@ -324,6 +378,27 @@ export const rowGrantSchema = z.object({
   user_id: idString,
   purpose: text(300).min(10),
   expires_at: daySchema,
+  level: z.enum(ROW_LEVELS).default('MASKED'),
+})
+
+/** Asking for a file of detail rows: what is filtered and why. An administrator decides. */
+export const rowRequestSchema = z.object({
+  filters: querySchema.shape.filters,
+  purpose: text(300).min(10),
+  /** Where it was asked, e.g. the title of a dashboard; only shown to the administrator. */
+  origin: optionalText(200),
+  /**
+   * Real names and NIK in the file. Only on an administrator's own request, which is approved
+   * at once: anybody else's is ticked by the administrator who approves it.
+   */
+  real_identity: z.boolean().default(false),
+})
+
+export const rowRequestDecisionSchema = z.object({
+  approve: z.boolean(),
+  /** Real names and NIK in the file; only for somebody who holds level 2. */
+  real_identity: z.boolean().default(false),
+  note: optionalText(300),
 })
 
 // ---------------------------------------------------------------------------- content
@@ -484,6 +559,27 @@ export const itemsQuerySchema = z.object({
 })
 export type ItemsQueryInput = z.input<typeof itemsQuerySchema>
 
+/** What "Lihat Semua" asks besides the chart: a search in the reader's language, and a page. */
+const wholeListPart = {
+  search: z.string().trim().max(WHOLE_LIST.search).default(''),
+  page: z.number().int().min(1).max(100_000).default(1),
+  locale: z.enum(LOCALES).default('id'),
+}
+
+/** The whole list behind one chart of a page, rebuilt from the saved version like its figures. */
+export const itemListSchema = z.object({
+  item: keySchema,
+  /** Story: which slide. */
+  slide: keySchema.optional(),
+  state: dashboardStateSchema.default({ filters: {}, clicks: {} }),
+  ...wholeListPart,
+})
+export type ItemListInput = z.input<typeof itemListSchema>
+
+/** The same for a chart that is still being composed (editors only). */
+export const draftListSchema = previewQuerySchema.extend(wholeListPart)
+export type DraftListInput = z.input<typeof draftListSchema>
+
 export const usageEventSchema = z.object({
   event: z.enum(['VIEW', 'DOWNLOAD']),
   /** Website an iframe sits on. */
@@ -502,7 +598,31 @@ export const rowsQuerySchema = z.object({
     .optional(),
   page: z.number().int().min(1).max(100_000).default(1),
   page_size: z.number().int().min(10).max(100).default(50),
+  /** Level 2 only: show the names and NIK too. Every time is written down. */
+  reveal: z.boolean().default(false),
 })
+
+/**
+ * Detail rows on the data page. In the dashboard editor also as a table on the page would show
+ * them, before it is saved: with the page's filters and the chosen columns (editors only).
+ */
+export const datasetRowsSchema = rowsQuerySchema.extend({
+  page_filters: querySchema.shape.filters,
+  columns: z.array(idString).max(60).optional(),
+})
+
+/** Detail rows of a table on a dashboard: the page's choices are turned into filters there. */
+export const itemRowsSchema = rowsQuerySchema.extend({
+  item: keySchema,
+  /** Story: which slide. */
+  slide: keySchema.optional(),
+  state: dashboardStateSchema.default({ filters: {}, clicks: {} }),
+})
+
+/** The same on a public page: no names, no sorting of a source table, and only so far. */
+export const publicRowsSchema = itemRowsSchema
+  .omit({ reveal: true })
+  .extend({ page: z.number().int().min(1).max(PUBLIC_ROW_PAGES).default(1) })
 
 export const sqlRunSchema = z.object({
   connection_id: idString,

@@ -1,15 +1,24 @@
-import type { BundleField, ChartStyle, ChartType, QueryResult } from '@dashboard/shared'
+import {
+  MAP_SHAPES,
+  type BundleField,
+  type ChartStyle,
+  type ChartType,
+  type QueryResult,
+} from '@dashboard/shared'
 import { useTranslation } from 'react-i18next'
-import { showsLabels } from '../../charts/shape'
+import { drawsRegions, mapShapeOf } from '../../charts/geo'
+import { figureLabelsByDefault, labelsPerFigure, showsLabels } from '../../charts/shape'
+import { useLocale } from '../../i18n/use-locale'
 import { Check, Group, NumberBox, Segments, Select, TextBox } from '../controls'
 import { PaletteField } from '../PaletteField'
+import { withFigureLabels } from './color-model'
 import { Colors } from './Colors'
 import { KpiStyle } from './KpiStyle'
 import type { WorksheetDraft } from './model'
+import { measureName } from './words'
 
 const AXES: readonly ChartType[] = ['BAR', 'BAR_HORIZONTAL', 'LINE', 'AREA', 'COMBO', 'SCATTER']
 const FILLED: readonly ChartType[] = ['BAR', 'BAR_HORIZONTAL', 'AREA']
-const COLOURED: readonly ChartType[] = [...AXES, 'DONUT', 'TREEMAP']
 
 export type SetStyle = (next: Partial<ChartStyle>, step?: string) => void
 
@@ -63,6 +72,19 @@ export function StylePanel({
           )}
         </Group>
       )}
+      {type === 'MAP' && (
+        <Group title={t('editor.style.shape')}>
+          <Segments
+            label={t('editor.style.mapShape')}
+            value={mapShapeOf(style)}
+            options={MAP_SHAPES.map((shape) => ({
+              value: shape,
+              label: t(`editor.style.mapShapes.${shape}`),
+            }))}
+            onValue={(shape) => set({ map_shape: shape })}
+          />
+        </Group>
+      )}
       {FILLED.includes(type) && several && (
         <Group title={t('editor.style.stackTitle')}>
           <Segments
@@ -76,7 +98,8 @@ export function StylePanel({
           />
         </Group>
       )}
-      {type !== 'KPI' && type !== 'TABLE' && (
+      {/* The real map writes no names or figures on itself: its table and tooltip do. */}
+      {type !== 'KPI' && type !== 'TABLE' && !drawsRegions(type, style) && (
         <Group title={t('editor.style.labels')}>
           <Check
             label={t('editor.style.showLabels')}
@@ -84,6 +107,7 @@ export function StylePanel({
             checked={showsLabels(type, style)}
             onValue={(on) => set({ labels: on === showsLabels(type, {}) ? undefined : on })}
           />
+          {labelsPerFigure(type, query) && <FigureLabels draft={draft} fields={fields} set={set} />}
           {(several || type === 'DONUT') && (
             <Select
               label={t('editor.style.legendTitle')}
@@ -150,12 +174,48 @@ export function StylePanel({
             inherit={t('editor.palette.inherit')}
             onValue={(palette) => set({ palette })}
           />
-          {COLOURED.includes(type) && (
-            <Colors draft={draft} result={result} several={several} set={set} />
-          )}
+          <Colors draft={draft} result={result} fields={fields} set={set} />
         </Group>
       )}
     </>
+  )
+}
+
+/** Bars with a line, several bars or lines: each figure written on the chart, or not. */
+function FigureLabels({
+  draft,
+  fields,
+  set,
+}: {
+  draft: WorksheetDraft
+  fields: ReadonlyMap<string, BundleField>
+  set: SetStyle
+}) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { chart_type: type, style, query } = draft
+  const count = query.measures.length
+  const byDefault = (at: number) => figureLabelsByDefault(type, style, query.measures, count, at)
+  const title = t('editor.style.figureLabels')
+  return (
+    <section aria-label={title} className="min-w-0 space-y-1.5">
+      <div>
+        <p className="text-xs font-semibold">{title}</p>
+        <p className="text-xs leading-snug text-ink-muted">{t('editor.style.figureLabelsHint')}</p>
+      </div>
+      {query.measures.map((measure, at) => (
+        <Check
+          key={at}
+          label={measureName(t, fields, measure, locale)}
+          checked={style.measure_labels?.[at] ?? byDefault(at)}
+          onValue={(on) =>
+            set({
+              measure_labels: withFigureLabels(style, at, count, on, byDefault(at)).measure_labels,
+            })
+          }
+        />
+      ))}
+    </section>
   )
 }
 

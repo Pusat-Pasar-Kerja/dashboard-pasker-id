@@ -1,6 +1,14 @@
-import { ArrowDown, ArrowUp, ChevronDown, Trash2, type LucideIcon } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronsUpDown,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TriggerProps } from '../components/ui/Popover'
 
 /**
  * Small controls for the side panels of the editors. They differ from the forms of the site:
@@ -213,26 +221,28 @@ export function Check({
 }) {
   const id = useId()
   return (
-    <div className="flex items-start gap-2.5">
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        onChange={(event) => onValue(event.target.checked)}
-        className="mt-0.5 size-4.5 shrink-0 cursor-pointer accent-brand-700"
-      />
-      <span className="min-w-0">
-        <label htmlFor={id} className="block cursor-pointer text-sm leading-snug">
-          {label}
-        </label>
-        {hint && (
-          <span id={`${id}-hint`} className="mt-0.5 block text-xs leading-snug text-ink-muted">
-            {hint}
-          </span>
-        )}
-      </span>
+    <div>
+      {/* The box and its name are one target, grown to 44 px on touch screens. */}
+      <label
+        htmlFor={id}
+        className="tap-area flex cursor-pointer items-start gap-2.5 text-sm leading-snug"
+      >
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          onChange={(event) => onValue(event.target.checked)}
+          className="mt-0.5 size-4.5 shrink-0 cursor-pointer accent-brand-700"
+        />
+        <span className="min-w-0">{label}</span>
+      </label>
+      {hint && (
+        <span id={`${id}-hint`} className="mt-0.5 block pl-7 text-xs leading-snug text-ink-muted">
+          {hint}
+        </span>
+      )}
     </div>
   )
 }
@@ -347,6 +357,7 @@ export function Entry({
   onUp,
   onDown,
   onRemove,
+  swap,
   children,
 }: {
   title: ReactNode
@@ -360,35 +371,65 @@ export function Entry({
   onDown?: (() => void) | null
   /** Left out for the last one that has to stay. */
   onRemove?: () => void
+  /**
+   * Puts another field in its place: the name opens a field picker, given the button that
+   * opens it, and the settings get a button of their own.
+   */
+  swap?: (trigger: (props: TriggerProps) => ReactNode) => ReactNode
   children?: ReactNode
 }) {
   const { t } = useTranslation()
   const id = useId()
+  const text = (
+    <span className="min-w-0 flex-1">
+      <span className="block text-sm leading-snug font-semibold break-words">{title}</span>
+      {subtitle && (
+        <span className="block text-xs leading-snug break-words text-ink-muted">{subtitle}</span>
+      )}
+    </span>
+  )
+  const turn = `size-4 shrink-0 text-ink-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`
   return (
     <li className="min-w-0 rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-0.5 pr-1">
-        <button
-          type="button"
-          aria-expanded={children ? open : undefined}
-          aria-controls={open ? id : undefined}
-          onClick={() => onOpen(!open)}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl py-1.5 pl-3 text-left hover:bg-brand-50"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm leading-snug font-semibold break-words">{title}</span>
-            {subtitle && (
-              <span className="block text-xs leading-snug break-words text-ink-muted">
-                {subtitle}
-              </span>
-            )}
-          </span>
-          {children !== undefined && (
-            <ChevronDown
-              aria-hidden="true"
-              className={`size-4 shrink-0 text-ink-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-            />
-          )}
-        </button>
+        {swap ? (
+          swap((props) => (
+            <button
+              type="button"
+              {...props}
+              title={t('editor.shelf.swapHint')}
+              className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl py-1.5 pl-3 text-left hover:bg-brand-50"
+            >
+              {/* The space stands between the two words of the name; a flex row draws none. */}
+              <span className="sr-only">{`${t('editor.shelf.swap')}:`}</span> {text}
+              <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+            </button>
+          ))
+        ) : (
+          <button
+            type="button"
+            aria-expanded={children ? open : undefined}
+            aria-controls={open ? id : undefined}
+            onClick={() => onOpen(!open)}
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl py-1.5 pl-3 text-left hover:bg-brand-50"
+          >
+            {text}
+            {children !== undefined && <ChevronDown aria-hidden="true" className={turn} />}
+          </button>
+        )}
+        {swap && children !== undefined && (
+          <button
+            type="button"
+            aria-label={`${t('editor.shelf.settings')}: ${name}`}
+            title={t('editor.shelf.settings')}
+            aria-expanded={open}
+            aria-controls={open ? id : undefined}
+            onClick={() => onOpen(!open)}
+            className={TOOL}
+          >
+            <ChevronDown aria-hidden="true" className={turn} />
+          </button>
+        )}
         {onUp !== undefined && (
           <IconButton
             icon={ArrowUp}

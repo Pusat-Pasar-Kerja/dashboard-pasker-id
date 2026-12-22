@@ -30,6 +30,7 @@ import { revokeUserSessions } from '../auth/sessions.js'
 import { decideRequest, listRequests, updateShare } from '../content/publish.js'
 import { SHARE_SELECT, toShareDto, type ShareRow } from '../content/repository.js'
 import type { PublicShares } from '../content/shares.js'
+import { passwordBinding, sealPassword } from '../data/connection-password.js'
 import { checkSource, describeSource } from '../data/mariadb.js'
 import { DataProblem } from '../data/raw.js'
 import { sourceAccess } from '../data/refresh.js'
@@ -145,17 +146,24 @@ export function adminRoutes(services: Services, shares: PublicShares) {
   }
 
   routes.get('/summary', async (c) => {
-    const row = await selectOne<{ requests: number; held: number; recovery: number }>(
+    const row = await selectOne<{
+      requests: number
+      held: number
+      recovery: number
+      files: number
+    }>(
       pool,
       `SELECT (SELECT COUNT(*) FROM publish_requests WHERE status_code = 'PENDING') AS requests,
               (SELECT COUNT(*) FROM dataset_snapshots s JOIN datasets d ON d.id = s.dataset_id
                 WHERE s.status_code = 'HELD' AND d.deleted_at IS NULL) AS held,
-              (SELECT COUNT(*) FROM account_recovery_requests WHERE status_code = 'OPEN') AS recovery`,
+              (SELECT COUNT(*) FROM account_recovery_requests WHERE status_code = 'OPEN') AS recovery,
+              (SELECT COUNT(*) FROM row_requests WHERE status_code = 'WAITING') AS files`,
     )
     return c.json({
       pending_requests: Number(row?.requests ?? 0),
       held_snapshots: Number(row?.held ?? 0),
       open_recovery: Number(row?.recovery ?? 0),
+      waiting_row_requests: Number(row?.files ?? 0),
     } satisfies AdminSummary)
   })
 
@@ -370,6 +378,8 @@ export function adminRoutes(services: Services, shares: PublicShares) {
       connection_kind: ConnectionDto['connection_kind']
       config_json: unknown
       secret_name: string | null
+      has_password: number
+      password_set_at: Date | null
       is_active: number
       last_checked_at: Date | null
       last_check_status: 'OK' | 'FAILED' | null
@@ -377,7 +387,9 @@ export function adminRoutes(services: Services, shares: PublicShares) {
       dataset_count: number
     }>(
       pool,
+      // Whether a password is stored leaves the database, the stored value itself never does.
       `SELECT c.id, c.name, c.workspace_id, c.connection_kind, c.config_json, c.secret_name,
+              c.password_encrypted IS NOT NULL AS has_password, c.password_set_at,
               c.is_active, c.last_checked_at, c.last_check_status, c.last_check_message,
               (SELECT COUNT(*) FROM datasets d WHERE d.connection_id = c.id) AS dataset_count
          FROM data_connections c
@@ -392,6 +404,8 @@ export function adminRoutes(services: Services, shares: PublicShares) {
       config: parseJson<MariadbConfig>(row.config_json),
       secret_name: row.secret_name,
       secret_ready: row.secret_name !== null && config.sourceSecret(row.secret_name) !== null,
+      has_password: Number(row.has_password) === 1,
+      password_set_at: iso(row.password_set_at),
       is_active: Number(row.is_active) === 1,
       last_checked_at: iso(row.last_checked_at),
       last_check_status: row.last_check_status,
@@ -408,16 +422,31 @@ export function adminRoutes(services: Services, shares: PublicShares) {
 
   routes.get('/connections', async (c) => c.json(await connections()))
 
+  /** A typed password, locked to the server and account it was typed for. */
+  const sealFor = (password: string, settings: MariadbConfig): string => {
+    const key = config.connectionKey()
+    if (!key) {
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Passwords cannot be stored here yet.', [
+        { field: 'password', message: 'PASSWORD_KEY_MISSING' },
+      ])
+    }
+    return sealPassword(password, key, passwordBinding(settings))
+  }
+
   routes.post('/connections', async (c) => {
     const { userId } = requireAdmin(c)
     const body = await parseBody(c, connectionCreateSchema)
+    // A typed password comes first, and the name of a setting on the server is not kept beside it.
+    const sealed = body.password ? sealFor(body.password, body.config) : null
+    const secretName = sealed ? null : body.secret_name
     const id = await withTransaction(pool, async (conn) => {
       const result = await execute(
         conn,
         `INSERT INTO data_connections
-           (workspace_id, name, connection_kind, config_json, secret_name, created_by)
-         VALUES (?, ?, 'MARIADB', ?, ?, ?)`,
-        [body.workspace_id, body.name, JSON.stringify(body.config), body.secret_name, userId],
+           (workspace_id, name, connection_kind, config_json, secret_name, password_encrypted,
+            password_set_at, created_by)
+         VALUES (?, ?, 'MARIADB', ?, ?, ?, ${sealed ? 'UTC_TIMESTAMP(3)' : 'NULL'}, ?)`,
+        [body.workspace_id, body.name, JSON.stringify(body.config), secretName, sealed, userId],
       )
       const created = insertedId(result)
       await writeAudit(conn, c, {
@@ -425,7 +454,13 @@ export function adminRoutes(services: Services, shares: PublicShares) {
         entityType: 'connection',
         entityId: created,
         action: 'CREATE',
-        newValues: { name: body.name, ...body.config, secret_name: body.secret_name },
+        newValues: {
+          name: body.name,
+          ...body.config,
+          ...(secretName ? { secret_name: secretName } : {}),
+          // That a password was stored, never what it is.
+          ...(sealed ? { credential: 'SET' } : {}),
+        },
       })
       return created
     })
@@ -435,18 +470,52 @@ export function adminRoutes(services: Services, shares: PublicShares) {
   routes.patch('/connections/:connection', async (c) => {
     const before = await connectionOf(c)
     const body = await parseBody(c, connectionUpdateSchema)
+    const settings = body.config ?? before.config
     const set: Record<string, unknown> = {}
     if (body.name !== undefined) set.name = body.name
     if (body.workspace_id !== undefined) set.workspace_id = body.workspace_id
     if (body.config) set.config_json = JSON.stringify(body.config)
     if (body.secret_name !== undefined) set.secret_name = body.secret_name
     if (body.is_active !== undefined) set.is_active = body.is_active ? 1 : 0
+    let credential: 'SET' | 'REPLACED' | 'CLEARED' | null = null
+    if (body.password) {
+      if (!settings) {
+        throw new AppError(422, 'VALIDATION_ERROR', 'The connection needs its address first.', [
+          { field: 'config', message: 'REQUIRED' },
+        ])
+      }
+      set.password_encrypted = sealFor(body.password, settings)
+      // The typed password replaces the name of a setting on the server.
+      set.secret_name = null
+      credential = before.has_password ? 'REPLACED' : 'SET'
+    } else if (body.clear_password) {
+      if (before.has_password) {
+        set.password_encrypted = null
+        credential = 'CLEARED'
+      }
+    } else if (
+      before.has_password &&
+      body.config &&
+      before.config &&
+      passwordBinding(body.config) !== passwordBinding(before.config)
+    ) {
+      // A stored password only opens the server and account it was typed for.
+      throw new AppError(422, 'VALIDATION_ERROR', 'Type the password again.', [
+        { field: 'password', message: 'PASSWORD_AGAIN' },
+      ])
+    }
     const names = Object.keys(set)
+    const columns = names.map((n) => `${n} = ?`)
+    if (credential === 'SET' || credential === 'REPLACED') {
+      columns.push('password_set_at = UTC_TIMESTAMP(3)')
+    }
+    if (credential === 'CLEARED') columns.push('password_set_at = NULL')
     await withTransaction(pool, async (conn) => {
       await execute(
         conn,
-        `UPDATE data_connections SET ${names.map((n) => `${n} = ?`).join(', ')},
-                last_check_status = NULL, last_check_message = NULL WHERE id = ?`,
+        `UPDATE data_connections
+            SET ${[...columns, 'last_check_status = NULL', 'last_check_message = NULL'].join(', ')}
+          WHERE id = ?`,
         [...names.map((n) => set[n]), before.id],
       )
       await writeAudit(conn, c, {
@@ -463,8 +532,10 @@ export function adminRoutes(services: Services, shares: PublicShares) {
         newValues: {
           name: body.name ?? before.name,
           ...(body.config ?? before.config),
-          secret_name: body.secret_name ?? before.secret_name,
+          secret_name: 'secret_name' in set ? set.secret_name : before.secret_name,
           is_active: body.is_active ?? before.is_active,
+          // That the password changed, never what it is.
+          ...(credential ? { credential } : {}),
         },
       })
     })

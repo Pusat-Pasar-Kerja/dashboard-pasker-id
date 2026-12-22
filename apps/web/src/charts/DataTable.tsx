@@ -1,10 +1,23 @@
 import type { ChartStyle, Locale, QueryResult, ResultDim } from '@dashboard/shared'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { ColorKey } from './option'
 import { figure, tableOf, type ChartWords, type Member } from './shape'
 
 const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' })
+
+/** The colour a row or a figure has in the chart; the name beside it says the same. */
+function Key({ color }: { color: string | null | undefined }) {
+  if (!color) return null
+  return (
+    <span
+      aria-hidden="true"
+      className="mr-1.5 inline-block size-2.5 shrink-0 rounded-sm align-baseline"
+      style={{ backgroundColor: color }}
+    />
+  )
+}
 
 /** The figures behind a chart, or a chart of the kind "Tabel". Sorts and pages by itself. */
 export function DataTable({
@@ -13,20 +26,50 @@ export function DataTable({
   locale,
   words,
   caption,
-  color,
+  colors,
+  colorKey,
   onPick,
   selected,
+  onNeed,
 }: {
   result: QueryResult
   style: ChartStyle
   locale: Locale
   words: ChartWords
   caption: string
-  color: string
+  /** Colour of the bars behind the figures, per figure. */
+  colors: string[]
+  /** The colours of the chart this table stands for. */
+  colorKey?: ColorKey | null
   onPick?: (member: Member, dim: ResultDim) => void
   selected?: ReadonlySet<string | null> | null
+  /** Told the height the table takes with every row in sight; the card decides whether to give it. */
+  onNeed?: (height: number) => void
 }) {
   const { t } = useTranslation()
+  const box = useRef<HTMLDivElement>(null)
+  const area = useRef<HTMLDivElement>(null)
+  const grid = useRef<HTMLTableElement>(null)
+  useLayoutEffect(() => {
+    const outer = box.current
+    const scroller = area.current
+    const inner = grid.current
+    if (!onNeed || !outer || !scroller || !inner) return
+    // The same whether the card has grown or not: its edges, the page buttons and every row.
+    const measure = () => {
+      if (outer.offsetHeight > 0) {
+        onNeed(outer.offsetHeight - scroller.clientHeight + inner.offsetHeight)
+      }
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(outer)
+    observer.observe(inner)
+    return () => {
+      observer.disconnect()
+      onNeed(0)
+    }
+  }, [onNeed])
   const [sort, setSort] = useState<{ column: number; down: boolean } | null>(null)
   const [page, setPage] = useState(1)
   const dims = result.dims.length
@@ -72,6 +115,13 @@ export function DataTable({
   const shown = order.slice((current - 1) * pageSize, current * pageSize)
 
   const tall = onPick ? 'py-1.5 pointer-coarse:py-3' : 'py-1.5'
+  const keyOf = (at: number): string | null => {
+    const source = result.rows[at]
+    if (colorKey?.kind !== 'members' || !source) return null
+    if (colorKey.dim === 0 && source.o) return colorKey.other
+    const key = source.d[colorKey.dim] ?? null
+    return colorKey.colors.has(key) ? (colorKey.colors.get(key) ?? null) : colorKey.other
+  }
 
   const choose = (column: number) => {
     setPage(1)
@@ -85,14 +135,15 @@ export function DataTable({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div ref={box} className="flex h-full min-h-0 flex-col">
       <div
+        ref={area}
         className="min-h-0 flex-1 overflow-auto rounded-lg border border-line"
         tabIndex={0}
         role="region"
         aria-label={caption}
       >
-        <table className="w-full border-separate border-spacing-0 text-sm">
+        <table ref={grid} className="w-full border-separate border-spacing-0 text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -116,7 +167,12 @@ export function DataTable({
                         column < dims ? 'text-left' : 'flex-row-reverse text-right'
                       }`}
                     >
-                      <span className="break-words">{name}</span>
+                      <span className="break-words">
+                        {colorKey?.kind === 'figures' && column >= dims && (
+                          <Key color={colorKey.colors[column - dims]} />
+                        )}
+                        {name}
+                      </span>
                       <Arrow
                         aria-hidden="true"
                         className={`size-3.5 shrink-0 ${active ? '' : 'opacity-0'}`}
@@ -144,6 +200,9 @@ export function DataTable({
                       key={column}
                       className={`relative border-b border-line px-3 align-top break-words ${tall}`}
                     >
+                      {colorKey?.kind === 'members' && column === colorKey.dim && (
+                        <Key color={keyOf(at)} />
+                      )}
                       {column === 0 && onPick && !source.o ? (
                         <button
                           type="button"
@@ -175,7 +234,7 @@ export function DataTable({
                           className="absolute inset-y-1 right-0 rounded-l opacity-20"
                           style={{
                             width: `calc((100% - 1rem) * ${Math.abs(value) / (largest[i] as number)})`,
-                            backgroundColor: color,
+                            backgroundColor: colors[i] ?? colors[0],
                           }}
                         />
                       )}

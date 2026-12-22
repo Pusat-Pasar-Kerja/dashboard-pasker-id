@@ -1,23 +1,23 @@
-# Dashboard Pasker ID
+# DashBoard oleh Pasker ID
 
 Alat untuk menyusun dashboard Pusat Pasar Kerja, Kementerian Ketenagakerjaan. Penyunting menyiapkan data dan menyusun
-grafik tanpa menulis kode, lalu Admin menentukan mana yang tampil ke publik. Antarmukanya berbahasa Indonesia dan Inggris.
+grafik tanpa menulis kode, lalu Admin menentukan mana yang tampil ke publik. Tampilannya berbahasa Indonesia dan Inggris.
 
 _A tool for building labour market dashboards at Pusat Pasar Kerja, Indonesia's Ministry of Manpower. Editors prepare data
 and compose charts without code; administrators decide what the public sees. The interface is in Indonesian and English._
 
 ## Yang Bisa Dilakukan
 
-| Bagian            | Isinya                                                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Galeri publik     | Semua dashboard yang tayang, dengan pencarian, tautan pendek, dan kode QR. Tidak perlu akun                                                      |
-| Dashboard         | Beberapa halaman, saringan, klik satu grafik untuk menyaring yang lain, putar menurut waktu, layar penuh, serta unduhan PNG, PDF, Excel, dan CSV |
-| Iframe            | Lebarnya mengikuti tempatnya dan tingginya mengikuti isinya, dengan daftar website yang boleh memasang                                           |
-| Penyusun          | Grafik, dashboard, dan cerita data, lengkap dengan riwayat versi serta tombol Urungkan dan Ulangi                                                |
-| Data              | Dari berkas Excel dan CSV, atau dari database MySQL dan MariaDB dengan jadwal pembaruan                                                          |
-| Penayangan        | Penyunting mengajukan satu versi, lalu Admin menyetujui, mengembalikan, atau mematikannya kapan saja                                             |
-| Perlindungan data | Kolom pribadi tidak disimpan, kelompok kecil tidak ditampilkan, dan baris rinci dibuka per orang dengan batas waktu                              |
-| Aksesibilitas     | Ukuran teks, tema gelap, kontras tinggi, pembacaan halaman, dan tabel untuk setiap grafik                                                        |
+| Bagian            | Isinya                                                                                                                                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Galeri publik     | Semua dashboard yang tayang, dengan pencarian, tautan pendek, dan kode QR. Tidak perlu akun                                                                                                                                                                                                                     |
+| Dashboard         | Beberapa halaman, filter, klik satu grafik untuk memfilter yang lain, peta Indonesia 38 provinsi, tabel baris rinci, Lihat Semua untuk daftar lengkap, putar menurut waktu, layar penuh, serta unduhan PNG, PDF, Excel, dan CSV. Spanduk berwarna dengan logo Kemnaker dan Pasker ID, dan kartu berwarna lembut |
+| Kode Embed        | Lebarnya mengikuti tempatnya dan tingginya mengikuti isinya, dengan daftar website yang boleh memasang                                                                                                                                                                                                          |
+| Penyusun          | Grafik, dashboard, dan cerita data dengan warna bebas, riwayat versi, tombol Urungkan dan Ulangi, serta unduh dan impor berkas antarruang kerja                                                                                                                                                                 |
+| Data              | Dari berkas Excel dan CSV, atau dari database MySQL dan MariaDB dengan jadwal pembaruan, lengkap dengan Rapikan Otomatis dan Gabungkan Nilai                                                                                                                                                                    |
+| Penayangan        | Penyunting mengajukan satu versi, lalu Admin menyetujui, mengembalikan, atau mematikannya kapan saja                                                                                                                                                                                                            |
+| Perlindungan data | Kolom pribadi tidak disimpan, kelompok kecil disamarkan kecuali Admin menyalakan Angka Tepat untuk data itu, baris rinci dibuka dengan dua tingkat izin, dan unduhannya lewat pengajuan yang disetujui Admin                                                                                                    |
+| Aksesibilitas     | Ukuran teks, tema gelap, kontras tinggi, pembacaan halaman, dan tabel untuk setiap grafik                                                                                                                                                                                                                       |
 
 ## Susunan
 
@@ -31,7 +31,8 @@ scripts/          Alat untuk pengembang
 ```
 
 Di server, Apache menyajikan hasil build dan meneruskan `/dashboard/api/` ke API di `127.0.0.1:8790`. Grafik dihitung dari
-salinan data di server, bukan dari database sumber setiap kali halaman dibuka.
+salinan data di server, bukan dari database sumber setiap kali halaman dibuka. Baris rinci dari tabel sumber yang besar
+dibaca langsung per halaman.
 
 ## Mencoba di Komputer
 
@@ -99,7 +100,7 @@ Langkahnya ada di [panduan server](docs/deploy/vps-deploy.md). Pembaruan sesudah
 
 - Perubahan tabel selalu lewat berkas baru di `database/migrations/` dengan nama `0001_nama_perubahan.sql`. Migrasi yang
   sudah dirilis tidak diubah lagi.
-- Teks antarmuka ditulis di `apps/web/src/i18n/locales`, dalam bahasa Indonesia dan Inggris.
+- Teks tampilan ditulis di `apps/web/src/i18n/locales`, dalam bahasa Indonesia dan Inggris.
 - Setiap perubahan disertai tes dengan data karangan. `npm run check` harus lolos.
 - Setiap rilis diberi tag `vX.Y.Z`, dan perubahannya dicatat di [CHANGELOG](CHANGELOG.md).
 

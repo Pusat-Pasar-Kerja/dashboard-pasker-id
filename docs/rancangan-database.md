@@ -1,11 +1,11 @@
-# Rancangan Database Dashboard Pasker ID
+# Rancangan Database DashBoard oleh Pasker ID
 
 Status: databasenya dipasang pada 19 Desember 2026. Aplikasinya selesai sebagai versi 0.1.0 pada 20 Desember 2026 dan
 belum dipasang di server.
 
-Dashboard Pasker ID adalah alat untuk menyusun dashboard. Tim database menyiapkan datanya, penyunting menyusun grafiknya,
-dan admin menentukan mana yang tampil ke publik. Dokumen ini menjelaskan database yang dibutuhkan alat itu. Skripnya ada
-di folder `database/` dan dijalankan lewat DBeaver.
+DashBoard oleh Pasker ID adalah alat untuk menyusun dashboard. Tim database menyiapkan datanya, penyunting menyusun
+grafiknya, dan admin menentukan mana yang tampil ke publik. Dokumen ini menjelaskan database yang dibutuhkan alat itu.
+Skripnya ada di folder `database/` dan dijalankan lewat DBeaver.
 
 ## 1. Ringkasan
 
@@ -38,7 +38,8 @@ Pakai koneksi dengan akun admin, yaitu akun yang boleh membuat database dan akun
 
 5. Berkas nomor 3 dan 4 memuat kata sandi. Nyalakan **SSH Tunnel** di pengaturan koneksi DBeaver dulu, atau jalankan
    perintahnya langsung di server, supaya kata sandinya tidak terkirim tanpa enkripsi. Salin isinya ke editor SQL baru,
-   ganti tulisan `GANTI_` di sana, jalankan, lalu tutup tanpa disimpan. Kata sandi hanya disimpan di `api.env` di server.
+   ganti tulisan `GANTI_` di sana, jalankan, lalu tutup tanpa disimpan. Kata sandi akun aplikasi hanya disimpan di
+   `api.env` di server. Kata sandi akun baca diketik Admin di formulir Tambah Koneksi dan disimpan terenkripsi.
    Setelah berkas nomor 3 dijalankan, jalankan lagi berkas nomor 2; akun aplikasinya harus bertanda `OK`.
 6. Klik kanan koneksi, pilih **Refresh**, lalu periksa tabelnya sudah muncul di database `dashboard`.
 
@@ -52,7 +53,7 @@ hapus database `dashboard` selama belum ada isinya, lalu ulangi dari berkas nomo
 | Admin | Perlu | Mengatur akun, ruang kerja, sumber data, dan izin tabel rinci; memeriksa pengajuan; menyalakan dan mematikan tampilan publik |
 | Penyunting | Perlu | Menyiapkan data serta menyusun worksheet, dashboard, dan story di ruang kerjanya; mengajukan tayang ke publik |
 | Pembaca | Perlu | Membuka dashboard internal di ruang kerjanya dan tabel rinci yang diizinkan |
-| Pengunjung umum | Tidak perlu | Membuka galeri dan dashboard yang sudah dinyalakan admin, lalu menyaring, mengunduh, dan membagikannya |
+| Pengunjung umum | Tidak perlu | Membuka galeri dan dashboard yang sudah dinyalakan admin, lalu memfilter, mengunduh, dan membagikannya |
 
 - Admin berlaku untuk seluruh website (`user_system_roles`). Satu akun admin pemilik tidak bisa dicabut dari website.
 - Penyunting dan Pembaca diatur per ruang kerja (`workspace_members`). Satu orang bisa menjadi Penyunting di satu tim dan
@@ -63,7 +64,7 @@ hapus database `dashboard` selama belum ada isinya, lalu ulangi dari berkas nomo
 ## 4. Tampilan Publik
 
 Cara kerjanya seperti Tableau Public. Halaman `paskerid.kemnaker.go.id/dashboard` berisi kartu bergambar untuk setiap
-dashboard yang tayang, dengan pencarian. Setiap dashboard punya alamat sendiri, saringan, tombol unduh dan bagikan, serta
+dashboard yang tayang, dengan pencarian. Setiap dashboard punya alamat sendiri, filter, tombol unduh dan bagikan, serta
 kode iframe.
 
 1. Penyunting menekan **Ajukan Tayang**. Yang diajukan adalah satu versi tertentu.
@@ -122,13 +123,14 @@ Selain aturan di bagian 4, database juga menjaga hal berikut:
 - Dataset, kolom, worksheet, dan berkas yang sedang dipakai tidak bisa terhapus.
 - Satu tautan menunjuk tepat satu worksheet, dashboard, atau story.
 - Satu dataset hanya punya satu cuplikan yang dipakai. Cuplikan yang ditahan tidak bisa dipakai.
-- Kata sandi dan token tidak bisa disimpan di pengaturan sumber data. Yang disimpan hanya nama variabelnya.
+- Kata sandi dan token tidak bisa disimpan di pengaturan sumber data. Kata sandi database sumber hanya disimpan
+  terenkripsi di kolomnya sendiri; kuncinya ada di `api.env` di server, tidak di database dan tidak di backup.
 - Dataset baru dianggap berisi data tentang orang, dengan batas 10 orang per kelompok, sampai penyunting menyatakan
   sebaliknya. Klasifikasinya `TERBATAS` sampai ada yang mengubahnya.
 
 ## 7. Data Rinci untuk Pimpinan dan Batasnya
 
-Ada dua tabel rinci yang bisa disaring dan diunduh ke Excel:
+Ada dua tabel rinci yang bisa difilter dan diunduh ke Excel:
 
 | Tabel rinci | Satu baris mewakili | Kolom |
 |---|---|---|
@@ -153,12 +155,13 @@ orang. Karena itu satu baris selalu mewakili paling sedikit 10 orang. Contoh tam
 | Isi setiap baris | Paling sedikit 10 orang | Aplikasi saat membuat cuplikan; database menolak batas di bawah 10 untuk data tentang orang |
 | Bila kurang dari 10 orang | Jurusan disamarkan dulu, lalu kabupaten/kota, umur, dan tahun daftar. Bila tetap kurang dari 10, hanya jumlah orangnya yang disebut | Aplikasi, menurut `datasets.mask_order_json`; tanpa urutan itu tabel rincinya tidak bisa dibuka |
 | Grafik pencari kerja | Kelompok di bawah 10 orang tidak ditampilkan, termasuk namanya. Bila totalnya bisa membocorkan kelompok itu, kelompok terkecil berikutnya ikut tidak ditampilkan | Aplikasi, menurut `datasets.min_cell_size` |
+| Grafik dengan angka tepat | Bila Admin menyalakan angka tepat (keputusan Pemilik 22 Desember 2026), semua kelompok tampil dengan angka persis, juga di halaman publik. Nilai terkecil dan terbesar tetap tidak tersedia, dan tabel baris rinci tetap disamarkan | Aplikasi, menurut `datasets.exact_people`; setiap perubahannya tercatat |
 | Pilihan yang menyisakan terlalu sedikit orang | Jawabannya sama dengan pilihan yang tidak ada orangnya | Aplikasi |
 | Angka di halaman publik | Jumlah orang dibulatkan ke kelipatan 5 | Aplikasi, untuk data dengan `datasets.is_people` |
 | Nilai terkecil dan terbesar | Tidak tersedia untuk data tentang orang, karena selalu milik satu orang | Aplikasi |
 | Siapa yang boleh membuka | Akun yang diberi izin, dengan keperluan tertulis dan batas waktu | Aplikasi; database menolak izin tanpa keperluan atau batas waktu |
 | Tempat membukanya | Hanya setelah login. Tidak di halaman publik, iframe, atau tautan berbagi | Aplikasi; database tidak punya pilihan untuk umum |
-| Pencatatan | Setiap halaman yang dibuka, dicari, dan diunduh: siapa, kapan, saringannya, dan jumlah barisnya | Aplikasi, di `audit_logs` |
+| Pencatatan | Setiap halaman yang dibuka, dicari, dan diunduh: siapa, kapan, filternya, dan jumlah barisnya | Aplikasi, di `audit_logs` |
 | Pembaruan tabel rinci pencari kerja | Sebulan sekali, supaya selisih dua unduhan tidak menunjuk ke satu orang | Jadwal dataset |
 | Menghubungi pencari kerja | Lewat Karirhub atau SIAPkerja oleh petugas yang berwenang, bukan dari dashboard | Aturan kerja |
 
@@ -172,8 +175,9 @@ kabupaten/kota untuk 79%, dan jurusan untuk 23%. Yang tidak masuk 1.848 orang. P
   (Pasal 16), serta penilaian dampak (Pasal 34).
 - [PP Nomor 33 Tahun 2026](https://www.datahukum.com/peraturan/PP_33_Tahun_2026.html), berlaku 16 Januari 2027: gabungan
   data yang menunjuk ke seseorang (Pasal 7), memakai data sesedikit mungkin (Pasal 59), penilaian dampak sebelum data
-  diproses (Pasal 120 dan 121), serta syarat pemakaian untuk statistik (Pasal 154). Naskah yang dibaca bukan dari JDIH,
-  jadi perlu dicocokkan dengan naskah resminya.
+  diproses (Pasal 120 dan 121), serta syarat pengecualian hak subjek data untuk kepentingan statistik dan penelitian
+  ilmiah (Pasal 148 ayat (1) huruf e dan Pasal 154). Naskah yang dibaca bukan dari JDIH, jadi perlu dicocokkan dengan
+  naskah resminya.
 - Kedua aturan tidak menyebut angka 10. Angka itu dipilih supaya aman. Sebagai pembanding,
   [pengelola asuransi kesehatan Amerika Serikat (CMS)](https://www.hhs.gov/guidance/document/cms-cell-suppression-policy)
   tidak menampilkan kelompok berisi 1 sampai 10 orang.
@@ -190,9 +194,9 @@ Ketiga dashboard Tableau dan 18 grafik kecil di halaman Informasi Pasar Kerja me
 | Halaman galeri | `share_links.is_listed`; gambar kartunya digambar dari susunan dashboard-nya |
 | Kartu angka, batang, donat, garis, serta gabungan batang dan garis | `worksheets.chart_type` dan `query_json` |
 | 10 besar dan 10 terendah | `worksheets.query_json` |
-| Klik satu batang menyaring grafik lain | `dashboards.interaction_json` |
-| Saringan tahun, bulan, sumber, provinsi, kabupaten/kota, dan status | `dashboard_items` jenis `FILTER` |
-| Bentuk saringan: dropdown, kotak cari, tombol geser | `dashboard_items.config_json` |
+| Klik satu batang memfilter grafik lain | `dashboards.interaction_json` |
+| Filter tahun, bulan, sumber, provinsi, kabupaten/kota, dan status | `dashboard_items` jenis `FILTER` |
+| Bentuk filter: dropdown, kotak cari, tombol geser | `dashboard_items.config_json` |
 | Ikon informasi | `worksheets.note` dan `dataset_fields.description` |
 | Keterangan saat kursor diarahkan | `worksheets.style_json` |
 | Banner, judul, dan teks kaki | `dashboards.banner_file_id`, `theme_json`, dan `dashboard_items` jenis `TEXT` |
@@ -202,8 +206,8 @@ Ketiga dashboard Tableau dan 18 grafik kecil di halaman Informasi Pasar Kerja me
 | Grafik kecil yang dipasang satu per satu | Satu `worksheets` dan satu `share_links` per grafik |
 | Melihat baris data di balik grafik (tambahan) | `datasets.row_access_code` dan izin di `content_permissions` |
 
-Satu hal belum sama dengan Tableau: grafik sekolah, jurusan, keterampilan, dan pelatihan bisa disaring menurut tahun,
-wilayah, dan status, tetapi tidak ikut tersaring saat jenis kelamin, umur, atau pendidikan diklik. Menyediakan semua
+Satu hal belum sama dengan Tableau: grafik sekolah, jurusan, keterampilan, dan pelatihan bisa difilter menurut tahun,
+wilayah, dan status, tetapi tidak ikut terfilter saat jenis kelamin, umur, atau pendidikan diklik. Menyediakan semua
 gabungannya akan menghasilkan sangat banyak kelompok berisi satu orang.
 
 ## 9. Iframe yang Menyesuaikan Wadah
@@ -247,7 +251,7 @@ Yang perlu diubah di situs Pasker ID: gaya `.market-dashboard-embed` di halaman 
 | Tidak ada halaman depan untuk umum | Galeri dengan gambar kartu | Keputusan Pemilik |
 | Berkas CSV dan Excel tidak disimpan di server | Boleh diunggah dan disimpan di folder data server | Angka BPS tidak ada di database sumber |
 | Header login API di `connection_config` | Hanya nama variabel; nilainya di `api.env` | Kredensial tidak masuk database dan cadangannya |
-| Pembatasan baris dijalankan di browser | Dijalankan di server | Browser sudah menerima seluruh data sebelum disaring |
+| Pembatasan baris dijalankan di browser | Dijalankan di server | Browser sudah menerima seluruh data sebelum difilter |
 | Cuplikan di folder publik | Di folder data server | Data terbatas tidak boleh bisa diunduh dari alamat publik |
 | Satu berkas di bawah 500 KB, dihitung di browser | Dihitung di server; browser menerima hasilnya | Jutaan baris tidak muat di 500 KB |
 | Satu cuplikan yang selalu ditimpa | Cuplikan lama disimpan; penurunan tajam ditahan dulu | Bisa dikembalikan bila data baru salah |
@@ -266,7 +270,7 @@ Yang perlu diubah di situs Pasker ID: gaya `.market-dashboard-embed` di halaman 
 | Hanya Bahasa Indonesia | Kolom `_en` untuk judul, catatan, dan definisi | Siap dua bahasa |
 | Tidak ada penghitung kunjungan dan tautan pendek | `usage_daily` dan `share_links.short_code` | Tableau sudah menampilkan jumlah dilihat |
 | Langkah merapikan data tidak punya tempat di tabel | `datasets.prep_steps_json` | Setiap langkah bisa diubah atau dibatalkan |
-| Hubungan antar-dataset di dalam JSON | Tabel `dataset_relations`, termasuk arah saringannya | Database tahu dataset mana yang terhubung |
+| Hubungan antar-dataset di dalam JSON | Tabel `dataset_relations`, termasuk arah filternya | Database tahu dataset mana yang terhubung |
 | `TIMESTAMP` dan `ENUM` | `DATETIME(3)` UTC dan kode teks | Sama dengan Testboard |
 
 Peringatan otomatis dan asisten tanya-jawab data (Fase 5 di blueprint) belum punya tabel. Tabelnya ditambah lewat migrasi
@@ -293,7 +297,7 @@ Diuji di MariaDB 10.4 pada komputer pengembang, dengan versi dan mode SQL yang s
 | Database yang dibuat tangan dengan empat pengaturan huruf berbeda, lalu diisi skrip 1 | Susunannya sama persis |
 | 125 uji aturan tabel dan hak akun | Lolos semua |
 | Alur tayang: diajukan, ditolak, disetujui, versi baru, dimatikan | Publik hanya melihat versi yang disetujui |
-| Susunan ketiga dashboard: 43 grafik dan 10 saringan | Tersimpan lengkap |
+| Susunan ketiga dashboard: 43 grafik dan 10 filter | Tersimpan lengkap |
 | Dashboard green job: 10 grafik dari empat tabel yang saling terhubung | Tersimpan lengkap |
 | 18 grafik kecil dengan iframe masing-masing | Tersimpan lengkap |
 | Akun baca membuka tabel mentah, NIK, atau mengubah data (tabel tiruan) | Ditolak oleh database |

@@ -42,6 +42,7 @@ describe('loadConfig', () => {
       dataCacheBytes: 512 * 1024 * 1024,
       jobsEnabled: true,
       sourceSecret: expect.any(Function),
+      connectionKey: expect.any(Function),
     })
   })
 
@@ -99,6 +100,39 @@ describe('loadConfig', () => {
     expect(config.sourceSecret('SOURCE_INDUK_PASSWORD')).toBe('contoh')
     expect(config.sourceSecret('SOURCE_TIDAK_ADA')).toBeNull()
     expect(config.sourceSecret('DB_PASSWORD')).toBeNull()
+  })
+
+  it('reads the key for connection passwords, and starts without one', () => {
+    const made = Buffer.alloc(32, 7)
+    expect(
+      loadConfig({ CONNECTION_PASSWORD_KEY: made.toString('base64') }).connectionKey(),
+    ).toEqual(made)
+    expect(
+      loadConfig({ CONNECTION_PASSWORD_KEY: ` ${made.toString('base64url')}\n` }).connectionKey(),
+    ).toEqual(made)
+    expect(loadConfig({}).connectionKey()).toBeNull()
+    expect(loadConfig({ ...PROD, CONNECTION_PASSWORD_KEY: '' }).connectionKey()).toBeNull()
+    // A key never travels along when the settings are written out.
+    const config = loadConfig({ CONNECTION_PASSWORD_KEY: made.toString('base64') })
+    expect(JSON.stringify(config)).not.toContain(made.toString('base64'))
+  })
+
+  it('refuses a key that is not 32 bytes, without echoing it', () => {
+    for (const bad of [
+      Buffer.alloc(16, 1).toString('base64'),
+      Buffer.alloc(48, 1).toString('base64'),
+      'kunci-contoh-yang-bukan-base64-dan-terlalu-panjang!',
+    ]) {
+      const error = (() => {
+        try {
+          loadConfig({ CONNECTION_PASSWORD_KEY: bad })
+        } catch (e) {
+          return e as Error
+        }
+      })()
+      expect(error?.message, bad).toMatch(/CONNECTION_PASSWORD_KEY/)
+      expect(error?.message).not.toContain(bad)
+    }
   })
 
   it('runs its scheduled work everywhere except in tests', () => {

@@ -1,10 +1,4 @@
-import {
-  CANVAS,
-  filtersFor,
-  type CanvasItem,
-  type DashboardBundle,
-  type ItemConfig,
-} from '@dashboard/shared'
+import { CANVAS, type CanvasItem, type DashboardBundle, type ItemConfig } from '@dashboard/shared'
 import { ArrowLeft, Copy, ExternalLink, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +9,10 @@ import { siteBase } from '../../lib/download'
 import { useDataSource } from '../../services/use-data-source'
 import { ContentPicker } from '../ContentPicker'
 import { Check, Group, Segments, Select, TextBox } from '../controls'
+import { CardTintField } from './CardTintField'
 import { FilterPanel } from './FilterPanel'
+import { FollowsFilters } from './FollowsFilters'
+import { RowsSettings } from './RowsSettings'
 import { ImagePicker } from './ImagePicker'
 import {
   changeConfig,
@@ -98,6 +95,18 @@ export function ItemPanel({
       {item.type === 'TEXT' && <TextPanel key={key} item={item} set={set} />}
       {item.type === 'IMAGE' && <ImageSettings item={item} set={set} onDraft={onDraft} />}
       {item.type === 'BUTTON' && <ButtonSettings bundle={bundle} item={item} set={set} />}
+      {item.type === 'ROWS' && (
+        <RowsSettings
+          key={key}
+          bundle={bundle}
+          item={item}
+          pageKey={pageKey}
+          parts={parts}
+          set={set}
+          onDraft={onDraft}
+        />
+      )}
+      <CardTintField bundle={bundle} item={item} set={set} />
 
       <Group title={t('editor.item.place')}>
         <Segments
@@ -161,13 +170,10 @@ function ChartSettings({
   onDraft: Change
 }) {
   const { t } = useTranslation()
-  const locale = useLocale()
   const { code } = useSpace()
   const [swapping, setSwapping] = useState(false)
   const { config } = item
   const worksheet = item.worksheet_id ? bundle.worksheets[item.worksheet_id] : undefined
-  const page = bundle.pages.find((p) => p.key === pageKey)
-  const filters = page ? filtersFor(bundle, page) : []
   const isKpi = worksheet?.chart_type === 'KPI'
   return (
     <>
@@ -230,39 +236,14 @@ function ChartSettings({
             onValue={(on) => set({ click: on ? undefined : false })}
           />
         )}
-        {filters.length > 0 && worksheet && (
-          <fieldset className="min-w-0 space-y-2">
-            <legend className="mb-1 text-xs font-semibold">{t('editor.item.follows')}</legend>
-            {filters.map((filter) => {
-              const target = filter.config.targets?.find((x) => x.dataset === worksheet.dataset_id)
-              const first = filter.config.targets?.[0]
-              const field = first && bundle.datasets[first.dataset]?.fields[first.field]
-              const label =
-                inLocale(locale, filter.config.title ?? '', filter.config.title_en) ||
-                (field ? inLocale(locale, field.label, field.label_en) : filter.config.key)
-              const excluded = filter.config.exclude?.includes(config.key) ?? false
-              return (
-                <Check
-                  key={filter.config.key}
-                  label={label}
-                  hint={target ? undefined : t('editor.item.otherData')}
-                  disabled={!target}
-                  checked={Boolean(target) && !excluded}
-                  onValue={(on) =>
-                    onDraft((now) => {
-                      const list = filter.config.exclude ?? []
-                      const exclude = on
-                        ? list.filter((key) => key !== config.key)
-                        : [...list, config.key]
-                      return changeConfig(now, filter.config.key, {
-                        exclude: exclude.length > 0 ? exclude : undefined,
-                      })
-                    })
-                  }
-                />
-              )
-            })}
-          </fieldset>
+        {worksheet && (
+          <FollowsFilters
+            bundle={bundle}
+            pageKey={pageKey}
+            itemKey={config.key}
+            datasetId={worksheet.dataset_id}
+            onDraft={onDraft}
+          />
         )}
       </Group>
       {swapping && (

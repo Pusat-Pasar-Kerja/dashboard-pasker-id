@@ -33,6 +33,7 @@ const PARTS = [
     topics: [
       ['masuk', 'signIn'],
       ['data', 'data'],
+      ['baris-rinci', 'rows'],
       ['grafik', 'chart'],
       ['dashboard', 'board'],
       ['cerita', 'story'],
@@ -194,7 +195,7 @@ export function GuidePage() {
   useHashScroll()
   return (
     <PublicSiteLayout>
-      <header id="atas" className="scroll-mt-24 animate-page-in">
+      <header id="atas" className="scroll-mt-24">
         <h1 className="heading-bar text-2xl font-bold sm:text-3xl">{t('nav.guide')}</h1>
         <p className="mt-3 text-ink-muted">{t('guide.subtitle')}</p>
       </header>

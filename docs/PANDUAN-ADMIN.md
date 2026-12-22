@@ -1,7 +1,7 @@
-# Panduan Admin Dashboard Pasker ID
+# Panduan Admin DashBoard oleh Pasker ID
 
-Panduan ini untuk Admin dan Admin Utama: orang yang menentukan siapa yang bekerja di Dashboard Pasker ID dan apa yang
-dilihat publik. Tidak perlu menulis kode.
+Panduan ini untuk Admin dan Admin Utama: orang yang menentukan siapa yang bekerja di DashBoard oleh Pasker ID dan apa
+yang dilihat publik. Tidak perlu menulis kode.
 
 - Cara membaca, menyusun, dan memasang dashboard ada di website, menu **Panduan**.
 - Cara memasang aplikasi di server ada di [panduan server](deploy/vps-deploy.md).
@@ -24,7 +24,7 @@ tim lain.
 1. Masuk dengan kata sandi sementara, lalu ganti di **Profil Saya**.
 2. Buka **Pengaturan Situs** dan isi:
    - **Kontak Bantuan**, misalnya nama tim dan nomor kantor. Tampil di halaman masuk.
-   - **Situs yang Boleh Memasang Iframe**, satu alamat per baris.
+   - **Situs yang Boleh Memasang Kode Embed**, satu alamat per baris.
    - **Judul Galeri** dan **Kalimat Pembuka Galeri**, bila ingin berbeda dari bawaannya.
 3. Buka **Ruang Kerja**, lalu tekan **Buat Ruang Kerja**. Satu ruang kerja untuk satu tim atau satu topik.
 4. Buka **Pengguna**, lalu tekan **Buat Akun** untuk setiap orang. Kata sandi sementaranya tampil satu kali.
@@ -42,12 +42,14 @@ Angka di menu **Pengajuan Tayang** adalah jumlah yang menunggu.
    - [ ] Angkanya masuk akal. Cocokkan satu atau dua angka dengan sumbernya.
    - [ ] Sumber dan tanggal datanya tertulis dan benar.
    - [ ] Nama orang, kontak, dan keterangan lain tentang seseorang tidak ada.
-   - [ ] Saringannya dicoba, dan tampilannya dilihat juga di HP.
+   - [ ] Filternya dicoba, dan tampilannya dilihat juga di HP.
+   - [ ] Tabel baris rinci yang ditampilkan ke publik hanya memuat kolom yang boleh dilihat umum.
 3. Tekan **Setujui dan Tayangkan**, atau **Kembalikan** dengan catatan yang jelas. Penyuntingnya membaca catatan itu.
 
 Yang tayang adalah versi yang diajukan. Perubahan sesudahnya harus diajukan lagi, dan selama itu publik tetap melihat
 versi lama. Nama kolom, format angka, dan rumus yang diubah di datanya ikut menunggu persetujuan. Angkanya sendiri tetap
-diperbarui menurut jadwal datanya.
+diperbarui menurut jadwal datanya. Grafik, dashboard, dan cerita data yang dibawa dari ruang kerja lain lewat **Impor dari
+Berkas** selalu masuk sebagai draf, jadi penayangannya tetap lewat pengajuan ini.
 
 Bila muncul **Belum Bisa Disetujui**, ada data yang belum ditandai **Terbuka**. Buka datanya, pastikan isinya boleh
 dilihat umum, lalu ubah tandanya di bagian **Perlindungan Data**.
@@ -56,25 +58,29 @@ dilihat umum, lalu ubah tandanya di bagian **Perlindungan Data**.
 
 | Keperluan | Caranya |
 |---|---|
-| Mematikan satu tayangan | **Tayangan Publik**, matikan sakelar **Tayang untuk Publik**. Tautan, kode QR, dan iframe langsung berhenti menampilkan isi |
+| Mematikan satu tayangan | **Tayangan Publik**, matikan sakelar **Tayang untuk Publik**. Tautan, kode QR, dan tampilannya di website lain langsung berhenti menampilkan isi |
 | Menyalakannya lagi | Sakelar yang sama. Persetujuannya tetap tersimpan, jadi tidak perlu diajukan ulang |
 | Mematikan semuanya sekaligus | **Pengaturan Situs**, matikan **Buka Galeri dan Semua Tayangan Publik** |
 | Tidak tampil di galeri, tetapi tautannya tetap bisa dibuka | **Tayangan Publik**, **Atur**, tab **Akses**, matikan **Tampil di Galeri** |
 | Berhenti sendiri pada tanggal tertentu | **Atur**, tab **Akses**, isi **Tanggal Berakhir** |
 | Menyembunyikan tombol, misalnya Unduh | **Atur**, tab **Tampilan**, bagian **Tombol di Atas Tayangan** |
-| Mengganti alamat halaman | **Atur**, tab **Akses**, **Alamat Halaman**. Tautan dan iframe lama berhenti bekerja; tautan pendek dan kode QR tetap |
+| Mengganti alamat halaman | **Atur**, tab **Akses**, **Alamat Halaman**. Tautan dan kode embed lama berhenti bekerja; tautan pendek dan kode QR tetap |
 
 Jumlah dilihat dan diunduh dihitung per hari, tanpa menyimpan data pengunjung.
 
 ## 5. Memasang di Website Lain
 
-1. Pastikan alamat websitenya ada di **Pengaturan Situs**, bagian **Situs yang Boleh Memasang Iframe**. Tanda bintang
+1. Pastikan alamat websitenya ada di **Pengaturan Situs**, bagian **Situs yang Boleh Memasang Kode Embed**. Tanda bintang
    mencakup semua subdomain, misalnya `https://*.kemnaker.go.id`.
-2. Buka **Tayangan Publik**, tekan **Atur**, tab **Iframe**, lalu salin kodenya.
+2. Buka **Tayangan Publik**, tekan **Atur**, tab **Kode Embed**, lalu salin kodenya.
 3. Tempel kode itu sebagai HTML di halaman website. Di WordPress, pakai blok HTML Khusus.
 
-Dengan pilihan **Mengikuti Isi**, lebar iframe mengikuti tempatnya dan tingginya mengikuti isinya, termasuk di HP. Bila
+Dengan pilihan **Mengikuti Isi**, lebarnya mengikuti tempatnya dan tingginya mengikuti isinya, termasuk di HP. Bila
 website itu tidak mengizinkan skrip, pilih **Perbandingan Tetap** atau **Tinggi Tetap**.
+
+Untuk menggantikan grafik lain yang tingginya tetap, misalnya dari Tableau, isi **Tinggi Minimum (Piksel)** dengan
+tinggi kotak lamanya, supaya susunan halaman itu tidak bergeser. Dashboard yang dibuat khusus untuk dipasang di website
+lain sebaiknya tidak tampil di galeri: matikan **Tampil di Galeri** di tab **Akses**.
 
 ## 6. Menjaga Data
 
@@ -88,12 +94,27 @@ memakainya.
   paling kecil 10 orang.
 - Di halaman publik, jumlah orang dibulatkan ke kelipatan 5. Di ruang kerja angkanya tepat.
 - Nilai terkecil dan terbesar tidak bisa dipakai, karena keduanya selalu milik satu orang.
+- Data yang menyamarkan kelompok kecil tidak punya daftar **Lihat Semua**. Daftar lengkap di samping grafik adalah satu
+  tampilan lagi dari kelompok yang sama, dan beberapa tampilan yang disandingkan bisa membuka kelompok yang disembunyikan.
+  Bila **Angka Tepat tanpa Penyamaran** dinyalakan, tombolnya muncul lagi.
 
 Hanya Admin yang bisa mengurangi perlindungan ini.
 
+**Angka tepat tanpa penyamaran.** Bila sumber resminya sudah menayangkan angka persis, misalnya dashboard pencari kerja di
+Tableau, Admin bisa menyalakan **Angka Tepat tanpa Penyamaran** di **Ubah: Perlindungan Data**. Selama sakelar ini
+menyala, grafik dari dataset itu menampilkan semua kelompok dengan angka persis, termasuk kelompok berisi 1 sampai 9
+orang, di halaman publik maupun di ruang kerja. **Kelompok Terkecil** tidak dipakai, dan jumlah orang di halaman publik
+tidak dibulatkan. Yang tetap berlaku:
+
+- Nilai terkecil dan terbesar tetap tidak bisa dipakai.
+- Tabel baris rinci tetap disamarkan menurut izinnya, dan baris data pencari kerja tetap tidak pernah tampil ke publik.
+- Setiap perubahan sakelar tercatat di Riwayat Aktivitas. Siapa pun yang boleh mengubah dataset boleh mematikannya.
+
 **Kolom pribadi.** Kolom seperti NIK, nama orang, email, dan nomor telepon tidak ikut disimpan. Kolom yang meragukan
 ditanyakan kepada penyunting. Bila ragu, anggap data pribadi. Pemeriksaan ini hanya pengaman kedua. Yang pertama adalah
-tabel sumber yang memang tidak memuat kolom pribadi, jadi mintalah tabel seperti itu kepada tim database.
+tabel sumber yang memang tidak memuat kolom pribadi, jadi mintalah tabel seperti itu kepada tim database. Tabel sumber
+yang baris rincinya dibaca langsung, misalnya data pencari kerja dari tim data, tetap memuat NIK dan nama di database.
+Keduanya hanya terbuka untuk Tingkat 2 (bagian 7).
 
 **Baris jumlah.** Baris seperti "JUMLAH" di Excel tidak ikut disimpan bila angkanya sama dengan penjumlahan baris di atasnya.
 Bila tidak sama, baris itu tetap disimpan dan langkah **Periksa Kolom** memberitahukannya. Betulkan atau hapus di berkasnya,
@@ -104,29 +125,65 @@ Baris seperti "Aceh Total" dan "Grand Total" dilewati, dan nama kelompok yang ha
 susunan bawaan Excel, jumlah tiap provinsi berada di antara rinciannya tanpa tanda, jadi angkanya terhitung dua kali.
 **Periksa Kolom** memperingatkannya selama baris "Grand Total" masih ada.
 
+**Nilai yang ditulis berbeda.** Bila satu nama ditulis dengan beberapa cara, misalnya "JAWA TENGAH" dan "Jateng",
+penyunting menyatukannya lewat **Gabungkan Nilai** di tab **Kolom**. Nilai yang kemungkinan sama disarankan untuk
+diperiksa, dan isi sumbernya tidak berubah.
+
 **Data yang ditahan.** Bila barisnya berkurang 10% atau lebih, data baru ditahan dan grafiknya tetap memakai angka lama.
 Buka datanya, tab **Pembaruan**, lalu pilih **Pakai Data Ini** atau **Buang**. Tanyakan dulu kepada pemilik datanya kenapa
 jumlahnya berkurang.
 
 ## 7. Baris Rinci untuk Pimpinan
 
-Grafik sudah menjawab sebagian besar pertanyaan. Bila baris datanya tetap dibutuhkan:
+Grafik sudah menjawab sebagian besar pertanyaan. Bila baris datanya tetap dibutuhkan, buka datanya, tab **Baris Rinci**,
+bagian **Izin Baris Rinci**:
 
-1. Buka datanya, tab **Baris Rinci**. Untuk data tentang orang, pilih **Orang Tertentu** dan atur **Urutan Penyamaran**.
-2. Di **Izin per Orang**, pilih orangnya, isi tujuan dan tanggal berakhirnya. Cantumkan nomor suratnya bila ada.
-3. Setiap halaman yang dibuka, dicari, atau diunduh tercatat di **Log Aktivitas**: siapa, kapan, saringannya, dan berapa
-   baris.
+- **Semua Anggota**: setiap anggota ruang kerja bisa membuka baris rincinya. Cocok untuk data yang bukan data orang,
+  misalnya lowongan.
+- **Orang Tertentu**: hanya orang yang diberi izin di **Izin per Orang**. Isi tujuan dan tanggal berakhirnya, dan
+  cantumkan nomor suratnya bila ada.
 
-Baris data tentang orang tidak bisa dibuka siapa pun tanpa izin ini, termasuk Admin. Untuk data lain, misalnya lowongan,
-baris rincinya bisa dibuka untuk **Semua Anggota**. Baris rinci tidak pernah tampil di halaman publik, iframe, atau tautan
-berbagi.
+Untuk data tentang orang, izinnya punya dua tingkat. **Semua Anggota** hanya memberi Tingkat 1.
+
+| Tingkat | Yang terlihat | Untuk |
+|---|---|---|
+| **Tingkat 1: Lihat Baris Rinci** | Kelompok yang kurang dari batasnya dikosongkan, tanpa NIK dan nama | Tim data dan penyunting |
+| **Tingkat 2: Buka Data Orang** | Semua baris. NIK dan nama tersembunyi di balik sakelar **Tampilkan NIK dan Nama**, dan setiap pembukaannya tercatat | Pimpinan dan petugas verifikasi |
+
+Admin selalu bisa membuka semuanya. Setiap halaman yang dibuka atau dicari tercatat di **Riwayat Aktivitas**: siapa,
+kapan, filternya, dan berapa baris. Di **Urutan Penyamaran**, taruh kolom yang paling tidak dibutuhkan di atas: baris
+yang bisa mengungkap seseorang dikosongkan kolomnya satu per satu, mulai dari urutan pertama.
+
+**Unduhan lewat pengajuan.** Baris rinci tidak bisa langsung diunduh. Orang yang boleh membukanya menekan **Ajukan
+Unduhan** di tab **Baris Rinci** atau di tabel dashboard, lalu menulis tujuannya. Filter, kolom, dan jumlah barisnya ikut
+tercatat.
+
+1. Buka **Pengajuan Unduhan**. Angka di menu menunjukkan yang sedang menunggu.
+2. Periksa tujuan, filter, dan jumlah barisnya, lalu tekan **Setujui** atau **Tolak**.
+3. NIK dan nama di berkasnya disamarkan. Centang **Sertakan NIK dan Nama Asli** hanya bila memang dibutuhkan, dan hanya
+   untuk pengaju yang punya Tingkat 2. Centang ini hanya muncul bila baris rincinya dibaca langsung dari tabel sumber
+   yang memuat NIK atau nama, karena salinan data tidak pernah menyimpannya.
+
+Setelah disetujui, server menyiapkan berkasnya. Pengaju mengunduhnya dari **Pengajuan Saya**, dan setiap unduhan
+tercatat. Berkasnya terhapus otomatis 7 hari setelah siap. Pengajuan Admin sendiri langsung disetujui dan tetap tercatat.
+Pada pengajuan Admin sendiri, centang **Sertakan NIK dan Nama Asli** ada di formulirnya; centang hanya bila memang
+dibutuhkan, dan pilihannya ikut tercatat di **Riwayat Aktivitas**. Jumlah barisnya tidak dibatasi.
+
+**Tabel di dashboard.** Penyunting bisa menambahkan **Tabel Baris Rinci** ke dashboard. Tabelnya mengikuti filter di atas
+dan klik pada grafik, dan setiap orang melihatnya sesuai izinnya sendiri. Bagi yang tidak punya izin, tabelnya tidak
+ada.
+
+**Tabel di halaman publik.** Sakelar **Tampilkan ke Publik** di pengaturan tabelnya hanya bisa dinyalakan untuk data
+**Terbuka** yang bukan data orang dan yang baris rincinya dibuka untuk **Semua Anggota**. Sakelarnya ikut Anda setujui
+bersama dashboardnya di **Pengajuan Tayang**. Pengunjung melihat tabelnya per halaman tanpa unduhan, dan nomor HP serta
+email di dalamnya disamarkan. Data pencari kerja tidak pernah tampil ke publik.
 
 ## 8. Akun
 
 | Keadaan | Caranya |
 |---|---|
 | Orang baru | **Pengguna**, **Buat Akun**. Pilih ruang kerja pertamanya di isian yang sama |
-| Lupa kata sandi atau email | **Pemulihan Akun**. Hubungi orangnya lewat kontak yang sudah Anda kenal, bukan yang tertulis di permintaannya, baru kirim tautan reset. Tautannya berlaku terbatas dan hanya sekali pakai |
+| Lupa kata sandi atau email | **Pemulihan Akun**. Hubungi orangnya lewat kontak yang sudah Anda kenal, bukan yang tertulis di permintaannya, baru kirim tautan reset kata sandi. Tautannya berlaku terbatas dan hanya sekali pakai |
 | Ganti peran atau email | **Pengguna**, lalu ubah akunnya. Orangnya keluar dari semua perangkat dan harus masuk lagi |
 | Pindah tugas | Keluarkan dari ruang kerjanya di **Anggota** |
 | Berhenti | **Pengguna**, **Nonaktifkan**. Orangnya langsung keluar dari semua perangkat, dan pekerjaannya tetap ada |
@@ -138,10 +195,16 @@ Satu akun untuk satu orang. Kata sandi tidak pernah diminta oleh siapa pun, term
 
 1. Minta tim database membuat akun yang hanya bisa membaca tabel yang dibutuhkan. Contoh skripnya ada di
    `database/04_sumber_akun_contoh.sql`.
-2. Minta tim server memasang kata sandinya di server dengan nama yang diawali `SOURCE_`, misalnya `SOURCE_LOWONGAN`.
-3. Buka **Koneksi Data**, tekan **Tambah Koneksi**, isi alamat dan akunnya, lalu tulis nama itu di **Nama Kata Sandi di
-   Server**. Kata sandinya sendiri tidak pernah diisi di website.
-4. Tekan **Simpan dan Uji**.
+2. Buka **Koneksi Data**, tekan **Tambah Koneksi**, lalu isi **Server**, **Port**, **Database**, **Nama Pengguna**, dan
+   **Kata Sandi** akun itu. Kata sandinya disimpan terenkripsi di server dan tidak pernah ditampilkan lagi.
+3. Tekan **Simpan dan Uji**.
+
+Untuk mengganti kata sandinya, buka **Ubah** di koneksinya, lalu pilih **Ganti** atau **Hapus** di **Kata Sandi
+Tersimpan**. Bila **Server**, **Port**, **Database**, atau **Nama Pengguna** diubah, kata sandinya diminta lagi, supaya
+kata sandi yang tersimpan tidak terkirim ke server lain.
+
+Koneksi lama yang kata sandinya dipasang tim server tetap berjalan. Di formulirnya tertulis **Kata Sandi dari Pengaturan
+Server**. Tekan **Ketik Kata Sandi** untuk beralih ke cara baru.
 
 Nyalakan **Izinkan SQL Lab** hanya bila penyuntingnya memang perlu menulis perintah sendiri, karena hasilnya tampil baris
 demi baris. Tanpa izin ini, penyunting memilih dari tabel yang tersedia, dan hanya Admin yang bisa menulis SQL.
@@ -153,7 +216,7 @@ bisa melihat tabel lain di sana ditolak.
 
 | Kapan | Yang diperiksa |
 |---|---|
-| Setiap hari kerja | Angka di **Pengajuan Tayang** dan **Pemulihan Akun** |
+| Setiap hari kerja | Angka di **Pengajuan Tayang**, **Pengajuan Unduhan**, dan **Pemulihan Akun** |
 | Setiap minggu | Data yang bertanda **Menunggu Keputusan** atau **Gagal Diperbarui** |
 | Setiap bulan | **Tayangan Publik**: matikan yang sudah tidak berlaku. **Pengguna**: nonaktifkan yang sudah pindah atau berhenti |
 | Setiap tiga bulan | Minta tim server menguji cadangannya dan menyimpan satu salinan di tempat lain |
@@ -162,13 +225,14 @@ bisa melihat tabel lain di sana ditolak.
 
 | Gejala | Yang dilakukan |
 |---|---|
-| Iframe kosong atau ditolak di website lain | Tambahkan alamat website itu di **Situs yang Boleh Memasang Iframe** |
+| Tampilan di website lain kosong atau ditolak | Tambahkan alamat website itu di **Situs yang Boleh Memasang Kode Embed** |
 | Tulisan "Dashboard Tidak Ditayangkan" | Tayangannya dimatikan, sudah berakhir, atau datanya tidak lagi **Terbuka** |
-| Tulisan "Angkanya Disamarkan", atau catatan tentang kelompok kecil | Orangnya terlalu sedikit untuk ditampilkan. Kurangi saringannya, atau pakai kelompok yang lebih besar, misalnya provinsi dan bukan kabupaten |
+| Tulisan "Angkanya Disamarkan", atau catatan tentang kelompok kecil | Orangnya terlalu sedikit untuk ditampilkan. Kurangi filternya, atau pakai kelompok yang lebih besar, misalnya provinsi dan bukan kabupaten |
 | Angka di halaman publik sedikit berbeda dengan di ruang kerja | Wajar untuk data tentang orang, karena untuk publik dibulatkan ke kelipatan 5 |
 | Tulisan "Terlalu banyak permintaan" | Satu jaringan meminta terlalu banyak hitungan baru dalam satu menit. Tunggu sebentar. Bila sering muncul, minta tim server mengulang Langkah 8 di panduan server |
 | Angkanya tidak berubah padahal datanya baru | Buka datanya, tab **Pembaruan**. Mungkin ditahan atau gagal diambil |
-| **Gagal Tersambung** di Koneksi Data | Tekan **Uji Koneksi** dan baca keterangannya. Biasanya kata sandinya belum dipasang atau servernya menolak sambungan |
+| **Gagal Tersambung** di Koneksi Data | Tekan **Uji Koneksi** dan baca keterangannya. Biasanya kata sandinya salah atau belum diisi, atau servernya menolak sambungan. Ketik ulang kata sandinya lewat **Ubah** |
+| "Server belum siap menyimpan kata sandi" | Kunci penyimpan kata sandi belum ada di server. Minta tim server menjalankan pembaruan |
 | Perubahan Penyunting belum terlihat publik | Versi barunya belum diajukan atau belum disetujui |
 | Dashboard atau grafik terhapus | **Tempat Sampah** di ruang kerjanya. Bisa dipulihkan selama 30 hari |
 | Ingin kembali ke susunan sebelumnya | Buka penyusunnya, lalu **Riwayat Versi** |
@@ -178,6 +242,6 @@ bisa melihat tabel lain di sana ditolak.
 
 - Memakai satu akun bersama-sama.
 - Menandai data **Terbuka** tanpa membaca isi kolomnya.
-- Mengirim kata sandi atau tautan reset ke grup percakapan.
+- Mengirim kata sandi atau tautan reset kata sandi ke grup percakapan.
 - Mengunggah data pencari kerja yang masih memuat nama, NIK, alamat, atau kontak.
 - Memberi izin baris rinci tanpa tujuan yang jelas.

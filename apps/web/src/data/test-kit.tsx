@@ -3,6 +3,11 @@ import type {
   DatasetDetail,
   DatasetFieldDto,
   DatasetListItem,
+  GrantDto,
+  ImportDatasetMatch,
+  ImportPreview,
+  RowRequestDto,
+  RowsPage,
   SnapshotDto,
   WorkspaceDto,
 } from '@dashboard/shared'
@@ -56,6 +61,7 @@ export const snapshot = (more: Partial<SnapshotDto> = {}): SnapshotDto => ({
   data_as_of: '2026-12-01',
   row_count: 1200,
   row_change_percent: null,
+  lost_cells: [],
   file_bytes: 1000,
   error_message: null,
   started_by: { id: '7', display_name: 'Orang Contoh' },
@@ -122,15 +128,114 @@ export const dataset = (more: Partial<DatasetDetail> = {}): DatasetDetail => ({
   source_label_en: null,
   people_field_key: null,
   min_cell_size: 10,
+  exact_people: false,
   row_access_code: 'NONE',
   mask_order: [],
+  live_rows: null,
   drop_alert_percent: 30,
   refresh_interval_minutes: null,
   next_refresh_at: null,
   fields: [field(), total()],
   relations: [],
   can_view_rows: false,
+  row_level: 'NONE',
   latest: snapshot(),
+  ...more,
+})
+
+/** One page of rows as a reader at level 1 sees them; the columns match dataset(). */
+export const rowsPage = (more: Partial<RowsPage> = {}): RowsPage => ({
+  columns: [
+    { id: '51', label: 'Provinsi', label_en: null, type: 'TEXT', format: {} },
+    { id: '52', label: 'Jumlah', label_en: null, type: 'INTEGER', format: {} },
+  ],
+  rows: [
+    ['Bali', 25],
+    ['Riau', 31],
+  ],
+  total: 2,
+  page: 1,
+  page_size: 50,
+  withheld: 0,
+  masked: false,
+  stamp: { as_of: '2026-12-01', refreshed_at: '2026-12-02T01:00:00.000Z' },
+  level: 'MASKED',
+  hidden_identity: [],
+  revealed: false,
+  sortable: true,
+  ignored: [],
+  people: false,
+  ...more,
+})
+
+export const grant = (more: Partial<GrantDto> = {}): GrantDto => ({
+  id: '30',
+  user: { id: '8', display_name: 'Pembaca Contoh', email: 'pembaca@example.test' },
+  purpose: 'Bahan rapat wilayah',
+  expires_at: '2027-01-10T16:59:59.000Z',
+  expired: false,
+  granted_by: null,
+  granted_at: '2026-12-19T00:00:00.000Z',
+  level: 'MASKED',
+  ...more,
+})
+
+/** A request for a file of detail rows that waits for an administrator. */
+export const rowRequest = (more: Partial<RowRequestDto> = {}): RowRequestDto => ({
+  id: '70',
+  dataset: { id: '5', name: 'Lowongan Contoh', is_people: false },
+  workspace: { id: '1', name: 'Ruang Contoh' },
+  requester: { id: '8', display_name: 'Pembaca Contoh', email: 'pembaca@example.test' },
+  purpose: 'Bahan rapat evaluasi wilayah Januari',
+  origin: null,
+  filters_text: 'Provinsi: Bali',
+  filters: [{ field: '51', op: 'IN', values: ['Bali'] }],
+  level: 'MASKED',
+  rows: 1250,
+  status: 'WAITING',
+  real_identity: false,
+  decided_by: null,
+  decided_at: null,
+  note: null,
+  failure: null,
+  file_bytes: null,
+  ready_at: null,
+  expires_at: null,
+  downloads: 0,
+  created_at: '2026-12-21T03:00:00.000Z',
+  can_download: false,
+  ...more,
+})
+
+/** One dataset of a file to import, found here by its name with every column it uses. */
+export const datasetMatch = (more: Partial<ImportDatasetMatch> = {}): ImportDatasetMatch => ({
+  ref: 'lowongan-contoh',
+  name: 'Lowongan Contoh',
+  name_en: null,
+  source_kind: 'TABLE',
+  table: 'lowongan_contoh',
+  chosen: '5',
+  match: 'NAME',
+  same_name: 1,
+  fields: [
+    { key: 'provinsi', label: 'Provinsi', label_en: 'Province', formula: null, found: true },
+    { key: 'jumlah', label: 'Jumlah Lowongan', label_en: null, formula: null, found: true },
+  ],
+  unlinked: [],
+  ...more,
+})
+
+/** What the server read in a file of one dashboard with two charts. */
+export const importPreview = (more: Partial<ImportPreview> = {}): ImportPreview => ({
+  kind: 'DASHBOARD',
+  title: 'Pasar Kerja Contoh',
+  title_en: null,
+  exported_at: '2026-12-21T03:00:00.000Z',
+  counts: { worksheets: 2, dashboards: 1, stories: 0, pictures: 0 },
+  datasets: [datasetMatch()],
+  same_title: [],
+  left_out: [],
+  refusals: [],
   ...more,
 })
 

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppShell } from './layout/AppShell'
 import { FirstLoad } from './layout/FirstLoad'
+import { PublicFrame } from './layout/PublicSiteLayout'
 import { RequireAuth } from './layout/RequireAuth'
 import { ROUTER_BASE } from './lib/env'
 import { BrokenPage } from './pages/BrokenPage'
@@ -92,6 +93,10 @@ const admin: RouteObject[] = [
     path: 'pengajuan',
     ...page(async () => (await import('./pages/admin/RequestsPage')).RequestsPage),
   },
+  {
+    path: 'unduhan',
+    ...page(async () => (await import('./pages/admin/RowRequestsPage')).RowRequestsPage),
+  },
   { path: 'tayangan', ...page(async () => (await import('./pages/admin/SharesPage')).SharesPage) },
   {
     path: 'users',
@@ -117,16 +122,22 @@ const admin: RouteObject[] = [
 ]
 
 const pages: RouteObject[] = [
-  { path: '/', element: <GalleryPage /> },
-  { path: '/lihat/:slug', ...page(async () => (await import('./pages/SharePage')).SharePage) },
-  { path: '/embed/:slug', ...page(async () => (await import('./pages/EmbedPage')).EmbedPage) },
-  { path: '/panduan', ...page(async () => (await import('./pages/GuidePage')).GuidePage) },
-  { path: '/login', ...page(async () => (await import('./pages/SignInPage')).SignInPage) },
-  { path: '/recover', ...page(async () => (await import('./pages/RecoverPage')).RecoverPage) },
   {
-    path: '/reset-password',
-    ...page(async () => (await import('./pages/ResetPasswordPage')).ResetPasswordPage),
+    // One frame for the public pages: header and footer stay, only the page changes.
+    element: <PublicFrame />,
+    children: [
+      { path: '/', element: <GalleryPage /> },
+      { path: '/lihat/:slug', ...page(async () => (await import('./pages/SharePage')).SharePage) },
+      { path: '/panduan', ...page(async () => (await import('./pages/GuidePage')).GuidePage) },
+      { path: '/login', ...page(async () => (await import('./pages/SignInPage')).SignInPage) },
+      { path: '/recover', ...page(async () => (await import('./pages/RecoverPage')).RecoverPage) },
+      {
+        path: '/reset-password',
+        ...page(async () => (await import('./pages/ResetPasswordPage')).ResetPasswordPage),
+      },
+    ],
   },
+  { path: '/embed/:slug', ...page(async () => (await import('./pages/EmbedPage')).EmbedPage) },
   {
     element: (
       <RequireAuth>
@@ -135,6 +146,10 @@ const pages: RouteObject[] = [
     ),
     children: [
       { path: '/profile', ...page(async () => (await import('./pages/ProfilePage')).ProfilePage) },
+      {
+        path: '/pengajuan-saya',
+        ...page(async () => (await import('./pages/MyRequestsPage')).MyRequestsPage),
+      },
       {
         path: '/ruang',
         ...page(async () => (await import('./pages/space/WorkspacesPage')).WorkspacesPage),

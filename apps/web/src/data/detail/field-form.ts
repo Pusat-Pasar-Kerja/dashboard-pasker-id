@@ -37,6 +37,9 @@ export interface FieldForm {
   decimals: string
   prefix: string
   suffix: string
+  /** On English pages; empty = the Indonesian one. */
+  prefix_en: string
+  suffix_en: string
 }
 
 export const NEW_FIELD: FieldForm = {
@@ -53,6 +56,8 @@ export const NEW_FIELD: FieldForm = {
   decimals: '',
   prefix: '',
   suffix: '',
+  prefix_en: '',
+  suffix_en: '',
 }
 
 export const formOf = (field: DatasetFieldDto): FieldForm => ({
@@ -69,6 +74,8 @@ export const formOf = (field: DatasetFieldDto): FieldForm => ({
   decimals: field.format.decimals === undefined ? '' : String(field.format.decimals),
   prefix: field.format.prefix ?? '',
   suffix: field.format.suffix ?? '',
+  prefix_en: field.format.prefix_en ?? '',
+  suffix_en: field.format.suffix_en ?? '',
 })
 
 export const formatOf = (form: FieldForm): NumberFormat => ({
@@ -76,6 +83,8 @@ export const formatOf = (form: FieldForm): NumberFormat => ({
   ...(form.decimals !== '' && { decimals: Number(form.decimals) }),
   ...(form.prefix && { prefix: form.prefix }),
   ...(form.suffix && { suffix: form.suffix }),
+  ...(form.prefix_en && { prefix_en: form.prefix_en }),
+  ...(form.suffix_en && { suffix_en: form.suffix_en }),
 })
 
 /**

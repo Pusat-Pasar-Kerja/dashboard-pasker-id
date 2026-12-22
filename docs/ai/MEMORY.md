@@ -5,14 +5,15 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.1)._
+_Terakhir diperbarui / Last updated: 2026-12-22 (v0.2.0)._
 
 ## Status
 
-- **Versi / Version:** v0.1.1 dirilis di GitHub, belum dipasang di server / released on GitHub, not installed yet.
-- **Database:** `dashboard`, 33 tabel, sudah terpasang di server; akun aplikasinya belum dibuat / installed on the server,
-  the application account is not created yet.
-- **Migrasi / Migrations:** belum ada / none yet.
+- **Versi / Version:** v0.1.1 terpasang di server sejak 20 Desember 2026 dan tersambung ke data lowongan; v0.2.0 menyusul
+  lewat `update.sh` / v0.1.1 runs on the server with vacancy data; v0.2.0 follows through update.sh.
+- **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
+  Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
+- **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0); nomor berikutnya `0006` / 0001 to 0005; the next is 0006.
 
 ## Peta Proyek / Project Map
 
@@ -33,6 +34,16 @@ _Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.1)._
 | Aturan bersama: skema, tata letak, saringan / shared rules | `packages/shared/src/{schemas,layout,runtime,query}.ts` |
 | Skrip server / server script | `ops/dashboard.sh`, `docs/deploy/vps-deploy.md` |
 | Data contoh / sample data | `apps/api/scripts/demo/`, `scripts/sample-source.sql` |
+| Baris rinci, baris langsung, dan pengajuan unduhan / detail rows, live rows, download requests | `apps/api/src/data/{detail-rows,live-rows,row-requests}.ts`, `routes/row-requests.ts`, `apps/web/src/data/rows/` |
+| Tabel baris rinci di dashboard / the dashboard table | `apps/web/src/board/RowsItem.tsx`, `editor/dashboard/RowsSettings.tsx` |
+| Peta provinsi / province map | `apps/web/src/charts/{RegionMap.tsx,region-map.ts,geo.ts}`, `public/geo/`, `scripts/make-neighbour-map.mjs` |
+| Unduh dan impor berkas / file transfer | `apps/api/src/content/transfer.ts`, `apps/web/src/transfer/`, `packages/shared/src/content-file.ts` |
+| Gabungkan Nilai / merging values | `apps/web/src/data/detail/{MergeDialog.tsx,merge.ts}`, `packages/shared/src/similar.ts`, `apps/api/src/engine/values.ts` |
+| Kata sandi koneksi / connection passwords | `apps/api/src/data/connection-password.ts` |
+| Bingkai halaman dan ukuran kontrol / page frame and control sizes | `apps/web/src/layout/frame.ts`, `components/ui/control.ts` |
+| Spanduk, logo, dan warna kartu / banner, logos and card colours | `apps/web/src/board/{banner.ts,logos.ts,LogoPlate.tsx,card-look.ts}`, `charts/tint.ts`, `public/brand/` |
+| Tinggi kartu di HP dan tablet / card heights on narrow screens | `apps/web/src/board/place.ts` (`growToFit`, `withRows`), `packages/shared/src/layout.ts` |
+| Migrasi / migrations | `database/migrations/` |
 
 ## Cara Kerjanya / How It Works
 
@@ -48,9 +59,15 @@ _Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.1)._
   _The frame reports its height; embed.js on the host page applies it._
 
 - Data tentang orang selalu lewat `engine/people.ts`: kelompok kecil tidak disebut, pengunjung melihat kelipatan 5, dan
-  pilihan yang terlalu sempit dijawab seperti kosong.
+  pilihan yang terlalu sempit dijawab seperti kosong. Bila Admin menyalakan Angka Tepat tanpa Penyamaran, penyamaran
+  grafik dilewati.
   _Data about people always passes engine/people.ts: small groups are left out, visitors see fives, and a choice that is
-  too narrow is answered like an empty one._
+  too narrow is answered like an empty one; an administrator's exact-figures switch skips the masking of charts._
+- Baris rinci tabel `sumber_*` yang besar dibaca langsung per halaman (`data/live-rows.ts`) dengan perapian yang sama
+  dengan salinannya; grafik tetap dihitung dari salinan.
+  _Detail rows of the large sumber_ tables are read page by page with the copy's clean-up; charts still use the copy._
+- Klik pada grafik ikut tampil di filter atas, dan tabel baris rinci di dashboard mengikuti keduanya.
+  _A click on a chart shows in the top filter, and the dashboard's detail-row table follows both._
 
 ## Menjalankan dan Memeriksa / Running and Checking
 
@@ -61,6 +78,9 @@ _Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.1)._
   _Restart the API after seeding; it still holds the old copies in memory._
 - `node scripts/test-htaccess.mjs` mencoba `.htaccess` dengan Apache sungguhan dari XAMPP.
   _Tries .htaccess with a real Apache from XAMPP._
+- `node scripts/make-neighbour-map.mjs <berkas>` membuat ulang `public/geo/negara-tetangga.json` dari
+  `ne_50m_admin_0_countries.geojson` Natural Earth (domain publik), yang tidak disimpan di repo.
+  _Rebuilds the neighbouring countries from Natural Earth's 1:50M countries, which stay out of the repo._
 
 ## Perlu Diperhatikan / Watch Items
 
@@ -68,3 +88,10 @@ _Terakhir diperbarui / Last updated: 2026-12-20 (v0.1.1)._
   _The repo is public; server addresses, source names and internal/ stay out._
 - Kecepatan baru diukur dengan 2,4 juta baris karangan di komputer pengembang, belum di server.
   _Speed was measured with 2.4 million made-up rows on a developer's computer, not on the server._
+- `CONNECTION_PASSWORD_KEY` di `api.env` server tidak boleh diganti dan tidak ikut cadangan; tanpa kunci itu kata sandi
+  koneksi yang tersimpan tidak bisa dibuka lagi.
+  _The connection key in the server's api.env must never change and is not in backups; without it the stored passwords
+  are lost._
+- Cadangan malam melewati tabel di `BACKUP_SKIP_TABLES` (lowongan dan pencari kerja dari tim data), karena keduanya dimuat
+  ulang dari berkas tim data.
+  _Nightly backups skip the tables in BACKUP_SKIP_TABLES, which are reloaded from the data team's files._

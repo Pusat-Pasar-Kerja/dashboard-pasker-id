@@ -7,9 +7,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-
-const CONTROL =
-  'w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-brand-500 disabled:bg-neutral-soft'
+import { CONTROL_HEIGHT, FIELD, fieldBorder } from './control'
 
 interface FieldProps {
   label: string
@@ -78,7 +76,7 @@ export function TextField({
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
           aria-required={required || undefined}
-          className={`${CONTROL} min-h-11 ${error ? 'border-danger' : 'border-line-strong'}`}
+          className={`${FIELD} ${CONTROL_HEIGHT} ${fieldBorder(error)}`}
           {...input}
         />
       )}
@@ -103,7 +101,7 @@ export function TextArea({
           aria-invalid={error ? true : undefined}
           aria-required={required || undefined}
           rows={4}
-          className={`${CONTROL} py-2 leading-relaxed ${error ? 'border-danger' : 'border-line-strong'}`}
+          className={`${FIELD} py-2 leading-relaxed ${fieldBorder(error)}`}
           {...input}
         />
       )}
@@ -128,7 +126,7 @@ export function SelectField({
           id={id}
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
-          className={`${CONTROL} min-h-11 ${error ? 'border-danger' : 'border-line-strong'}`}
+          className={`${FIELD} ${CONTROL_HEIGHT} ${fieldBorder(error)}`}
           {...select}
         >
           {options.map((option) => (

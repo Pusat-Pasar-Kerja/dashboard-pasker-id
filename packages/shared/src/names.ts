@@ -11,6 +11,10 @@ const ABBREVIATION =
 const plainWord = (word: string) =>
   ABBREVIATION.test(word) || /\d/.test(word) ? word.toUpperCase() : word.toLowerCase()
 
+/** Column types of a source table that never become a field: bytes and shapes. */
+export const UNREADABLE_SQL_TYPE =
+  /^(tinyblob|blob|mediumblob|longblob|binary|varbinary|bit|geometry|point|linestring|polygon)/i
+
 /**
  * "Jumlah Orang (Laki-laki)" -> "jumlah_orang_laki_laki". Charts remember columns by this key,
  * so the rule may never change for columns that exist.
@@ -44,6 +48,17 @@ export function fieldLabel(name: string): string {
 }
 
 /**
+ * "D.I.", "P.T.", "S.KOM.": title case leaves words with full stops alone (they may be file
+ * names), so every piece between the stops gets its capital here: "D.I.", "P.T.", "S.Kom.".
+ */
+const dotted = (token: string) =>
+  token.replace(/\p{L}[\p{L}\p{N}]*/gu, (piece) =>
+    ABBREVIATION.test(piece) || /\d/.test(piece) || piece.length === 1
+      ? piece.toUpperCase()
+      : piece.charAt(0).toUpperCase() + piece.slice(1).toLowerCase(),
+  )
+
+/**
  * A value from administrative data, which often arrives in capitals: "KAB. BOGOR" ->
  * "Kab. Bogor", "DKI JAKARTA" -> "DKI Jakarta", "SMA/SMK SEDERAJAT" -> "SMA/SMK Sederajat".
  */
@@ -51,8 +66,55 @@ export function tidyName(text: string): string {
   const province = findProvince(text)
   if (province && provinceKey(province.name) === provinceKey(text)) return province.name
   return text
-    .replace(/[\p{L}\p{N}]+/gu, plainWord)
+    .split(/(\s+)/)
+    .map((token) =>
+      /\p{L}\.\p{L}/u.test(token) && !/@|:\/\//.test(token)
+        ? dotted(token)
+        : token.replace(/[\p{L}\p{N}]+/gu, plainWord),
+    )
+    .join('')
     .split('/')
     .map((part) => titleCase(part, 'id'))
     .join('/')
+}
+
+/** Short forms that stand for the same word in Indonesian names: "Kab." is "Kabupaten". */
+const SAME_WORD: Record<string, string> = {
+  kabupaten: 'kab',
+  kecamatan: 'kec',
+  kelurahan: 'kel',
+  kepulauan: 'kep',
+  provinsi: 'prov',
+  propinsi: 'prov',
+  administrasi: 'adm',
+}
+
+/**
+ * The words of a name as they are compared: no capitals, accents or punctuation. A minus sign
+ * before a figure stays, as the word "minus", so "-5" never becomes "5".
+ */
+export function nameWords(text: string): string[] {
+  return text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/(^|[^\p{L}\p{N}])-(?=\p{N})/gu, '$1 minus ')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .map((word) => SAME_WORD[word] ?? word)
+}
+
+/**
+ * One key for one name however it is written: "JAWA  TENGAH", "Jawa-Tengah" and "jawa tengah."
+ * all give "jawatengah", and "Kab. Bogor" is "Kabupaten Bogor". Figures written apart stay
+ * apart, so the codes "1.11" and "11.1" never become one. '' for a text without letters or
+ * figures.
+ */
+export function nameKey(text: string): string {
+  let key = ''
+  for (const word of nameWords(text)) {
+    if (/\d$/.test(key) && /^\d/.test(word)) key += '|'
+    key += word
+  }
+  return key
 }

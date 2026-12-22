@@ -86,6 +86,7 @@ const PATTERNS: Record<FunctionName, string> = {
   SUM: 'SUM([kolom])',
   AVG: 'AVG([kolom])',
   MEDIAN: 'MEDIAN([kolom])',
+  WEIGHTED_MEDIAN: 'WEIGHTED_MEDIAN([kolom], [bobot])',
   MIN: 'MIN([kolom])',
   MAX: 'MAX([kolom])',
   COUNT: 'COUNT()',
@@ -107,6 +108,7 @@ const PATTERNS: Record<FunctionName, string> = {
 }
 const IN_ENGLISH: Record<string, string> = {
   '[kolom]': '[column]',
+  '[bobot]': '[weight]',
   '[tanggal]': '[date]',
   '[mulai]': '[start]',
   '[selesai]': '[end]',

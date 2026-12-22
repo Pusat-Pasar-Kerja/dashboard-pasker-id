@@ -1,10 +1,11 @@
-import type { DashboardBundle, ItemType } from '@dashboard/shared'
+import { CARD_LOOKS, type DashboardBundle, type ItemType } from '@dashboard/shared'
 import {
   ChartColumn,
   Image as ImageIcon,
   ListFilter,
   Plus,
   SquareMousePointer,
+  Table2,
   Type,
   type LucideIcon,
 } from 'lucide-react'
@@ -15,7 +16,7 @@ import { Tabs } from '../../components/ui/Tabs'
 import { useSpace } from '../../hooks/use-space'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { useDataSource } from '../../services/use-data-source'
-import { Entry, Group, LongText, NumberBox, Segments, Select, TextBox } from '../controls'
+import { Check, Entry, Group, LongText, NumberBox, Segments, Select, TextBox } from '../controls'
 import { moved } from '../moved'
 import { PaletteField } from '../PaletteField'
 import { ImagePicker } from './ImagePicker'
@@ -28,6 +29,8 @@ const ADD: readonly { type: ItemType; icon: LucideIcon }[] = [
   { type: 'TEXT', icon: Type },
   { type: 'IMAGE', icon: ImageIcon },
   { type: 'BUTTON', icon: SquareMousePointer },
+  // Last and as wide as the chart, so that both columns stay even.
+  { type: 'ROWS', icon: Table2 },
 ]
 
 /** Everything about the dashboard as a whole, while no single thing is chosen. */
@@ -66,7 +69,7 @@ export function DashboardPanel({
                       key={type}
                       type="button"
                       onClick={() => onAdd(type)}
-                      className="flex min-h-12 items-center gap-2.5 rounded-xl border border-line px-3 text-left text-sm font-semibold hover:border-brand-300 hover:bg-brand-50 first:col-span-2 first:border-brand-300 first:bg-brand-50"
+                      className="flex min-h-12 items-center gap-2.5 rounded-xl border border-line px-3 text-left text-sm font-semibold hover:border-brand-300 hover:bg-brand-50 first:col-span-2 first:border-brand-300 first:bg-brand-50 last:col-span-2"
                     >
                       <Icon aria-hidden="true" className="size-5 shrink-0 text-brand-700" />
                       {t(`editor.item.kind.${type}`)}
@@ -246,6 +249,12 @@ function Look({
               )}
             </div>
             <p className="text-xs text-ink-muted">{t('editor.look.bannerHint')}</p>
+            <Check
+              label={t('editor.look.logos')}
+              hint={t('editor.look.logosHint')}
+              checked={theme.logos === true}
+              onValue={(logos) => setTheme({ logos })}
+            />
           </div>
         )}
       </Group>
@@ -255,6 +264,18 @@ function Look({
           value={theme.palette ?? 'PASKER'}
           onValue={(palette) => setTheme({ palette })}
         />
+        <div className="space-y-1">
+          <Segments
+            label={t('editor.look.cards')}
+            value={theme.cards ?? 'PLAIN'}
+            options={CARD_LOOKS.map((value) => ({
+              value,
+              label: t(`editor.look.cardLooks.${value}`),
+            }))}
+            onValue={(cards) => setTheme({ cards })}
+          />
+          <p className="text-xs leading-snug text-ink-muted">{t('editor.look.cardsHint')}</p>
+        </div>
         <Segments
           label={t('editor.look.background')}
           value={theme.background ?? 'SOFT'}

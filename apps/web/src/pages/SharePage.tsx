@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from '../components/ui/States'
 import { usePublicSettings } from '../hooks/queries'
 import { useShareLook } from '../hooks/use-share-look'
 import { useLocale } from '../i18n/use-locale'
+import { PAGE_WIDTH } from '../layout/frame'
 import { PublicSiteLayout } from '../layout/PublicSiteLayout'
 import { siteBase } from '../lib/download'
 import { embedCode } from '../lib/embed-code'
@@ -42,7 +43,7 @@ export function SharePage() {
   const { slug = '' } = useParams()
   const share = useShare(slug)
   return (
-    <PublicSiteLayout width="max-w-[100rem]">
+    <PublicSiteLayout width={PAGE_WIDTH.board}>
       {share.isPending ? (
         <LoadingState rows={8} />
       ) : share.isError ? (
@@ -61,7 +62,7 @@ export function SharePage() {
 function SharedView({ share }: { share: PublicShareDto }) {
   const { t } = useTranslation()
   const ds = useDataSource()
-  const siteName = usePublicSettings().data?.['site.name'] ?? 'Dashboard Pasker ID'
+  const siteName = usePublicSettings().data?.['site.name'] ?? 'DashBoard oleh Pasker ID'
   useShareLook(useMemo(() => ({ locale: share.locale, mode: share.color_mode }), [share]))
   const locale = useLocale()
   const title = bundleTitle(share.bundle, locale)

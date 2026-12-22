@@ -119,7 +119,8 @@ function Panel({
       role="group"
       aria-label={label}
       data-popover=""
-      className={`absolute top-full z-40 mt-1.5 max-w-[calc(100vw-1.5rem)] animate-pop-in rounded-xl border border-line-strong bg-surface p-1.5 text-left shadow-lg ${
+      // Never narrower than the button that opened it, so both edges of a list line up.
+      className={`absolute top-full z-40 mt-1.5 min-w-full max-w-[calc(100vw-1.5rem)] animate-pop-in rounded-xl border border-line-strong bg-surface p-1.5 text-left shadow-lg ${
         side === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
       } ${className}`}
     >

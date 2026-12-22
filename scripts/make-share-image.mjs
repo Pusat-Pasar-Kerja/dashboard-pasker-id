@@ -94,7 +94,7 @@ const shareImage = page(
       <div class="lockup">
         ${mark(134, '#ffffff')}
         <div class="words">
-          <div class="name"><b>Dash</b><span>board</span></div>
+          <div class="name"><b>Dash</b><span>Board</span></div>
           <div class="by">oleh PASKER ID</div>
         </div>
       </div>

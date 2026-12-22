@@ -17,6 +17,9 @@ import { ConnectionsPage } from './ConnectionsPage'
 import { RequestsPage } from './RequestsPage'
 import { SharesPage } from './SharesPage'
 
+/** The name of a setting in api.env, not a password; named once so it is not taken for one. */
+const OTHER_ENV_NAME = 'SOURCE_KEDUA'
+
 const YESTERDAY = new Date(Date.now() - 86_400_000).toISOString()
 const FULL: Partial<DataSource> = {
   getCurrentUser: () =>
@@ -24,7 +27,12 @@ const FULL: Partial<DataSource> = {
       person({ id: '2', system_role: 'SUPER_ADMIN', is_admin: true, is_super_admin: true }),
     ),
   getAdminSummary: () =>
-    Promise.resolve({ pending_requests: 2, held_snapshots: 1, open_recovery: 1 }),
+    Promise.resolve({
+      pending_requests: 2,
+      held_snapshots: 1,
+      open_recovery: 1,
+      waiting_row_requests: 0,
+    }),
   listWorkspaces: () =>
     Promise.resolve([
       sample.space(),
@@ -48,13 +56,24 @@ const FULL: Partial<DataSource> = {
   listAdminConnections: () =>
     Promise.resolve([
       sample.connection(),
-      sample.connection({ id: '4', name: 'Database Kedua', is_active: false, dataset_count: 0 }),
+      // The older way: the password is a setting on the server, by name.
+      sample.connection({
+        id: '4',
+        name: 'Database Kedua',
+        is_active: false,
+        dataset_count: 0,
+        has_password: false,
+        password_set_at: null,
+        secret_name: OTHER_ENV_NAME,
+        secret_ready: true,
+      }),
       sample.connection({
         id: '5',
         name: 'Database Ketiga',
-        secret_ready: false,
+        has_password: false,
+        password_set_at: null,
         last_check_status: 'FAILED',
-        last_check_message: 'SECRET_MISSING',
+        last_check_message: 'SOURCE_SECRET_MISSING',
       }),
     ]),
   listAdminUsers: () =>
@@ -179,7 +198,7 @@ describe.each(LOCALES)('administration pages (%s)', (locale) => {
 
   it('settings show every setting with who changed it last', async () => {
     renderPages([{ path: '/', element: <AdminSettingsPage /> }], { source: FULL, locale })
-    expect(await screen.findByDisplayValue('Dashboard Pasker ID')).toBeVisible()
+    expect(await screen.findByDisplayValue('DashBoard oleh Pasker ID')).toBeVisible()
     expect(screen.getByText(/Budi Contoh/)).toBeVisible()
     expectSoundPage()
   })

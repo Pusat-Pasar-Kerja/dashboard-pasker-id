@@ -19,8 +19,11 @@ export interface Course {
   place: Float64Array
   /** Members without a place in time: no value, or "Lainnya". */
   loose: (code: number) => boolean
-  /** Least number of people; 0 = not about people. */
-  min: number
+  /**
+   * Whether the line through a group may end on its true total, hidden groups included: a chart
+   * by the other dimensions would show that total.
+   */
+  ends: (g: number) => boolean
 }
 
 /** Shares, running totals and changes, worked out before small groups and long tails drop out. */
@@ -54,7 +57,7 @@ export function calculate(
 
   const out = new Float64Array(groups.count).fill(NaN)
   for (const line of linesAlong(groups, course.place)) {
-    if (calc === 'RUNNING_TOTAL') runOn(line, cells, course.min, out)
+    if (calc === 'RUNNING_TOTAL') runOn(line, cells, course.ends(line[0] as number), out)
     else lookBack(calc, line, cells, (g) => course.loose(codeOf(g)), out)
   }
   return out
@@ -77,37 +80,32 @@ function linesAlong(groups: Grouping, place: Float64Array): number[][] {
 }
 
 /**
- * Hidden groups join a running total only when they, and those still to come, are large enough
- * together. The last figure is then the true total, and no step gives a small group away.
+ * A running total is true or not shown at all. From the first hidden group of a line on, a point
+ * would either leave that group out, a wrong figure, or tell what it holds; so it shows nothing.
+ * Only the last point shows the true total of the line, and only where a chart by the other
+ * dimensions shows that total too.
  */
-function runOn(line: number[], cells: Cells, min: number, out: Float64Array): void {
+function runOn(line: number[], cells: Cells, ends: boolean, out: Float64Array): void {
   const { values, blank, people, seen } = cells
   const peopleOf = (g: number) => people?.[g] || 0
-  let ahead = 0
-  for (const g of line) if (blank?.[g]) ahead += peopleOf(g)
   let sum = 0
   let count = 0
-  let held = { value: 0, people: 0 }
   let started = false
-  for (const g of line) {
+  let broken = false
+  line.forEach((g, i) => {
     const v = values[g] as number
-    if (blank?.[g]) {
-      if (!Number.isNaN(v)) held.value += v
-      held.people += peopleOf(g)
-      ahead -= peopleOf(g)
-      if (held.people < min || (ahead > 0 && ahead < min)) continue
-      sum += held.value
-      count += held.people
-      held = { value: 0, people: 0 }
-      continue
-    }
     if (!Number.isNaN(v)) {
       sum += v
       count += peopleOf(g)
       started = true
     }
+    if (blank?.[g]) {
+      broken = true
+      return
+    }
+    if (broken && !(ends && i === line.length - 1)) return
     if (started) out[g] = seen(sum, count)
-  }
+  })
 }
 
 /** Difference with the period before; unknown when that one is hidden. */

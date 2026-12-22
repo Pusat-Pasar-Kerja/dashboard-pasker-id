@@ -2,6 +2,7 @@ import type { WorkspaceDto } from '@dashboard/shared'
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ButtonLink } from '../components/ui/Button'
+import { PageHeaderSkeleton } from '../components/ui/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
 import { useSpace } from '../hooks/use-space'
 import { inLocale, useLocale } from '../i18n/use-locale'
@@ -29,7 +30,15 @@ export function SpacePage({
   const { t } = useTranslation()
   const locale = useLocale()
   const { code, workspace, isAdmin, canEdit } = useSpace()
-  if (workspace.isPending) return <LoadingState />
+  // Every page here opens with a header that names the workspace: its shape comes first.
+  if (workspace.isPending) {
+    return (
+      <>
+        <PageHeaderSkeleton />
+        <LoadingState />
+      </>
+    )
+  }
   if (workspace.isError) {
     return isGone(workspace.error) ? (
       <NotFoundPage reason="item" />

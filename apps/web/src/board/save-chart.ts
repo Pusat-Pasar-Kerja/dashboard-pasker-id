@@ -6,6 +6,7 @@ import {
   type QueryResult,
 } from '@dashboard/shared'
 import type { TFunction } from 'i18next'
+import { mapsReadyFor } from '../charts/geo'
 import { innerSize } from '../charts/option'
 import { shapeOf, type ChartWords } from '../charts/shape'
 import { saveFile } from '../lib/download'
@@ -52,6 +53,7 @@ export async function saveChart({
   }
 
   await document.fonts?.ready
+  await mapsReadyFor([worksheet])
   const type = worksheet.chart_type
   const tools = {
     locale,

@@ -25,7 +25,7 @@
     "HEATMAP": "Two categories at once, colour as size.",
     "TREEMAP": "Many parts, tiles as large as their value.",
     "SCATTER": "How two measures relate.",
-    "MAP": "One tile per province."
+    "MAP": "The value of every province on a map of Indonesia."
   },
   "words": {
     "none": "Not Stated",
@@ -64,5 +64,15 @@
   "tablePages": "Table Pages",
   "tablePage": "Page {{page}} of {{pages}}",
   "broken": "The Drawing Failed",
-  "brokenBody": "The figures can still be read through View Table."
+  "brokenBody": "The figures can still be read through View Table.",
+  "map": {
+    "source": "Province borders: denyherianto, Indonesia GeoJSON & TopoJSON Maps (38 Provinces), CC BY 4.0, simplified.",
+    "neighbourSource": "Neighbouring countries: Natural Earth.",
+    "loading": "Loading the map…",
+    "failed": "The map could not be loaded.",
+    "zoom": "Map Zoom",
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out",
+    "zoomReset": "Show All of Indonesia"
+  }
 }

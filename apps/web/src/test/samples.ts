@@ -15,6 +15,8 @@ import {
 
 const SARI = { id: '7', display_name: 'Sari Contoh' }
 const BUDI = { id: '2', display_name: 'Budi Contoh' }
+/** When a connection's password was typed in; named once so it is not taken for a password. */
+const TYPED_AT = '2026-11-30T03:00:00.000Z'
 
 export const request = (parts: Partial<PublishRequestDto> = {}): PublishRequestDto => ({
   id: '31',
@@ -83,8 +85,10 @@ export const connection = (parts: Partial<ConnectionDto> = {}): ConnectionDto =>
     allow_sql: true,
     timeout_seconds: 60,
   },
-  secret_name: 'SOURCE_CONTOH',
-  secret_ready: true,
+  secret_name: null,
+  secret_ready: false,
+  has_password: true,
+  password_set_at: TYPED_AT,
   is_active: true,
   last_checked_at: '2026-12-01T03:00:00.000Z',
   last_check_status: 'OK',

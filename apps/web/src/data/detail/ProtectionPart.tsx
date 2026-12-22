@@ -2,6 +2,7 @@ import { MIN_PEOPLE_CELL, type DatasetDetail } from '@dashboard/shared'
 import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Switch } from '../../components/a11y/Switch'
 import { DescriptionList, Section } from '../../components/ui/Section'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { formatNumber } from '../../lib/format'
@@ -62,11 +63,14 @@ export function ProtectionPart(props: PartProps) {
                       : t('data.protect.onePerRow'),
                   },
                   {
-                    label: t('data.protect.minCell'),
-                    value: t('data.protect.minCellValue', {
-                      count: dataset.min_cell_size,
-                      number: formatNumber(dataset.min_cell_size, locale),
-                    }),
+                    label: t('data.protect.figures'),
+                    value: dataset.exact_people
+                      ? t('data.protect.figuresExact')
+                      : t('data.protect.figuresProtected', {
+                          count: dataset.min_cell_size,
+                          number: formatNumber(dataset.min_cell_size, locale),
+                        }),
+                    wide: true,
                   },
                 ]
               : []),
@@ -82,6 +86,7 @@ const formOf = (dataset: DatasetDetail) => ({
   people: dataset.is_people,
   people_key: dataset.people_field_key ?? '',
   min_cell: String(Math.max(MIN_PEOPLE_CELL, dataset.min_cell_size)),
+  exact: dataset.exact_people,
 })
 
 function ProtectionForm({ code, dataset, isAdmin, onEdit }: PartProps) {
@@ -121,6 +126,7 @@ function ProtectionForm({ code, dataset, isAdmin, onEdit }: PartProps) {
               people_field_key: form.people_key || null,
             }),
           ...(form.people && (turned || changes.min_cell !== undefined) && { min_cell_size: cell }),
+          ...(form.people && changes.exact !== undefined && { exact_people: form.exact }),
           ...(closesRows && isAdmin && { row_access_code: 'NONE' as const }),
         })
       }}
@@ -149,6 +155,19 @@ function ProtectionForm({ code, dataset, isAdmin, onEdit }: PartProps) {
         }}
         onChange={(change) => setForm((now) => ({ ...now, ...change }))}
       />
+      {form.people && (
+        <Switch
+          label={t('data.protect.exact')}
+          hint={
+            isAdmin || form.exact ? t('data.protect.exactHint') : t('data.protect.exactByAdmin')
+          }
+          checked={form.exact}
+          // Turning it on lowers the protection: an administrator's call. Anybody may turn it off.
+          disabled={!isAdmin && !form.exact}
+          onChange={(exact) => setForm({ ...form, exact })}
+        />
+      )}
+      {form.people && form.exact && !before.exact && <Notice text={t('data.protect.exactOn')} />}
       {closesRows && (
         <Notice text={isAdmin ? t('data.protect.closesRows') : t('data.protect.closeRowsFirst')} />
       )}

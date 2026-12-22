@@ -99,10 +99,13 @@ Saat ditanya alamat publik, isi `https://DOMAIN/dashboard/`. Yang dikerjakan:
 3. Mengunduh Node.js 24 dari nodejs.org bila belum ada, dan mencocokkan checksum-nya. Program lain di server tidak
    berubah.
 4. Membuat `api.env` dari `ops/env/api.env.example`.
-5. Memasang jadwal: API menyala saat server menyala, diperiksa setiap 5 menit, dan backup setiap pukul 02.45.
+5. Membuat kunci kata sandi koneksi (`CONNECTION_PASSWORD_KEY`) di `api.env`. Isinya tidak pernah ditampilkan. Salin
+   kuncinya ke pengelola kata sandi tim, karena backup tidak memuat `api.env`.
+6. Memasang jadwal: API menyala saat server menyala, diperiksa setiap 5 menit, dan backup setiap pukul 02.45.
 
 _Enter the public address when asked. Setup creates the Linux user, the data folder, its own Node.js when needed, the
-settings file and the cron jobs._
+settings file with the key for connection passwords (copy it to the team's password manager, as backups leave api.env
+out) and the cron jobs._
 
 ### Langkah 5: Isi Akun Databasenya
 
@@ -181,10 +184,12 @@ bash ops/dashboard.sh restore /home/dashboard/dashboard-data/backups/NAMA-FOLDER
 ```
 
 Uji ini memulihkan backup ke database sementara `dashboard_restore_check`, mencocokkan jumlah tabel, baris, dan berkasnya,
-lalu menghapusnya lagi. Data yang dipakai tidak disentuh.
+lalu menghapusnya lagi. Data yang dipakai tidak disentuh. Dua tabel dari tim data sengaja tidak ikut di dalam backup
+(bagian 8). Keduanya disebut di baris "Tidak disalin" pada hasil backup, dan uji ini tidak mencocokkannya.
 
 _Restores a backup into a scratch database, compares tables, rows and files, and removes it again. Live data is not
-touched._
+touched. The two tables from the data team are left out of every backup on purpose (section 8): the backup names them
+on its "Tidak disalin" line, and the test does not compare them._
 
 ## 4. Daftar Periksa sebelum Dibagikan
 
@@ -204,7 +209,8 @@ and http moves on to https, which the domain or its firewall arranges together w
 
 ## 5. Menyambungkan Database Sumber
 
-Kata sandi database sumber hanya disimpan di server. Website hanya mengenal namanya.
+Kata sandi database sumber diketik di website, di formulir Tambah Koneksi. Server menyimpannya terenkripsi dan tidak
+pernah menampilkannya lagi. Kuncinya, `CONNECTION_PASSWORD_KEY`, hanya ada di `api.env`.
 
 1. Tim database membuat akun baca dengan `database/04_sumber_akun_contoh.sql`. Akun itu hanya boleh membaca tabel atau
    view yang tidak memuat kolom pribadi. Inilah pengaman yang sebenarnya; pemeriksaan di aplikasi hanya pengaman kedua.
@@ -213,21 +219,23 @@ Kata sandi database sumber hanya disimpan di server. Website hanya mengenal nama
    akun bacanya tidak bisa melihat tabel lain di sana. Bila berupa view, pemiliknya hanya boleh membaca tabel asalnya
    supaya data aslinya tidak bisa diubah lewat view, dan `dashboard_app` diberi hak `SHOW VIEW` karena backup
    membutuhkannya.
-2. Tambahkan kata sandinya di `api.env` dengan nama yang diawali `SOURCE_`, misalnya:
+2. Di website, buka Koneksi Data, tekan Tambah Koneksi, lalu isi Server, Port, Database, Nama Pengguna, dan Kata Sandi
+   akun baca itu. Tekan Simpan dan Uji.
 
-   ```text
-   SOURCE_LOWONGAN='kata-sandi-akun-baca'
-   ```
+Kunci `CONNECTION_PASSWORD_KEY` dibuat sendiri oleh `ops/dashboard.sh` saat pemasangan dan pembaruan bila belum ada.
+Jangan mengganti atau menghapusnya, karena semua kata sandi yang tersimpan harus diketik ulang. Kunci ini tidak ikut di
+dalam backup, jadi simpan salinannya di pengelola kata sandi tim.
 
-3. Jalankan `bash ops/dashboard.sh restart`.
-4. Di website, buka Koneksi Data, tekan Tambah Koneksi, dan isi Nama Kata Sandi di Server dengan `SOURCE_LOWONGAN`. Tekan
-   Simpan dan Uji.
+Koneksi lama yang memakai baris `SOURCE_...` di `api.env` tetap berjalan tanpa diubah. Begitu kata sandinya diketik di
+website, yang diketik itulah yang dipakai. Baris `SOURCE_...` itu boleh dihapus setelah koneksinya berhasil diuji.
 
 _The reading account only sees tables or views without personal columns; that is the real lock, the application's own
 check is the second one. The source may be the dashboard database itself: its tables or views start with sumber_, and the
 reading account sees nothing else there. The owner of such a view may only read the original table, and dashboard_app needs
-SHOW VIEW for the backup. Source passwords stay on the server under a SOURCE_ name; the website only refers to that name.
-Restart the API after editing api.env, then add the connection on the website and test it._
+SHOW VIEW for the backup. The password of the reading account is typed in the Add Connection form and stored encrypted
+with CONNECTION_PASSWORD_KEY, which lives only in api.env, is created by ops/dashboard.sh when missing, must never change,
+and is not in any backup: keep a copy in the team's password manager. Connections that name a SOURCE_ setting in api.env
+keep working; once a password is typed on the website, it is used instead._
 
 ## 6. Perintah Sehari-hari
 
@@ -265,13 +273,22 @@ weeks. A rollback changes the code only; restore the pre-deploy backup when the 
 
 - Backup berjalan setiap pukul 02.45 waktu server dan sebelum setiap pembaruan. Isinya database, salinan data, gambar,
   dan unggahan.
+- Dua tabel dari tim data tidak ikut di dalam backup: `sumber_kebutuhan_tenaga_kerja` (lowongan) dan
+  `sumber_persediaan_tenaga_kerja` (pencari kerja). Keduanya besar dan memuat NIK serta nama. Bila database hilang,
+  muat ulang keduanya dari berkas tim data.
+- Daftar tabel yang tidak ikut di dalam backup bisa diubah lewat baris `BACKUP_SKIP_TABLES=` di
+  `/home/dashboard/dashboard-data/deploy.conf`. Tulis nama tabelnya sesudah tanda `=`, dipisah spasi. Bila baris itu
+  tidak ada atau isinya kosong, yang tidak ikut adalah kedua tabel di atas.
 - Backup disimpan 30 hari. Tiga yang terbaru tidak pernah dihapus. Jumlah harinya bisa diubah di
   `/home/dashboard/dashboard-data/deploy.conf`.
 - Backup dibatalkan bila sesudahnya disk tersisa kurang dari 1 GB, supaya server tidak penuh. `status` memberi tahu bila
   backup terakhir sudah lebih dari dua hari.
 - Backup berada di disk yang sama dengan aplikasinya. Salin yang terbaru ke tempat lain secara berkala, misalnya lewat
   WinSCP. Isinya memuat data akun, jadi simpan di tempat yang tertutup.
-- `api.env` tidak ikut di dalam backup. Simpan kata sandinya di pengelola kata sandi tim.
+- `api.env` tidak ikut di dalam backup, begitu juga kunci kata sandi koneksi (`CONNECTION_PASSWORD_KEY`) di dalamnya.
+  Database di dalam backup hanya memuat kata sandi koneksi yang terenkripsi, jadi tanpa kunci itu isinya tidak bisa
+  dibuka. Simpan isi `api.env`, termasuk kuncinya, di pengelola kata sandi tim. Bila backup dipulihkan di server lain,
+  pasang kunci yang sama di `api.env` server itu, atau ketik ulang kata sandi setiap koneksi.
 
 Memulihkan ke database yang dipakai:
 
@@ -279,12 +296,18 @@ Memulihkan ke database yang dipakai:
 bash ops/dashboard.sh restore /home/dashboard/dashboard-data/backups/NAMA-FOLDER-BACKUP --production
 ```
 
-Seluruh isi database dan berkas data diganti dengan isi backup. Skrip meminta Anda mengetik nama databasenya, membuat
-backup `before-restore` lebih dulu, lalu menyalakan API lagi.
+Seluruh isi database dan berkas data diganti dengan isi backup, kecuali kedua tabel dari tim data: keduanya dibiarkan
+seperti sekarang. Skrip meminta Anda mengetik nama databasenya, membuat backup `before-restore` lebih dulu, lalu
+menyalakan API lagi.
 
-_Nightly at 02:45 server time and before every update, kept 30 days and never fewer than three. A backup is refused when
-it would leave less than 1 GB free. Copy one elsewhere regularly and keep it closed, because it holds account data.
-api.env is not included. Restoring into the live database asks for its name and makes a backup first._
+_Nightly at 02:45 server time and before every update, kept 30 days and never fewer than three. The two tables from the
+data team, job vacancies and job seekers, are left out: they are large, hold ID numbers and names, and are reloaded from
+the data team's files if the database is lost. BACKUP_SKIP_TABLES in deploy.conf lists the tables left out, separated
+by spaces. A backup is refused when it would leave less than 1 GB free. Copy one elsewhere regularly and keep it closed,
+because it holds account data. api.env is not included, and neither is the key of the connection passwords, which the
+database holds only in encrypted form; on another server, use the same key or type the passwords again. Restoring into
+the live database asks for its name, makes a
+backup first, and leaves the two tables from the data team as they are._
 
 ## 9. Bila Ada Masalah
 

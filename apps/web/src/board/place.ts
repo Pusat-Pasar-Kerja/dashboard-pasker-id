@@ -7,6 +7,7 @@ import {
   type Box,
   type CanvasItem,
 } from '@dashboard/shared'
+import { MAP_RATIO } from '../charts/region-map'
 
 export interface PlacedItem {
   item: CanvasItem
@@ -30,13 +31,20 @@ export const canvasHeight = (rows: number, row: number) =>
   rows > 0 ? rows * row + (rows - 1) * GAP : 0
 
 /**
- * Rows for a map that is as wide as a phone. The width decides how large its tiles are, so a
- * taller card would only be empty.
+ * Rows for a map that is as wide as a phone. The width decides how large its tiles or its
+ * borders are drawn, so a taller card would only be empty.
  */
-export function mapRows(width: number, row: number, withNote: boolean): number {
-  const tiles = Math.floor((width - 28) / PROVINCE_COLUMNS) * PROVINCE_ROWS
-  const texts = ((withNote ? 170 : 130) * row) / ROW_HEIGHT
-  return Math.ceil((tiles + texts + GAP) / (row + GAP))
+export function mapRows(width: number, row: number, withNote: boolean, regions = false): number {
+  const scale = row / ROW_HEIGHT
+  const inner = width - 28
+  // Lines that the key of the colours and the source of the borders wrap into.
+  const lines = (long: number) => Math.ceil((long * scale) / inner)
+  const picture = regions
+    ? Math.floor(inner / MAP_RATIO) + (60 + lines(480) * 20 + lines(640) * 15) * scale
+    : Math.floor(inner / PROVINCE_COLUMNS) * PROVINCE_ROWS
+  // The squares keep a line of their own for the key; the real map counted it above.
+  const texts = ((withNote ? 170 : 130) - (regions ? 30 : 0)) * scale
+  return Math.ceil((picture + texts + GAP) / (row + GAP))
 }
 
 /**
@@ -64,6 +72,29 @@ export function growToFit(
   return placed
     .map(({ item, box }) => ({ item, box: boxes.get(item.config.key) ?? box }))
     .sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)
+}
+
+/** Where a table reports the height it needs for every row, apart from its card's own. */
+export const rowsKey = (key: string) => `${key}#rows`
+
+/**
+ * On a phone or tablet a table that its card cuts off gets the room for its last rows, as
+ * long as that at most doubles the card: a summary keeps its last line in sight, and a long
+ * list keeps scrolling inside its card. Laptops keep the sizes the editor chose.
+ */
+export function withRows(
+  placed: PlacedItem[],
+  needs: Readonly<Record<string, number>>,
+  row: number,
+): Record<string, number> {
+  const out: Record<string, number> = { ...needs }
+  for (const { item, box } of placed) {
+    const key = item.config.key
+    const rows = needs[rowsKey(key)] ?? 0
+    const height = box.h * row + (box.h - 1) * GAP
+    if (rows > height && rows <= height * 2) out[key] = Math.max(out[key] ?? 0, rows)
+  }
+  return out
 }
 
 /** Takes out rows nothing stands in (after leaving buttons out of a printed page). */

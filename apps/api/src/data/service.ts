@@ -1,31 +1,37 @@
 import {
   EMPTY_STAMP,
+  liveRowsSchema,
   parseFormula,
   type BundleField,
+  type ChartList,
   type ChartQuery,
   type Classification,
   type DatasetSource,
+  type LiveRows,
   type DataStamp,
   type FieldRole,
   type FieldType,
   type Aggregation,
   type FormulaNode,
+  type Locale,
   type NumberFormat,
   type PeopleRule,
   type PrepStep,
-  type QueryDim,
+  type DateGrain,
   type QueryFilter,
   type QueryResult,
   type RowAccess,
 } from '@dashboard/shared'
 import type { Pool } from 'mysql2/promise'
 import { iso, isoDate, parseJson, select, selectOne, type Db } from '../db/tx.js'
+import { listBytes, listPage, runList } from '../engine/list.js'
 import { membersOf } from '../engine/members.js'
 import { offeredMembers, runQuery } from '../engine/query.js'
 import { cached, QueryProblem, type EngineData, type EngineField } from '../engine/select.js'
 import type { TableStore } from '../engine/store.js'
 import { gather, type Column, type Table } from '../engine/table.js'
 import { sha256Hex } from '../lib/crypto.js'
+import { AppError } from '../lib/errors.js'
 
 export interface FieldMeta extends EngineField {
   dataset_id: string
@@ -61,8 +67,12 @@ export interface DatasetMeta {
   is_people: boolean
   people_field_key: string | null
   min_cell_size: number
+  /** About people, yet shown as it is: exact figures, small groups included (an admin's call). */
+  exact_people: boolean
   row_access: RowAccess
   mask_order: string[]
+  /** Detail rows read straight from a source table, page by page. */
+  live: LiveRows | null
   drop_alert_percent: number
   deleted: boolean
   fields: Map<string, FieldMeta>
@@ -87,8 +97,10 @@ interface DatasetRow {
   is_people: number
   people_field_key: string | null
   min_cell_size: number
+  exact_people: number
   row_access_code: RowAccess
   mask_order_json: unknown
+  live_rows_json: unknown
   drop_alert_percent: number
   deleted_at: Date | null
   snapshot_id: string | null
@@ -254,7 +266,7 @@ export class DataService {
       table,
       fields,
       people: rule && { column: meta.people_field_key, ...rule },
-      stamp: { ...meta.snapshot.stamp, people: rule },
+      stamp: { ...meta.snapshot.stamp, people: shownRule(rule) },
     }
   }
 
@@ -313,7 +325,7 @@ export class DataService {
   /** Members a visitor may choose in a filter or by clicking; null = the field is gone. */
   async offered(
     datasetId: string,
-    dim: Pick<QueryDim, 'field' | 'grain'>,
+    dim: { field: string; grain?: DateGrain },
     version?: AskOptions['version'],
   ): Promise<ReadonlySet<string | null> | null> {
     const meta = await this.meta(datasetId)
@@ -351,8 +363,42 @@ export class DataService {
   async answer(
     datasetId: string,
     query: ChartQuery,
-    { rules = [], visitor = false, version, meter }: AskOptions = {},
+    options: AskOptions = {},
   ): Promise<QueryResult | null> {
+    return this.worked(datasetId, query, options, null, runQuery, answerBytes)
+  }
+
+  /**
+   * One page of the whole list behind a chart ("Lihat Semua"), protected like the chart.
+   * The list is worked out once; searching and paging cost almost nothing after that.
+   */
+  async list(
+    datasetId: string,
+    query: ChartQuery,
+    ask: { search: string; page: number; locale: Locale },
+    options: AskOptions = {},
+  ): Promise<ChartList | null> {
+    // Where small groups are hidden, a whole list beside the chart is one more view of the same
+    // table, and views put side by side can give a hidden group away; so there is none.
+    // The list's own masking is not enough on its own: in a random check, 116 of 1,490 made-up
+    // tables still gave a small group away. This gate must stay.
+    const meta = await this.meta(datasetId)
+    if (meta && !meta.deleted && hidesGroups(meta, options.visitor ?? false)) {
+      throw new AppError(404, 'NOT_FOUND', 'This chart has no list.')
+    }
+    const whole = await this.worked(datasetId, query, options, 'list', runList, listBytes)
+    return whole && listPage(whole, ask)
+  }
+
+  /** Work out something about one question once, and keep it while it is still right. */
+  private async worked<T>(
+    datasetId: string,
+    query: ChartQuery,
+    { rules = [], visitor = false, version, meter }: AskOptions,
+    kind: string | null,
+    run: (data: EngineData, query: ChartQuery) => T,
+    bytes: (value: T | null) => number,
+  ): Promise<T | null> {
     // Read before the dataset is: an answer from before a change is never kept as a newer one.
     const { generation } = this
     const meta = await this.meta(datasetId)
@@ -366,9 +412,11 @@ export class DataService {
       const field = version?.[id]
       return field && [field.label, field.label_en, field.format, field.formula]
     })
-    const rounded = peopleRule(meta, visitor)?.rounded ?? false
+    const protection = peopleRule(meta, visitor)
     // A fingerprint: whatever somebody sends, the name it is kept under stays this short.
-    const question = sha256Hex(JSON.stringify([full, rounded, saved]))
+    const question = sha256Hex(
+      JSON.stringify(kind ? [kind, full, protection, saved] : [full, protection, saved]),
+    )
     const key = `${generation}|${meta.snapshot.id}|${question}`
     if (meter && !this.store.knows(key)) meter.check()
     return this.store.answer(
@@ -377,26 +425,36 @@ export class DataService {
         const data = await this.engine(meta, fieldIds, { visitor, version })
         if (!data) return null
         const started = performance.now()
-        const result = runQuery(data, full)
+        const result = run(data, full)
         meter?.spend(performance.now() - started)
         return result
       },
-      answerBytes,
+      bytes,
     )
   }
 
   async stampOf(datasetId: string, visitor = false): Promise<DataStamp> {
     const meta = await this.meta(datasetId)
     if (!meta?.snapshot) return EMPTY_STAMP
-    return { ...meta.snapshot.stamp, people: peopleRule(meta, visitor) }
+    return { ...meta.snapshot.stamp, people: shownRule(peopleRule(meta, visitor)) }
   }
 }
 
 /** What protects the people in a dataset; null = it is not about people. */
-function peopleRule(meta: DatasetMeta, visitor: boolean): PeopleRule | null {
+export function peopleRule(meta: DatasetMeta, visitor: boolean): PeopleRule | null {
+  // Still about people, so there is no smallest or largest value, but every group is shown.
+  if (meta.is_people && meta.exact_people) return { min: 0, rounded: false }
   if (meta.is_people) return { min: Math.max(10, meta.min_cell_size), rounded: visitor }
   return meta.min_cell_size > 1 ? { min: meta.min_cell_size, rounded: false } : null
 }
+
+/** Whether charts of this dataset leave out groups that are too small. */
+export const hidesGroups = (meta: DatasetMeta, visitor: boolean): boolean =>
+  (peopleRule(meta, visitor)?.min ?? 0) > 0
+
+/** What a chart tells its readers: nothing, when no group is hidden and nothing is rounded. */
+export const shownRule = (rule: PeopleRule | null): PeopleRule | null =>
+  rule && (rule.min > 0 || rule.rounded) ? rule : null
 
 /** A field as a saved version knows it. What a column contains still follows the data. */
 function asSaved(now: EngineField, saved: BundleField): EngineField {
@@ -445,7 +503,7 @@ export async function loadMeta(db: Db, id: string): Promise<DatasetMeta | null> 
     `SELECT d.id, d.workspace_id, d.connection_id, d.name, d.name_en, d.source_kind, d.source_json,
             d.source_file_id, d.prep_steps_json, d.source_label, d.source_label_en,
             d.classification_code, d.is_people, d.people_field_key, d.min_cell_size,
-            d.row_access_code, d.mask_order_json, d.drop_alert_percent, d.deleted_at,
+            d.exact_people, d.row_access_code, d.mask_order_json, d.live_rows_json, d.drop_alert_percent, d.deleted_at,
             s.id AS snapshot_id, s.file_path, s.data_as_of, s.finished_at, s.row_count
        FROM datasets d
        LEFT JOIN dataset_snapshots s ON s.current_dataset_id = d.id
@@ -524,8 +582,10 @@ export async function loadMeta(db: Db, id: string): Promise<DatasetMeta | null> 
     is_people: Number(row.is_people) === 1,
     people_field_key: row.people_field_key,
     min_cell_size: Number(row.min_cell_size),
+    exact_people: Number(row.exact_people) === 1,
     row_access: row.row_access_code,
     mask_order: parseJson<string[]>(row.mask_order_json) ?? [],
+    live: liveRowsOf(row.live_rows_json),
     drop_alert_percent: Number(row.drop_alert_percent),
     deleted: row.deleted_at !== null,
     fields,
@@ -540,4 +600,10 @@ export async function loadMeta(db: Db, id: string): Promise<DatasetMeta | null> 
           }
         : null,
   }
+}
+
+/** The stored setting of live detail rows, checked again: a broken one counts as none. */
+function liveRowsOf(value: unknown): LiveRows | null {
+  const parsed = liveRowsSchema.safeParse(parseJson<unknown>(value))
+  return parsed.success ? parsed.data : null
 }

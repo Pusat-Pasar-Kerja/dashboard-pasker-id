@@ -300,6 +300,8 @@ export function ProfilePage() {
       <PageHeader
         title={t('pages.profile.title')}
         subtitle={me.data.email}
+        // The account opens on this page: its name needs no link back to it.
+        crumbs={[{ label: t('nav.account') }, { label: t('pages.profile.title') }]}
         badges={
           me.data.system_role ? (
             <Badge tone="brand" label={t(`codes.systemRole.${me.data.system_role}`)} />

@@ -54,7 +54,7 @@ const show = (answers: Partial<DataSource> = {}) =>
     },
     { elsewhere: ['/ruang/:code/data/baru'] },
   )
-const editor = () => screen.findByRole('textbox', { name: /Pernyataan SQL/ })
+const editor = () => screen.findByRole('textbox', { name: /Perintah SQL/ })
 
 afterEach(() => window.sessionStorage.clear())
 

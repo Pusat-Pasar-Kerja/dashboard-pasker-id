@@ -17,6 +17,8 @@ import type {
   Locale,
   RequestStatus,
   RowAccess,
+  RowLevel,
+  RowRequestStatus,
   SizingCode,
   SnapshotStatus,
   SourceKind,
@@ -26,8 +28,8 @@ import type {
   WorkspaceRole,
 } from './enums.js'
 import type { NumberFormat } from './format.js'
-import type { DataStamp, QueryResult } from './query.js'
-import type { DatasetSource, MariadbConfig, PrepStep } from './schemas.js'
+import type { ChartList, DataStamp, QueryFilter, QueryResult } from './query.js'
+import type { DatasetSource, LiveRows, MariadbConfig, PrepStep } from './schemas.js'
 
 export interface UserRef {
   id: IdString
@@ -117,6 +119,10 @@ export interface ConnectionDto {
   secret_name: string | null
   /** Whether the server knows a password under that name (never the password). */
   secret_ready: boolean
+  /** A password was typed on the website and is kept encrypted; it is never sent back. */
+  has_password: boolean
+  /** When that password was typed (UTC); null without one. */
+  password_set_at: string | null
   is_active: boolean
   last_checked_at: string | null
   last_check_status: 'OK' | 'FAILED' | null
@@ -132,6 +138,15 @@ export interface ConnectionChoice {
   allow_sql: boolean
 }
 
+/** Cells of one column that could not be read as its type when the data came in. */
+export interface LostCells {
+  field_key: string
+  label: string
+  cells: number
+  /** A few of the texts that did not fit; none for data about people. */
+  examples: string[]
+}
+
 export interface SnapshotDto {
   id: IdString
   trigger_code: 'SCHEDULE' | 'MANUAL' | 'IMPORT'
@@ -140,6 +155,8 @@ export interface SnapshotDto {
   data_as_of: string | null
   row_count: number | null
   row_change_percent: number | null
+  /** Empty when every cell fit; null for copies made before this was recorded. */
+  lost_cells: LostCells[] | null
   file_bytes: number | null
   error_message: string | null
   started_by: UserRef | null
@@ -201,14 +218,19 @@ export interface DatasetDetail extends DatasetListItem {
   source_label_en: string | null
   people_field_key: string | null
   min_cell_size: number
+  /** About people, yet every group is shown with its exact figure (an admin's call). */
+  exact_people: boolean
   row_access_code: RowAccess
   mask_order: string[]
+  live_rows: LiveRows | null
   drop_alert_percent: number
   refresh_interval_minutes: number | null
   next_refresh_at: string | null
   fields: DatasetFieldDto[]
   relations: RelationDto[]
   can_view_rows: boolean
+  /** How far this person may look into the rows; NONE = closed. */
+  row_level: RowLevel | 'NONE'
   latest: SnapshotDto | null
 }
 
@@ -218,6 +240,28 @@ export interface RefreshAnswer {
   snapshot: SnapshotDto
   /** Headings left out because they hold personal data. */
   dropped: string[]
+}
+
+/** One value of a text column and the number of rows that hold it. */
+export interface FieldValue {
+  value: string
+  rows: number
+}
+
+/**
+ * The values of one text column in the data in use, after the clean-up steps, for merging
+ * spellings of one name ("Gabungkan Nilai"). Editors only.
+ */
+export interface FieldValuesDto {
+  field_key: string
+  /** Most rows first; at most a few thousand. */
+  values: FieldValue[]
+  /** Values there are to show, before that limit. */
+  total: number
+  /** Values left out because too few people stand behind them. */
+  hidden: number
+  /** Values too long to be merged. */
+  long: number
 }
 
 export interface SourceTable {
@@ -232,12 +276,16 @@ export interface ItemsAnswer {
   results: Record<string, QueryResult | { error: 'NO_DATA_YET' | 'NOT_ALLOWED' | 'BROKEN' }>
 }
 
+/** A page of the whole list behind a chart ("Lihat Semua"), or why there is none. */
+export type ListAnswer = ChartList | { error: 'NO_DATA_YET' | 'NOT_ALLOWED' | 'BROKEN' }
+
 /** Everything the chart editor needs to know about one dataset. */
 export interface DatasetSchemaDto extends BundleDataset {
   /** Fields reachable through a relation, with the name of their dataset. */
   related: { dataset_id: IdString; dataset_name: string; fields: BundleField[] }[]
   is_people: boolean
   min_cell_size: number
+  exact_people: boolean
   stamp: DataStamp
 }
 
@@ -286,6 +334,7 @@ export interface GrantDto {
   expired: boolean
   granted_by: UserRef | null
   granted_at: string
+  level: RowLevel
 }
 
 export interface RowsPage {
@@ -304,6 +353,59 @@ export interface RowsPage {
   withheld: number
   masked: boolean
   stamp: DataStamp
+  /** Level the rows were shown at. */
+  level: RowLevel
+  /** Columns with names or NIK that stay hidden until opened (level 2). */
+  hidden_identity: IdString[]
+  /** Names and NIK are shown (and this was written down). */
+  revealed: boolean
+  /** Read straight from the source table, which keeps its own order: no sorting. */
+  sortable: boolean
+  /** Filters of the page that this table cannot follow, by their label. */
+  ignored: string[]
+  /** Rows about people: masked below level 2, and every look at them is written down. */
+  people: boolean
+  /**
+   * Read straight from a source table that has NIK or name columns, also ones the table leaves
+   * out: only then can a file of the rows include them. Never true for visitors.
+   */
+  has_identity?: boolean
+  /** On a dashboard: the filters and clicks of the page that reached the table. */
+  page_filters?: QueryFilter[]
+}
+
+/** A request for a file of detail rows, as the requester and the administrators see it. */
+export interface RowRequestDto {
+  id: IdString
+  dataset: { id: IdString; name: string; is_people: boolean }
+  workspace: { id: IdString; name: string }
+  requester: UserRef & { email: string }
+  purpose: string
+  origin: string | null
+  /** The filters in words. */
+  filters_text: string | null
+  filters: QueryFilter[]
+  level: RowLevel
+  rows: number
+  status: RowRequestStatus
+  real_identity: boolean
+  /**
+   * Only in the administrators' list, for a waiting request: its rows are read straight from a
+   * source table with NIK or name columns, so approving can include them.
+   */
+  has_identity?: boolean
+  decided_by: UserRef | null
+  decided_at: string | null
+  note: string | null
+  /** Why the file could not be made: a code the screens put in words; null unless FAILED. */
+  failure: string | null
+  file_bytes: number | null
+  ready_at: string | null
+  expires_at: string | null
+  downloads: number
+  created_at: string
+  /** Only the requester downloads, and only while the file is there. */
+  can_download: boolean
 }
 
 export interface ContentState {
@@ -492,4 +594,6 @@ export interface AdminSummary {
   pending_requests: number
   held_snapshots: number
   open_recovery: number
+  /** Requests for files of detail rows that wait for an administrator. */
+  waiting_row_requests: number
 }

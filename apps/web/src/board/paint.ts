@@ -10,16 +10,13 @@ import {
 } from '@dashboard/shared'
 import type { TFunction } from 'i18next'
 import { echarts } from '../charts/echarts'
-import { kpiFigure, sparkLines } from '../charts/kpi'
+import { drawsRegions, mapShapesNow, type MapShapes } from '../charts/geo'
+import { kpiFigure, kpiInk, sparkLines } from '../charts/kpi'
+import { classColors, classLegend, mapLook, mapScale, provinceValues } from '../charts/map-colors'
+import { registerShapes } from '../charts/map-echarts'
 import { drawChart, innerSize } from '../charts/option'
-import {
-  forTheme,
-  inkOn,
-  paletteColors,
-  rampAt,
-  rampColors,
-  type MemberColors,
-} from '../charts/palette'
+import { inkOn, mainColor, rampAt, rampColors, themed, type MemberColors } from '../charts/palette'
+import { mapBox, regionMapOption } from '../charts/region-map'
 import { missingFigure, noFigures, noRows, withheldNotes } from '../charts/remarks'
 import {
   dimLabel,
@@ -32,6 +29,7 @@ import {
 } from '../charts/shape'
 import { axisFigure, clip, fittingFigure, provinceNameSize, textWidth } from '../charts/text'
 import { chartTheme, type ChartTheme } from '../charts/theme'
+import { onTint, tintColors } from '../charts/tint'
 
 /**
  * Draws dashboards on a canvas for PNG and PDF files. Always in the light colours, because
@@ -79,12 +77,13 @@ const TABLE_ROWS = 25
 const TALLEST = 1200
 
 export class Paper {
-  readonly theme: ChartTheme = PAPER.theme
   constructor(
     readonly ctx: CanvasRenderingContext2D,
     readonly tools: PaintTools,
     /** Pixels of the file per px of the drawing. */
     readonly scale: number,
+    /** The colours drawn with; a tinted card has its own ground (charts/tint.ts). */
+    readonly theme: ChartTheme = PAPER.theme,
   ) {}
 
   font(size: number, weight = 400) {
@@ -238,16 +237,51 @@ export function chartHeight(tools: PaintTools, chart: ChartPicture, width: numbe
   return 0
 }
 
-export function paintChart(paper: Paper, rect: Rect, chart: ChartPicture, framed = true) {
+/** How a card is drawn on paper: plain, or tinted with one colour ("Warna Kartu"). */
+export interface CardPaint {
+  fill: string
+  edge: string
+  /** Titles and key figures. */
+  title: string
+  /** Light accents inside the card: the head and total of a table. */
+  soft: string
+  theme: ChartTheme
+}
+
+/** The card on paper as on the light screen: the same mixes as .card-tinted in styles.css. */
+export function cardPaint(tint: string | null): CardPaint {
+  if (!tint) {
+    return {
+      fill: PAPER.theme.surface,
+      edge: PAPER.line,
+      title: PAPER.navy,
+      soft: PAPER.soft,
+      theme: PAPER.theme,
+    }
+  }
+  const look = tintColors(tint, false)
+  return { ...look, theme: onTint(PAPER.theme, tint) }
+}
+
+export function paintChart(
+  sheet: Paper,
+  rect: Rect,
+  chart: ChartPicture,
+  framed = true,
+  tint: string | null = null,
+) {
+  const card = cardPaint(framed ? tint : null)
+  // Everything inside the card is drawn on its ground: rims of labels, borders of slices.
+  const paper = new Paper(sheet.ctx, sheet.tools, sheet.scale, card.theme)
   const { tools, theme } = paper
-  if (framed) paper.box(rect, { fill: theme.surface, stroke: PAPER.line })
+  if (framed) paper.box(rect, { fill: card.fill, stroke: card.edge })
   const frame = frameOf(tools, chart, rect.w)
   const left = rect.x + PAD
   let top = rect.y + PAD
   top = paper.lines(frame.title, left, top, {
     size: frame.kpi ? 13 : 14,
     weight: 700,
-    color: frame.kpi ? theme.muted : PAPER.navy,
+    color: frame.kpi ? theme.muted : card.title,
     leading: 1.3,
   })
   top = paper.lines(frame.subtitle, left, top, { size: 12, color: theme.muted })
@@ -279,12 +313,18 @@ export function paintChart(paper: Paper, rect: Rect, chart: ChartPicture, framed
       : noFigures(result, tools.t))
   if (nothing) return centred(paper, inner, `${nothing.title}. ${nothing.body}`)
   const palette = style.palette ?? tools.palette
-  const main = style.color
-    ? forTheme(style.color, false)
-    : (paletteColors(palette, false)[0] as string)
-  if (type === 'KPI') return paintFigure(paper, inner, chart, shape, result, main)
-  if (type === 'TABLE') return paintTable(paper, inner, result, Boolean(style.table?.totals))
-  if (type === 'MAP') return paintMap(paper, inner, shape, result, palette)
+  const main = themed(mainColor(style, palette), theme)
+  if (type === 'KPI') return paintFigure(paper, inner, chart, shape, result, main, card)
+  if (type === 'TABLE') {
+    return paintTable(paper, inner, result, Boolean(style.table?.totals), card)
+  }
+  if (type === 'MAP') {
+    // Borders that are not loaded yet leave the squares, which need no file.
+    const shapes = drawsRegions(type, style) ? mapShapesNow() : null
+    return shapes
+      ? paintRegions(paper, inner, shape, result, palette, shapes)
+      : paintMap(paper, inner, shape, result, palette)
+  }
   const drawing = drawChart({
     type,
     result,
@@ -337,6 +377,7 @@ function paintFigure(
   shape: Shape,
   result: QueryResult,
   color: string,
+  card: CardPaint,
 ) {
   const { tools, theme, ctx } = paper
   const { locale, t, words } = tools
@@ -365,7 +406,9 @@ function paintFigure(
   const lines = spark >= 14 ? sparkLines(found.trend, rect.w - 8, spark - 8) : []
   const used = size * 1.2 + small.length * 16 + (lines.length ? spark : 0)
   const top = rect.y + Math.max(0, (rect.h - used) / 2)
-  paper.text(text, rect.x, top + size, { size, weight: 800, color: PAPER.navy })
+  // The figure in the chart's own colour when it reads well enough, as on the screen.
+  const ink = kpiInk(chart.worksheet.style, theme, size)
+  paper.text(text, rect.x, top + size, { size, weight: 800, color: ink?.value ?? card.title })
   small.forEach((line, i) =>
     paper.text(line, rect.x, top + size * 1.2 + 13 + i * 16, {
       size: 11,
@@ -385,7 +428,13 @@ function paintFigure(
   }
 }
 
-function paintTable(paper: Paper, rect: Rect, result: QueryResult, totals: boolean) {
+function paintTable(
+  paper: Paper,
+  rect: Rect,
+  result: QueryResult,
+  totals: boolean,
+  card: CardPaint,
+) {
   const { tools, theme, ctx } = paper
   const { locale, words, t } = tools
   const { header, rows } = tableOf(result, locale, words)
@@ -430,9 +479,9 @@ function paintTable(paper: Paper, rect: Rect, result: QueryResult, totals: boole
       x += w
     })
   }
-  ctx.fillStyle = PAPER.soft
+  ctx.fillStyle = card.soft
   ctx.fillRect(rect.x, rect.y, rect.w, TABLE_ROW)
-  drawRow(header, rect.y, 700, PAPER.navy)
+  drawRow(header, rect.y, 700, card.title)
   let y = rect.y + TABLE_ROW
   for (const row of cells) {
     drawRow(row, y, 400, theme.ink)
@@ -441,9 +490,9 @@ function paintTable(paper: Paper, rect: Rect, result: QueryResult, totals: boole
     y += TABLE_ROW
   }
   if (total) {
-    ctx.fillStyle = PAPER.soft
+    ctx.fillStyle = card.soft
     ctx.fillRect(rect.x, y, rect.w, TABLE_ROW)
-    drawRow(total, y, 700, PAPER.navy)
+    drawRow(total, y, 700, card.title)
     y += TABLE_ROW
   }
   if (shown.length < rows.length) {
@@ -486,22 +535,7 @@ function paintMap(
   const step = tile + gap
   const left = rect.x + (rect.w - (PROVINCE_COLUMNS * step - gap)) / 2
   const top = rect.y + Math.max(0, (rect.h - 26 - (PROVINCE_ROWS * step - gap)) / 2)
-  const hatch = (box: Rect, radius: number) => {
-    ctx.save()
-    ctx.beginPath()
-    ctx.roundRect(box.x, box.y, box.w, box.h, radius)
-    ctx.clip()
-    ctx.strokeStyle = PAPER.line
-    ctx.lineWidth = 2
-    for (let d = -box.h; d < box.w; d += 6) {
-      ctx.beginPath()
-      ctx.moveTo(box.x + d, box.y + box.h)
-      ctx.lineTo(box.x + d + box.h, box.y)
-      ctx.stroke()
-    }
-    ctx.restore()
-    paper.box(box, { stroke: '#c3d0df', radius })
-  }
+  const hatch = (box: Rect, radius: number) => paintHatch(paper, box, radius)
   const size = provinceNameSize(tile, theme.font)
   for (const province of PROVINCES) {
     const value = figures.get(province.code)?.value ?? null
@@ -558,6 +592,137 @@ function paintMap(
   }
   hatch({ x, y: y - 10, w: 12, h: 12 }, 3)
   paper.text(none, x + 18, y, { size: 11, color: theme.muted })
+}
+
+/** "Tidak ada data" is not zero: stripes, as on the screen. */
+function paintHatch(paper: Paper, box: Rect, radius: number) {
+  const { ctx } = paper
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(box.x, box.y, box.w, box.h, radius)
+  ctx.clip()
+  ctx.strokeStyle = PAPER.line
+  ctx.lineWidth = 2
+  for (let d = -box.h; d < box.w; d += 6) {
+    ctx.beginPath()
+    ctx.moveTo(box.x + d, box.y + box.h)
+    ctx.lineTo(box.x + d + box.h, box.y)
+    ctx.stroke()
+  }
+  ctx.restore()
+  paper.box(box, { stroke: '#c3d0df', radius })
+}
+
+const KEY_SIZE = 11
+const KEY_LINE = 16
+
+/** The classes of the map, as many to a line as fit, each line in the middle. */
+function keyLines(items: { color: string | null; label: string }[], room: number) {
+  const width = (label: string) => 18 + textWidth(label, KEY_SIZE, PAPER.theme.font)
+  const lines: { items: typeof items; width: number }[] = []
+  for (const item of items) {
+    const line = lines.at(-1)
+    const wide = width(item.label)
+    if (line && line.width + 16 + wide <= room) {
+      line.items.push(item)
+      line.width += 16 + wide
+    } else {
+      lines.push({ items: [item], width: wide })
+    }
+  }
+  return lines
+}
+
+/** The real map in a file: the borders, what the colours mean, and where the borders are from. */
+function paintRegions(
+  paper: Paper,
+  rect: Rect,
+  shape: Shape,
+  result: QueryResult,
+  palette: PaletteName,
+  shapes: MapShapes,
+) {
+  const { tools, theme, ctx } = paper
+  const { locale, t, words } = tools
+  const none = missingFigure(result, t)
+  const values = provinceValues(shape)
+  const scale = mapScale(values, classColors(palette, theme))
+  const key = keyLines(
+    [
+      ...classLegend(scale, values, result.measures[0]?.format ?? {}, locale),
+      { color: null, label: none },
+    ],
+    rect.w,
+  )
+  // The same credit as under the map on screen, the neighbouring countries included once drawn.
+  const credit = shapes.neighbours.length
+    ? `${t('chart.map.source')} ${t('chart.map.neighbourSource')}`
+    : t('chart.map.source')
+  const source = wrap(credit, rect.w, 10, 400, 4)
+  const under = 8 + key.length * KEY_LINE + 4 + source.length * 13
+  const box = mapBox(rect.w, rect.h - under)
+  if (box.width < 40) return
+  const area = {
+    x: rect.x + (rect.w - box.width) / 2,
+    y: rect.y + Math.max(0, (rect.h - box.height - under) / 2),
+    w: box.width,
+    h: box.height,
+  }
+  paper.box(area, { fill: mapLook(theme).sea, radius: 12 })
+  const drawing = regionMapOption({
+    result,
+    shape,
+    palette,
+    theme,
+    locale,
+    words,
+    none,
+    shapes,
+    mapName: registerShapes(shapes),
+    width: box.width,
+    height: box.height,
+    selected: null,
+    view: { zoom: 1 },
+    still: true,
+  })
+  const holder = document.createElement('canvas')
+  const instance = echarts.init(holder, undefined, {
+    renderer: 'canvas',
+    width: box.width,
+    height: box.height,
+    devicePixelRatio: paper.scale,
+  })
+  try {
+    instance.setOption(drawing.option)
+    const picture = instance.renderToCanvas({ pixelRatio: paper.scale })
+    // The neighbours reach the edges; the rounded corners of the sea cut them off.
+    ctx.save()
+    ctx.beginPath()
+    ctx.roundRect(area.x, area.y, area.w, area.h, 12)
+    ctx.clip()
+    ctx.drawImage(picture, area.x, area.y, area.w, area.h)
+    ctx.restore()
+  } finally {
+    instance.dispose()
+  }
+  let y = area.y + area.h + 8
+  for (const line of key) {
+    let x = rect.x + (rect.w - line.width) / 2
+    for (const item of line.items) {
+      const swatch = { x, y: y + 2, w: 12, h: 12 }
+      if (item.color) paper.box(swatch, { fill: item.color, radius: 3 })
+      else paintHatch(paper, swatch, 3)
+      paper.text(item.label, x + 18, y + 12, { size: KEY_SIZE, color: theme.muted })
+      x += 18 + textWidth(item.label, KEY_SIZE, theme.font) + 16
+    }
+    y += KEY_LINE
+  }
+  paper.lines(source, rect.x + rect.w / 2, y + 4, {
+    size: 10,
+    color: theme.muted,
+    align: 'center',
+    leading: 1.3,
+  })
 }
 
 // ---------------------------------------------------------------------------- the sheet

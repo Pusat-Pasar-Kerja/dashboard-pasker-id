@@ -1,7 +1,16 @@
 import type { ContentListItem, RowsPage } from '@dashboard/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { dataset, field, listItem, person, showPage, snapshot, space } from '../../data/test-kit'
+import {
+  dataset,
+  field,
+  listItem,
+  person,
+  showPage,
+  snapshot,
+  space,
+  total,
+} from '../../data/test-kit'
 import type { DataSource } from '../../services/data-source'
 import { DatasetPage } from './DatasetPage'
 import { DatasetsPage } from './DatasetsPage'
@@ -76,6 +85,7 @@ describe('one dataset', () => {
       is_current: false,
       row_count: 400,
       row_change_percent: -60,
+      lost_cells: [],
     })
     let list = [held, old]
     const decideSnapshot = vi.fn<DataSource['decideSnapshot']>(() =>
@@ -100,6 +110,65 @@ describe('one dataset', () => {
     expect(
       await screen.findByText('Semua grafiknya sekarang memakai data ini.'),
     ).toBeInTheDocument()
+  })
+
+  it('holds figures back when a column that was complete starts losing cells', async () => {
+    const day = field({ id: '53', field_key: 'tanggal', label: 'Tanggal', data_type: 'DATE' })
+    const old = snapshot({
+      id: '89',
+      lost_cells: [{ field_key: 'jumlah', label: 'Jumlah', cells: 2, examples: ['-'] }],
+    })
+    const held = snapshot({
+      id: '90',
+      status_code: 'HELD',
+      is_current: false,
+      row_count: 1190,
+      row_change_percent: -1,
+      lost_cells: [
+        {
+          field_key: 'jumlah',
+          label: 'Jumlah',
+          cells: 1250,
+          examples: ['dua belas', 'n/a', `panjang ${'x'.repeat(60)}`, 'tidak tampil'],
+        },
+        { field_key: 'tanggal', label: 'Tanggal', cells: 1, examples: [] },
+      ],
+    })
+    show(
+      {
+        ...signedIn(),
+        getDataset: () =>
+          Promise.resolve(
+            dataset({ attention: 'HELD', latest: held, fields: [field(), total(), day] }),
+          ),
+        listSnapshots: () => Promise.resolve([held, old]),
+      },
+      'pembaruan',
+    )
+    // Jumlah lost cells before as well: only Tanggal is new.
+    expect(
+      await screen.findByText(
+        'Kolom berikut sebelumnya terbaca utuh, tetapi kini ada sel yang tidak terbaca: Tanggal. Rinciannya ada di Riwayat Pembaruan.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Barisnya berkurang/)).not.toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Sampai Anda memilih Pakai Data Ini atau Buang, semua grafik tetap memakai data yang lama.',
+      ),
+    ).toBeInTheDocument()
+
+    // Every copy says what it could not read, with at most three short examples.
+    expect(
+      screen.getByText(
+        `1.250 sel di kolom Jumlah tidak terbaca sebagai angka. Misalnya “dua belas”, “n/a”, “panjang ${'x'.repeat(32)}”.`,
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText('1 sel di kolom Tanggal tidak terbaca sebagai tanggal.')).toBeVisible()
+    expect(
+      screen.getByText('2 sel di kolom Jumlah tidak terbaca sebagai angka. Misalnya “-”.'),
+    ).toBeVisible()
+    expect(screen.queryByText(/tidak tampil/)).not.toBeInTheDocument()
   })
 
   it('renames a column on top of what a colleague added meanwhile', async () => {
@@ -216,6 +285,12 @@ describe('the rows behind the charts', () => {
     withheld: 3,
     masked: true,
     stamp: { as_of: '2026-12-01', refreshed_at: '2026-12-02T01:00:00.000Z' },
+    level: 'MASKED',
+    hidden_identity: [],
+    revealed: false,
+    sortable: true,
+    ignored: [],
+    people: true,
   }
 
   it('open for a reader with a permission, masked and filtered by the server', async () => {
@@ -231,7 +306,7 @@ describe('the rows behind the charts', () => {
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
 
     await user.type(screen.getByRole('textbox', { name: /^Isi/ }), 'bali')
-    await user.click(screen.getByRole('button', { name: 'Saring' }))
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
     await waitFor(() =>
       expect(getRows).toHaveBeenLastCalledWith('CONTOH', '5', {
         filters: [{ field: '51', op: 'CONTAINS', values: ['bali'] }],

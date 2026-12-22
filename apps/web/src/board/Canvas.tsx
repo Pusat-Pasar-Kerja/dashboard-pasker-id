@@ -9,9 +9,18 @@ import {
   type DashboardBundle,
 } from '@dashboard/shared'
 import { useMemo, type ReactNode } from 'react'
+import { drawsRegions } from '../charts/geo'
 import { useChartTheme } from '../charts/theme'
-import { boxStyle, canvasHeight, growToFit, mapRows, rowHeightFor } from './place'
-import { isKpiIn, NeedsContext, useNeeds, useWidth } from './measure'
+import {
+  boxStyle,
+  canvasHeight,
+  dropEmptyRows,
+  growToFit,
+  mapRows,
+  rowHeightFor,
+  withRows,
+} from './place'
+import { isKpiIn, LEAVE_OUT, NeedsContext, useNeeds, useWidth } from './measure'
 
 /** The page, laid out for the width of its container (a phone, a laptop, or an iframe). */
 export function Canvas({
@@ -36,11 +45,15 @@ export function Canvas({
     const tallest = (item: CanvasItem) => {
       const chart = item.worksheet_id ? bundle.worksheets[item.worksheet_id] : undefined
       return size === 'sm' && chart?.chart_type === 'MAP'
-        ? mapRows(width, row, Boolean(chart.note))
+        ? mapRows(width, row, Boolean(chart.note), drawsRegions(chart.chart_type, chart.style))
         : Infinity
     }
     const rules = { isKpi: isKpiIn(bundle), tallest, width: room }
-    return growToFit(layoutFor(items, size, rules), needs, row)
+    // A table of detail rows this reader may not open is left out, and the rows it stood in close.
+    const shown = items.filter((item) => needs[item.config.key] !== LEAVE_OUT)
+    const laid = layoutFor(shown, size, rules)
+    const base = shown.length < items.length ? dropEmptyRows(laid) : laid
+    return growToFit(base, size === 'lg' ? needs : withRows(base, needs, row), row)
   }, [items, size, width, room, bundle, needs, row])
   const rows = canvasRows(placed.map((p) => p.box))
 

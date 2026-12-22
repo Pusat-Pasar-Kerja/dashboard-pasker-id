@@ -1,29 +1,25 @@
-import {
-  formatDay,
-  formatWib,
-  type DatasetListItem,
-  type QueryFilter,
-  type RowsPage,
-} from '@dashboard/shared'
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { FileSpreadsheet, FileText, ShieldCheck } from 'lucide-react'
+import { formatDay, type DatasetListItem, type QueryFilter } from '@dashboard/shared'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { CircleAlert, FileDown, RotateCw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Switch } from '../../components/a11y/Switch'
 import { Button } from '../../components/ui/Button'
 import { Pagination } from '../../components/ui/Pagination'
 import { Section } from '../../components/ui/Section'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
-import { useToast } from '../../components/ui/toast-context'
+import { useCurrentUser } from '../../hooks/queries'
 import { inLocale, useLocale } from '../../i18n/use-locale'
-import { apiErrorText } from '../../lib/api-errors'
-import { saveFile } from '../../lib/download'
+import { serverText } from '../../lib/api-errors'
 import { formatNumber } from '../../lib/format'
+import { ApiClientError } from '../../services/api-client'
 import { useDataSource } from '../../services/use-data-source'
+import { Notice } from '../detail/ProtectionPart'
 import type { RowSort } from './cell'
-import { CSV_ROWS, EXCEL_ROWS, fileName, workbookOf } from './export'
 import { RowFilters } from './RowFilters'
+import { RowRequestDialog } from './RowRequestDialog'
+import { LevelLine, MaskedNote, type RowsLevel } from './RowsNotes'
 import { RowsTable } from './RowsTable'
-import { useFilterText } from './use-filter-text'
 
 const PAGE_SIZE = 50
 
@@ -31,22 +27,30 @@ type Shown = Pick<
   DatasetListItem,
   'id' | 'name' | 'name_en' | 'is_people' | 'source_label' | 'row_count'
 >
-
 /** The rows behind the charts, page by page, for people who may open them. */
 export function RowsView({ code, dataset }: { code: string; dataset: Shown }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const ds = useDataSource()
+  const isAdmin = Boolean(useCurrentUser().data?.is_admin)
   const [filters, setFilters] = useState<QueryFilter[]>([])
   const [sort, setSort] = useState<RowSort | null>(null)
   const [page, setPage] = useState(1)
-  const question = { filters, sort }
+  const [reveal, setReveal] = useState(false)
+  const [asking, setAsking] = useState(false)
+  // Only sent when asked for: every opening of names and NIK is written down.
+  const question = { filters, sort, ...(reveal && { reveal }) }
   const rows = useQuery({
     queryKey: ['rows', code, dataset.id, question, page],
     queryFn: () => ds.getRows(code, dataset.id, { ...question, page, page_size: PAGE_SIZE }),
     placeholderData: keepPreviousData,
     enabled: dataset.row_count !== null,
   })
+  // The columns the server kept back, remembered while they are shown: they go back behind
+  // the switch, and their filters with them, when it is turned off.
+  const kept = rows.data?.hidden_identity ?? []
+  const [identity, setIdentity] = useState<readonly string[]>([])
+  if (kept.length > 0 && kept.join() !== identity.join()) setIdentity(kept)
   const name = inLocale(locale, dataset.name, dataset.name_en)
   const start = (change: () => void) => {
     change()
@@ -62,9 +66,23 @@ export function RowsView({ code, dataset }: { code: string; dataset: Shown }) {
   }
   if (rows.isPending) return <LoadingState rows={8} />
   if (rows.isError) {
+    // A rule or a source table that cannot be read says which one, not only "no permission".
+    const why =
+      rows.error instanceof ApiClientError ? serverText(t, rows.error.details[0]?.message) : null
     return (
       <Section>
-        <ErrorState error={rows.error} onRetry={() => void rows.refetch()} />
+        {why ? (
+          <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+            <CircleAlert aria-hidden="true" className="size-10 text-danger" />
+            <p className="font-semibold">{t('states.errorTitle')}</p>
+            <p className="max-w-md text-sm text-ink-muted">{why}</p>
+            <Button icon={RotateCw} onClick={() => void rows.refetch()}>
+              {t('actions.retry')}
+            </Button>
+          </div>
+        ) : (
+          <ErrorState error={rows.error} onRetry={() => void rows.refetch()} />
+        )}
         {(filters.length > 0 || sort) && (
           // A condition the server cannot answer must never lock anyone out.
           <p className="text-center">
@@ -85,6 +103,16 @@ export function RowsView({ code, dataset }: { code: string; dataset: Shown }) {
     )
   }
   const data = rows.data
+  const level: RowsLevel = isAdmin ? 'ADMIN' : data.level
+  // The level only changes what is seen in data about people, or where names are kept back.
+  const showLevel = dataset.is_people || data.hidden_identity.length > 0 || data.revealed
+  const canReveal = data.level === 'FULL' && (data.hidden_identity.length > 0 || data.revealed)
+  const identityNames = data.columns
+    .filter((column) => identity.includes(column.id))
+    .map((column) => inLocale(locale, column.label, column.label_en))
+    .join(', ')
+  // A column the server keeps back can be neither searched nor filtered on.
+  const filterable = data.columns.filter((column) => !data.hidden_identity.includes(column.id))
   return (
     <Section
       title={t('data.row.title')}
@@ -96,29 +124,39 @@ export function RowsView({ code, dataset }: { code: string; dataset: Shown }) {
         t('data.sourceLine', { source: dataset.source_label }),
       ].join(' · ')}
       action={
-        <Downloads code={code} dataset={dataset} name={name} data={data} question={question} />
+        <Button
+          variant="secondary"
+          icon={FileDown}
+          disabled={data.total === 0}
+          onClick={() => setAsking(true)}
+        >
+          {t('data.rowRequest.ask')}
+        </Button>
       }
     >
       <div className="space-y-4">
-        {data.masked && (
-          <div className="flex items-start gap-3 rounded-xl bg-info-soft p-4 text-sm text-info">
-            <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-            <div className="min-w-0 space-y-1">
-              <p className="font-semibold">{t('data.row.maskedTitle')}</p>
-              <p>{t('data.row.maskedBody')}</p>
-              {data.withheld > 0 && (
-                <p>
-                  {t('data.row.withheld', {
-                    count: data.withheld,
-                    people: formatNumber(data.withheld, locale),
-                  })}
-                </p>
-              )}
-            </div>
-          </div>
+        {showLevel && <LevelLine level={level} people={dataset.is_people} />}
+        {canReveal && (
+          <Switch
+            checked={reveal}
+            onChange={(on) =>
+              start(() => {
+                setReveal(on)
+                if (!on) setFilters((now) => now.filter((f) => !identity.includes(f.field)))
+              })
+            }
+            label={t('data.row.reveal')}
+            hint={t(reveal ? 'data.row.revealedHint' : 'data.row.revealHint', {
+              columns: identityNames,
+            })}
+          />
+        )}
+        {data.masked && <MaskedNote withheld={data.withheld} />}
+        {data.ignored.length > 0 && (
+          <Notice text={t('data.row.ignored', { columns: data.ignored.join(', ') })} />
         )}
         <RowFilters
-          columns={data.columns}
+          columns={filterable}
           filters={filters}
           onChange={(next) => start(() => setFilters(next))}
         />
@@ -126,9 +164,10 @@ export function RowsView({ code, dataset }: { code: string; dataset: Shown }) {
           <EmptyState filtered={filters.length > 0} description={t('data.row.nothing')} />
         ) : (
           <>
+            {!data.sortable && <p className="text-xs text-ink-muted">{t('data.row.unsorted')}</p>}
             <RowsTable
               page={data}
-              sort={sort}
+              sort={data.sortable ? sort : null}
               onSort={(next) => start(() => setSort(next))}
               caption={t('data.row.caption', { name })}
               faded={rows.isPlaceholderData}
@@ -142,94 +181,20 @@ export function RowsView({ code, dataset }: { code: string; dataset: Shown }) {
           </>
         )}
       </div>
+      <RowRequestDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        code={code}
+        datasetId={dataset.id}
+        name={name}
+        filters={filters}
+        columns={data.columns}
+        rows={data.total}
+        level={data.level}
+        people={dataset.is_people}
+        identity={identity.length > 0}
+        inSource={data.has_identity === true}
+      />
     </Section>
-  )
-}
-
-function Downloads({
-  code,
-  dataset,
-  name,
-  data,
-  question,
-}: {
-  code: string
-  dataset: Shown
-  name: string
-  data: RowsPage
-  question: { filters: QueryFilter[]; sort: RowSort | null }
-}) {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const ds = useDataSource()
-  const toast = useToast()
-  const filterText = useFilterText()
-  const save = useMutation({
-    mutationFn: async (kind: 'CSV' | 'EXCEL') => {
-      const file = await ds.exportRows(code, dataset.id, question)
-      if (kind === 'CSV') return saveFile(file.blob, file.filename ?? fileName(name, 'csv'))
-      // What a reader needs when the workbook has left the website.
-      const about: [string, string][] = [
-        [t('fields.name'), name],
-        [t('data.about.source'), dataset.source_label],
-        [
-          t('data.list.asOf'),
-          data.stamp.as_of ? formatDay(data.stamp.as_of, locale, true) : t('data.asOfUnknown'),
-        ],
-        [t('data.row.savedAt'), formatWib(new Date().toISOString(), locale)],
-        ...question.filters.map((filter): [string, string] => [
-          t('data.row.filter'),
-          filterText(filter, data.columns),
-        ]),
-        ...(data.masked
-          ? [[t('data.row.protection'), t('data.row.maskedBody')] as [string, string]]
-          : []),
-      ]
-      saveFile(
-        workbookOf(
-          await file.blob.text(),
-          data.columns,
-          { data: t('nav.data'), about: t('data.row.aboutSheet') },
-          about,
-        ),
-        fileName(name, 'xlsx'),
-      )
-    },
-    onSuccess: () => toast.show(t('data.row.saved')),
-    onError: (error) => toast.show(apiErrorText(t, error), 'error'),
-  })
-  const none = data.total === 0
-  const tooMany = (limit: number) => data.total > limit
-  return (
-    <div className="flex flex-col items-start gap-1 sm:items-end">
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          icon={FileSpreadsheet}
-          loading={save.isPending && save.variables === 'EXCEL'}
-          disabled={none || tooMany(EXCEL_ROWS) || save.isPending}
-          onClick={() => save.mutate('EXCEL')}
-        >
-          {t('data.row.excel')}
-        </Button>
-        <Button
-          variant="secondary"
-          icon={FileText}
-          loading={save.isPending && save.variables === 'CSV'}
-          disabled={none || tooMany(CSV_ROWS) || save.isPending}
-          onClick={() => save.mutate('CSV')}
-        >
-          {t('data.row.csv')}
-        </Button>
-      </div>
-      {tooMany(EXCEL_ROWS) && (
-        <p className="max-w-xs text-xs text-ink-muted sm:text-right">
-          {t(tooMany(CSV_ROWS) ? 'data.row.tooManyCsv' : 'data.row.tooManyExcel', {
-            excel: formatNumber(EXCEL_ROWS, locale),
-            csv: formatNumber(CSV_ROWS, locale),
-          })}
-        </p>
-      )}
-    </div>
   )
 }

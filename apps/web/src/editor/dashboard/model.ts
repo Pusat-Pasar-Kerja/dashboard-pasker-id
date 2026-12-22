@@ -1,11 +1,13 @@
 import {
   freePlace,
+  topPlace,
   type Box,
   type BundleDataset,
   type BundleField,
   type BundleWorksheet,
   type CanvasItem,
   type CanvasPage,
+  type ChartType,
   type ContentBundle,
   type DashboardBundle,
   type DashboardInteraction,
@@ -96,6 +98,7 @@ const NAMES: Record<ItemType | 'PAGE', string> = {
   TEXT: 'teks',
   IMAGE: 'gambar',
   BUTTON: 'tombol',
+  ROWS: 'tabel-rinci',
   PAGE: 'halaman',
 }
 
@@ -109,12 +112,16 @@ export function newKey(pages: CanvasPage[], kind: ItemType | 'PAGE'): string {
 
 // ---------------------------------------------------------------------------- things on a page
 
-/** Width and height a new thing starts with. */
-export function startSize(type: ItemType, isKpi = false): { w: number; h: number } {
-  if (type === 'WORKSHEET') return isKpi ? { w: 3, h: 4 } : { w: 6, h: 9 }
+/** Width and height a new thing starts with; a table needs the whole width for its columns. */
+export function startSize(type: ItemType, chart?: ChartType): { w: number; h: number } {
+  if (type === 'WORKSHEET') {
+    return chart === 'KPI' ? { w: 3, h: 4 } : chart === 'TABLE' ? { w: 12, h: 9 } : { w: 6, h: 9 }
+  }
   if (type === 'FILTER') return { w: 3, h: 2 }
   if (type === 'TEXT') return { w: 12, h: 2 }
   if (type === 'IMAGE') return { w: 4, h: 6 }
+  // Ten rows with their search and pages; the page grows it further when needed.
+  if (type === 'ROWS') return { w: 12, h: 14 }
   return { w: 3, h: 2 }
 }
 
@@ -135,7 +142,27 @@ export type NewItem = Pick<CanvasItem, 'type'> &
     size: { w: number; h: number }
   }
 
-/** Puts things in the first free places of a page, and says what they are called. */
+/** In the order a reader meets them, so the keyboard and screen readers go the same way. */
+const inReadingOrder = (items: CanvasItem[]) =>
+  [...items].sort((a, b) => a.layout.lg.y - b.layout.lg.y || a.layout.lg.x - b.layout.lg.x)
+
+/**
+ * A place for one more thing. Filters go to the top, beside the other filters and buttons
+ * there, because readers choose before they read; everything else takes the first free place.
+ */
+function placeNew(items: CanvasItem[], type: ItemType, w: number, h: number) {
+  if (type === 'FILTER') {
+    return topPlace(
+      items.map((i) => ({ box: i.layout.lg, top: i.type === 'FILTER' || i.type === 'BUTTON' })),
+      w,
+      h,
+    )
+  }
+  const boxes = items.map((i) => i.layout.lg)
+  return { box: freePlace(boxes, w, h), boxes }
+}
+
+/** Puts things in free places of a page (filters at the top), and says what they are called. */
 export function addItems(
   draft: DashboardDraft,
   pageKey: string,
@@ -146,22 +173,24 @@ export function addItems(
   for (const { size, config, ...item } of list) {
     const key = newKey(next.pages, item.type)
     keys.push(key)
-    next = onPage(next, pageKey, (items) => [
-      ...items,
-      {
-        worksheet_id: null,
-        file_id: null,
-        ...item,
-        config: { ...config, key },
-        layout: {
-          lg: freePlace(
-            items.map((i) => i.layout.lg),
-            size.w,
-            size.h,
-          ),
+    next = onPage(next, pageKey, (items) => {
+      const { box, boxes } = placeNew(items, item.type, size.w, size.h)
+      // What moved down lets tablet and phone follow the new arrangement, as after a drag.
+      const moved = items.map((old, i) => {
+        const lg = boxes[i] ?? old.layout.lg
+        return lg === old.layout.lg ? old : { ...old, layout: { lg } }
+      })
+      return inReadingOrder([
+        ...moved,
+        {
+          worksheet_id: null,
+          file_id: null,
+          ...item,
+          config: { ...config, key },
+          layout: { lg: box },
         },
-      },
-    ])
+      ])
+    })
   }
   return { draft: next, keys }
 }

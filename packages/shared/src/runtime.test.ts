@@ -6,7 +6,7 @@ import type {
   DashboardBundle,
   DashboardState,
 } from './index.js'
-import { chartQueryFor, cleanState, EMPTY_STATE, optionsQueryFor } from './runtime.js'
+import { chartQueryFor, cleanState, EMPTY_STATE, linkedFilter, optionsQueryFor } from './runtime.js'
 
 const dataset = (id: string, ...keys: string[]): BundleDataset => ({
   id,
@@ -159,6 +159,36 @@ describe('a click in a chart', () => {
   })
 })
 
+describe('a click that the filter at the top shows as well', () => {
+  const both = choose({
+    filters: { provinsi: { values: ['Riau'] }, jabatan: { values: [] } },
+    clicks: { lowongan: { field: '11', values: ['Riau'] } },
+  })
+
+  it('belongs to the filter on that column, also when it is aimed at other data', () => {
+    expect(linkedFilter(bundle, 'lowongan', '11', undefined)?.config.key).toBe('provinsi')
+    expect(linkedFilter(bundle, 'pencaker', '22', undefined)?.config.key).toBe('provinsi')
+    expect(linkedFilter(bundle, 'pencaker', '21', undefined)).toBeUndefined()
+    expect(linkedFilter(bundle, 'lowongan', '11', 'MONTH')).toBeUndefined()
+  })
+
+  it('keeps every bar of the clicked chart, and filters the rest once', () => {
+    expect(added('lowongan', both)).toEqual([])
+    expect(added('pencaker', both)).toEqual([{ field: '22', op: 'IN', values: ['Riau'] }])
+    expect(added('halaman-dua', both)).toEqual([{ field: '11', op: 'IN', values: ['Riau'] }])
+  })
+
+  it('gives way to another choice in that filter, which an old address may still carry', () => {
+    // Aceh at the top and a click on Riau used to answer nothing at all.
+    const clash = choose({
+      filters: { provinsi: { values: ['Aceh'] } },
+      clicks: { lowongan: { field: '11', values: ['Riau'] } },
+    })
+    expect(cleanState(bundle, clash).clicks).toEqual({})
+    expect(cleanState(bundle, both).clicks).toEqual(both.clicks)
+  })
+})
+
 describe('choices that come from an address', () => {
   it('are kept only when the dashboard knows them', () => {
     const asked = choose({
@@ -173,6 +203,32 @@ describe('choices that come from an address', () => {
     expect(cleanState(bundle, asked)).toEqual({
       filters: { provinsi: { values: ['Bali'] } },
       clicks: { pencaker: { field: '21', values: ['25–29'] } },
+    })
+  })
+
+  it('know a click on a trend that picks its own grain: months or years only', () => {
+    const trend = worksheet('9', '1', '13')
+    trend.query = { ...trend.query, dims: [{ field: '13', grain: 'AUTO' }] }
+    const page = bundle.pages[0]!
+    const withTrend: DashboardBundle = {
+      ...bundle,
+      pages: [{ ...page, items: [...page.items, item('tren', 'WORKSHEET', {}, '9')] }],
+      worksheets: { ...bundle.worksheets, '9': trend },
+      datasets: { ...bundle.datasets, '1': dataset('1', 'provinsi', 'jabatan', 'tanggal') },
+    }
+    const clickOn = (grain?: 'MONTH' | 'YEAR' | 'QUARTER') =>
+      choose({ clicks: { tren: { field: '13', ...(grain && { grain }), values: ['2026'] } } })
+    const kept = (state: DashboardState) => cleanState(withTrend, state).clicks
+    expect(kept(clickOn('YEAR'))).toEqual(clickOn('YEAR').clicks)
+    expect(kept(clickOn('MONTH'))).toEqual(clickOn('MONTH').clicks)
+    expect(kept(clickOn('QUARTER'))).toEqual({})
+    expect(kept(clickOn())).toEqual({})
+    // The neighbours are filtered by the period that was clicked, in its own grain.
+    expect(chartQueryFor(withTrend, 'lowongan', clickOn('YEAR'))?.query.filters).toContainEqual({
+      field: '13',
+      grain: 'YEAR',
+      op: 'IN',
+      values: ['2026'],
     })
   })
 })

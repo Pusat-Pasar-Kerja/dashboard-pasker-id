@@ -42,6 +42,7 @@ export function FieldPicker({
   onPick,
   trigger,
   align = 'end',
+  rootClass,
 }: {
   label: string
   groups: FieldGroup[]
@@ -50,12 +51,15 @@ export function FieldPicker({
   onPick: (field: BundleField | null) => void
   trigger?: (props: TriggerProps) => React.ReactNode
   align?: 'start' | 'end'
+  /** Classes of the box around button and panel, for a button that fills its row. */
+  rootClass?: string
 }) {
   const { t } = useTranslation()
   return (
     <Popover
       label={label}
       align={align}
+      rootClass={rootClass}
       className="w-72"
       trigger={(props) =>
         trigger ? (

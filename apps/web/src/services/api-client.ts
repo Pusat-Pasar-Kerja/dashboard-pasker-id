@@ -116,37 +116,6 @@ export function createApiClient(
     )
   }
 
-  /** A file (exports): the bytes plus the server's suggested name. With a body it is a POST. */
-  async function download(
-    path: string,
-    body?: unknown,
-  ): Promise<{ blob: Blob; filename: string | null }> {
-    const token = body === undefined ? null : csrf()
-    let response: Response
-    try {
-      response = await fetchImpl(`${baseUrl}${path}`, {
-        method: body === undefined ? 'GET' : 'POST',
-        credentials: 'same-origin',
-        headers: {
-          ...(body !== undefined && { 'Content-Type': 'application/json' }),
-          ...(token && { 'X-CSRF-Token': token }),
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
-    } catch {
-      throw new ApiClientError(0, 'INTERNAL_ERROR', 'Network error', null)
-    }
-    if (!response.ok) throw await errorOf(response)
-    const disposition = response.headers.get('Content-Disposition') ?? ''
-    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1]
-    return {
-      blob: await response.blob(),
-      filename: encoded
-        ? decodeURIComponent(encoded)
-        : (/filename="([^"]+)"/.exec(disposition)?.[1] ?? null),
-    }
-  }
-
   /**
    * Multipart upload with progress. XHR is used because fetch cannot report upload
    * progress; same-origin cookies and the CSRF header are sent like any other request.
@@ -199,7 +168,6 @@ export function createApiClient(
     /** Absolute path for authorized file streams (img src, download links). */
     url: (path: string) => `${baseUrl}${path}`,
     upload,
-    download,
     get: <T>(path: string) => request<T>('GET', path),
     post: <T>(path: string, body: unknown = {}, headers?: Record<string, string>) =>
       request<T>('POST', path, body, headers),

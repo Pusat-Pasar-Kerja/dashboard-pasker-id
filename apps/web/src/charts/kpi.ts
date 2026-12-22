@@ -1,5 +1,31 @@
 import type { ChartStyle, NumberFormat, QueryResult } from '@dashboard/shared'
+import { contrast, MARK_CONTRAST, mixOklab, strongEnough, themed } from './palette'
 import type { Shape } from './shape'
+import type { ChartTheme } from './theme'
+import { TEXT_CONTRAST } from './tint'
+
+/** Large text in WCAG terms: 18.66 px in bold (the figure is always extra bold). */
+const LARGE_TEXT = 18.66
+
+export interface KpiInk {
+  value: string
+  /** The square behind the icon, and the icon in it. */
+  badge: string
+  icon: string
+}
+
+/**
+ * The figure in the chart's own colour ("Warna Utama"), when that stands out on the card: 3:1
+ * as large text, 4.5:1 below that. Null keeps the usual ink, as does high contrast.
+ */
+export function kpiInk(style: ChartStyle, theme: ChartTheme, size: number): KpiInk | null {
+  if (!style.color || theme.contrast) return null
+  const value = themed(style.color, theme)
+  const needed = size >= LARGE_TEXT ? MARK_CONTRAST : TEXT_CONTRAST
+  if (contrast(value, theme.surface) < needed) return null
+  const badge = mixOklab(value, theme.surface, 0.16)
+  return { value, badge, icon: strongEnough(value, badge) }
+}
 
 export interface KpiFigure {
   value: number | null

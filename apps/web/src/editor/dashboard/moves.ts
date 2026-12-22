@@ -8,6 +8,7 @@ const SMALLEST: Record<ItemType, { w: number; h: number }> = {
   TEXT: { w: 2, h: 1 },
   IMAGE: { w: 1, h: 1 },
   BUTTON: { w: 2, h: 1 },
+  ROWS: { w: 4, h: 4 },
 }
 
 export type Boxes = Map<string, Box>

@@ -32,6 +32,7 @@ import { useAdminConnections, useWorkspaces } from '../../hooks/queries'
 import { useLocale } from '../../i18n/use-locale'
 import { apiErrorText, serverText } from '../../lib/api-errors'
 import { formatDateTime, formatShortDateTime } from '../../lib/format'
+import { ADMIN_HOME } from '../../lib/home'
 import { useDataSource } from '../../services/use-data-source'
 
 function ConnectionCard({
@@ -48,6 +49,9 @@ function ConnectionCard({
   const queryClient = useQueryClient()
   const [dialog, setDialog] = useState<'edit' | 'off' | 'delete' | null>(null)
   const { name, config, dataset_count: used } = connection
+  // A password typed on the website, or the older way: a setting on the server that exists.
+  const usable =
+    connection.has_password || (connection.secret_name !== null && connection.secret_ready)
   const refresh = () => refreshConnections(queryClient)
 
   const check = useMutation({
@@ -126,8 +130,8 @@ function ConnectionCard({
       </div>
       <div className="flex flex-wrap gap-2">
         <Badge tone={status.tone} icon={status.icon} label={status.label} />
-        {!connection.secret_ready && (
-          <Badge tone="warning" icon={KeyRound} label={t('admin.connections.secretMissing')} />
+        {!usable && (
+          <Badge tone="warning" icon={KeyRound} label={t('admin.connections.passwordMissing')} />
         )}
         {config?.allow_sql && <Badge tone="info" label={t('nav.sql')} />}
       </div>
@@ -150,12 +154,34 @@ function ConnectionCard({
             </div>
           </>
         )}
-        {connection.secret_name && (
-          <div className="min-w-0">
-            <dt className="text-xs text-ink-muted">{t('admin.connections.secret')}</dt>
-            <dd className="break-all">{connection.secret_name}</dd>
-          </div>
-        )}
+        <div className="min-w-0">
+          <dt className="text-xs text-ink-muted">{t('admin.connections.password')}</dt>
+          <dd className="break-words">
+            {connection.has_password ? (
+              <>
+                {t('admin.connections.passwordState.STORED')}
+                {connection.password_set_at && (
+                  <>
+                    {' · '}
+                    <time
+                      dateTime={connection.password_set_at}
+                      title={formatDateTime(connection.password_set_at, locale)}
+                    >
+                      {formatShortDateTime(connection.password_set_at, locale)}
+                    </time>
+                  </>
+                )}
+              </>
+            ) : connection.secret_name ? (
+              <>
+                {t('admin.connections.passwordState.SERVER')}
+                <span className="break-all text-ink-muted"> · {connection.secret_name}</span>
+              </>
+            ) : (
+              t('admin.connections.passwordState.NONE')
+            )}
+          </dd>
+        </div>
       </dl>
       <div className="space-y-1 text-sm text-ink-muted">
         <p>{t('admin.connections.usedBy', { count: used })}</p>
@@ -175,9 +201,7 @@ function ConnectionCard({
             {serverText(t, connection.last_check_message) ?? t('admin.connections.unknownReason')}
           </p>
         )}
-        {!connection.secret_ready && (
-          <p className="text-ink">{t('admin.connections.secretMissingHint')}</p>
-        )}
+        {!usable && <p className="text-ink">{t('admin.connections.passwordMissingHint')}</p>}
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
         <Switch
@@ -240,7 +264,7 @@ function ConnectionCard({
   )
 }
 
-/** What has to happen outside this website first, in order. */
+/** How a database is connected, in order: an account first, then the form. */
 function Steps() {
   const { t } = useTranslation()
   const steps = t('admin.connections.steps', { returnObjects: true })
@@ -287,6 +311,7 @@ export function ConnectionsPage() {
       <PageHeader
         title={t('nav.connections')}
         subtitle={t('admin.connections.subtitle')}
+        crumbs={[{ label: t('nav.adminSection'), to: ADMIN_HOME }, { label: t('nav.connections') }]}
         actions={rows.length > 0 ? create : undefined}
       />
       <div className="space-y-6">

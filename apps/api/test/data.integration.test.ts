@@ -184,6 +184,31 @@ describe('files', () => {
     expect(answer.json.result.totals).toEqual([90])
   })
 
+  it('keeps the data in use when a new file loses cells of a column, and says which', async () => {
+    const data = await datasetFrom(editor, CSV)
+    expect(data.detail.latest?.lost_cells ?? []).toEqual([])
+    const next = await editor.upload(`${ws}/uploads`, {
+      name: 'baru.csv',
+      data: CSV.replace('Bali;2026-01-01;300;3,9', 'Bali;2026-01-01;10-20;3,9'),
+    })
+    const refreshed = await editor.post(`${ws}/datasets/${data.id}/file`, {
+      upload_id: next.json.upload_id,
+      source: { kind: 'FILE' },
+    })
+    expect(refreshed.json.snapshot).toMatchObject({
+      status_code: 'HELD',
+      is_current: false,
+      lost_cells: [
+        { field_key: 'jumlah_lowongan', label: 'Jumlah Lowongan', cells: 1, examples: ['10-20'] },
+      ],
+    })
+    const answer = await editor.post(`${ws}/query`, {
+      dataset_id: data.id,
+      query: { measures: [{ field: data.field('jumlah_lowongan'), agg: 'SUM' }] },
+    })
+    expect(answer.json.result.totals).toEqual([3000])
+  })
+
   it('refuses something that is not a table, and does not keep it', async () => {
     const exe = await editor.upload(`${ws}/uploads`, { name: 'x.exe', data: 'MZ' })
     expect(exe.status).toBe(415)
@@ -243,6 +268,96 @@ describe('people', () => {
       },
     })
     expect(alone.json.result).toMatchObject({ rows: [], masked: 0, totals: [null] })
+  })
+
+  it('shows exact figures only once an administrator switches them on, and writes it down', async () => {
+    const data = await datasetFrom(editor, people, { is_people: true })
+    expect(data.detail.exact_people).toBe(false)
+    const byProvince = {
+      dataset_id: data.id,
+      query: { dims: [{ field: data.field('provinsi') }], measures: [{ field: null }] },
+    }
+    // Lowering the protection of people is an administrator's call.
+    const refused = await editor.patch(`${ws}/datasets/${data.id}`, { exact_people: true })
+    expect(refused.status).toBe(403)
+    expect(refused.json.error.details[0].field).toBe('exact_people')
+    const on = await admin.patch(`${ws}/datasets/${data.id}`, { exact_people: true })
+    expect(on.status, JSON.stringify(on.json)).toBe(200)
+    expect(on.json.dataset.exact_people).toBe(true)
+    const exact = await editor.post(`${ws}/query`, byProvince)
+    expect(exact.json.result).toMatchObject({
+      rows: [
+        { d: ['Bali'], m: [12] },
+        { d: ['Papua'], m: [4] },
+      ],
+      masked: 0,
+      totals: [16],
+    })
+    // Nothing is hidden, so the figures say nothing about hiding.
+    expect(exact.json.result.stamp.people).toBeNull()
+    const logged = await selectOne<{ new_values: string }>(
+      h.pool,
+      `SELECT CAST(new_values_json AS CHAR) AS new_values FROM audit_logs
+        WHERE entity_type = 'dataset' AND entity_id = ? AND action_code = 'UPDATE'
+        ORDER BY id DESC LIMIT 1`,
+      [data.id],
+    )
+    expect(JSON.parse(logged?.new_values ?? '{}')).toMatchObject({ exact_people: true })
+    // Anybody may put the protection back.
+    const off = await editor.patch(`${ws}/datasets/${data.id}`, { exact_people: false })
+    expect(off.status, JSON.stringify(off.json)).toBe(200)
+    const hidden = await editor.post(`${ws}/query`, byProvince)
+    expect(hidden.json.result).toMatchObject({ rows: [], masked: 2 })
+    // Data that is no longer about people forgets the switch, so it never comes back by itself.
+    await admin.patch(`${ws}/datasets/${data.id}`, { exact_people: true })
+    const plain = await admin.patch(`${ws}/datasets/${data.id}`, { is_people: false })
+    expect(plain.status, JSON.stringify(plain.json)).toBe(200)
+    expect(plain.json.dataset.exact_people).toBe(false)
+  })
+
+  it('lists the groups behind a top chart only where no group is hidden', async () => {
+    const counts: [string, number][] = [
+      ['Jawa', 40],
+      ['Sumatra', 15],
+      ['Bali', 12],
+      ['Papua', 4],
+      ['Aceh', 3],
+    ]
+    const crowd = [
+      'provinsi',
+      ...counts.flatMap(([name, n]) => Array.from({ length: n }, () => name)),
+    ].join('\n')
+    const data = await datasetFrom(editor, crowd, { is_people: true })
+    const ask = {
+      dataset_id: data.id,
+      query: {
+        dims: [{ field: data.field('provinsi') }],
+        measures: [{ field: null }],
+        sort: { by: 'VALUE', dir: 'DESC' },
+        limit: { count: 1 },
+      },
+    }
+    // Papua and Aceh are too small. A whole list beside the chart would be one more view of the
+    // same groups to put side by side, so there is none while small groups are hidden.
+    const hidden = await editor.post(`${ws}/query/list`, ask)
+    expect(hidden.status, JSON.stringify(hidden.json)).toBe(404)
+    expect((await editor.post(`${ws}/query/list`, { ...ask, search: 'papua' })).status).toBe(404)
+    expect((await viewer.post(`${ws}/query/list`, ask)).status).toBe(403)
+
+    expect((await admin.patch(`${ws}/datasets/${data.id}`, { exact_people: true })).status).toBe(
+      200,
+    )
+    const exact = await editor.post(`${ws}/query/list`, ask)
+    expect(exact.status, JSON.stringify(exact.json)).toBe(200)
+    expect(exact.json.rows.map((r: { d: string[]; m: number[] }) => [r.d[0], r.m[0]])).toEqual(
+      counts,
+    )
+    expect(exact.json).toMatchObject({ masked: 0, members: 5, total: 5 })
+    const search = await editor.post(`${ws}/query/list`, { ...ask, search: 'papua' })
+    expect(search.json).toMatchObject({ rows: [{ r: 4, d: ['Papua'], m: [4] }], total: 1 })
+    // Putting the protection back takes the list away again.
+    await editor.patch(`${ws}/datasets/${data.id}`, { exact_people: false })
+    expect((await editor.post(`${ws}/query/list`, ask)).status).toBe(404)
   })
 
   it('never shows the figure of one person, however somebody asks for it', async () => {
@@ -390,9 +505,10 @@ describe('a source database', () => {
     const check = await admin.post(`/admin/connections/${connection}/check`)
     expect(check.json.last_check_status, check.json.last_check_message).toBe('OK')
     const choices = await editor.get(`${ws}/connections`)
-    expect(choices.json).toEqual([
-      expect.objectContaining({ id: connection, name: 'Sumber Uji', allow_sql: false }),
-    ])
+    // Other test files add connections of their own to the same test database.
+    expect(choices.json.find((c: { id: string }) => c.id === connection)).toEqual(
+      expect.objectContaining({ name: 'Sumber Uji', allow_sql: false }),
+    )
     const tables = await editor.get(`${ws}/connections/${connection}/tables`)
     expect(tables.status, JSON.stringify(tables.json)).toBe(200)
     expect(tables.json.map((t: { name: string }) => t.name)).toContain('uji_lowongan')
@@ -644,6 +760,38 @@ describe('fields', () => {
     expect(refreshed.status, JSON.stringify(refreshed.json)).toBe(200)
     expect(refreshed.json.snapshot.row_count).toBe(6)
   })
+
+  it('keeps the words around a figure in both languages, and refuses words too long', async () => {
+    const data = await datasetFrom(editor, CSV)
+    const fields = data.detail.fields.map(
+      ({ used_by: _used, ...field }: Record<string, unknown>) => field,
+    )
+    const withFormat = (format: Record<string, unknown>) =>
+      fields.map((f: Record<string, unknown>) =>
+        f.field_key === 'jumlah_lowongan' ? { ...f, format } : f,
+      )
+    const millions = { decimals: 1, suffix: ' rb', suffix_en: ' thousand', prefix_en: '' }
+    const saved = await editor.patch(`${ws}/datasets/${data.id}`, { fields: withFormat(millions) })
+    expect(saved.status, JSON.stringify(saved.json)).toBe(200)
+    const kept = saved.json.dataset.fields.find(
+      (f: { field_key: string }) => f.field_key === 'jumlah_lowongan',
+    )
+    expect(kept.format).toMatchObject({ suffix: ' rb', suffix_en: ' thousand' })
+    for (const format of [
+      { suffix_en: 'x'.repeat(13) },
+      { prefix_en: 7 },
+      { suffix_inggris: 'a' },
+    ]) {
+      const wrong = await editor.patch(`${ws}/datasets/${data.id}`, { fields: withFormat(format) })
+      expect(wrong.status, JSON.stringify(format)).toBe(422)
+    }
+    // A chart may give its figure words of its own, checked the same way.
+    const asked = await editor.post(`${ws}/query`, {
+      dataset_id: data.id,
+      query: { measures: [{ field: null, format: { suffix_en: 'y'.repeat(13) } }] },
+    })
+    expect(asked.status).toBe(422)
+  })
 })
 
 describe('who may do what with data', () => {
@@ -681,7 +829,9 @@ describe('who may do what with data', () => {
 
   it('plans daily refreshes and runs the ones whose time has come', async () => {
     const { runDueRefreshes } = await import('../src/data/jobs.js')
-    const [connection] = (await editor.get(`${ws}/connections`)).json
+    const connection = (await editor.get(`${ws}/connections`)).json.find(
+      (c: { name: string }) => c.name === 'Sumber Uji',
+    )
     const made = await editor.post(`${ws}/datasets`, {
       name: 'Terjadwal',
       source_label: 'Data Uji',

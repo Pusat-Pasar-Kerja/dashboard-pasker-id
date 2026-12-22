@@ -24,11 +24,12 @@ export function PaletteField({
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1 text-xs font-semibold">{label}</legend>
+      {/* With an odd count the last family takes the whole row, so the grid stays even. */}
       <div className="grid grid-cols-2 gap-1.5">
         {choices.map((choice) => (
           <label
             key={choice ?? 'inherit'}
-            className="relative flex min-h-12 cursor-pointer flex-col justify-center gap-1 rounded-lg border border-line px-2 py-1.5 text-xs font-medium hover:border-brand-300 has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:font-bold has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
+            className="relative flex min-h-12 cursor-pointer flex-col justify-center gap-1 rounded-lg border border-line px-2 py-1.5 last:odd:col-span-2 text-xs font-medium hover:border-brand-300 has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:font-bold has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
           >
             <input
               type="radio"

@@ -21,6 +21,272 @@ _Never reverse a decision without the owner; add new ones to their section._
 - Pimpinan boleh melihat baris data selama bukan data pribadi.
   _Leaders may see detail rows as long as they are not personal data._
 
+## Diputuskan Pemilik, 22 Desember 2026 / Decided by the Owner, 22 December 2026
+
+- Semua pengembangan masuk satu rilis, v0.2.0, yang dipasang Pemilik sendiri dengan `update.sh`.
+  _All development goes into one release, v0.2.0, which the owner installs with update.sh._
+- Berkas tim data (lowongan, pencari kerja, Sakernas) masuk utuh ke tabel `sumber_*` di database `dashboard`, tanpa satu
+  nilai pun diubah. NIK dan nama asli ada di tabel sumber dan tidak pernah masuk salinan data aplikasi.
+  _The data team's files go whole into sumber_ tables, no value changed; NIK and names stay in the source tables and never
+  enter the app's copies._
+- Baris rinci punya dua tingkat izin: Tingkat 1 "Lihat Baris Rinci" (data orang tersamar, tanpa NIK dan nama) dan Tingkat
+  2 "Buka Data Orang" (lengkap; NIK dan nama dibuka dengan sakelar). Admin selalu melihat semuanya, dan setiap pembukaan
+  tercatat.
+  _Two permission levels for detail rows: level 1 masked, level 2 complete with NIK and names behind a switch; admins see
+  everything, and every opening is logged._
+- Unduhan baris rinci hanya lewat pengajuan yang disetujui Admin, tanpa batas baris. Filter dan keperluannya tercatat,
+  berkasnya dibuat setelah disetujui, hanya pengaju yang bisa mengunduh, setiap unduhan tercatat, dan berkasnya dihapus
+  setelah 7 hari. Pengajuan Admin sendiri langsung disetujui. NIK dan nama asli hanya ikut bila Admin mencentangnya untuk
+  pengaju bertingkat 2.
+  _Files of detail rows only through a request an admin approves, without a row limit; filters and purpose recorded, file
+  built after approval, for the requester alone, every download logged, deleted after 7 days; an admin's own request is
+  approved at once; real NIK and names only when an admin ticks it for a level-2 requester._
+- Setiap dashboard punya tabel baris rinci di bawahnya yang mengikuti filter atas dan klik grafik. Tabel itu boleh tampil
+  ke publik dengan syarat di `AGENTS.md` bagian 6; data pencari kerja tidak pernah.
+  _Every dashboard has a detail-row table below that follows the top filters and chart clicks; it may go public on the
+  terms in AGENTS.md section 6, job seekers never._
+- Klik pada grafik ikut tampil di filter atas, sehingga keduanya tidak bisa saling bertentangan.
+  _A click on a chart shows in the top filter, so the two can never contradict each other._
+- Nama yang ditulis berbeda digabung dengan mencentang beberapa nama, lalu memberi satu nama; aplikasi menyarankan nama
+  yang mirip.
+  _Differently written names are merged by ticking them and giving one name; the app suggests similar names._
+- Cadangan malam tidak memuat dua tabel besar (lowongan dan pencari kerja), karena keduanya bisa dimuat ulang dari berkas
+  tim data. Sakernas tetap ikut.
+  _Nightly backups leave out the two large tables, which can be reloaded from the data team's files; Sakernas stays in._
+- Nama situsnya "DashBoard oleh Pasker ID".
+  _The site is called "DashBoard oleh Pasker ID"._
+- Kata sandi koneksi data diketik di formulir Tambah Koneksi, seperti di Tableau, lalu disimpan terenkripsi (AES-256-GCM)
+  dengan kunci `CONNECTION_PASSWORD_KEY` yang hanya ada di `api.env` server dan tidak ikut backup. Kata sandinya tidak
+  pernah ditampilkan lagi dan tidak tertulis di log, catatan aktivitas, pesan galat, atau jawaban API. Kata sandi yang
+  diketik didahulukan dan menggantikan nama `SOURCE_` koneksi itu; koneksi lama yang memakai `SOURCE_` tetap berjalan.
+  Bila server, port, database, atau nama pengguna diganti, kata sandinya harus diketik ulang, supaya kata sandi yang
+  tersimpan tidak pernah terkirim ke server lain (tambahan pengaman saat membangun, dilaporkan ke Pemilik).
+  _Connection passwords are typed in the Add Connection form, as in Tableau, and stored encrypted with a key that lives
+  only in the server's api.env and never in a backup; never shown again or written to logs, the activity log, errors or
+  API answers. A typed password replaces the connection's SOURCE_ name; older SOURCE_ connections keep working. Changing
+  the server, port, database or username needs the password again, so a stored password never reaches another server._
+- Temuan audit C (`requireEditor` pada unggah berkas dan pemakaian salinan) dibiarkan seperti sekarang.
+  _Audit finding C (requireEditor on file uploads and snapshot use) stays as it is._
+- View lama `sumber_lowongan` dihapus. Superset dan PostgreSQL untuk tim data ditunda.
+  _The old view sumber_lowongan is dropped; Superset and PostgreSQL are postponed._
+- Istilah di layar memakai kata yang lazim di Indonesia dan mudah dipahami orang awam; kata teknis atau bahasa Inggris
+  boleh bila memang umum. Aturan ini berlaku untuk semua website Pemilik. Daftar penggantinya disetujui, kecuali "SQL Lab"
+  yang tetap dipakai.
+  _Screens use common Indonesian words that ordinary readers know; technical or English words only when they are the
+  common ones; this applies to all the owner's websites. The list of replacements is approved, except that "SQL Lab"
+  stays._ Di antaranya / Among them: Log Aktivitas menjadi Riwayat Aktivitas, Iframe menjadi Kode Embed, Cuplikan menjadi
+  Salinan, Segarkan menjadi Perbarui, Pernyataan menjadi Perintah, Ukuran menjadi Angka, Perapian Otomatis menjadi Rapikan
+  Otomatis, Retensi Data menjadi Masa Simpan Data, Peta Panas dan Peta Kotak menjadi Heatmap dan Treemap, e-mail menjadi
+  email.
+- Angka pencari kerja di grafik tampil tepat seperti di Tableau ("Angka tepat seperti Tableau"), di halaman publik maupun
+  untuk yang login. Caranya sakelar "Angka Tepat tanpa Penyamaran" di dataset tentang orang: hanya Admin yang bisa
+  menyalakannya, bawaannya mati, dan setiap perubahannya tercatat. Nilai terkecil dan terbesar tetap tidak tersedia, dan
+  tabel baris rinci tetap disamarkan. Aturan yang dilonggarkan dicatat di `AGENTS.md` bagian 6.
+  _Job-seeker figures in charts are exact as in Tableau, for visitors and members alike, through an admin-only switch
+  per dataset about people, off by default and logged; no smallest or largest value, detail rows stay masked; the
+  loosened rule is recorded in AGENTS.md section 6._
+- Hak baca lama akun pemilik view atas tabel lowongan lama dicabut di skrip 18, tetapi hanya bila tidak ada view lain yang
+  masih memakainya; bila masih dipakai, skrip hanya menulis PERIKSA dan tidak mencabut apa pun.
+  _The view owner's old read right on the old vacancy table is revoked in script 18, only when no other view still uses
+  that table; otherwise the script writes PERIKSA and revokes nothing._
+- Peta berupa peta Indonesia sungguhan dengan batas 38 provinsi, yang bisa diperbesar dan digeser. Batas provinsinya dari
+  sumber berlisensi CC BY (sumbernya ditulis di bawah peta) sampai peta BIG tersedia, dan negara tetangga serta laut
+  berwarna abu-abu.
+  _Maps show real borders of the 38 provinces, with zoom and pan; CC BY borders, credited under the map, until BIG's are
+  available; neighbouring countries and the sea in grey._
+- Tiga dashboard Tableau dibangun ulang mengikuti rekomendasi: status aktif pencari kerja memakai kolom status terbaru
+  dengan tanggalnya, lowongan aktif dihitung terhadap tanggal data, Total Postingan menghitung baris, nama wilayah
+  dirapikan di view SQL, nilai kosong dibuang dengan cara yang sama dan jumlah "Tidak Ada Data" tetap terlihat, daftar
+  panjang menampilkan 10 teratas dengan "Lihat Semua", kekeliruan Tableau dibetulkan, angka Sakernas dihitung dari datanya,
+  dan 19 widget kecil tidak dibuat ulang.
+  _The three Tableau dashboards are rebuilt as recommended: newest status column with its date, active vacancies against
+  the data date, Total Postingan counts rows, regions tidied in SQL views, empty values dropped alike with the "Tidak Ada
+  Data" count visible, top 10 with "Lihat Semua", Tableau's mistakes fixed, Sakernas figures computed, the 19 small
+  widgets not rebuilt._
+- Dashboard green job setara IPK Hijau dengan angka dan rumus yang sama: satu tahun (terbaru sebagai bawaan), ejaan KBJI
+  yang ganda disatukan ke ejaan baku, nama pemberi kerja tampil di "10 Pemberi Kerja Teratas" dengan ejaan yang paling
+  sering, dan tabel publiknya tanpa kolom nama pemberi kerja.
+  _The green job dashboard matches IPK Hijau's figures and formulas: one year, newest by default; double KBJI spellings
+  merged; employer names in the top 10 with their most frequent spelling; no employer column in the public table._
+- Negara tetangga di peta digambar dari Natural Earth skala 1:50 juta (domain publik), dipotong ke sekitar Indonesia
+  dan diperkecil di bawah 100 KB (15 negara, 41 KB). Sumbernya disebut di bawah peta walau tidak diwajibkan.
+  _Neighbouring countries come from Natural Earth at 1:50 million (public domain), cut to the area around Indonesia and
+  kept under 100 KB (15 countries, 41 KB); credited under the map although no credit is required._
+- Kuning dan oranye bawaan grafik digelapkan sedikit sampai kontrasnya 3:1 di atas latar putih, juga di tampilan biasa:
+  `#eda100` menjadi `#c6870a`, `#ee7430` menjadi `#ea702c`. Warna tema gelapnya tetap.
+  _The default amber and orange are darkened just enough to reach 3:1 on white, in the normal view too; the dark steps
+  stay._
+- Admin bisa mencentang "Sertakan NIK dan Nama Asli" pada pengajuan unduhannya sendiri; pilihannya tercatat.
+  _Administrators may tick real NIK and names on their own download requests; the choice is logged._
+- Setiap halaman punya jejak navigasi di atas judulnya, supaya judul selalu di tinggi yang sama. Halaman akun memakai
+  langkah "Akun Saya", dan halaman Administrasi berawal dari "Administrasi", yang menuju Pengajuan Tayang.
+  _Every page has a breadcrumb row above its title, so titles always sit at the same height; account pages start at "Akun
+  Saya" and administration pages at "Administrasi", which leads to the publishing requests._
+- Empat fitur untuk dashboard Tableau dibangun di v0.2.0: tombol Lihat Semua di grafik 10 teratas, jenjang waktu
+  otomatis (per tahun bila banyak tahun, per bulan bila satu tahun), awalan dan akhiran angka per bahasa ("juta" dan
+  "million"), dan label angka per ukuran di grafik dengan beberapa ukuran.
+  _Four features for the Tableau dashboards are built in v0.2.0: See All under top-10 charts, an automatic time grain,
+  number prefixes and suffixes per language, and value labels per figure._
+- Dashboard Tableau dan Lowongan Hijau dikirim sebagai berkas siap impor. Pengembang menyusunnya di komputer sendiri
+  dengan data karangan yang bentuknya sama dengan view di server; Pemilik membuat datasetnya di server menurut panduan,
+  lalu memakai Impor dari Berkas. Pengembang tidak menyambung ke database server.
+  _The dashboards come as import files built locally on made-up data shaped like the server's views; the owner creates
+  the datasets by the guide and imports the files. Nobody connects to the server's database._
+- Tabel baris rinci di dashboard Kebutuhan Tenaga Kerja tampil ke publik lengkap dengan nama perusahaan dan tautan
+  sumber lowongannya, berbeda dengan tabel publik Lowongan Hijau. Deskripsi dan benefit tetap tidak ada.
+  _The public vacancy table shows company names and source links, unlike the green job table; description and benefits
+  stay out._
+- Ringkasan pencari kerja mengikuti usul rencana: daftar panjang (sekolah, jurusan, pelatihan) dihitung per tahun dan
+  nilai di bawah 10 orang digabung ke "Lainnya", keterampilan hanya 100 teratas, dan isian "TIDAK ADA" dianggap kosong.
+  Keputusan lain di rencana dashboard bagian 6 mengikuti usulnya.
+  _Job-seeker summaries follow the plan: long lists per year with values under ten merged into "Lainnya", the top 100
+  skills, "TIDAK ADA" as empty; the plan's other open points follow its proposals._
+
+## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
+
+Pemilik meminta sesi ini memutuskan sendiri tanpa bertanya, lalu melaporkan alasannya.
+_The owner asked this session to decide without asking, then report the reasons._
+
+- Nomor rilisnya v0.2.0, bukan "v2.0". Angka pertama 0 berarti aplikasi belum dinyatakan versi resmi 1.0.0, angka kedua
+  naik karena ada fitur baru, dan angka ketiga untuk perbaikan kecil. "v2.0" akan menandakan perubahan besar yang
+  memerlukan langkah pasang baru.
+  _The release is v0.2.0, not "v2.0": major 0 means before the first official 1.0.0, the minor number counts feature
+  releases, the patch number small fixes; "v2.0" would announce a break that needs new install steps._
+- Angka batang di grafik batang dan garis selalu ditulis di atas garis, juga dengan sakelar lama Tulis Angkanya di
+  Grafik. Maknanya tidak berubah; garis hanya tidak lagi menutupi angkanya.
+  _Bar figures in bar-and-line charts always sit above the line, the old switch included; the meaning is unchanged, the
+  line just no longer covers them._
+- Angka yang diperpendek supaya muat tidak boleh menjadi 0 bila nilainya bukan 0. Bila tidak muat, angkanya tidak ditulis
+  dan tetap ada di tabel serta keterangan kursor. Sumbu angka dimulai dari 0 tanpa satuan.
+  _A shortened figure never turns into a zero that is not one; when it does not fit it is left out and stays in the table
+  and tooltip. Number axes start at a plain 0._
+- Pengaturan memori MariaDB untuk baris rinci pencari kerja (256 MB untuk tabel sementara) ditulis sebagai langkah pilihan
+  di panduan pasang, bukan wajib. Aplikasi berjalan tanpanya, hanya lebih lambat, sedangkan sisa memori server bersama
+  perlu dilihat dulu.
+  _The MariaDB memory setting for job-seeker detail rows is an optional install step: the app works without it, only
+  slower, and the shared server's free memory must be checked first._
+- Data yang menyamarkan kelompok kecil tidak punya daftar Lihat Semua. Tiga celah yang ditemukan peninjau ditutup,
+  tetapi uji acak pada 1.490 tabel karangan menunjukkan bahwa menyandingkan grafik dengan daftarnya kadang masih membuka
+  satu kelompok kecil. Aturan perlindungan tidak boleh dilonggarkan tanpa Pemilik, jadi daftarnya ditiadakan di data itu.
+  Data pencari kerja yang Angka Tepat-nya dinyalakan tetap punya daftar. Celah lama yang tidak memerlukan daftar dicatat
+  di `HANDOFF.md` untuk diputuskan Pemilik.
+  _Data that hides small groups has no See All list: the three reported gaps are closed, but a random test on 1,490 made-up
+  tables showed that a chart beside its list can still reveal a small group now and then, and the protection may not be
+  loosened without the owner. Job-seeker data with exact figures keeps its list; older gaps that need no list wait in
+  HANDOFF.md for the owner._
+- Gambar header dashboard Tableau tidak dipakai ulang. Ukurannya hanya 985 x 120 piksel sehingga buram di layar 1536
+  piksel ke atas, dan judul serta "Februari 2026" tertanam di gambarnya sehingga tidak bisa diterjemahkan atau
+  diperbarui. Penggantinya banner berwarna yang mengikuti palet dashboard, dengan logo resmi Kemnaker (berkas vektor)
+  dan Pasker ID (gambar PNG tajam tanpa kehilangan mutu) di atas pelat putih. Pemilik tetap bisa mengunggah foto sendiri
+  sebagai banner.
+  _The Tableau header pictures are not reused: at 985 x 120 pixels they blur on wide screens, and their title and month
+  are baked in. Instead the banner takes the dashboard's colours and shows the official logos on a white plate: the
+  Kemnaker emblem as a vector file, the Pasker ID wordmark as a sharp lossless PNG; the owner can still upload a photo._
+- Delapan belas grafik kecil di halaman Informasi Pasar Kerja dibuatkan padanannya di berkas dashboard, masing-masing
+  satu item yang bisa ditayangkan dan disematkan. Kode situs itu bukan bagian repo ini, jadi penggantian iframe-nya
+  dijelaskan langkah demi langkah di panduan Pemilik.
+  _The eighteen small charts on the labour market page get counterparts in the dashboard files, one embeddable item each;
+  that site's code is not in this repo, so the swap is explained step by step in the owner's guide._
+- Pemilik meminta dashboard yang lebih berwarna dan memakai logo yang sesuai. Spanduk kini mengikuti susunan warna
+  dashboard (Biru Pasker tetap seperti sebelumnya), ada susunan Ungu yang dekat dengan dashboard Tableau lowongan, dan
+  kartu bisa Berwarna Lembut atau diberi warna sendiri. Logo Kemnaker dan Pasker ID tampil di atas pelat putih, karena
+  warna dan bentuk logo resmi tidak boleh diubah, termasuk di tema gelap. Warna kartunya dibuat lembut supaya semua
+  tulisan tetap paling sedikit 4,5:1; uji otomatis memeriksanya untuk setiap warna, terang dan gelap. Logo dan warna
+  kartu mati sebagai bawaan; yang langsung terlihat berubah hanya spanduk dashboard bersusunan warna selain Biru Pasker.
+  _The owner asked for more colour and the right logos: banners follow the dashboard's colour set (Pasker blue as
+  before), a Purple set close to the Tableau vacancy dashboard, and cards in a soft colour or one of their own. The
+  Kemnaker and Pasker ID logos stand on a white plate because official logos may not be recoloured or reshaped, dark
+  theme included. Tints stay soft so every text keeps 4.5:1, which a test checks for every colour, light and dark. Logos
+  and card colours are off by default; the only change seen at once is the banner of dashboards with a colour set other
+  than Pasker blue._
+- Dashboard kecil untuk halaman Informasi Pasar Kerja dibuat setinggi sekitar 610 sampai 630 piksel, bukan 427 piksel
+  seperti grafik Tableau. Sepuluh batang, judul, sumber, dan tombol tidak muat di 427 piksel tanpa digeser di dalam
+  kotaknya, dan batang yang diperkecil sulit dibaca. Kotak di situs itu ikut memanjang karena kodenya memakai Tinggi
+  Embed Mengikuti Isi. Dashboard kecil tidak memakai spanduk dan logo, karena halaman tempatnya dipasang sudah membawa
+  identitasnya sendiri.
+  _The small dashboards for the labour market page are about 610 to 630 pixels high, not Tableau's 427: ten bars, a
+  title, the source and buttons do not fit 427 pixels without scrolling inside the box, and shrunken bars are hard to
+  read. The site's boxes grow with them through "Mengikuti Isi". They carry no banner or logos, as the host page
+  already carries its own._
+- Di HP, grafik dengan sepuluh kategori kini muat tanpa digeser: tiap kolom boleh selebar 21 piksel (sebelumnya 26) dan
+  namanya dimiringkan 60 derajat. Daftar donat pindah ke bawah lingkaran bila nama di sampingnya akan terpotong. Alat
+  dashboard yang lebih dari enam tombol menjadi dua baris, dan tab halaman pindah ke baris kedua.
+  _On phones ten categories now fit without scrolling: 21 pixels per column (was 26), names at 60 degrees. A donut's
+  list moves below the ring where names beside it would be cut; more than six tools take two rows; page tabs wrap._
+- Spanduk Biru Pasker: cahaya hijau toska di pojok kanan atas dibiarkan seperti sebelumnya, karena tulisan tidak pernah
+  sampai ke sana (diukur paling rendah 4,59:1 di HP 375 piksel dan 5,14:1 di 298 piksel). Bayangan di atas foto dibuat
+  sama pekatnya dengan susunan warna lain (0,9, 0,8, 0,7), karena di HP deskripsinya melintasi sisi kanan yang tadinya
+  hanya 0,4, sehingga tulisan putih turun ke sekitar 2,3:1 di atas foto yang terang.
+  _Pasker blue banner: the teal glow in the top right corner stays, as no text reaches it (at worst 4.59:1 on a 375 pixel
+  phone, 5.14:1 at 298). The shade over a photo now matches the other colour sets (0.9, 0.8, 0.7): on phones the
+  description crossed its right end, which at 0.4 left white text at about 2.3:1 over a light photo._
+- Warna Angka pada kartu angka bisa diubah dan dihapus di penyusun grafik, karena warna itu bisa datang dari berkas impor
+  dan semua yang bisa dibuat harus bisa diubah.
+  _A key figure's colour can be changed and removed in the chart builder, since imported files may bring one and
+  whatever can be made must be changeable._
+- Pembaruan pertama dari v0.1.1 ikut membuat kunci kata sandi koneksi. `./update.sh` di server masih menjalankan
+  skrip versi 0.1.1, yang hanya memanggil langkah build dari kode baru, jadi kuncinya kini dibuat di langkah build itu
+  bila belum ada. Tanpa ini, kunci baru muncul pada pembaruan berikutnya, dan sampai saat itu kata sandi koneksi yang
+  diketik tidak bisa disimpan. Uji pemasangan di GitHub memeriksanya.
+  _The first update from v0.1.1 makes the connection key too: the server's update.sh still runs the 0.1.1 script, which
+  only calls the build step of the new code, so the build now makes a missing key. Otherwise the key would only come
+  with the next update, and typed connection passwords could not be saved until then. The installation test checks
+  it._
+- Di HP dan tablet, tabel yang terpotong oleh kartunya mendapat tinggi untuk semua barisnya, asalkan kartunya paling
+  banyak menjadi dua kali lebih tinggi; tabel yang lebih panjang tetap digulir di dalam kartunya. Di laptop ukuran
+  pilihan penyunting tidak berubah. Grafik yang hanya kurang paling banyak 6 piksel digambar sedikit lebih rapat, bukan
+  digulir. Kartu angka di HP tetap setinggi versi laptop: isinya utuh, dan memendekkannya akan mengubah tinggi 18 kotak
+  embed yang sudah diukur.
+  _On phones and tablets a table its card cuts off gets the height for all its rows, as long as the card at most
+  doubles; longer tables keep scrolling inside the card. Laptops keep the editor's sizes. A chart at most 6 pixels short
+  is drawn a little tighter instead of scrolling. Key figure cards keep their laptop height on phones: nothing is cut,
+  and shortening them would change the measured height of the 18 embedded boxes._
+- Ke-18 dashboard kecil ditayangkan lewat perintah `--tayangkan-kecil` di folder pemasangan, setelah Pemilik mencocokkan
+  angkanya dan mengetik YA. Dengan tangan ada sekitar 140 pengaturan di 18 halaman, dan satu salah pilih langsung
+  terlihat di halaman Pasker ID. Kode embed ke-18 kotak ditulis ke satu berkas, urut seperti di halaman itu. Empat
+  dashboard besar tetap ditayangkan Pemilik sendiri setelah diperiksa.
+  _The 18 small dashboards are published by the setup folder's --tayangkan-kecil command once the owner has checked
+  the figures and typed YA: by hand that is about 140 settings on 18 pages, and one slip shows on the Pasker ID page.
+  Their embed codes go into one file, in the page's order. The owner publishes the four big dashboards after checking
+  them._
+- Dua dashboard kecil diberi nama yang benar dalam kedua keadaannya: Tren Lowongan Kerja (sebelumnya "Tren Lowongan
+  Kerja per Bulan") dan Tren Pencari Kerja Terdaftar (sebelumnya "Pencari Kerja Terdaftar per Tahun"). Grafiknya per
+  tahun bila semua tahun dipilih dan per bulan bila satu tahun dipilih. Judul kotaknya di halaman Pasker ID disarankan
+  ikut diganti oleh pengelola halaman itu.
+  _Two small dashboards got names that hold either way: Tren Lowongan Kerja (was "... per Bulan") and Tren Pencari
+  Kerja Terdaftar (was "... per Tahun"); their chart is yearly for all years and monthly for one. The Pasker ID page's
+  own box headings are best renamed by its editors._
+- Pilihan saat menata ulang keempat dashboard: Struktur Ketenagakerjaan memakai susunan warna Laut, dengan kartu merah
+  muda untuk Penduduk Bekerja dan ungu muda untuk Pengangguran; dashboard kecil bertema Terang walaupun HP pengunjung
+  bermode gelap, karena halaman Pasker ID berlatar terang; dashboard kecil tidak tampil di galeri, supaya galeri berisi
+  empat dashboard besar; dan kotak Tren menampilkan semua tahun sebagai bawaan, supaya totalnya sama dengan kotak Total
+  di sebelahnya.
+  _Choices made restyling the four dashboards: Struktur Ketenagakerjaan uses the Sea colour set, with pink cards for
+  the employed and lavender for the unemployed; small dashboards stay light even when a visitor's phone is dark, as the
+  Pasker ID page is light; they stay out of the gallery, which keeps the four big dashboards; and the trend boxes start
+  with all years, so their total matches the Total box beside them._
+- Tiga celah penyamaran kelompok kecil ditutup tanpa melonggarkan aturannya:
+  1. Total berjalan tidak pernah menampilkan angka yang salah. Dari kelompok tersembunyi pertama sampai sebelum titik
+     terakhir, titiknya kosong. Titik terakhir menampilkan total sebenarnya hanya bila grafik menurut kolom lainnya
+     juga menampilkannya. Harganya: pada grafik dengan banyak kelompok kecil, sekitar separuh titiknya kosong.
+  2. Grafik dengan dua kolom atau lebih ikut menyembunyikan kelompok yang disembunyikan grafik per satu kolomnya, untuk
+     jumlah orang maupun angka lain.
+  3. Pada grafik dua kolom, kelompok yang sendirian di barisnya tidak dipilih sebagai penyamar tambahan, karena
+     totalnya sudah terlihat di grafik satu kolom. Aturan ini tidak dipakai untuk tiga kolom, karena di sana justru
+     membuka lebih banyak kelompok.
+  Uji acak dengan data karangan: titik total berjalan yang salah turun dari 5.535 menjadi 0, dan tabel jarang yang masih
+  bisa dibuka turun dari 38 menjadi 15 dari 1.500. Sisa celahnya, yaitu grafik tiga kolom dan Lainnya pada 10 teratas,
+  menunggu keputusan Pemilik di `HANDOFF.md`. Data pencari kerja di keempat dashboard memakai Angka Tepat, jadi tidak
+  terpengaruh.
+  _Three gaps in hiding small groups are closed without loosening the rule: a running total is never wrong (empty from
+  the first hidden group, the true total at the end only where the chart by the other fields shows it too, at the
+  price of about half the points in charts with many small groups); charts with two or more fields also hide what
+  their one-field charts hide, for people and other figures; and on two-field charts a group alone in its line is not
+  picked as extra cover, which on three fields would open more groups, so it is not used there. Random made-up tables:
+  wrong running-total points 5,535 to 0, sparse tables still open 38 to 15 of 1,500. What is left, three-field charts
+  and Lainnya in top-10 charts, waits for the owner in HANDOFF.md. The four dashboards' job-seeker data uses exact
+  figures and is not affected._
+
 Keputusan di bawah ini diambil saat membangun versi 0.1.0, atas permintaan Pemilik untuk memilih sendiri lalu
 melaporkannya. Yang masih menunggu jawaban Pemilik ada di `HANDOFF.md`.
 _The decisions below were taken while building 0.1.0, because the owner asked for choices to be made and reported. What
@@ -34,9 +300,13 @@ still waits for an answer is in HANDOFF.md._
 | Data baru yang barisnya berkurang 10% atau lebih ditahan sampai disetujui. _A much smaller snapshot waits for approval._ | Data yang terkirim sebagian tidak sempat tampil ke publik. _Half a delivery never reaches the public._ |
 | Kelompok kecil disamarkan, juga di pilihan saringan; kolom pribadi tidak pernah disimpan. _Small groups are masked, personal columns never stored._ | Angka kecil bisa menunjuk satu orang (UU PDP). _A small figure can point at one person._ |
 | Kelompok kecil tidak disebut sama sekali, dan "terlalu sedikit" terlihat sama dengan "tidak ada". _Small groups are left out, names too; too few looks like none._ | Nama kelompoknya, atau jawaban yang berbeda, sudah memberi tahu bahwa orangnya ada. _A name or a different answer already tells that somebody is there._ |
-| Di halaman publik jumlah orang dibulatkan ke kelipatan 5; pengguna yang masuk melihat angka tepat. _Visitors see people in fives, signed-in people see exact figures._ | Selisih dua saringan tidak menunjuk satu orang. Ini memperkecil risiko, bukan jaminan terhadap ribuan pertanyaan gabungan; karena itu ada batas beban per alamat. _The difference between two filters no longer points at one person; it lowers the risk and is no proof against thousands of combined questions, hence the limit per address._ |
+| Di halaman publik jumlah orang dibulatkan ke kelipatan 5; pengguna yang masuk melihat angka tepat. Dataset yang angka tepatnya dinyalakan Admin tidak dibulatkan dan tidak menyembunyikan kelompok kecil (keputusan Pemilik 22 Desember 2026). _Visitors see people in fives, signed-in people see exact figures; a dataset an administrator switched to exact figures is neither rounded nor masked (owner, 22 December 2026)._ | Selisih dua saringan tidak menunjuk satu orang. Ini memperkecil risiko, bukan jaminan terhadap ribuan pertanyaan gabungan; karena itu ada batas beban per alamat. _The difference between two filters no longer points at one person; it lowers the risk and is no proof against thousands of combined questions, hence the limit per address._ |
 | Nilai terkecil dan terbesar tidak tersedia untuk data orang. _No smallest or largest value for data about people._ | Keduanya selalu milik satu orang. _Each of them is one person._ |
-| Baris rinci hanya dengan izin, keperluan tertulis, dan masa berlaku; tidak pernah di halaman publik. Setiap halamannya tercatat. _Detail rows need permission and a purpose; every page is logged._ | Pimpinan tetap bisa melihatnya, dan selalu jelas siapa membuka apa. _Leaders can look; access is recorded._ |
+| Baris rinci hanya dengan izin, keperluan tertulis, dan masa berlaku; di halaman publik hanya tabel dashboard yang dinyalakan untuk publik (keputusan Pemilik 22 Desember 2026). Setiap halaman data orang tercatat. _Detail rows need permission and a purpose; in public only a dashboard table switched on for it (owner, 22 December 2026); every page about people is logged._ | Pimpinan tetap bisa melihatnya, dan selalu jelas siapa membuka apa. _Leaders can look; access is recorded._ |
+| Tabel publik hanya untuk data yang baris rincinya sudah terbuka bagi anggota ruang kerja, paling dalam 1.000 halaman, tanpa pencarian di kolom yang tidak tampil. _A public table needs rows already open to members, goes 1,000 pages deep at most, and searches only shown columns._ | Publik tidak boleh melihat lebih dari anggota ruang kerja, dan seluruh data tidak bisa disalin halaman demi halaman. _The public never sees more than members, and the whole data cannot be copied page by page._ |
+| Baris rinci yang dibaca langsung dari tabel sumber memakai perapian yang sama dengan salinan data, juga untuk pencarian; urutannya mengikuti kunci tabel dan tidak bisa diurutkan ulang. _Rows read from a source table get the same clean-up as the copy, searches too; they keep the table's key order._ | Tabel di bawah grafik harus menyebut nama yang sama dengan grafiknya, dan mengurutkan jutaan baris tiap halaman terlalu berat. _The table must name things as the chart does; sorting millions of rows per page is too heavy._ |
+| Data orang di Tingkat 1 tampil sebagai kelompok berisi paling sedikit 10 orang; baris yang tampak sama setelah disamarkan digabung dan jumlahnya dijumlahkan. _Level 1 sees groups of at least ten; rows that look alike once masked are merged and added up._ | Tanpa digabung, jumlah setiap kelompok kecil tetap terbaca. _Unmerged, the count of every small group could still be read._ |
+| Berkas unduhan tidak memuat NIK dan nama kecuali "Sertakan NIK dan Nama Asli" dicentang Admin. _Files leave out NIK and names unless an admin ticks it._ | Berkas mudah berpindah tangan, jadi bawaannya yang paling aman. _Files travel; the default is the safest._ |
 | Hanya data berstatus TERBUKA yang boleh tayang; data baru selalu mulai TERBATAS. _Only open datasets may be public._ | Lupa mengatur tidak berakibat bocor. _Forgetting a setting leaks nothing._ |
 | Sumber baru berupa MariaDB, CSV, dan Excel. _MariaDB, CSV and Excel first._ | Itu yang dipakai sekarang; lainnya menyusul bila ada kebutuhannya. _That is what is in use today._ |
 | Baris jumlah di berkas Excel dan CSV dibuang hanya bila terbukti sama dengan penjumlahan baris di atasnya; yang meragukan tetap disimpan dan ditunjukkan. _Totals in a file are left out only when they add up; doubtful ones stay and are pointed out._ | Jumlah yang ikut tersimpan menggandakan semua angka, sedangkan data yang hilang diam-diam lebih sulit ketahuan. _A stored total doubles every figure, and data that vanishes silently is harder to notice._ |
@@ -68,8 +338,11 @@ still waits for an answer is in HANDOFF.md._
 |---|---|
 | Grafik dibuat dengan memilih dari panel, bukan menyeret kolom. _Choosing from a panel instead of dragging fields._ | Lebih mudah dipelajari, dan bisa dipakai dengan papan ketik maupun layar sentuh. _Easier to learn; works with keyboard and touch._ |
 | Susunan tablet dan HP mengikuti susunan laptop. _Tablet and phone layouts follow the laptop layout._ | Penyunting cukup menyusun satu kali. _One layout to maintain._ |
-| Peta memakai kotak sama besar untuk 38 provinsi. _A tile map of the 38 provinces._ | DKI Jakarta terbaca semudah Papua, dan tidak ada soal izin pakai peta. _Small provinces stay readable; no map licence needed._ |
-| Paling banyak delapan warna, sisanya "Lainnya"; warna mengikuti nama, bukan urutan. _Eight colours at most; colour follows the name._ | Tetap terbaca oleh orang buta warna, dan warna tidak berpindah saat disaring. _Readable with colour blindness; colours never jump._ |
+| Peta menggambar batas 38 provinsi; kotak sama besar tetap bisa dipilih (keputusan Pemilik 22 Desember 2026, menggantikan peta kotak saja). _A map of the 38 provinces' borders; equal squares stay a choice (owner, 22 December 2026, replacing the tile map alone)._ | Pemilik ingin peta sungguhan, sedangkan kotak sama besar tetap berguna agar DKI Jakarta terbaca semudah Papua. _The owner wants a real map; squares keep small provinces readable._ |
+| Delapan warna bawaan dengan urutan tetap, sisanya "Lainnya"; warna mengikuti nama, bukan urutan. Penyunting boleh memilih warna lain, juga kode warna sendiri. _Eight default colours in a fixed order; colour follows the name; editors may choose other colours, their own codes too._ | Bawaannya tetap terbaca oleh orang buta warna dan tidak berpindah saat disaring, sedangkan warna resmi sebuah program tetap bisa dipakai. _The defaults stay readable with colour blindness and never jump; a programme's own colours remain possible._ |
+| Grafik, dashboard, dan cerita data dibawa ke ruang kerja lain lewat berkas JSON (**Unduh Berkas** dan **Impor dari Berkas**). Datanya dicocokkan menurut nama atau tabel sumber, dan semuanya masuk sebagai draf. _Charts, dashboards and stories move between workspaces as a JSON file, matched to data by name or source table, always as drafts._ | Ruang kerja lain tidak perlu menyusun ulang, dan penayangan tetap lewat persetujuan. _No rebuilding elsewhere; publishing still needs approval._ |
+| Tabel baris rinci tanpa judul sendiri disebut "Baris Rinci" di halaman publik. _A detail-row table without its own title is called "Baris Rinci" in public._ | Halaman publik hanya mengenal data lewat label sumbernya, jadi nama data internal tidak pernah tampil. _Public pages know a dataset only by its source label._ |
+| Tabel baris rinci tidak tampil sama sekali bagi yang tidak punya izin, dan isi di bawahnya merapat. _A detail-row table is simply not there for those without permission; what follows closes up._ | Pesan "tidak ada izin" di tengah dashboard membingungkan pimpinan yang membacanya. _A "no permission" message in the middle of a dashboard only confuses its reader._ |
 | PNG, PDF, Excel, dan CSV dibuat di browser, selalu dengan warna terang. _Files are made in the browser, always in light colours._ | Server tidak terbebani, isinya sama dengan yang dilihat, dan hasil cetaknya terbaca. _No load on the server; files match the screen and print well._ |
 | Kartu angka membesar mengikuti isinya, dan susunan mengikuti ukuran teks, bukan hanya lebar layar. _Key figure cards grow with their text; the layout follows the text size too._ | Tulisan tidak menutupi angka di HP kecil atau saat teks dibesarkan. _Words never cover a figure on a small phone or with larger text._ |
 | Angka di grafik batang dan garis tidak tampil bila tidak diminta penyunting. _Figures on bars and lines are off until an editor asks._ | Angka yang berdesakan sulit dibaca; nilainya selalu ada di keterangan kursor dan tabel. _Crowded figures are hard to read._ |

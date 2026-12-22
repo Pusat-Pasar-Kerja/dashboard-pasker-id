@@ -37,6 +37,7 @@ import {
 import { useLocale } from '../../i18n/use-locale'
 import { apiErrorText } from '../../lib/api-errors'
 import { formatDateTime, formatShortDateTime } from '../../lib/format'
+import { ADMIN_HOME } from '../../lib/home'
 import { useDataSource } from '../../services/use-data-source'
 
 const FILTERS = ['OPEN', 'RESOLVED', 'DISMISSED', 'ALL'] as const
@@ -371,7 +372,14 @@ export function AdminRecoveryPage() {
 
   return (
     <>
-      <PageHeader title={t('recovery.admin.title')} subtitle={t('recovery.admin.subtitle')} />
+      <PageHeader
+        title={t('recovery.admin.title')}
+        subtitle={t('recovery.admin.subtitle')}
+        crumbs={[
+          { label: t('nav.adminSection'), to: ADMIN_HOME },
+          { label: t('recovery.admin.title') },
+        ]}
+      />
       <div className="space-y-6">
         <p className="flex gap-2 rounded-xl bg-info-soft p-3 text-sm text-info">
           <BellRing aria-hidden="true" className="mt-0.5 size-4 shrink-0" />

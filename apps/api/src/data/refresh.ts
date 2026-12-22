@@ -1,4 +1,10 @@
-import { fieldLabel, type SnapshotDto, type SnapshotStatus, type UserRef } from '@dashboard/shared'
+import {
+  fieldLabel,
+  type LostCells,
+  type SnapshotDto,
+  type SnapshotStatus,
+  type UserRef,
+} from '@dashboard/shared'
 import { createHash } from 'node:crypto'
 import { extname } from 'node:path'
 import type { Pool } from 'mysql2/promise'
@@ -28,6 +34,7 @@ import {
 import type { PrivateStorage } from '../files/storage.js'
 import { writeSystemAudit } from '../lib/audit.js'
 import type { SettingsService } from '../settings/service.js'
+import { openPassword, passwordBinding } from './connection-password.js'
 import { readSource, tableSelect, type SourceAccess } from './mariadb.js'
 import { DataProblem, rawKeys, readDataFile, type RawTable } from './raw.js'
 import { loadMeta, type DataService, type DatasetMeta } from './service.js'
@@ -57,11 +64,13 @@ export async function sourceAccess(
   const row = await selectOne<{
     config_json: unknown
     secret_name: string | null
+    password_encrypted: string | null
     is_active: number
     connection_kind: string
   }>(
     db,
-    'SELECT config_json, secret_name, is_active, connection_kind FROM data_connections WHERE id = ?',
+    `SELECT config_json, secret_name, password_encrypted, is_active, connection_kind
+       FROM data_connections WHERE id = ?`,
     [connectionId],
   )
   if (!row || row.connection_kind !== 'MARIADB' || Number(row.is_active) !== 1) {
@@ -76,9 +85,33 @@ export async function sourceAccess(
     settings.database.toLowerCase() === own.database.toLowerCase() &&
     (settings.host === own.host || (LOOPBACK.has(settings.host) && LOOPBACK.has(own.host))) &&
     settings.port === own.port
+  return {
+    config: settings,
+    password: passwordOf(row, settings, config),
+    own: own?.database,
+    shared,
+  }
+}
+
+/**
+ * A password typed on the website comes first; otherwise the older way, the name of a SOURCE_
+ * setting on the server. Typing one also drops that name (routes/admin.ts).
+ */
+function passwordOf(
+  row: { secret_name: string | null; password_encrypted: string | null },
+  settings: SourceAccess['config'],
+  config: AppConfig,
+): string {
+  if (row.password_encrypted !== null) {
+    const key = config.connectionKey()
+    if (!key) throw new DataProblem('SOURCE_PASSWORD_KEY_MISSING')
+    const password = openPassword(row.password_encrypted, key, passwordBinding(settings))
+    if (password === null) throw new DataProblem('SOURCE_PASSWORD_UNREADABLE')
+    return password
+  }
   const password = row.secret_name ? config.sourceSecret(row.secret_name) : null
   if (password === null) throw new DataProblem('SOURCE_SECRET_MISSING', row.secret_name ?? '')
-  return { config: settings, password, own: own?.database, shared }
+  return password
 }
 
 const DATE_NAME = /tanggal|tgl|periode|date|bulan|waktu/
@@ -195,7 +228,7 @@ export class Refresher {
     if (!meta) throw new DataProblem('INTERNAL')
     const raw = options.raw ?? (await this.readRaw(meta))
     if (raw.rows === 0) throw new DataProblem('EMPTY')
-    const { table, dropped, added } = shape(meta, raw)
+    const { table, dropped, added, lost } = shape(meta, raw)
     if (table.rows === 0) throw new DataProblem('EMPTY')
 
     const file = await encodeTable(table)
@@ -204,7 +237,9 @@ export class Refresher {
     const asOf = options.asOf ?? guessAsOf(table, Math.floor(Date.now() / DAY_MS))
     const before = meta.snapshot?.rows ?? null
     const change = before ? ((table.rows - before) / before) * 100 : null
-    const held = change !== null && change <= -meta.drop_alert_percent
+    const lostBefore = meta.snapshot ? await this.lostCellsOf(meta.snapshot.id) : null
+    const held =
+      (change !== null && change <= -meta.drop_alert_percent) || newlyLost(lost, lostBefore)
     const status: SnapshotStatus = held ? 'HELD' : 'READY'
 
     await withTransaction(this.pool, async (conn) => {
@@ -221,7 +256,7 @@ export class Refresher {
         `UPDATE dataset_snapshots
             SET status_code = ?, current_dataset_id = ?, data_as_of = ?, file_path = ?,
                 file_format = 'DPC1', file_bytes = ?, checksum_sha256 = ?, row_count = ?,
-                row_change_percent = ?, finished_at = UTC_TIMESTAMP(3)
+                row_change_percent = ?, lost_cells_json = ?, finished_at = UTC_TIMESTAMP(3)
           WHERE id = ?`,
         [
           status,
@@ -232,6 +267,7 @@ export class Refresher {
           createHash('sha256').update(file).digest('hex'),
           table.rows,
           change === null ? null : Math.max(-99999, Math.min(99999, change)).toFixed(2),
+          JSON.stringify(meta.is_people ? lost.map((l) => ({ ...l, examples: [] })) : lost),
           snapshotId,
         ],
       )
@@ -255,6 +291,16 @@ export class Refresher {
     if (!held) this.data.store.put(path, table)
     await this.keepNewest(datasetId)
     return { snapshotId, status, dropped }
+  }
+
+  /** What the copy in use could not read; null for copies made before this was recorded. */
+  private async lostCellsOf(snapshotId: string): Promise<LostCells[] | null> {
+    const row = await selectOne<{ lost_cells_json: unknown }>(
+      this.pool,
+      'SELECT lost_cells_json FROM dataset_snapshots WHERE id = ?',
+      [snapshotId],
+    )
+    return lostCellsFrom(row?.lost_cells_json ?? null)
   }
 
   /** Use a held or older snapshot from now on. */
@@ -322,7 +368,7 @@ interface NewField {
 export function shape(
   meta: Pick<DatasetMeta, 'fields' | 'prep_steps' | 'is_people' | 'people_field_key'>,
   raw: RawTable,
-): { table: Table; dropped: string[]; added: NewField[] } {
+): { table: Table; dropped: string[]; added: NewField[]; lost: LostCells[] } {
   const keys = rawKeys(raw.headings)
   const dropped: string[] = []
   const columns = new Map<string, Column>()
@@ -344,14 +390,47 @@ export function shape(
   const cleaned = applySteps(makeTable(raw.rows, columns), meta.prep_steps)
   const known = new Map(own.map((f) => [f.key, f]))
   const added: NewField[] = []
+  const lost: LostCells[] = []
   const out = new Map<string, Column>()
   for (const [key, column] of cleaned.columns) {
     const field = known.get(key)
     const type = field?.type ?? guessType(column)
-    if (!field) added.push({ key, label: fieldLabel(labels.get(key) ?? key), type })
-    out.set(key, convert(column, type).column)
+    const label = field?.label ?? fieldLabel(labels.get(key) ?? key)
+    if (!field) added.push({ key, label, type })
+    const converted = convert(column, type)
+    if (converted.lost > 0) {
+      lost.push({ field_key: key, label, cells: converted.lost, examples: converted.examples })
+    }
+    out.set(key, converted.column)
   }
-  return { table: makeTable(cleaned.rows, out), dropped, added }
+  return { table: makeTable(cleaned.rows, out), dropped, added, lost }
+}
+
+export function lostCellsFrom(value: unknown): LostCells[] | null {
+  const list = parseJson<unknown>(value)
+  if (!Array.isArray(list)) return null
+  return list.flatMap((item: Partial<LostCells> | null) =>
+    item && typeof item.field_key === 'string' && typeof item.cells === 'number'
+      ? [
+          {
+            field_key: item.field_key,
+            label: typeof item.label === 'string' ? item.label : item.field_key,
+            cells: item.cells,
+            examples: Array.isArray(item.examples) ? item.examples.map(String) : [],
+          },
+        ]
+      : [],
+  )
+}
+
+/**
+ * A column that read every cell in the copy in use and now loses some: the new copy waits until
+ * somebody looks. Copies from before this was recorded cannot tell, so they hold nothing back.
+ */
+export function newlyLost(now: LostCells[], before: LostCells[] | null): boolean {
+  if (before === null) return false
+  const had = new Set(before.filter((l) => l.cells > 0).map((l) => l.field_key))
+  return now.some((l) => l.cells > 0 && !had.has(l.field_key))
 }
 
 async function addFields(
@@ -388,6 +467,7 @@ interface SnapshotRow {
   data_as_of: Date | string | null
   row_count: string | null
   row_change_percent: string | null
+  lost_cells_json: unknown
   file_bytes: string | null
   error_message: string | null
   started_at: Date
@@ -405,7 +485,8 @@ export async function listSnapshots(db: Db, datasetId: string, limit = 30): Prom
   const rows = await select<SnapshotRow>(
     db,
     `SELECT s.id, s.trigger_code, s.status_code, s.current_dataset_id, s.data_as_of, s.row_count,
-            s.row_change_percent, s.file_bytes, s.error_message, s.started_at, s.finished_at,
+            s.row_change_percent, s.lost_cells_json, s.file_bytes, s.error_message,
+            s.started_at, s.finished_at,
             a.id AS starter_id, a.display_name AS starter_name,
             b.id AS approver_id, b.display_name AS approver_name
        FROM dataset_snapshots s
@@ -422,6 +503,7 @@ export async function listSnapshots(db: Db, datasetId: string, limit = 30): Prom
     data_as_of: isoDate(row.data_as_of),
     row_count: row.row_count === null ? null : Number(row.row_count),
     row_change_percent: row.row_change_percent === null ? null : Number(row.row_change_percent),
+    lost_cells: lostCellsFrom(row.lost_cells_json),
     file_bytes: row.file_bytes === null ? null : Number(row.file_bytes),
     error_message: row.error_message,
     started_by: person(row.starter_id, row.starter_name),

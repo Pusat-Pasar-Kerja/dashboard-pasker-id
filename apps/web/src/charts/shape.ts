@@ -60,6 +60,47 @@ export const isTime = (dim: ResultDim | null) =>
 export const showsLabels = (type: ChartType, style: ChartStyle): boolean =>
   style.labels ?? type !== 'COMBO'
 
+const BY_FIGURE: readonly ChartType[] = ['BAR', 'BAR_HORIZONTAL', 'LINE', 'AREA', 'COMBO']
+
+/** Whether every figure may show or hide its values by itself: several figures, no split. */
+export const labelsPerFigure = (
+  type: ChartType,
+  query: { measures: readonly unknown[]; series?: unknown },
+): boolean => BY_FIGURE.includes(type) && query.measures.length > 1 && !query.series
+
+/**
+ * Whether figure `at` of `count` carries its values when its maker did not choose: as the
+ * chart's switch says for a bar alone and for lines that end in sight; never for bars beside
+ * or on top of each other, nor for the lines of a chart of bars and lines.
+ */
+export function figureLabelsByDefault(
+  type: ChartType,
+  style: ChartStyle,
+  marks: readonly { mark?: 'BAR' | 'LINE' | 'AREA' }[],
+  count: number,
+  at: number,
+): boolean {
+  if (!showsLabels(type, style)) return false
+  const combo = type === 'COMBO'
+  const isBar = (i: number) =>
+    combo
+      ? (marks[i]?.mark ?? (i === 0 ? 'BAR' : 'LINE')) === 'BAR'
+      : type === 'BAR' || type === 'BAR_HORIZONTAL'
+  const stacked = !combo && count > 1 && (style.stack === 'STACK' || style.stack === 'PERCENT')
+  if (isBar(at)) {
+    return !stacked && Array.from({ length: count }, (_, i) => i).filter(isBar).length === 1
+  }
+  return !combo && !(stacked && style.stack === 'PERCENT') && count <= 4
+}
+
+/** The figure's own choice, or null to follow the chart: only where figures may choose. */
+export const ownFigureLabels = (
+  type: ChartType,
+  style: ChartStyle,
+  query: { measures: readonly unknown[]; series?: unknown },
+  at: number,
+): boolean | null => (labelsPerFigure(type, query) ? (style.measure_labels?.[at] ?? null) : null)
+
 export const dimLabel = (dim: { label: string; label_en: string | null }, locale: Locale) =>
   (locale === 'en' && dim.label_en) || dim.label
 

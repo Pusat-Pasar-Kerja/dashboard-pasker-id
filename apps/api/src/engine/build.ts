@@ -83,15 +83,25 @@ export function mapText(
 
 const MARKS = /^\s*(?:Rp\.?|IDR)?\s*|\s*%?\s*$/gi
 const NOTHING = /^(?:-|–|—|\.|n\/?a|null|none|nan|tidak ada|#n\/a)$/i
+/** "1 300 000": a space between groups of three figures. */
+const SPACED = /(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g
 
-/** "1.234.567,5" (Indonesia) or "1,234,567.5"; null when the text is not a number. */
-export function numberReader(samples: string[]): ((text: string) => number | null) | null {
+/**
+ * "1.234.567,5" (Indonesia) or "1,234,567.5"; null when the text is not a number. One mark
+ * followed by exactly three figures ("1.234", "1,234") is read as thousands, unless other
+ * values show the column writes decimals with that mark. `tolerant` decides from the values
+ * that are numbers and ignores the rest, so one odd cell cannot empty a whole column.
+ */
+export function numberReader(
+  samples: string[],
+  tolerant = false,
+): ((text: string) => number | null) | null {
   let indonesian = 0
   let english = 0
   let numeric = 0
   let checked = 0
   for (const sample of samples) {
-    const text = sample.replace(MARKS, '')
+    const text = sample.replace(MARKS, '').replace(SPACED, '')
     if (text === '' || NOTHING.test(text)) continue
     checked += 1
     if (/^-?\d+$/.test(text)) numeric += 1
@@ -100,7 +110,9 @@ export function numberReader(samples: string[]): ((text: string) => number | nul
       indonesian += text.includes(',') || (text.match(/\./g) ?? []).length > 1 ? 3 : 1
     } else if (/^-?\d+,\d+$/.test(text)) {
       numeric += 1
-      indonesian += /^-?\d{1,3},\d{3}$/.test(text) ? 1 : 3
+      // "1,234" is a thousand in an English file; "1,5" and "0,125" are decimals.
+      if (/^-?[1-9]\d{0,2},\d{3}$/.test(text)) english += 1
+      else indonesian += 3
     } else if (/^-?\d{1,3}(,\d{3})+\.\d+$/.test(text) || /^-?\d{1,3}(,\d{3}){2,}$/.test(text)) {
       numeric += 1
       english += 3
@@ -109,10 +121,11 @@ export function numberReader(samples: string[]): ((text: string) => number | nul
       english += 3
     }
   }
-  if (checked === 0 || numeric < checked) return null
-  const comma = indonesian > english
+  if (tolerant ? numeric === 0 : checked === 0 || numeric < checked) return null
+  // A tie goes to the Indonesian way of writing, which most files here use.
+  const comma = indonesian >= english
   return (value) => {
-    const text = value.replace(MARKS, '')
+    const text = value.replace(MARKS, '').replace(SPACED, '')
     if (text === '' || NOTHING.test(text)) return null
     const plain = comma ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '')
     const number = Number(plain)
@@ -196,8 +209,18 @@ export function guessType(column: Column): FieldType {
   return 'TEXT'
 }
 
-/** A column as the wanted type. Values that do not fit become empty and are counted. */
-export function convert(column: Column, type: FieldType): { column: Column; lost: number } {
+/** Texts that did not fit, as shown in a warning: three at most, each kept short. */
+const EXAMPLES = 3
+const exampleOf = (text: string) => (text.length > 40 ? `${text.slice(0, 39)}…` : text)
+
+/**
+ * A column as the wanted type. Values that do not fit become empty; they are counted, and a
+ * few of them are kept as examples for the warning.
+ */
+export function convert(
+  column: Column,
+  type: FieldType,
+): { column: Column; lost: number; examples: string[] } {
   const rows =
     column.kind === 'text'
       ? column.codes.length
@@ -205,11 +228,12 @@ export function convert(column: Column, type: FieldType): { column: Column; lost
         ? column.values.length
         : column.days.length
   if (type === 'INTEGER' || type === 'DECIMAL') {
-    if (column.kind === 'number') return { column, lost: 0 }
+    if (column.kind === 'number') return { column, lost: 0, examples: [] }
     const values = new Float64Array(rows).fill(NaN)
-    if (column.kind === 'date') return { column: { kind: 'number', values }, lost: rows }
-    const reader =
-      numberReader(column.dict) ?? numberReader(column.dict.filter((v) => /^[\s\d.,-]+$/.test(v)))
+    if (column.kind === 'date') {
+      return { column: { kind: 'number', values }, lost: rows, examples: [] }
+    }
+    const reader = numberReader(column.dict, true)
     const map = new Float64Array(column.dict.length + 1).fill(NaN)
     const bad = new Uint8Array(column.dict.length + 1)
     column.dict.forEach((text, i) => {
@@ -223,23 +247,28 @@ export function convert(column: Column, type: FieldType): { column: Column; lost
       values[i] = map[code] as number
       lost += bad[code] as number
     }
-    return { column: { kind: 'number', values }, lost }
+    return { column: { kind: 'number', values }, lost, examples: examplesOf(column.dict, bad) }
   }
   if (type === 'DATE' || type === 'DATETIME') {
-    if (column.kind === 'date') return { column, lost: 0 }
+    if (column.kind === 'date') return { column, lost: 0, examples: [] }
     const days = new Int32Array(rows).fill(NO_DAY)
-    if (column.kind === 'number') return { column: { kind: 'date', days }, lost: rows }
+    if (column.kind === 'number') {
+      return { column: { kind: 'date', days }, lost: rows, examples: [] }
+    }
     const map = new Int32Array(column.dict.length + 1).fill(NO_DAY)
+    const bad = new Uint8Array(column.dict.length + 1)
     column.dict.forEach((text, i) => {
-      map[i + 1] = readDay(text) ?? NO_DAY
+      const day = readDay(text)
+      if (day === null) bad[i + 1] = NOTHING.test(text.trim()) ? 0 : 1
+      else map[i + 1] = day
     })
     let lost = 0
     for (let i = 0; i < rows; i += 1) {
       const code = column.codes[i] as number
       days[i] = map[code] as number
-      if (code !== 0 && days[i] === NO_DAY) lost += 1
+      lost += bad[code] as number
     }
-    return { column: { kind: 'date', days }, lost }
+    return { column: { kind: 'date', days }, lost, examples: examplesOf(column.dict, bad) }
   }
   const text = asText(column)
   if (type === 'BOOLEAN') {
@@ -248,9 +277,18 @@ export function convert(column: Column, type: FieldType): { column: Column; lost
         YES.test(v.trim()) || v === '1' ? 'true' : NO.test(v.trim()) || v === '0' ? 'false' : null,
       ),
       lost: 0,
+      examples: [],
     }
   }
-  return { column: text, lost: 0 }
+  return { column: text, lost: 0, examples: [] }
+}
+
+function examplesOf(dict: string[], bad: Uint8Array): string[] {
+  const out: string[] = []
+  for (let i = 0; i < dict.length && out.length < EXAMPLES; i += 1) {
+    if (bad[i + 1]) out.push(exampleOf(dict[i] as string))
+  }
+  return out
 }
 
 export function asText(column: Column): TextColumn {
@@ -274,6 +312,52 @@ export const guessRole = (key: string, type: FieldType): FieldRole =>
 
 // ---------------------------------------------------------------------------- clean-up steps
 
+/**
+ * What one step does to one text value, or null for a step that keeps rows instead. Rows read
+ * straight from a source table go through the same changes as a copy does.
+ */
+export function stepOnText(step: PrepStep): ((value: string) => string | null) | null {
+  switch (step.step) {
+    case 'TRIM':
+      return (v) => v.replace(/\s+/g, ' ').trim()
+    case 'CASE':
+      return (v) =>
+        step.to === 'UPPER' ? v.toUpperCase() : step.to === 'LOWER' ? v.toLowerCase() : tidyName(v)
+    case 'REPLACE':
+      return (v) =>
+        step.whole
+          ? v === step.find
+            ? step.with
+            : v
+          : step.find === ''
+            ? v
+            : v.split(step.find).join(step.with)
+    case 'FILL':
+      return (v) => v
+    case 'MERGE': {
+      const merged = new Set(step.values)
+      return (v) => (merged.has(v) ? step.into : v)
+    }
+    case 'KEEP':
+      return null
+  }
+}
+
+/** The same changes for one cell; an empty result counts as no value, as in a column. */
+export function stepsOnValue(steps: PrepStep[], value: string | null): string | null {
+  let out = value === '' ? null : value
+  for (const step of steps) {
+    if (step.step === 'FILL') {
+      if (out === null) out = step.with
+      continue
+    }
+    const change = stepOnText(step)
+    if (change && out !== null) out = change(out)
+    if (out === '') out = null
+  }
+  return out
+}
+
 export function applySteps(table: Table, steps: PrepStep[]): Table {
   let { rows } = table
   let columns = new Map(table.columns)
@@ -281,41 +365,10 @@ export function applySteps(table: Table, steps: PrepStep[]): Table {
     const source = columns.get(step.field)
     if (!source) continue
     const column = asText(source)
-    if (step.step === 'TRIM') {
-      columns.set(
-        step.field,
-        mapText(column, (v) => v.replace(/\s+/g, ' ').trim()),
-      )
-    } else if (step.step === 'CASE') {
-      columns.set(
-        step.field,
-        mapText(column, (v) =>
-          step.to === 'UPPER'
-            ? v.toUpperCase()
-            : step.to === 'LOWER'
-              ? v.toLowerCase()
-              : tidyName(v),
-        ),
-      )
-    } else if (step.step === 'REPLACE') {
-      columns.set(
-        step.field,
-        mapText(column, (v) =>
-          step.whole
-            ? v === step.find
-              ? step.with
-              : v
-            : step.find === ''
-              ? v
-              : v.split(step.find).join(step.with),
-        ),
-      )
-    } else if (step.step === 'FILL') {
-      columns.set(
-        step.field,
-        mapText(column, (v) => v, step.with),
-      )
-    } else {
+    const change = stepOnText(step)
+    if (change) {
+      columns.set(step.field, mapText(column, change, step.step === 'FILL' ? step.with : null))
+    } else if (step.step === 'KEEP') {
       const wanted = new Set(step.values)
       const keep = new Uint8Array(column.dict.length + 1)
       keep[0] = step.op === 'NOT_IN' ? 1 : 0
@@ -407,7 +460,7 @@ const DOUBTFUL_NAME = words(
   ...['description', 'kualifikasi', 'qualifications?'],
 )
 
-function privacyOfName(key: string, aboutPeople: boolean): Privacy {
+export function privacyOfName(key: string, aboutPeople: boolean): Privacy {
   if (PERSONAL_NAMES.some((name) => name.test(key)) || JOINED_NAME.test(key)) return 'PERSONAL'
   // "Nama" in a list of provinces is not a person; "nama" next to people is.
   if (/^(nama|nm|name)$/.test(key)) return aboutPeople ? 'PERSONAL' : 'DOUBTFUL'
@@ -416,13 +469,32 @@ function privacyOfName(key: string, aboutPeople: boolean): Privacy {
   return DOUBTFUL_NAME.test(key) ? 'DOUBTFUL' : null
 }
 
-const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i
+/** Bounded on both sides of the @: unbounded, one long text without spaces takes minutes. */
+const EMAIL = /[^\s@]{1,64}@[^\s@]{1,255}\.[a-z]{2,24}/i
 const PHONE = /(?:^|\D)(?:\+?62|0)(?:8\d{8,11}|[ -]?8\d{1,2}[ -]\d{3,4}[ -]?\d{3,5})(?:\D|$)/
 const NIK = /(?:^|\D)\d{16}(?:\D|$)/
 /** Stored as a number: region, birth date (women: day + 40) and a serial number. */
 const NIK_NUMBER =
   /^(1[1-9]|[2-9]\d)\d{4}(0[1-9]|[12]\d|3[01]|4[1-9]|[56]\d|7[01])(0[1-9]|1[0-2])\d{6}$/
 const PHONE_NUMBER = /^(62)?8[1-9]\d{7,10}$/
+
+const EMAIL_ANYWHERE = new RegExp(EMAIL.source, 'gi')
+const PHONE_ANYWHERE =
+  /(^|\D)((?:\+?62|0)(?:8\d{8,11}|[ -]?8\d{1,2}[ -]\d{3,4}[ -]?\d{3,5}))(?=\D|$)/g
+const NIK_ANYWHERE = /(^|\D)\d{16}(?=\D|$)/g
+export const MASKED_CONTACT = '•••'
+
+/**
+ * Text for everybody to read: e-mail addresses, phone numbers and NIK inside it are blanked.
+ * Job descriptions often carry the phone number of a recruiter.
+ */
+export function maskContacts(text: string): string {
+  if (!/\d|@/.test(text)) return text
+  return text
+    .replace(EMAIL_ANYWHERE, MASKED_CONTACT)
+    .replace(PHONE_ANYWHERE, `$1${MASKED_CONTACT}`)
+    .replace(NIK_ANYWHERE, `$1${MASKED_CONTACT}`)
+}
 
 /** About 2,000 values, spread over the whole column. */
 function sample<T>(values: ArrayLike<T>): T[] {
@@ -435,7 +507,9 @@ function sample<T>(values: ArrayLike<T>): T[] {
 function privacyOfValues(column: Column): Privacy {
   if (column.kind === 'text') {
     const texts = sample(column.dict)
-    const found = texts.filter((v) => EMAIL.test(v) || PHONE.test(v) || NIK.test(v)).length
+    const found = texts.filter(
+      (v) => (v.includes('@') && EMAIL.test(v)) || PHONE.test(v) || NIK.test(v),
+    ).length
     return found === 0 ? null : found / texts.length >= 0.3 ? 'PERSONAL' : 'DOUBTFUL'
   }
   if (column.kind === 'number') {

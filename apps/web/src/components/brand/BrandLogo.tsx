@@ -12,9 +12,10 @@ const SIZES = {
 } as const
 
 /**
- * "Dashboard oleh PASKER ID": mark + "Dash" (Inter ExtraBold) + "board" (Inter Light) in
- * Kemnaker navy, with the small grey endorsement line right-aligned under it, like the rest
- * of the hub family. A fixed brand asset, not translated. tone="light" is the white version.
+ * "DashBoard oleh PASKER ID": mark + "Dash" (Inter ExtraBold) + "Board" (Inter Light) in
+ * Kemnaker navy, with the small grey endorsement line right-aligned under it, the same lockup
+ * as TestBoard and the hub family. A fixed brand asset, not translated. tone="light" is the
+ * white version.
  */
 export function BrandLogo({
   size = 'md',
@@ -37,7 +38,7 @@ export function BrandLogo({
           className={`${s.word} tracking-[-0.035em] whitespace-nowrap ${light ? 'text-white' : 'text-logo-ink'}`}
         >
           <span className="font-extrabold">Dash</span>
-          <span className="font-light">board</span>
+          <span className="font-light">Board</span>
         </span>
         {showTagline && (
           <span

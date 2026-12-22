@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { ErrorState, LoadingState } from '../components/ui/States'
+import { ErrorState } from '../components/ui/States'
 import { useCurrentUser } from '../hooks/queries'
 import { storeLocale } from '../i18n'
 import { useI18n } from '../i18n/use-locale'
+import { FirstLoad } from './FirstLoad'
 
 /**
  * Sends anonymous visitors to /login (keeping where they wanted to go). UX only - the API
@@ -26,13 +27,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     }
   }, [user, i18n])
 
-  if (me.isPending) {
-    return (
-      <div className="mx-auto max-w-3xl p-8">
-        <LoadingState rows={4} />
-      </div>
-    )
-  }
+  // The same calm mark as while the page itself downloads, so a first visit shows one
+  // waiting screen and not two different ones.
+  if (me.isPending) return <FirstLoad />
   if (me.isError) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />
   if (!user) {
     const next = `${location.pathname}${location.search}`

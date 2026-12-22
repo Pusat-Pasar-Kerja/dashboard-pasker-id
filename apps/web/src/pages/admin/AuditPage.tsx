@@ -8,7 +8,10 @@ import {
   Database,
   Download,
   Eye,
+  FileArchive,
+  FileUp,
   Globe,
+  IdCard,
   KeyRound,
   ListChecks,
   LogIn,
@@ -17,6 +20,7 @@ import {
   Plus,
   PowerOff,
   RefreshCw,
+  RotateCcw,
   Send,
   Trash2,
   Undo2,
@@ -43,6 +47,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States
 import { useAdminUsers } from '../../hooks/queries'
 import { useLocale } from '../../i18n/use-locale'
 import { DISPLAY_TIME_ZONE, formatDateTime } from '../../lib/format'
+import { ADMIN_HOME } from '../../lib/home'
 import { useDataSource } from '../../services/use-data-source'
 
 const PAGE_SIZE = 25
@@ -65,7 +70,15 @@ const ICON: Record<AuditAction, LucideIcon> = {
   SNAPSHOT_APPROVE: CircleCheck,
   SNAPSHOT_REJECT: CircleX,
   VIEW_ROWS: Eye,
-  EXPORT: Download,
+  REVEAL_IDENTITY: IdCard,
+  REQUEST_ROWS: Send,
+  CANCEL_ROWS: Undo2,
+  APPROVE_ROWS: CircleCheck,
+  RETRY_ROWS: RotateCcw,
+  REJECT_ROWS: CircleX,
+  EXPORT: FileArchive,
+  DOWNLOAD_ROWS: Download,
+  IMPORT: FileUp,
   SQL_RUN: Database,
   GRANT: KeyRound,
   REVOKE: Ban,
@@ -145,7 +158,7 @@ function Entry({ entry, people }: { entry: AuditLogEntry; people: People }) {
   )
 }
 
-/** "Log Aktivitas": who did what and when, in sentences. */
+/** "Riwayat Aktivitas": who did what and when, in sentences. */
 export function AuditPage() {
   const { t } = useTranslation()
   const locale = useLocale()
@@ -200,7 +213,11 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.audit')} subtitle={t('admin.audit.subtitle')} />
+      <PageHeader
+        title={t('nav.audit')}
+        subtitle={t('admin.audit.subtitle')}
+        crumbs={[{ label: t('nav.adminSection'), to: ADMIN_HOME }, { label: t('nav.audit') }]}
+      />
       <FilterBar onReset={filtered ? () => setParams({}, { replace: true }) : undefined}>
         <SelectFilter
           label={t('admin.audit.action.label')}

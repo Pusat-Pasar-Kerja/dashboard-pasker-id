@@ -33,6 +33,7 @@ import { useLocale } from '../../i18n/use-locale'
 import { apiErrorText, apiFieldErrors } from '../../lib/api-errors'
 import { siteBase } from '../../lib/download'
 import { formatShortDateTime } from '../../lib/format'
+import { ADMIN_HOME } from '../../lib/home'
 import { useDataSource } from '../../services/use-data-source'
 
 const SECURITY: NumberSetting[] = [
@@ -305,6 +306,10 @@ export function AdminSettingsPage() {
       <PageHeader
         title={t('pages.adminSettings.title')}
         subtitle={t('pages.adminSettings.subtitle')}
+        crumbs={[
+          { label: t('nav.adminSection'), to: ADMIN_HOME },
+          { label: t('pages.adminSettings.title') },
+        ]}
       />
       {settings.isPending ? (
         <LoadingState rows={6} />

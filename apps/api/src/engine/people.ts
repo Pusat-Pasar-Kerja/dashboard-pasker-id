@@ -68,14 +68,29 @@ export function linesOf(codes: Uint32Array[], count: number): number[][] {
  * smallest of every line until at least two are hidden that hold `min` people together.
  * Otherwise a total minus the visible figures would give the hidden one away, if not in this
  * line then in the one that crosses it. `already` = groups left out for another reason.
+ *
+ * `like` makes the answer agree with another one about the same groups, such as the whole
+ * list behind a chart: what that one hides stays hidden (and protects like a small group,
+ * never as harmless), and what it shows cannot be hidden to protect anybody any more.
+ *
+ * With `twoFields`, a group alone in a line is never picked: the total of that line is a chart
+ * by the other field, which shows it unless `like` hides the group already. With more fields
+ * that total belongs to a chart by two or more, which often hides it: there hiding does protect.
  */
 export function hideSmallGroups(
   people: Float64Array,
   lines: () => number[][],
   min: number,
   already?: Uint8Array,
+  like?: { hidden: Uint8Array; shown: Uint8Array },
+  twoFields = false,
 ): Uint8Array {
   const hidden = already ? already.slice() : new Uint8Array(people.length)
+  like?.hidden.forEach((h, g) => {
+    if (h) hidden[g] = 1
+  })
+  // 0 = exact figures, an administrator's call: no group is too small, not even an unknown one.
+  if (min <= 0) return hidden
   let any = false
   people.forEach((n, g) => {
     if (n !== 0 && !(n >= min)) hidden[g] = 1
@@ -83,6 +98,14 @@ export function hideSmallGroups(
   })
   if (!any) return hidden
   const all = lines()
+  // Hiding a group that is alone in a line protects nobody where the line's total tells it.
+  const told = new Uint8Array(people.length)
+  if (twoFields) {
+    for (const line of all) {
+      const filled = line.filter((g) => people[g] !== 0)
+      if (filled.length === 1) told[filled[0] as number] = 1
+    }
+  }
   for (let changed = true; changed;) {
     changed = false
     for (const line of all) {
@@ -95,12 +118,12 @@ export function hideSmallGroups(
         holes += 1
         if (n > 0) held += n
         // Left out, but large enough to be known: it protects nobody by itself.
-        if (!already?.[g] || !(n >= min)) harmless = false
+        if (!already?.[g] || like?.hidden[g] || !(n >= min)) harmless = false
       }
       const enough = () => held >= min && (holes > 1 || harmless)
       if (holes === 0 || enough()) continue
       const next = line
-        .filter((g) => !hidden[g] && (people[g] as number) > 0)
+        .filter((g) => !hidden[g] && !like?.shown[g] && !told[g] && (people[g] as number) > 0)
         .sort((a, b) => (people[a] as number) - (people[b] as number))
       for (const g of next) {
         if (enough()) break
@@ -112,6 +135,30 @@ export function hideSmallGroups(
     }
   }
   return hidden
+}
+
+/**
+ * The hidden groups that protect somebody, as hideSmallGroups left them: those in a line where
+ * some hidden group is not harmless. What the others hold may come out without harm.
+ */
+export function leanedOn(
+  people: Float64Array,
+  lines: number[][],
+  min: number,
+  hidden: Uint8Array,
+  already?: Uint8Array,
+  like?: { hidden: Uint8Array },
+): Uint8Array {
+  const out = new Uint8Array(people.length)
+  if (min <= 0) return out
+  for (const line of lines) {
+    const holes = line.filter((g) => hidden[g] && people[g] !== 0)
+    const harmless = holes.every(
+      (g) => already?.[g] && !like?.hidden[g] && (people[g] as number) >= min,
+    )
+    if (!harmless) for (const g of holes) out[g] = 1
+  }
+  return out
 }
 
 // ---------------------------------------------------------------------------- what visitors see

@@ -11,6 +11,7 @@
   "choose": "Pilih Dulu",
   "settings": "Pengaturan",
   "grainTitle": "Kelompokkan per",
+  "grainAutoHint": "Per bulan bila semua tanggal yang terpilih ada dalam satu tahun, per tahun bila lebih dari satu tahun. Filter dan klik ikut menentukan.",
   "ownName": "Nama Lain",
   "ownNameEn": "Nama Lain (Inggris)",
   "aggTitle": "Cara Menghitung",
@@ -63,11 +64,12 @@
     "NONE": "Angka Apa Adanya",
     "PERCENT_OF_TOTAL": "Persen dari Total",
     "PERCENT_OF_GROUP": "Persen di dalam Kategori",
-    "RUNNING_TOTAL": "Jumlah Berjalan",
+    "RUNNING_TOTAL": "Jumlah Kumulatif",
     "CHANGE": "Selisih dari Sebelumnya",
     "CHANGE_PERCENT": "Perubahan dalam Persen"
   },
   "grain": {
+    "AUTO": "Otomatis (Bulan atau Tahun)",
     "YEAR": "Tahun",
     "QUARTER": "Triwulan",
     "MONTH": "Bulan",
@@ -77,6 +79,7 @@
     "DAY_OF_WEEK": "Nama Hari (Senin sampai Minggu)"
   },
   "grainPer": {
+    "AUTO": "per bulan atau per tahun",
     "YEAR": "per tahun",
     "QUARTER": "per triwulan",
     "MONTH": "per bulan",
@@ -127,7 +130,7 @@
     "count": "Banyaknya",
     "period": "Periode",
     "text": "Kata yang Dicari",
-    "incomplete": "Saringan ini belum lengkap, jadi belum berlaku.",
+    "incomplete": "Filter ini belum lengkap, jadi belum berlaku.",
     "unfinished": "belum lengkap",
     "last": "{{number}} {{period}} terakhir"
   },
@@ -151,7 +154,10 @@
     "CURRENCY": "Rupiah",
     "decimals": "Angka di Belakang Koma",
     "prefix": "Awalan",
-    "suffix": "Akhiran"
+    "suffix": "Akhiran",
+    "prefixEn": "Awalan (Inggris)",
+    "suffixEn": "Akhiran (Inggris)",
+    "affixEnHint": "Untuk halaman berbahasa Inggris, misalnya \"million\". Bila kosong, dipakai yang Indonesia."
   },
   "group": {
     "names": "Nama dan Kategori",
@@ -176,10 +182,13 @@
     "comboHint": "Setiap angka bisa berbentuk batang, garis, atau area.",
     "oneFigure": "Grafik ini memakai satu angka.",
     "addFigure": "Tambah Angka",
-    "filters": "Saringan Tetap",
-    "filtersHint": "Selalu berlaku di grafik ini. Saringan untuk pembaca dipasang di dashboard.",
-    "addFilter": "Tambah Saringan",
-    "order": "Urutan dan Batas"
+    "filters": "Filter Tetap",
+    "filtersHint": "Selalu berlaku di grafik ini. Filter untuk pembaca dipasang di dashboard.",
+    "addFilter": "Tambah Filter",
+    "order": "Urutan dan Batas",
+    "swap": "Ganti Kolom",
+    "swapHint": "Klik namanya untuk mengganti kolom ini.",
+    "settings": "Pengaturan"
   },
   "order": {
     "title": "Urutan",
@@ -200,6 +209,8 @@
     "hint": "Kosongkan untuk menampilkan semuanya.",
     "other": "Gabungkan Sisanya Menjadi \"Lainnya\"",
     "otherHint": "Jumlahnya tetap utuh.",
+    "seeAll": "Tampilkan Tombol \"Lihat Semua\"",
+    "seeAllHint": "Pembaca bisa membuka daftar lengkapnya sebagai tabel, dengan kotak pencarian.",
     "hideEmpty": "Sembunyikan yang Tidak Terisi"
   },
   "palette": {
@@ -210,13 +221,19 @@
     "TEAL": "Toska",
     "NAVY": "Biru Tua",
     "SUNRISE": "Fajar",
-    "GREEN": "Hijau"
+    "GREEN": "Hijau",
+    "PURPLE": "Ungu"
   },
   "style": {
     "shape": "Bentuk",
     "round": "Bentuk Lingkaran",
     "donut": "Donat",
-    "pie": "Pai",
+    "pie": "Pie",
+    "mapShape": "Bentuk Peta",
+    "mapShapes": {
+      "REGIONS": "Peta Wilayah",
+      "TILES": "Kotak Sama Besar"
+    },
     "center": "Tulis Totalnya di Tengah",
     "stackTitle": "Susunan Batang",
     "stackHow": "Bila Ada Beberapa Warna",
@@ -228,6 +245,8 @@
     "labels": "Keterangan",
     "showLabels": "Tulis Angkanya di Grafik",
     "showLabelsHint": "Angka yang tidak muat tidak ditulis; semuanya tetap ada di \"Lihat Tabel\".",
+    "figureLabels": "Angka yang Ditulis",
+    "figureLabelsHint": "Pilih angka mana yang ditulis di grafik. Semuanya tetap ada di \"Lihat Tabel\".",
     "legendTitle": "Keterangan Warna",
     "legend": {
       "AUTO": "Otomatis",
@@ -249,9 +268,50 @@
     "referenceNameEn": "Nama Garis Acuan (Inggris)",
     "color": "Warna Utama",
     "memberColors": "Warna per Kategori",
-    "swatch": "{{name}}: warna {{number}}",
-    "ownColor": "Warna Sendiri untuk {{name}}",
-    "resetColor": "Kembalikan Warna {{name}}"
+    "figureColors": "Warna per Angka",
+    "colorOf": "Warna {{name}}: {{color}}",
+    "default": "Bawaan",
+    "paletteColors": "Warna Palet",
+    "moreColors": "Warna Lain",
+    "code": "Kode Warna",
+    "codeHint": "Enam angka atau huruf A sampai F, misalnya #1F6CBC.",
+    "codeInvalid": "Kode warna ini belum lengkap.",
+    "ownColor": "Pilih Warna Sendiri",
+    "resetColor": "Kembali ke Bawaan",
+    "weak": {
+      "light": "Sulit dilihat di latar terang: kontrasnya {{ratio}}:1, perlu paling sedikit 3:1. Pilih warna yang lebih gelap.",
+      "dark": "Sulit dilihat di latar gelap: kontrasnya {{ratio}}:1, perlu paling sedikit 3:1. Pilih warna yang lebih terang.",
+      "both": "Sulit dilihat di latar terang dan gelap: kontrasnya {{light}}:1 dan {{dark}}:1, perlu paling sedikit 3:1. Pilih warna lain."
+    },
+    "colorName": {
+      "navy": "Biru Dongker",
+      "deep": "Biru Tua",
+      "blue": "Biru",
+      "steel": "Biru Baja",
+      "cyan": "Biru Langit",
+      "teal": "Hijau Toska",
+      "pine": "Hijau Pinus",
+      "emerald": "Hijau Zamrud",
+      "green": "Hijau",
+      "olive": "Hijau Zaitun",
+      "sand": "Cokelat Pasir",
+      "gold": "Kuning Emas",
+      "amber": "Kuning",
+      "brown": "Cokelat",
+      "orange": "Jingga",
+      "coral": "Jingga Bata",
+      "red": "Merah",
+      "maroon": "Merah Marun",
+      "rose": "Merah Mawar",
+      "pink": "Merah Muda",
+      "magenta": "Magenta",
+      "plum": "Ungu Plum",
+      "grape": "Ungu Anggur",
+      "purple": "Ungu",
+      "violet": "Lembayung",
+      "slate": "Kelabu Biru",
+      "charcoal": "Kelabu Tua"
+    }
   },
   "table": {
     "title": "Tabel",
@@ -276,13 +336,15 @@
     },
     "icon": "Ikon",
     "iconNumber": "Ikon {{number}}",
-    "noIcon": "Tanpa Ikon"
+    "noIcon": "Tanpa Ikon",
+    "color": "Warna Angka",
+    "colorHint": "Angkanya memakai warna ini bila cukup kontras dengan kartunya."
   },
   "text": {
     "indonesian": "Bahasa Indonesia",
     "title": "Judul",
     "titleHint": "Bila kosong, judulnya dibuat dari isinya.",
-    "subtitle": "Anak Judul",
+    "subtitle": "Subjudul",
     "note": "Catatan",
     "noteHint": "Tertulis kecil di bawah grafik, misalnya cara menghitungnya.",
     "description": "Penjelasan Singkat",
@@ -299,7 +361,7 @@
   },
   "canvas": {
     "emptyTitle": "Halaman Ini Masih Kosong",
-    "emptyBody": "Mulai dengan satu grafik. Saringan, teks, gambar, dan tombol bisa menyusul dari panel Tambahkan.",
+    "emptyBody": "Mulai dengan satu grafik. Filter, teks, gambar, tombol, dan tabel baris rinci bisa menyusul dari panel Tambahkan.",
     "addChart": "Tambah Grafik",
     "help": "Tombol panah memindahkan, Shift dan panah mengubah ukuran, Enter membuka pengaturan, Delete membuang, Escape selesai.",
     "chosen": "sedang dipilih",
@@ -311,9 +373,10 @@
   "add": {
     "title": "Tambahkan",
     "lead": "Masuk ke tempat kosong pertama, lalu bisa digeser.",
-    "chartFirst": "Tambahkan grafik dulu. Saringan memakai kolom dari data grafiknya.",
+    "chartFirst": "Tambahkan grafik dulu. Filter memakai kolom dari data grafiknya.",
     "text": "# Judul Bagian\nTulis penjelasannya di sini.",
-    "reset": "Atur Ulang"
+    "reset": "Atur Ulang",
+    "chartFirstRows": "Tambahkan grafik dulu. Tabel baris rinci memakai data grafiknya, supaya ikut filter dan klik di halaman."
   },
   "pages": {
     "title": "Halaman",
@@ -328,10 +391,11 @@
   "item": {
     "kind": {
       "WORKSHEET": "Grafik",
-      "FILTER": "Saringan",
+      "FILTER": "Filter",
       "TEXT": "Teks",
       "IMAGE": "Gambar",
-      "BUTTON": "Tombol"
+      "BUTTON": "Tombol",
+      "ROWS": "Tabel Baris Rinci"
     },
     "back": "Kembali ke Pengaturan Dashboard",
     "place": "Letak dan Ukuran",
@@ -349,10 +413,12 @@
     "ownTitle": "Judul di Sini",
     "ownTitleEn": "Judul di Sini (Inggris)",
     "frame": "Latar dan Bingkai Kartu",
+    "tint": "Warna Kartu",
+    "tintHint": "Warna lembut untuk kartu ini saja, misalnya untuk menandai satu bagian.",
     "interaction": "Hubungan dengan yang Lain",
-    "click": "Klik Menyaring Grafik Lain",
+    "click": "Klik Memfilter Grafik Lain",
     "clickHint": "Pembaca mengeklik satu batang atau bagian, lalu grafik lain mengikutinya.",
-    "follows": "Mengikuti Saringan",
+    "follows": "Mengikuti Filter",
     "otherData": "Datanya tidak punya kolom ini.",
     "editChart": "Ubah Grafiknya",
     "editChartHint": "Terbuka di tab baru. Setelah disimpan, dashboard ini ikut berubah.",
@@ -360,24 +426,24 @@
   },
   "filterItem": {
     "how": "Cara Memilih",
-    "control": "Bentuk Saringan",
+    "control": "Bentuk Filter",
     "controls": {
       "SELECT": "Daftar Pilihan",
       "SEARCH": "Cari Kata",
       "BUTTONS": "Deretan Tombol",
-      "SLIDER": "Penggeser",
+      "SLIDER": "Slider",
       "DATE_RANGE": "Rentang Tanggal"
     },
     "multiple": "Boleh Memilih Beberapa",
-    "cascade": "Ikuti Saringan Lain",
+    "cascade": "Ikuti Filter Lain",
     "cascadeHint": "Misalnya hanya kabupaten dari provinsi yang dipilih.",
-    "name": "Nama Saringan",
+    "name": "Nama Filter",
     "start": "Pilihan Awal",
     "startHint": "Berlaku saat dashboard dibuka. Kosong berarti semuanya.",
-    "reach": "Yang Disaring",
+    "reach": "Yang Difilter",
     "allPages": "Berlaku di Semua Halaman",
     "inData": "Di Data {{name}}",
-    "notFiltered": "Tidak Disaring",
+    "notFiltered": "Tidak Difilter",
     "charts": "Grafik yang Mengikuti"
   },
   "image": {
@@ -398,7 +464,7 @@
     "actions": {
       "LINK": "Buka Tautan",
       "PAGE": "Pindah Halaman",
-      "RESET": "Atur Ulang Saringan",
+      "RESET": "Atur Ulang Filter",
       "DOWNLOAD": "Buka Pilihan Unduhan"
     },
     "url": "Alamat Tautan",
@@ -439,7 +505,15 @@
     },
     "bannerAdd": "Pilih Gambar Spanduk",
     "bannerChange": "Ganti Gambar Spanduk",
-    "bannerHint": "Tanpa gambar, spanduknya memakai warna Pasker ID.",
+    "bannerHint": "Tanpa gambar, spanduknya memakai warna dari susunan warna dashboard.",
+    "logos": "Logo Kemnaker dan Pasker ID",
+    "logosHint": "Logo tampil di atas latar putih, dengan warna dan bentuk aslinya.",
+    "cards": "Warna Kartu",
+    "cardLooks": {
+      "PLAIN": "Polos",
+      "TINTED": "Berwarna Lembut"
+    },
+    "cardsHint": "Kartu memakai warna pertama susunan warna, dibuat lembut supaya tulisannya tetap mudah dibaca.",
     "background": "Latar Halaman",
     "backgrounds": {
       "SOFT": "Biru Muda",
@@ -448,8 +522,8 @@
   },
   "play": {
     "title": "Putar Otomatis",
-    "lead": "Pembaca menekan Putar, lalu saringan ini maju satu per satu, misalnya dari tahun ke tahun.",
-    "filter": "Saringan yang Diputar",
+    "lead": "Pembaca menekan Putar, lalu filter ini maju satu per satu, misalnya dari tahun ke tahun.",
+    "filter": "Filter yang Diputar",
     "none": "Tidak Dipakai",
     "seconds": "Detik per Langkah"
   },
@@ -464,7 +538,7 @@
     "add_other": "Tambahkan {{count}}"
   },
   "pickField": {
-    "title": "Saring Menurut Apa?",
+    "title": "Filter Berdasarkan Apa?",
     "lead": "Kolom dari data yang dipakai grafik di dashboard ini."
   },
   "pickImage": {
@@ -488,7 +562,7 @@
     "narrativeHint": "Awali baris dengan \"- \" untuk daftar, apit kata dengan ** supaya tebal.",
     "noNarrative": "Belum ada penjelasan untuk bagian ini.",
     "swap": "Ganti Isinya",
-    "keptPlain": "Pilih saringan atau klik grafiknya bila bagian ini perlu dibuka dengan sorotan tertentu.",
+    "keptPlain": "Pilih filter atau klik grafiknya bila bagian ini perlu dibuka dengan sorotan tertentu.",
     "keptChoices": "Bagian ini terbuka dengan pilihan di bawah.",
     "changed": "Pilihan Anda belum disimpan untuk pembaca.",
     "keep": "Pakai Pilihan Ini",
@@ -496,5 +570,22 @@
     "stored": "Pilihan Tersimpan",
     "emptyTitle": "Cerita Ini Masih Kosong",
     "emptyBody": "Tambahkan dashboard atau grafik pertama, lalu tulis apa yang perlu dilihat pembaca."
+  },
+  "rowsItem": {
+    "data": "Data Tabel",
+    "dataHint": "Pilihannya data grafik di dashboard ini, supaya tabelnya ikut filter dan klik di halaman.",
+    "columns": "Kolom yang Ditampilkan",
+    "columnsHint": "Bila semua dicentang, kolom baru ikut tampil. Kolom yang disembunyikan di halaman data tidak pernah tampil.",
+    "allColumns": "Semua Kolom",
+    "tooMany": "Paling banyak 60 kolom. Hapus centang kolom lain dulu.",
+    "heading": "Judul",
+    "visitors": "Pengunjung Halaman Publik",
+    "public": "Tampilkan ke Publik",
+    "publicHint": "Pengunjung halaman publik melihat tabel ini per halaman, tanpa unduhan. Nomor HP dan email disamarkan.",
+    "publicTitle": "Tanpa judul sendiri, judulnya di halaman publik \"Baris Rinci\", karena nama data tidak tampil ke publik.",
+    "publicPeople": "Baris data orang tidak pernah tampil ke publik.",
+    "publicNotOpen": "Hanya data berklasifikasi Terbuka yang bisa tampil ke publik.",
+    "publicClosed": "Baris rinci data ini belum dibuka untuk semua anggota ruang kerja. Admin bisa membukanya di halaman data, bagian Izin Baris Rinci.",
+    "publicOff": "Matikan bila tabel ini tidak perlu tampil ke publik."
   }
 }

@@ -27,7 +27,8 @@ export function useFilterText() {
               name,
               value: value === 'true' ? t('chart.words.yes') : t('chart.words.no'),
             })
-          : t('data.rowFilter.text.is', { name, value })
+          : // A filter on a dashboard can hold several choices: all of them are named.
+            t('data.rowFilter.text.is', { name, value: (filter.values ?? []).join(', ') })
       case 'IS_NULL':
         return t('data.rowFilter.text.empty', { name })
       case 'NOT_NULL':

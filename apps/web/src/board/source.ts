@@ -1,15 +1,44 @@
 import type {
   BoundQuery,
+  ChartList,
   ContentKind,
   DashboardState,
   ItemsAnswer,
+  ListAnswer,
+  Locale,
+  QueryFilter,
   QueryResult,
+  RowsPage,
 } from '@dashboard/shared'
 import type { DataSource } from '../services/data-source'
 
 export type ItemAnswer = ItemsAnswer['results'][string]
 export const hasFigures = (answer: ItemAnswer | undefined): answer is QueryResult =>
   Boolean(answer && !('error' in answer))
+export const hasList = (answer: ListAnswer | undefined): answer is ChartList =>
+  Boolean(answer && !('error' in answer))
+
+/** What a table of detail rows asks for besides the choices of the page. */
+export interface RowsAsk {
+  filters: QueryFilter[]
+  sort: { field: string; dir: 'ASC' | 'DESC' } | null
+  page: number
+  page_size: number
+  reveal?: boolean
+}
+
+/** The dataset of a table of detail rows and the filters the page's choices make. */
+export interface RowsBound {
+  dataset_id: string
+  filters: QueryFilter[]
+}
+
+/** What "Lihat Semua" asks besides the chart: a search in the reader's language, and a page. */
+export interface ListAsk {
+  search: string
+  page: number
+  locale: Locale
+}
 
 /**
  * Where the figures of a dashboard come from. The same viewer is used for a draft in the
@@ -18,7 +47,31 @@ export const hasFigures = (answer: ItemAnswer | undefined): answer is QueryResul
 export interface BoardSource {
   /** Part of the cache key: the place and version these figures belong to. */
   id: string
+  /** The public page, a page in a workspace, or the editor's unsaved draft. */
+  place: { kind: 'PUBLIC' } | { kind: 'WORKSPACE' | 'DRAFT'; code: string }
   ask: (key: string, state: DashboardState, bound: BoundQuery) => Promise<ItemAnswer>
+  /**
+   * Detail rows of a table on the page. A saved page lets the server rebuild the filters from
+   * its own version; a draft sends them, with the columns chosen.
+   */
+  rows: (
+    key: string,
+    state: DashboardState,
+    bound: RowsBound,
+    ask: RowsAsk,
+    columns: string[] | undefined,
+  ) => Promise<RowsPage>
+  /**
+   * The whole list behind a chart that keeps only its largest members. A saved page lets the
+   * server rebuild the question from its own version; a draft sends it. A place without it
+   * offers no "Lihat Semua".
+   */
+  list?: (
+    key: string,
+    state: DashboardState,
+    bound: BoundQuery,
+    ask: ListAsk,
+  ) => Promise<ListAnswer>
   fileUrl: (id: string) => string
 }
 
@@ -73,6 +126,7 @@ const choices = (state: DashboardState) =>
 export function publicSource(ds: DataSource, slug: string, slide?: string): BoardSource {
   return {
     id: `public:${slug}:${slide ?? ''}`,
+    place: { kind: 'PUBLIC' },
     ask: inBatches(
       (list) =>
         ds.askShare(slug, {
@@ -82,6 +136,11 @@ export function publicSource(ds: DataSource, slug: string, slide?: string): Boar
         }),
       (q) => choices(q.state),
     ),
+    // Names and NIK are never opened on a public page.
+    rows: (key, state, _bound, { reveal: _reveal, ...ask }) =>
+      ds.shareRows(slug, { item: key, state, ...ask, ...(slide && { slide }) }),
+    list: (key, state, _bound, ask) =>
+      ds.seeAllShare(slug, { item: key, state, ...ask, ...(slide && { slide }) }),
     fileUrl: (id) => ds.shareFileUrl(slug, id),
   }
 }
@@ -96,6 +155,7 @@ export function contentSource(
 ): BoardSource {
   return {
     id: `content:${code}:${kind}:${id}:${slide ?? ''}`,
+    place: { kind: 'WORKSPACE', code },
     ask: inBatches(
       (list) =>
         ds.askContent(code, kind, id, {
@@ -105,6 +165,10 @@ export function contentSource(
         }),
       (q) => choices(q.state),
     ),
+    rows: (key, state, _bound, ask) =>
+      ds.contentRows(code, kind, id, { item: key, state, ...ask, ...(slide && { slide }) }),
+    list: (key, state, _bound, ask) =>
+      ds.seeAllContent(code, kind, id, { item: key, state, ...ask, ...(slide && { slide }) }),
     fileUrl: (file) => ds.fileUrl(code, file),
   }
 }
@@ -113,6 +177,7 @@ export function contentSource(
 export function draftSource(ds: DataSource, code: string): BoardSource {
   return {
     id: `draft:${code}`,
+    place: { kind: 'DRAFT', code },
     ask: inBatches(
       (list) =>
         ds.askMany(
@@ -121,6 +186,14 @@ export function draftSource(ds: DataSource, code: string): BoardSource {
         ),
       () => '',
     ),
+    rows: (_key, _state, bound, ask, columns) =>
+      ds.getRows(code, bound.dataset_id, {
+        ...ask,
+        page_filters: bound.filters,
+        ...(columns?.length && { columns }),
+      }),
+    list: (_key, _state, bound, ask) =>
+      ds.seeAllDraft(code, { dataset_id: bound.dataset_id, query: bound.query, ...ask }),
     fileUrl: (file) => ds.fileUrl(code, file),
   }
 }

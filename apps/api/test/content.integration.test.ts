@@ -178,6 +178,55 @@ describe('charts and dashboards', () => {
     expect(list.json[0].sketch.length).toBe(2)
   })
 
+  it('draws a trend per month within one year, and its clicks filter the neighbours', async () => {
+    const chart = await made(editor, 'worksheets', worksheet())
+    const trend = await made(
+      editor,
+      'worksheets',
+      worksheet('Tren Lowongan', {
+        chart_type: 'LINE',
+        query: {
+          dims: [{ field: field.bulan, grain: 'AUTO' }],
+          measures: [{ field: field.lowongan, agg: 'SUM' }],
+        },
+      }),
+    )
+    const body = dashboard(chart.id)
+    body.pages[0]!.items.push({
+      type: 'WORKSHEET',
+      worksheet_id: trend.id,
+      config: { key: 'c2', click: true },
+      layout: place(0, 10, 12, 8),
+    })
+    const page = await made(editor, 'dashboards', body)
+    const ask = (state: unknown) =>
+      editor.post(`${ws}/dashboards/${page.id}/query`, { items: ['c1', 'c2'], state })
+    const all = await ask({ filters: {}, clicks: {} })
+    expect(all.json.results.c2.dims[0]).toMatchObject({ grain: 'MONTH', auto: true })
+    expect(all.json.results.c2.rows.map((r: { d: string[] }) => r.d[0])).toEqual([
+      '2026-01',
+      '2026-02',
+    ])
+    const click = { field: field.bulan, grain: 'MONTH', values: ['2026-01'] }
+    const january = await ask({ filters: {}, clicks: { c2: click } })
+    expect(january.json.results.c1.totals).toEqual([150])
+    // Only the categories of a chart pick their own grain.
+    expect((await ask({ filters: {}, clicks: { c2: { ...click, grain: 'AUTO' } } })).status).toBe(
+      422,
+    )
+    const wrong = await editor.post(
+      `${ws}/worksheets`,
+      worksheet('Salah', {
+        query: {
+          dims: [{ field: field.provinsi }],
+          measures: [{ field: field.lowongan, agg: 'SUM' }],
+          filters: [{ field: field.bulan, grain: 'AUTO', op: 'IN', values: ['2026'] }],
+        },
+      }),
+    )
+    expect(wrong.status).toBe(422)
+  })
+
   it('refuses a chart about a field or dataset it may not use', async () => {
     const unknown = await editor.post(
       `${ws}/worksheets`,
@@ -372,6 +421,124 @@ describe('the way to the public', () => {
     expect((await anyone.get(`/public/shares/${slug}`)).status).toBe(200)
     expect(await listed()).toBe(1)
     await admin.patch(`/admin/shares/${link.id}`, { is_active: false })
+  })
+
+  it('opens the whole list behind a top chart, only where the chart offers it', async () => {
+    const own = await newDataset(editor, 'Daftar')
+    const detail = await editor.get(`${ws}/datasets/${own}`)
+    const id: Record<string, string> = Object.fromEntries(
+      detail.json.fields.map((f: { field_key: string; id: string }) => [f.field_key, f.id]),
+    )
+    const query = (limit?: unknown) => ({
+      dims: [{ field: id.provinsi }],
+      measures: [{ field: id.lowongan, agg: 'SUM' }],
+      sort: { by: 'VALUE', dir: 'DESC' },
+      ...(limit ? { limit } : {}),
+    })
+    const chart = (title: string, extra: Record<string, unknown>) =>
+      made(editor, 'worksheets', worksheet(title, { dataset_id: own, ...extra }))
+    const top = await chart('Provinsi Teratas', { query: query({ count: 1 }) })
+    const all = await chart('Semua Provinsi', { query: query() })
+    const off = await chart('Tanpa Daftar', {
+      query: query({ count: 1 }),
+      style: { see_all: false },
+    })
+    const charts = [top, all, off].map((c, i) => ({
+      type: 'WORKSHEET',
+      worksheet_id: c.id,
+      config: { key: `c${i + 1}` },
+      layout: place(0, 2 + i * 8, 12, 8),
+    }))
+    const page = await made(editor, 'dashboards', {
+      title: unique('Daftar '),
+      pages: [
+        {
+          key: 'p1',
+          title: 'Ringkasan',
+          items: [
+            {
+              type: 'FILTER',
+              config: {
+                key: 'f1',
+                control: 'SELECT',
+                targets: [{ dataset: own, field: id.sektor }],
+                title: 'Sektor',
+              },
+              layout: place(0, 0, 3, 2),
+            },
+            ...charts,
+          ],
+        },
+      ],
+    })
+    const path = `${ws}/dashboards/${page.id}`
+    const inside = await editor.post(`${path}/list`, { item: 'c1' })
+    expect(inside.status, JSON.stringify(inside.json)).toBe(200)
+    expect(inside.json.rows).toEqual([
+      { r: 1, d: ['Jawa Barat'], m: [270] },
+      { r: 2, d: ['Bali'], m: [55] },
+      { r: 3, d: ['Papua'], m: [5] },
+    ])
+    // The page's filters reach the list as they reach the chart.
+    const services = await editor.post(`${path}/list`, {
+      item: 'c1',
+      state: { filters: { f1: { values: ['Jasa'] } }, clicks: {} },
+      search: 'a',
+    })
+    expect(services.json.rows.map((r: { m: number[] }) => r.m[0])).toEqual([150, 30, 5])
+    for (const item of ['c2', 'c3', 'f1', 'tidak-ada']) {
+      expect((await editor.post(`${path}/list`, { item })).status, item).toBe(404)
+    }
+    const long = await editor.post(`${path}/list`, { item: 'c1', search: 'x'.repeat(101) })
+    expect(long.status).toBe(422)
+    for (const page of [0, 1.5, 'dua']) {
+      expect((await editor.post(`${path}/list`, { item: 'c1', page })).status, `${page}`).toBe(422)
+    }
+    // The chart's own switches are checked again: "Lihat Semua" and the figures it writes.
+    for (const style of [
+      { see_all: 'ya' },
+      { measure_labels: ['ya'] },
+      { measure_labels: Array.from({ length: 13 }, () => true) },
+    ]) {
+      const wrong = await editor.post(`${ws}/worksheets`, worksheet('Salah', { style }))
+      expect(wrong.status, JSON.stringify(style)).toBe(422)
+    }
+    // A reader of the workspace sees only what was published for readers.
+    expect((await viewer.post(`${path}/list`, { item: 'c1' })).status).toBe(404)
+
+    await admin.patch(`${ws}/datasets/${own}`, { classification_code: 'TERBUKA' })
+    const slug = unique('daftar-').toLowerCase()
+    const published = await admin.post(`${path}/publish`, { slug })
+    expect(published.status, JSON.stringify(published.json)).toBe(200)
+    const visit = (body: unknown) => anyone.post(`/public/shares/${slug}/list`, body)
+    const found = await visit({ item: 'c1', search: 'BAL' })
+    expect(found.status, JSON.stringify(found.json)).toBe(200)
+    expect(found.json).toMatchObject({ rows: [{ r: 2, d: ['Bali'], m: [55] }], members: 3 })
+    for (const item of ['c2', 'c3', 'f1']) expect((await visit({ item })).status, item).toBe(404)
+    // A made-up choice answers "no data", as the chart does.
+    const madeUp = await visit({ item: 'c1', state: { filters: { f1: { values: ['Rahasia'] } } } })
+    expect(madeUp.json).toMatchObject({ rows: [], total: 0 })
+    // A draft that is not approved yet stays inside.
+    await editor.put(path, {
+      title: 'Draf',
+      pages: [{ key: 'p1', title: 'Ringkasan', items: [{ ...charts[0], worksheet_id: all.id }] }],
+    })
+    expect((await visit({ item: 'c1' })).status).toBe(200)
+    await admin.patch(`${ws}/datasets/${own}`, { classification_code: 'TERBATAS' })
+    expect((await visit({ item: 'c1' })).status).toBe(404)
+    expect((await anyone.post('/public/shares/tidak-ada/list', { item: 'c1' })).status).toBe(404)
+
+    // A chart that is still being composed, for editors only.
+    const draft = await editor.post(`${ws}/query/list`, {
+      dataset_id: own,
+      query: query({ count: 1 }),
+      page: 2,
+    })
+    expect(draft.json).toMatchObject({ page: 1, total: 3, page_size: 50 })
+    expect(
+      (await viewer.post(`${ws}/query/list`, { dataset_id: own, query: query({ count: 1 }) }))
+        .status,
+    ).toBe(403)
   })
 
   it('asks for the version that was saved, also when its data was opened afterwards', async () => {
@@ -589,7 +756,9 @@ describe('the way to the public', () => {
 
     const page = await anyone.raw(`/page/lihat/${slug}`)
     expect(page.status).toBe(200)
-    expect(page.text).toContain('<title>Grafik &quot;A&quot; &amp; &lt;B&gt; · Dashboard Pasker ID')
+    expect(page.text).toContain(
+      '<title>Grafik &quot;A&quot; &amp; &lt;B&gt; · DashBoard oleh Pasker ID',
+    )
     expect(page.headers.get('x-frame-options')).toBe('DENY')
     expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
 

@@ -1,10 +1,14 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react'
+import { onTint } from './tint'
 
 /** What a chart needs to know about the page around it. */
 export interface ChartTheme {
   dark: boolean
   contrast: boolean
+  /** The colour of the card the chart sits on. */
   surface: string
+  /** The plain card's colour, when the card is tinted and `surface` is its tint. */
+  plain?: string
   ink: string
   muted: string
   grid: string
@@ -84,3 +88,13 @@ function subscribe(notify: () => void) {
 }
 
 export const useChartTheme = () => useSyncExternalStore(subscribe, readTheme)
+
+/** The tint of the card a chart is drawn in (its light step); null on a plain card. */
+export const CardTint = createContext<string | null>(null)
+
+/** The page's theme, on the surface of the card around the chart. */
+export function useCardTheme(): ChartTheme {
+  const theme = useChartTheme()
+  const tint = useContext(CardTint)
+  return useMemo(() => (tint ? onTint(theme, tint) : theme), [theme, tint])
+}

@@ -205,13 +205,32 @@ export function FieldEditor({
                 value={form.suffix}
                 onChange={(event) => set({ suffix: event.target.value })}
               />
+              <TextField
+                label={t('data.field.prefixEn')}
+                maxLength={12}
+                value={form.prefix_en}
+                onChange={(event) => set({ prefix_en: event.target.value })}
+                className="lg:col-start-3"
+              />
+              <TextField
+                label={t('data.field.suffixEn')}
+                maxLength={12}
+                value={form.suffix_en}
+                onChange={(event) => set({ suffix_en: event.target.value })}
+              />
             </div>
             <p className="mt-3 text-sm text-ink-muted">
               {t('data.field.formatExample')}{' '}
               <strong className="font-semibold text-ink tabular-nums">
-                {formatNumber(sample, formatOf(form), locale)}
+                {formatNumber(sample, formatOf(form), 'id')}
+              </strong>
+              {' · '}
+              {t('data.field.formatExampleEn')}{' '}
+              <strong className="font-semibold text-ink tabular-nums">
+                {formatNumber(sample, formatOf(form), 'en')}
               </strong>
             </p>
+            <p className="mt-1 text-xs text-ink-muted">{t('data.field.affixEnHint')}</p>
           </fieldset>
         )}
 

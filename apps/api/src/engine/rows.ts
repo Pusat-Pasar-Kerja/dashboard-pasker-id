@@ -134,12 +134,18 @@ export function pickRows(
   })
 }
 
+/** A page as the engine makes it; who looks and how is added by the caller. */
+export type PlainRowsPage = Omit<
+  RowsPage,
+  'level' | 'hidden_identity' | 'revealed' | 'sortable' | 'ignored' | 'people'
+>
+
 export function rowsPage(
   data: EngineData,
   fields: EngineField[],
   question: RowsQuestion & { page: number; pageSize: number },
   safe: SafeRows | null,
-): RowsPage {
+): PlainRowsPage {
   const rows = pickRows(data, question, safe)
   const columns = fields.map((field) => columnFor(data, field.id))
   const start = (question.page - 1) * question.pageSize

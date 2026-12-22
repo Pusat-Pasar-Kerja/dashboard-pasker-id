@@ -1,10 +1,11 @@
-import type { CanvasItem, ResultDim } from '@dashboard/shared'
+import { offersWholeList, type CanvasItem, type ResultDim } from '@dashboard/shared'
 import {
   ChartColumn,
   EllipsisVertical,
   FileSpreadsheet,
   FileText,
   Image as ImageIcon,
+  ListOrdered,
   Maximize2,
   Table2,
   TriangleAlert,
@@ -15,14 +16,18 @@ import { CloseButton } from '../components/ui/CloseButton'
 import { CardMessage } from '../charts/CardMessage'
 import { ChartSkeleton, ChartView } from '../charts/ChartView'
 import type { Member } from '../charts/shape'
+import { CardTint } from '../charts/theme'
 import { useChartWords } from '../charts/words'
 import { ActionMenu, type MenuAction } from '../components/ui/Popover'
 import { useToast } from '../components/ui/toast-context'
 import { inLocale, useLocale } from '../i18n/use-locale'
 import { apiErrorText } from '../lib/api-errors'
 import { useBoard, useChartAnswer } from './board-context'
+import { cardFrame, useCardTint } from './card-look'
 import { NeedsContext } from './measure'
 import { Overlay } from './Overlay'
+import { SeeAll } from './SeeAll'
+import { rowsKey } from './place'
 import { hasFigures } from './source'
 import { worksheetTitle } from './names'
 
@@ -37,6 +42,8 @@ export function ChartItem({ item }: { item: CanvasItem }) {
   const { bound, answer } = useChartAnswer(key)
   const [asTable, setAsTable] = useState(false)
   const [large, setLarge] = useState(false)
+  const [listing, setListing] = useState(false)
+  const tint = useCardTint(item)
 
   const { pick } = board.controls
   const clickable = item.config.click !== false && bound?.worksheet.chart_type !== 'KPI'
@@ -55,6 +62,18 @@ export function ChartItem({ item }: { item: CanvasItem }) {
     },
     [key, tell],
   )
+  // A table's own need goes apart: only a narrow screen gives it, and only within reason.
+  const onRows = useCallback(
+    (inside: number) => {
+      if (!card.current || !body.current) return
+      // The body's own padding stands between the card and the table, and pixels round.
+      const style = getComputedStyle(body.current)
+      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+      const around = card.current.offsetHeight - body.current.offsetHeight + padding + 1
+      tell(rowsKey(key), inside > 0 ? around + inside : 0)
+    },
+    [key, tell],
+  )
   const click = board.state.clicks[key]
   const selected = useMemo(() => (click ? new Set(click.values) : null), [click])
 
@@ -69,6 +88,16 @@ export function ChartItem({ item }: { item: CanvasItem }) {
   const isTable = worksheet.chart_type === 'TABLE'
   const result = hasFigures(answer.data) ? answer.data : null
   const withTitle = item.config.show_title !== false
+  // Only where the chart left members out; its pictures and PDF pages stay as they are. Where
+  // small groups are hidden there is no list (the server refuses it, data/service.ts).
+  const seeAll = Boolean(
+    board.source.list &&
+    result &&
+    query.limit &&
+    offersWholeList(worksheet.chart_type, query, worksheet.style) &&
+    result.members > query.limit.count &&
+    !((result.stamp.people?.min ?? 0) > 0),
+  )
 
   const save = (how: 'png' | 'csv' | 'xlsx') => {
     if (!result) return
@@ -165,21 +194,25 @@ export function ChartItem({ item }: { item: CanvasItem }) {
         asTable={table}
         busy={answer.isPlaceholderData}
         onNeed={inCard ? onNeed : undefined}
+        onRows={inCard ? onRows : undefined}
       />
     ) : (
       <ChartSkeleton />
     )
 
+  const framed = item.config.frame !== false
+  const frame = cardFrame(tint)
   return (
     <section
       ref={card}
       aria-label={title}
       aria-busy={answer.isFetching}
       className={`flex h-full flex-col ${
-        item.config.frame === false
-          ? ''
-          : `rounded-2xl border border-line bg-surface shadow-xs ${isKpi ? 'px-3 py-2.5 sm:px-4 sm:py-3' : 'p-3.5'}`
+        framed
+          ? `rounded-2xl shadow-xs ${frame.className} ${isKpi ? 'px-3 py-2.5 sm:px-4 sm:py-3' : 'p-3.5'}`
+          : ''
       }`}
+      style={framed ? frame.style : undefined}
     >
       {(withTitle || actions.length > 0) && (
         <header className="flex shrink-0 items-start gap-1">
@@ -222,10 +255,29 @@ export function ChartItem({ item }: { item: CanvasItem }) {
         </header>
       )}
       <div ref={body} className={`min-h-0 flex-1 ${isKpi ? '' : 'pt-2'}`}>
-        {chart(asTable, true)}
+        {/* Only here: the enlarged view below stands on a plain surface. */}
+        <CardTint value={tint}>{chart(asTable, true)}</CardTint>
       </div>
-      {note && !isKpi && (
-        <p className="shrink-0 pt-1.5 text-xs leading-snug text-ink-muted">{note}</p>
+      {seeAll ? (
+        <div className="flex shrink-0 items-center gap-2 pt-1.5">
+          {note && <p className="min-w-0 flex-1 text-xs leading-snug text-ink-muted">{note}</p>}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={t('board.seeAll.openFor', { title })}
+            onClick={() => setListing(true)}
+            className="-mr-2 ml-auto inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 pointer-coarse:min-h-11"
+          >
+            <ListOrdered aria-hidden="true" className="size-4" />
+            {t('board.seeAll.open')}
+          </button>
+        </div>
+      ) : (
+        note &&
+        !isKpi && <p className="shrink-0 pt-1.5 text-xs leading-snug text-ink-muted">{note}</p>
+      )}
+      {listing && (
+        <SeeAll itemKey={key} bound={bound} title={title} onClose={() => setListing(false)} />
       )}
       {large && (
         <LargeView title={title} subtitle={subtitle} onClose={() => setLarge(false)}>

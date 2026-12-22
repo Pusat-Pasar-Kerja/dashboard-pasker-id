@@ -25,7 +25,7 @@ export const originSchema = z
  * the site works with an empty table. Changes take effect within seconds, without a restart.
  */
 export const SITE_SETTINGS = {
-  'site.name': { schema: z.string().trim().min(1).max(80), default: 'Dashboard Pasker ID' },
+  'site.name': { schema: z.string().trim().min(1).max(80), default: 'DashBoard oleh Pasker ID' },
   /** Banner shown to every signed-in user; empty = no banner. */
   'site.announcement': { schema: z.string().trim().max(500), default: '' },
   /** Language for visitors who have not chosen one yet. */

@@ -13,6 +13,21 @@ export interface NumberFormat {
   decimals?: number
   prefix?: string
   suffix?: string
+  /** On English pages and in English files ("12.3 million"); left out = the Indonesian one. */
+  prefix_en?: string
+  suffix_en?: string
+}
+
+/** What stands before and after a figure for this reader: English where it was written. */
+export function affixesOf(
+  format: NumberFormat,
+  locale: Locale,
+): { prefix: string; suffix: string } {
+  const en = locale === 'en'
+  return {
+    prefix: (en && format.prefix_en) || format.prefix || '',
+    suffix: (en && format.suffix_en) || format.suffix || '',
+  }
 }
 
 const tag = (locale: Locale) => (locale === 'en' ? 'en-GB' : 'id-ID')
@@ -66,7 +81,8 @@ export function formatNumber(
       maximumFractionDigits: digits ?? 2,
     }).format(value)
   }
-  return `${format.prefix ?? ''}${text}${format.suffix ?? ''}`
+  const { prefix, suffix } = affixesOf(format, locale)
+  return `${prefix}${text}${suffix}`
 }
 
 /** Short form for axes and tight labels: 12 rb, 3,4 jt. */

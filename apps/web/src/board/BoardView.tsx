@@ -6,10 +6,14 @@ import { memberText } from '../charts/shape'
 import { useChartWords } from '../charts/words'
 import { useExitRef } from '../components/ui/exit'
 import { inLocale, useLocale } from '../i18n/use-locale'
+import { bannerStyle } from './banner'
 import { BoardContext, useBoard } from './board-context'
 import { Canvas } from './Canvas'
+import { cardFrame, useBarTint } from './card-look'
 import { ChartItem } from './ChartItem'
 import { FilterItem } from './FilterItem'
+import { LogoPlate } from './LogoPlate'
+import { RowsItem } from './RowsItem'
 import { ButtonItem, ImageItem, TextItem } from './SmallItems'
 import { sourceLines } from './source-lines'
 import { Toolbar, type ShareInfo } from './Toolbar'
@@ -27,6 +31,8 @@ export function ItemView({ item }: { item: CanvasItem }) {
       return <ImageItem item={item} />
     case 'BUTTON':
       return <ButtonItem item={item} />
+    case 'ROWS':
+      return <RowsItem item={item} />
   }
 }
 
@@ -74,13 +80,7 @@ export function BoardView({
               onFull={setFull}
             />
           </div>
-          {others.length > 0 && (
-            <div className="flex flex-wrap gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-xs">
-              {others.map((item) => (
-                <FilterItem key={item.config.key} item={item} inline />
-              ))}
-            </div>
-          )}
+          {others.length > 0 && <FilterBar items={others} />}
           <ClickChips />
           <div key={page.key} ref={pageRef} className="animate-page-in">
             <Canvas bundle={bundle} items={page.items}>
@@ -96,7 +96,7 @@ export function BoardView({
 
 function BoardHeader({ heading, bannerUrl }: { heading: 1 | 2; bannerUrl?: string | null }) {
   const locale = useLocale()
-  const { bundle } = useBoard()
+  const { bundle, palette } = useBoard()
   const style = bundle.theme.header ?? 'BANNER'
   const title = inLocale(locale, bundle.title, bundle.title_en)
   const description = bundle.description
@@ -118,8 +118,24 @@ function BoardHeader({ heading, bannerUrl }: { heading: 1 | 2; bannerUrl?: strin
       </header>
     )
   }
+  const words = (
+    <>
+      <Title className="text-xl leading-tight font-extrabold tracking-tight break-words sm:text-2xl">
+        {title}
+      </Title>
+      {/* Full white: the banners are measured for 4.5:1 with white text (banner.test.ts). */}
+      {description && (
+        <p className="mt-1 max-w-5xl text-sm leading-relaxed text-pretty whitespace-pre-line text-white">
+          {description}
+        </p>
+      )}
+    </>
+  )
   return (
-    <header className="board-banner relative overflow-hidden rounded-2xl px-5 py-4 text-white shadow-sm sm:px-7 sm:py-5">
+    <header
+      className="board-banner relative overflow-hidden rounded-2xl px-5 py-4 text-white shadow-sm sm:px-7 sm:py-5"
+      style={bannerStyle(palette)}
+    >
       {bannerUrl && (
         <>
           <img src={bannerUrl} alt="" className="absolute inset-0 size-full object-cover" />
@@ -127,16 +143,31 @@ function BoardHeader({ heading, bannerUrl }: { heading: 1 | 2; bannerUrl?: strin
         </>
       )}
       <div className="relative">
-        <Title className="text-xl leading-tight font-extrabold tracking-tight break-words sm:text-2xl">
-          {title}
-        </Title>
-        {description && (
-          <p className="mt-1 max-w-5xl text-sm leading-relaxed text-pretty whitespace-pre-line text-white/90">
-            {description}
-          </p>
+        {bundle.theme.logos ? (
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+            <LogoPlate />
+            <div className="w-full min-w-0 sm:w-auto sm:flex-1">{words}</div>
+          </div>
+        ) : (
+          words
         )}
       </div>
     </header>
+  )
+}
+
+/** Filters that stand on every page, above it; tinted along with the cards of the dashboard. */
+function FilterBar({ items }: { items: CanvasItem[] }) {
+  const frame = cardFrame(useBarTint())
+  return (
+    <div
+      className={`flex flex-wrap gap-3 rounded-2xl p-3.5 shadow-xs ${frame.className}`}
+      style={frame.style}
+    >
+      {items.map((item) => (
+        <FilterItem key={item.config.key} item={item} inline />
+      ))}
+    </div>
   )
 }
 
@@ -147,7 +178,9 @@ function PageTabs() {
   if (bundle.pages.length < 2) return null
   return (
     <nav aria-label={t('board.pages')} className="max-w-full overflow-x-auto">
-      <ul className="flex gap-1 rounded-full border border-line bg-surface p-1 shadow-xs">
+      {/* Tabs that do not fit go to a second row rather than off the edge of a narrow frame.
+          The radius is a pill's on one row and a rounded box on two. */}
+      <ul className="flex flex-wrap gap-1 rounded-[26px] border border-line bg-surface p-1 shadow-xs">
         {bundle.pages.map((item) => {
           const active = item.key === page.key
           return (

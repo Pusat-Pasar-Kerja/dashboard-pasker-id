@@ -1,4 +1,4 @@
-import { type ChartQueryInput, type FieldType } from '@dashboard/shared'
+import { parseFormula, type ChartQueryInput, type FieldType } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
 import {
   applySteps,
@@ -96,10 +96,40 @@ describe('reading values', () => {
     expect(guessRole('tahun', 'INTEGER')).toBe('DIMENSION')
   })
 
+  it('reads "1,234" from an English file as a thousand, unless the column writes decimals so', () => {
+    const en = numberReader(['1,234', '2,500', '12,750'])
+    expect([en?.('1,234'), en?.('2,500'), en?.('12,750')]).toEqual([1234, 2500, 12750])
+    expect(numberReader(['1,234', '12,5'])?.('1,234')).toBe(1.234)
+    expect(numberReader(['0,125'])?.('0,125')).toBe(0.125)
+    expect(numberReader(['1.234'])?.('1.234')).toBe(1234)
+    const spaced = numberReader(['1 300', '2 000 000'])
+    expect([spaced?.('1 300'), spaced?.('2 000 000')]).toEqual([1300, 2000000])
+  })
+
   it('counts values that do not fit the chosen type', () => {
     const { column: numbers, lost } = convert(textColumn(['1', 'dua', '3', '-']), 'INTEGER')
     expect([0, 1, 2, 3].map((i) => cellValue(numbers, i))).toEqual([1, null, 3, null])
     expect(lost).toBe(1)
+  })
+
+  it('empties only the cells that do not fit, and names a few of them', () => {
+    // One odd cell used to empty the whole column.
+    const numbers = convert(textColumn(['1.000', '10-20', '1 300', '2.500']), 'INTEGER')
+    expect([0, 1, 2, 3].map((i) => cellValue(numbers.column, i))).toEqual([1000, null, 1300, 2500])
+    expect({ lost: numbers.lost, examples: numbers.examples }).toEqual({
+      lost: 1,
+      examples: ['10-20'],
+    })
+    const days = convert(textColumn(['2026-01-01', 'besok', '-', null]), 'DATE')
+    expect({ lost: days.lost, examples: days.examples }).toEqual({ lost: 1, examples: ['besok'] })
+  })
+
+  it('looks for personal data in a very long text without spaces at once', () => {
+    const long = 'a'.repeat(200_000)
+    const started = performance.now()
+    expect(privacyOf('isi', textColumn([long, `${long}@${long}`]), false)).not.toBe('PERSONAL')
+    expect(performance.now() - started).toBeLessThan(1000)
+    expect(privacyOf('isi', textColumn(['tulis ke contoh@contoh.go.id']), false)).toBe('PERSONAL')
   })
 
   it('cleans values in order and joins the ones that become equal', () => {
@@ -278,6 +308,56 @@ describe('questions', () => {
     ])
   })
 
+  it('groups by month within one year and by year otherwise, and says which', () => {
+    const auto = (on: EngineData, filters: ChartQueryInput['filters'] = []) =>
+      ask(
+        {
+          dims: [{ field: DATE, grain: 'AUTO' }],
+          measures: [{ field: OPENINGS, agg: 'SUM' }],
+          filters,
+          hide_empty: true,
+        },
+        on,
+      )
+    const one = auto(data())
+    expect(one.dims[0]).toMatchObject({ grain: 'MONTH', auto: true })
+    expect(pairs(one)).toEqual([
+      ['2026-01', 15],
+      ['2026-02', 21],
+      ['2026-03', 34],
+    ])
+    const dates = [...(VACANCIES.tanggal?.[0] ?? [])]
+    dates[0] = '2025-12-10'
+    const later = dataOf({ ...VACANCIES, tanggal: [dates, 'DATE'] })
+    const years = auto(later)
+    expect(years.dims[0]).toMatchObject({ grain: 'YEAR', auto: true })
+    expect(pairs(years)).toEqual([
+      ['2025', 10],
+      ['2026', 60],
+    ])
+    // What is selected decides, after filters and clicks.
+    const chosen = auto(later, [{ field: PROVINCE, op: 'IN', values: ['Riau', 'Bali'] }])
+    expect(chosen.dims[0]?.grain).toBe('MONTH')
+    expect(pairs(chosen)).toEqual([
+      ['2026-01', 5],
+      ['2026-02', 1],
+      ['2026-03', null],
+    ])
+    expect(auto(later, [{ field: DATE, op: 'IS_NULL' }]).dims[0]?.grain).toBe('YEAR')
+    // A grain that was chosen stays as it is.
+    expect(ask({ dims: [{ field: DATE, grain: 'MONTH' }] }).dims[0]).toEqual(
+      expect.not.objectContaining({ auto: true }),
+    )
+    expect(() => ask({ dims: [{ field: PROVINCE, grain: 'AUTO' }] })).toThrow(QueryProblem)
+  })
+
+  it('does not tell from AUTO whether the few people it hides lie in one year', () => {
+    const few = dataOf(VACANCIES, { column: null, min: 10 })
+    const result = ask({ dims: [{ field: DATE, grain: 'AUTO' }], measures: [{ field: null }] }, few)
+    expect(result.source_rows).toBe(0)
+    expect(result.dims[0]).toMatchObject({ grain: 'YEAR', auto: true })
+  })
+
   it('filters by range, text and the newest periods', () => {
     const count = (filters: ChartQueryInput['filters']) =>
       ask({ measures: [{ field: null }], filters }).rows[0]?.m[0] ?? 0
@@ -321,6 +401,14 @@ describe('questions', () => {
     ])
     // The total still speaks about everything that was selected.
     expect(cut.totals).toEqual([72])
+    // So do shares: the ten largest of a long list are shares of the whole list.
+    const shares = ask({
+      dims: [{ field: PROVINCE }],
+      measures: [{ field: OPENINGS, agg: 'SUM', calc: 'PERCENT_OF_TOTAL' }],
+      sort: { by: 'VALUE', dir: 'DESC' },
+      limit: { count: 2 },
+    })
+    expect(shares.rows.map((r) => r.m[0])).toEqual([60 / 72, 5 / 72])
   })
 
   it('averages inside "Lainnya" from the rows, not from the averages', () => {
@@ -416,6 +504,55 @@ describe('formulas', () => {
   it('reads dates', () => {
     const first = withRule('COUNT(IF(MONTH([tanggal]) = 3, 1, NULL))')
     expect(ask({ measures: [{ field: '9' }] }, first).rows[0]?.m).toEqual([3])
+  })
+
+  it('weighs a middle value, taking the first value that reaches half of the weight', () => {
+    const wage = withRule('WEIGHTED_MEDIAN([upah], [formasi])')
+    // Jawa Barat: 5 million for 10 openings, 6 million for 30; the row without a wage is left out.
+    expect(pairs(ask({ dims: [{ field: PROVINCE }], measures: [{ field: '9' }] }, wage))).toEqual([
+      ['Bali', 4_000_000],
+      ['Jawa Barat', 6_000_000],
+      ['Riau', 3_500_000],
+      [null, null],
+    ])
+    expect(ask({ measures: [{ field: '9' }] }, wage).rows[0]?.m).toEqual([6_000_000])
+    // The wage range of the green job dashboard, here with a top of 5 million.
+    const ranged = withRule(
+      'WEIGHTED_MEDIAN(IF([upah] >= 1000000 AND [upah] <= 5000000, [upah], NULL), [formasi])',
+    )
+    expect(ask({ measures: [{ field: '9' }] }, ranged).rows[0]?.m).toEqual([5_000_000])
+    // With equal weights the lower of the two middle values counts, never their average.
+    const even = withRule('WEIGHTED_MEDIAN([upah], 1)')
+    const byProvince = { dims: [{ field: PROVINCE }] }
+    expect(pairs(ask({ ...byProvince, measures: [{ field: '9' }] }, even))).toEqual([
+      ['Bali', 4_000_000],
+      ['Jawa Barat', 5_000_000],
+      ['Riau', 3_500_000],
+      [null, null],
+    ])
+    expect(pairs(ask({ ...byProvince, measures: [{ field: WAGE, agg: 'MEDIAN' }] }))).toEqual([
+      ['Bali', 4_250_000],
+      ['Jawa Barat', 5_500_000],
+      ['Riau', 3_500_000],
+      [null, null],
+    ])
+  })
+
+  it('refuses a weighted middle value that is written wrongly', () => {
+    const resolve = (key: string) =>
+      key === 'provinsi'
+        ? { id: PROVINCE, type: 'text' as const }
+        : key === 'upah'
+          ? { id: WAGE, type: 'number' as const }
+          : null
+    const problem = (text: string) => {
+      const parsed = parseFormula(text, resolve)
+      return parsed.ok ? null : parsed.error
+    }
+    expect(problem('WEIGHTED_MEDIAN([upah])')).toBe('ARGUMENTS')
+    expect(problem('WEIGHTED_MEDIAN([upah], [provinsi])')).toBe('TYPE')
+    expect(problem('WEIGHTED_MEDIAN(SUM([upah]), 1)')).toBe('NESTED_AGGREGATE')
+    expect(problem('WEIGHTED_MEDIAN([upah], 1) / 1000000')).toBeNull()
   })
 })
 

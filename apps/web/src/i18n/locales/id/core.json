@@ -80,7 +80,7 @@
     "retry": "Coba Lagi",
     "back": "Kembali",
     "viewAll": "Lihat Semua",
-    "resetFilters": "Hapus Saringan",
+    "resetFilters": "Hapus Filter",
     "search": "Cari",
     "save": "Simpan",
     "cancel": "Batal",
@@ -124,7 +124,7 @@
   "filters": {
     "keyword": "Kata Kunci",
     "all": "Semua",
-    "more": "Saring Lebih Lanjut",
+    "more": "Filter Lainnya",
     "status": "Status"
   },
   "pagination": {
@@ -135,7 +135,7 @@
     "page": "Halaman {{page}} dari {{pages}}"
   },
   "shell": {
-    "skipToContent": "Lewati ke Konten Utama",
+    "skipToContent": "Langsung ke Konten Utama",
     "signedInAs": "Masuk sebagai {{name}}",
     "breadcrumb": "Lokasi Halaman",
     "signOut": "Keluar",
@@ -153,18 +153,19 @@
     "email": "Email",
     "password": "Kata Sandi",
     "displayName": "Nama",
-    "language": "Bahasa Antarmuka",
+    "language": "Bahasa Tampilan",
     "status": "Status",
     "role": "Peran",
     "description": "Deskripsi",
     "title": "Judul",
-    "nameEn": "Nama (English)",
-    "descriptionEn": "Deskripsi (English)"
+    "nameEn": "Nama (Inggris)",
+    "descriptionEn": "Deskripsi (Inggris)"
   },
   "nav": {
     "main": "Navigasi Utama",
     "openMenu": "Buka Menu Navigasi",
     "closeMenu": "Tutup Menu Navigasi",
+    "account": "Akun Saya",
     "profile": "Profil Saya",
     "adminSection": "Administrasi",
     "spaces": "Ruang Kerja",
@@ -187,12 +188,14 @@
     "openApp": "Buka Ruang Kerja",
     "publicMenu": "Menu Utama",
     "requests": "Pengajuan Tayang",
+    "rowRequests": "Pengajuan Unduhan",
+    "myRequests": "Pengajuan Saya",
     "shares": "Tayangan Publik",
     "users": "Pengguna",
     "recovery": "Pemulihan Akun",
     "connections": "Koneksi Data",
     "settings": "Pengaturan Situs",
-    "audit": "Log Aktivitas",
+    "audit": "Riwayat Aktivitas",
     "siteAdmin": "Pengelolaan Situs",
     "publishing": "Penayangan",
     "people": "Orang",
@@ -216,7 +219,7 @@
     },
     "roleHelp": {
       "EDITOR": "Menyiapkan data, menyusun grafik dan dashboard, lalu mengajukannya untuk tayang.",
-      "VIEWER": "Melihat dashboard internal dan menyaringnya. Cocok untuk pimpinan."
+      "VIEWER": "Melihat dashboard internal dan memakai filternya. Cocok untuk pimpinan."
     }
   },
   "errors": {
@@ -267,7 +270,7 @@
       "ALL": "Semua"
     },
     "errors": {
-      "ACCOUNT_INACTIVE": "Akun nonaktif. Aktifkan akun dulu sebelum membuat tautan reset."
+      "ACCOUNT_INACTIVE": "Akun nonaktif. Aktifkan akun dulu sebelum membuat tautan reset kata sandi."
     },
     "request": {
       "title": "Hubungi Admin",
@@ -307,15 +310,15 @@
       "activationDoneBody": "Silakan masuk dengan email dan kata sandi yang baru saja Anda buat."
     },
     "dialog": {
-      "title": "Buat Tautan Reset untuk {{name}}",
+      "title": "Buat Tautan Reset Kata Sandi untuk {{name}}",
       "body_one": "Tautan berlaku {{count}} jam dan hanya bisa dipakai sekali.",
       "body_other": "Tautan berlaku {{count}} jam dan hanya bisa dipakai sekali.",
       "bodyNoHours": "Tautan berlaku terbatas dan hanya bisa dipakai sekali.",
       "activeWarning": "Akun ini sudah punya tautan aktif. Agar tidak ada dua tautan untuk satu akun, tautan lama akan dicabut saat tautan baru dibuat.",
       "issue": "Buat Tautan",
       "replace": "Cabut & Buat Tautan Baru",
-      "issued": "Tautan reset untuk {{email}} dibuat.",
-      "issuedTitle": "Tautan Reset Siap Dikirim",
+      "issued": "Tautan reset kata sandi untuk {{email}} dibuat.",
+      "issuedTitle": "Tautan Reset Kata Sandi Siap Dikirim",
       "linkFor": "Tautan untuk {{email}}",
       "tipSend": "Kirim hanya kepada pemilik akun, lewat nomor atau email yang sudah dikenal kantor.",
       "tipOnce": "Tautan tampil sekali ini saja. Bila hilang, buat tautan baru (tautan lama otomatis dicabut).",
@@ -323,11 +326,11 @@
     },
     "admin": {
       "title": "Pemulihan Akun",
-      "subtitle": "Permintaan dari tombol \"Lupa Kata Sandi\" dan \"Lupa Email\" di halaman masuk. Pastikan orangnya lewat nomor atau email yang sudah dikenal kantor, bukan hanya kontak yang ia tulis, lalu buat tautan reset.",
+      "subtitle": "Permintaan dari tombol \"Lupa Kata Sandi\" dan \"Lupa Email\" di halaman masuk. Pastikan orangnya lewat nomor atau email yang sudah dikenal kantor, bukan hanya kontak yang ia tulis, lalu buat tautan reset kata sandi.",
       "howNotified": "Belum ada email otomatis: jumlah permintaan baru tampil sebagai angka di menu Administrasi.",
       "activeLinks": "Tautan Aktif",
       "activeLinksHint": "Satu akun hanya bisa punya satu tautan aktif. Bar menunjukkan sisa masa berlaku.",
-      "noActiveLinks": "Tidak ada tautan reset yang sedang aktif.",
+      "noActiveLinks": "Tidak ada tautan reset kata sandi yang sedang aktif.",
       "requests": "Permintaan",
       "issuedBy": "Dibuat oleh {{name}}",
       "revoke": "Cabut",
@@ -351,14 +354,14 @@
       "account": "Akun:",
       "noMatch": "Email ini tidak cocok dengan akun mana pun. Bila perlu, hubungkan ke akun yang benar.",
       "findHint": "Cari akun yang cocok dengan nama dan kontak di atas, lalu hubungkan.",
-      "activeLink": "Tautan Reset Aktif",
+      "activeLink": "Tautan Reset Kata Sandi Aktif",
       "handled": {
         "RESOLVED": "Diselesaikan oleh {{name}}, {{date}}",
         "DISMISSED": "Diabaikan oleh {{name}}, {{date}}"
       },
       "handledAuto": "Selesai otomatis: kata sandi sudah diganti lewat tautan",
       "newLink": "Buat Tautan Baru",
-      "issueLink": "Buat Tautan Reset",
+      "issueLink": "Buat Tautan Reset Kata Sandi",
       "resolve": "Tandai Selesai",
       "dismiss": "Abaikan",
       "reopen": "Buka Lagi",
@@ -369,11 +372,35 @@
       "note": "Catatan",
       "noteHint": "Opsional, mis. \"Email diberi tahu lewat WhatsApp\". Hanya terlihat oleh Admin.",
       "emptyOpen": "Tidak ada permintaan yang menunggu.",
-      "empty": "Tidak ada permintaan untuk saringan ini.",
+      "empty": "Tidak ada permintaan untuk filter ini.",
       "adminOnly": "Tautan untuk akun Admin dibuat oleh Admin Utama."
     }
   },
   "pages": {
+    "myRequests": {
+      "subtitle": "Berkas baris rinci yang Anda ajukan. Setelah disetujui Admin, berkasnya bisa diunduh di sini selama 7 hari.",
+      "emptyTitle": "Belum Ada Pengajuan",
+      "empty": "Ajukan unduhan dari baris rinci di halaman data. Hasilnya tampil di sini.",
+      "state": {
+        "WAITING": "Menunggu keputusan Admin. Selama belum diputuskan, pengajuan ini bisa dibatalkan.",
+        "REJECTED": "Admin menolak pengajuan ini.",
+        "CANCELLED": "Anda membatalkan pengajuan ini.",
+        "BUILDING": "Disetujui. Berkasnya sedang disiapkan, dan halaman ini memeriksanya sendiri.",
+        "READY": "Berkasnya siap. Unduh sebelum {{date}}; setelah itu berkasnya dihapus otomatis.",
+        "FAILED": "Berkasnya gagal disiapkan. Admin bisa mencobanya lagi.",
+        "EXPIRED": "Berkasnya sudah dihapus otomatis. Ajukan lagi bila masih dibutuhkan."
+      },
+      "download": "Unduh Berkas",
+      "cancel": "Batalkan Pengajuan",
+      "cancelTitle": "Batalkan pengajuan ini?",
+      "cancelBody": "Admin tidak akan memutuskannya lagi. Bila berkasnya masih dibutuhkan, ajukan lagi dari halaman data.",
+      "cancelled": "Pengajuan dibatalkan.",
+      "problem": {
+        "FILE_GONE": "Berkas itu sudah tidak ada, mungkin karena sudah lewat 7 hari. Ajukan lagi dari halaman data bila masih dibutuhkan.",
+        "NOT_FOUND": "Berkas itu tidak ditemukan di pengajuan Anda. Unduh dari daftar di bawah ini.",
+        "SIGNED_OUT": "Anda perlu masuk lagi sebelum mengunduh. Setelah masuk, tekan Unduh Berkas sekali lagi."
+      }
+    },
     "login": {
       "submit": "Masuk",
       "invalid": "Email atau kata sandi salah.",
@@ -428,7 +455,7 @@
       "updated": "Akun {{name}} diperbarui.",
       "empty": "Tidak ada pengguna yang cocok.",
       "permanent": "Pemilik Situs",
-      "resetLink": "Tautan Reset",
+      "resetLink": "Tautan Reset Kata Sandi",
       "roleLegend": "Peran di Situs",
       "notActivated": "Belum Aktif",
       "firstSpace": "Langsung Jadikan Anggota",
@@ -443,7 +470,7 @@
       "subtitle": "Berlaku untuk seluruh situs. Perubahan aktif dalam beberapa detik.",
       "general": "Umum",
       "security": "Keamanan Masuk",
-      "retention": "Retensi Data",
+      "retention": "Masa Simpan Data",
       "siteName": "Nama Situs",
       "siteNameHint": "Tampil di halaman masuk dan judul tab browser.",
       "announcement": "Pengumuman",
@@ -452,15 +479,15 @@
       "defaultLocaleHint": "Untuk pengunjung yang belum memilih bahasa.",
       "supportContact": "Kontak Bantuan",
       "supportContactHint": "Cara menghubungi admin, tampil di halaman masuk (mis. nama tim dan nomor WhatsApp kantor).",
-      "sessionHours": "Lama Sesi Masuk (Jam)",
-      "sessionHoursHint": "1-72 jam. Berlaku untuk masuk berikutnya.",
+      "sessionHours": "Keluar Otomatis Setelah (Jam)",
+      "sessionHoursHint": "1-72 jam. Berlaku untuk masuk berikutnya, kecuali yang mencentang \"Tetap Masuk di Perangkat Ini\".",
       "idleMinutes": "Keluar Otomatis bila Diam (Menit)",
       "idleMinutesHint": "5-1440 menit tanpa aktivitas.",
       "save": "Simpan Pengaturan",
       "saved": "Pengaturan situs disimpan.",
       "noChanges": "Tidak ada perubahan untuk disimpan.",
       "lastChanged": "Diubah {{date}} oleh {{name}}.",
-      "linkHours": "Masa Berlaku Tautan Reset (Jam)",
+      "linkHours": "Masa Berlaku Tautan Reset Kata Sandi (Jam)",
       "linkHoursHint": "1-168 jam. Untuk tautan yang dibuat berikutnya.",
       "rememberDays": "Lama \"Tetap Masuk di Perangkat Ini\" (Hari)",
       "rememberDaysHint": "0-90 hari. Isi 0 untuk menyembunyikan pilihan ini di halaman masuk. Sesi yang diingat tidak keluar walau lama tidak dipakai.",
@@ -468,16 +495,16 @@
       "shortLinkBaseHint": "Kosongkan untuk memakai alamat situs ini. Isi bila tim IT menyiapkan domain yang lebih pendek dan mengarahkannya ke situs ini, mis. https://contoh.id/.",
       "public": "Tampilan Publik",
       "publicEnabled": "Buka Galeri dan Semua Tayangan Publik",
-      "publicEnabledHint": "Sakelar utama. Bila dimatikan, galeri, tautan, dan semua iframe berhenti tampil sampai dinyalakan lagi.",
+      "publicEnabledHint": "Sakelar utama. Bila dimatikan, galeri, tautan, dan semua tampilan di website lain berhenti sampai dinyalakan lagi.",
       "publicTitle": "Judul Galeri",
-      "publicTitleEn": "Judul Galeri (English)",
+      "publicTitleEn": "Judul Galeri (Inggris)",
       "publicIntro": "Kalimat Pembuka Galeri",
-      "publicIntroEn": "Kalimat Pembuka Galeri (English)",
+      "publicIntroEn": "Kalimat Pembuka Galeri (Inggris)",
       "emptyDefault": "Kosongkan untuk memakai kalimat bawaan.",
-      "origins": "Situs yang Boleh Memasang Iframe",
+      "origins": "Situs yang Boleh Memasang Kode Embed",
       "originsHint": "Satu alamat per baris, mis. https://paskerid.kemnaker.go.id atau https://*.kemnaker.go.id. Tautan bisa punya daftar sendiri.",
-      "snapshotCount": "Cuplikan Data yang Disimpan",
-      "snapshotCountHint": "1-60 per data. Cuplikan yang sedang dipakai tidak pernah dihapus.",
+      "snapshotCount": "Salinan Data yang Disimpan",
+      "snapshotCountHint": "1-60 per data. Salinan yang sedang dipakai tidak pernah dihapus.",
       "revisionCount": "Versi yang Disimpan",
       "revisionCountHint": "10-500 per grafik atau dashboard. Versi yang tayang tidak pernah dihapus.",
       "trashDays": "Lama di Tempat Sampah (Hari)",
@@ -505,7 +532,7 @@
       "delete": "Hapus",
       "title": "Hapus akun {{name}}?",
       "removableBody": "Akun ini belum pernah dipakai bekerja, jadi dihapus seluruhnya.",
-      "retireBody": "Akun ini sudah punya pekerjaan: {{dashboards}} dashboard, {{worksheets}} grafik, {{stories}} cerita, dan {{datasets}} data. Semua pekerjaannya tetap ada dan namanya tetap tercatat, tetapi akunnya dikeluarkan dari semua ruang kerja, tidak bisa masuk lagi, dan emailnya bisa dipakai untuk akun baru.",
+      "retireBody": "Akun ini sudah punya pekerjaan: {{worksheets}} grafik, {{dashboards}} dashboard, {{stories}} cerita, dan {{datasets}} data. Semua pekerjaannya tetap ada dan namanya tetap tercatat, tetapi akunnya dikeluarkan dari semua ruang kerja, tidak bisa masuk lagi, dan emailnya bisa dipakai untuk akun baru.",
       "confirm": "Hapus Akun",
       "done": "Akun {{name}} dihapus."
     }

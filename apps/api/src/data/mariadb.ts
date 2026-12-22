@@ -123,10 +123,19 @@ async function withConnection<T>(
     }
     return await work(connection)
   } catch (error) {
-    throw translate(error)
+    throw withoutPassword(translate(error), password)
   } finally {
     connection.destroy()
   }
+}
+
+/**
+ * The source's own words reach the screen, the log of a refresh and the activity log. Whatever
+ * that server says, the password never comes back with them.
+ */
+export function withoutPassword(problem: DataProblem, password: string): DataProblem {
+  if (!password || !problem.detail.includes(password)) return problem
+  return new DataProblem(problem.code, problem.detail.replaceAll(password, '••••'))
 }
 
 function run(
@@ -174,12 +183,14 @@ function stream(
   connection: Connection,
   sql: string,
   onFields: (fields: ResultField[]) => void,
-  onRow: (values: (string | null)[]) => boolean | void,
+  onRow: (values: (string | null)[]) => boolean | void | Promise<void>,
+  values: unknown[] = [],
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     let stopped = false
     const query = connection.query({
       sql,
+      values,
       rowsAsArray: true,
       typeCast: (field: { string(): string | null }) => field.string(),
     } as mysql.QueryOptions)
@@ -194,9 +205,21 @@ function stream(
     query.on('result', (row: unknown) => {
       if (stopped) return
       try {
-        if (onRow(row as (string | null)[]) === false) {
+        const out = onRow(row as (string | null)[])
+        if (out === false) {
           stopped = true
           resolve()
+        } else if (out instanceof Promise) {
+          // Slow work, such as writing a file, is waited for before reading on, so millions of
+          // rows never pile up in memory.
+          connection.pause()
+          out.then(
+            () => connection.resume(),
+            (error: unknown) => {
+              stopped = true
+              reject(error as Error)
+            },
+          )
         }
       } catch (error) {
         stopped = true
@@ -295,6 +318,45 @@ export async function sampleSource(
         duration_ms: Math.round(performance.now() - started),
       },
     }
+  })
+}
+
+/**
+ * A question this website writes itself (never typed by a person), with its values apart from
+ * the text. Rows come one by one; `onRow` answers false to stop early.
+ */
+export function streamQuery(
+  access: SourceAccess,
+  sql: string,
+  values: unknown[],
+  timeoutSeconds: number,
+  onRow: (values: (string | number | null)[]) => boolean | void | Promise<void>,
+  onFields?: (columns: { name: string; type: FieldType }[]) => void,
+): Promise<void> {
+  const problem = sqlProblem(sql, access.own)
+  if (problem) return Promise.reject(new DataProblem('SOURCE_SQL', problem))
+  return withConnection(access, timeoutSeconds, async (connection) => {
+    let fields: ResultField[] = []
+    await stream(
+      connection,
+      sql,
+      (found) => {
+        fields = found
+        onFields?.(found.map((f) => ({ name: f.name, type: fieldType(f) })))
+      },
+      (row) =>
+        onRow(
+          row.map((value, i) => {
+            const field = fields[i] as ResultField
+            if (value === null || isBinary(field)) return null
+            if (!NUMERIC.has(typeNumber(field))) return value
+            // A NIK kept as a number is larger than a JavaScript number can hold exactly.
+            const number = Number(value)
+            return Number.isInteger(number) && !Number.isSafeInteger(number) ? value : number
+          }),
+        ),
+      values,
+    )
   })
 }
 

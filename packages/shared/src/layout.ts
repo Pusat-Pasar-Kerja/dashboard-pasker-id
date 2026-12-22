@@ -144,6 +144,42 @@ export function moveBox(boxes: Map<string, Box>, key: string, to: Box): Map<stri
   return compact(next, key)
 }
 
+/**
+ * A place at the top for a new filter: beside the filters and buttons that already stand
+ * there while a row has room, else in a new row right below them. Everything from that row
+ * down moves by the same height, so the rest of the page keeps its arrangement.
+ */
+export function topPlace(
+  items: readonly { box: Box; top: boolean }[],
+  w: number,
+  h: number,
+): { box: Box; boxes: Box[] } {
+  const boxes = items.map((item) => item.box)
+  // The band: filters and buttons above the first thing of another kind.
+  const below = Math.min(Infinity, ...items.filter((item) => !item.top).map((item) => item.box.y))
+  const band = items.filter((item) => item.top && item.box.y < below)
+  const bottom = Math.max(0, ...band.map(({ box }) => box.y + box.h))
+  for (let y = 0; y + h <= bottom; y += 1) {
+    for (let x = 0; x + w <= CANVAS.lg.columns; x += 1) {
+      const box = { x, y, w, h }
+      if (!boxes.some((b) => overlaps(b, box))) return { box, boxes }
+    }
+  }
+  // A new row may not cut through anything, or that thing would land on top of it: go up
+  // to where it starts instead (row 0 cuts through nothing).
+  const cutAt = (line: number) => boxes.filter((b) => b.y < line && line < b.y + b.h)
+  let at = bottom
+  let cut = cutAt(at)
+  while (cut.length > 0) {
+    at = Math.min(...cut.map((b) => b.y))
+    cut = cutAt(at)
+  }
+  return {
+    box: { x: 0, y: at, w, h },
+    boxes: boxes.map((b) => (b.y >= at ? { ...b, y: b.y + h } : b)),
+  }
+}
+
 /** First free place for a new thing of this size. */
 export function freePlace(boxes: Box[], w: number, h: number): Box {
   const rows = canvasRows(boxes)

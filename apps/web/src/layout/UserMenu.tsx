@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { LogOut, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
+import { FileDown, LogOut, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
+import { MY_REQUESTS } from '../data/rows/use-row-requests'
 import { useCurrentUser } from '../hooks/queries'
 import { useDataSource } from '../services/use-data-source'
 import { closeDetails } from '../components/ui/exit'
@@ -89,6 +90,10 @@ export function UserMenu() {
           <Link to="/profile" className={ITEM} onClick={close}>
             <UserRound aria-hidden="true" className="size-4" />
             {t('nav.profile')}
+          </Link>
+          <Link to={MY_REQUESTS} className={ITEM} onClick={close}>
+            <FileDown aria-hidden="true" className="size-4" />
+            {t('nav.myRequests')}
           </Link>
           {role && (
             <Link to="/admin/pengajuan" className={ITEM} onClick={close}>

@@ -4,6 +4,7 @@ import {
   isOneOf,
   LOCALES,
   ROW_ACCESS,
+  ROW_LEVELS,
   SIZING_CODES,
   SOURCE_KINDS,
   SYSTEM_ROLES,
@@ -16,6 +17,7 @@ import {
   type SiteSettingKey,
 } from '@dashboard/shared'
 import type { TFunction } from 'i18next'
+import { formatBytes } from '../../lib/format'
 import { SETTING_TEXT } from './site-settings'
 
 /** Every kind of entry the server writes; the filters offer them in this order. */
@@ -35,7 +37,15 @@ export const AUDIT_ACTIONS = [
   'SNAPSHOT_APPROVE',
   'SNAPSHOT_REJECT',
   'VIEW_ROWS',
+  'REVEAL_IDENTITY',
+  'REQUEST_ROWS',
+  'CANCEL_ROWS',
+  'APPROVE_ROWS',
+  'RETRY_ROWS',
+  'REJECT_ROWS',
   'EXPORT',
+  'DOWNLOAD_ROWS',
+  'IMPORT',
   'SQL_RUN',
   'GRANT',
   'REVOKE',
@@ -47,9 +57,10 @@ export const AUDIT_ACTIONS = [
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
+// Also the order of the type filter on the activity log: the same as the workspace menu.
 export const AUDIT_ENTITIES = [
-  'dashboard',
   'worksheet',
+  'dashboard',
   'story',
   'dataset',
   'relation',
@@ -98,6 +109,8 @@ export function sentenceKey(entry: AuditLogEntry) {
   if (action === 'REFRESH' && !entry.actor) {
     return valueAt(entry, 'status') === 'HELD' ? 'REFRESH_HELD' : 'REFRESH_AUTO'
   }
+  // Files are now made by the website after an approval; older entries were downloads.
+  if (action === 'EXPORT' && !entry.actor) return 'EXPORT_READY'
   if (action === 'GRANT') return has(entry, 'purpose') ? 'GRANT_ROWS' : 'GRANT_RULE'
   if (action === 'REVOKE' && type === 'dataset') {
     return has(entry, 'rule', 'old') ? 'REVOKE_RULE' : 'REVOKE_ROWS'
@@ -135,7 +148,7 @@ function thingOf(t: TFunction, entry: AuditLogEntry): string {
 /** Who did it; entries without an account come from the website itself or from a visitor. */
 export function actorOf(t: TFunction, entry: AuditLogEntry): string {
   if (entry.actor) return entry.actor.display_name
-  if (entry.action_code === 'REFRESH' || entry.action_code === 'PURGE') return t('admin.system')
+  if (['REFRESH', 'PURGE', 'EXPORT'].includes(entry.action_code)) return t('admin.system')
   if (entry.action_code === 'PASSWORD_RESET') return t('admin.audit.accountOwner')
   if (entry.entity_type === 'recovery_request') return t('admin.audit.visitor')
   return t('admin.deletedAccount')
@@ -175,12 +188,21 @@ const FIELD_TEXT = {
   allow_sql: 'allowSql',
   timeout_seconds: 'timeout',
   secret_name: 'secret',
+  // Only that the password of a connection changed, never what it is.
+  credential: 'password',
   source_kind: 'sourceKind',
   is_people: 'people',
   classification_code: 'classification',
   min_cell_size: 'minCell',
+  exact_people: 'exactPeople',
   row_access_code: 'rowAccess',
   rows: 'rows',
+  // What came in with "Impor dari Berkas".
+  file_name: 'fileName',
+  worksheets: 'charts',
+  dashboards: 'dashboards',
+  stories: 'stories',
+  pictures: 'pictures',
   filters: 'filters',
   searched: 'searched',
   page: 'page',
@@ -207,6 +229,12 @@ const FIELD_TEXT = {
   allowed_origins: 'sites',
   color_mode: 'color',
   remember_device: 'remembered',
+  level: 'level',
+  real_identity: 'realIdentity',
+  requester: 'requester',
+  ignored: 'ignored',
+  live_rows: 'liveRows',
+  bytes: 'size',
 } as const
 
 const isField = (field: string): field is keyof typeof FIELD_TEXT =>
@@ -244,11 +272,14 @@ interface Reading {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+/** What the server writes down when the password of a connection is typed or removed. */
+const CREDENTIAL_CHANGES = ['SET', 'REPLACED', 'CLEARED'] as const
 
 /** A recorded value in words. */
 function wordOf({ t, locale, people }: Reading, field: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return t('admin.audit.nothing')
   if (typeof value === 'boolean') return t(value ? 'admin.audit.yes' : 'admin.audit.no')
+  if (field === 'bytes' && typeof value === 'number') return formatBytes(value, locale)
   if (typeof value === 'number') return new Intl.NumberFormat(locale).format(value)
   if (Array.isArray(value)) {
     if (value.length === 0) return t('admin.audit.nothing')
@@ -273,6 +304,7 @@ function wordOf({ t, locale, people }: Reading, field: string, value: unknown): 
   if (field === 'row_access_code' && isOneOf(ROW_ACCESS)(value)) {
     return t(`data.rowAccess.${value}`)
   }
+  if (field === 'level' && isOneOf(ROW_LEVELS)(value)) return t(`data.row.level.${value}`)
   if (field === 'source_kind' && isOneOf(SOURCE_KINDS)(value)) {
     return t(`data.kind.${value}`)
   }
@@ -287,6 +319,9 @@ function wordOf({ t, locale, people }: Reading, field: string, value: unknown): 
   }
   if (field === 'color_mode' && isOneOf(COLOR_MODES)(value)) {
     return t(`admin.share.colorMode.${value}`)
+  }
+  if (field === 'credential' && isOneOf(CREDENTIAL_CHANGES)(value)) {
+    return t(`admin.audit.credential.${value}`)
   }
   if (/locale$/.test(field) && isOneOf(LOCALES)(value)) return t(`language.${value}`)
   return value

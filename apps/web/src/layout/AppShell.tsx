@@ -22,7 +22,10 @@ function AdminLink() {
   const isAdmin = Boolean(useCurrentUser().data?.is_admin)
   const summary = useAdminSummary(isAdmin).data
   if (!isAdmin) return null
-  const open = (summary?.pending_requests ?? 0) + (summary?.open_recovery ?? 0)
+  const open =
+    (summary?.pending_requests ?? 0) +
+    (summary?.open_recovery ?? 0) +
+    (summary?.waiting_row_requests ?? 0)
   const label = t('nav.adminSection')
   return (
     <Link
@@ -54,11 +57,11 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const { code } = useParams()
   const { pathname, search } = useLocation()
   const wide = useMatches().some((match) => (match.handle as { wide?: boolean } | undefined)?.wide)
-  // The page that is left fades out over the new one.
-  const pageRef = useExitRef<HTMLDivElement>({ overlay: true })
+  // The page that is left fades out where it was, over the new one.
+  const pageRef = useExitRef<HTMLDivElement>({ overlay: 'fixed' })
   useEffect(() => rememberPage(pathname + search), [pathname, search])
   const me = useCurrentUser()
-  const siteName = usePublicSettings().data?.['site.name'] ?? 'Dashboard Pasker ID'
+  const siteName = usePublicSettings().data?.['site.name'] ?? 'DashBoard oleh Pasker ID'
   const [menuOpen, setMenuOpen] = useState(false)
   // Every drawer link calls closeMenu, so navigation from the drawer always closes it.
   const closeMenu = useCallback(() => setMenuOpen(false), [])
@@ -83,8 +86,10 @@ export function AppShell({ children }: { children?: ReactNode }) {
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-expanded={menuOpen}
+            // Pages with the whole width keep it after the logo from lg, so the logo stands
+            // where it does on every other page.
             className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 ${
-              wide ? '' : 'lg:hidden'
+              wide ? 'lg:order-last lg:ml-2' : 'lg:hidden'
             }`}
           >
             <Menu aria-hidden="true" className="size-5" />

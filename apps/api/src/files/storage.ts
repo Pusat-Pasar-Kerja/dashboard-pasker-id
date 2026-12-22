@@ -6,11 +6,13 @@ import { dirname, join, resolve, sep } from 'node:path'
  * Private files on the server's disk, outside the web root:
  * - `tmp/`       uploads somebody has not used yet (cleared after a day);
  * - `objects/`   pictures and source files, `<workspace>/<yyyy>/<mm>/<uuid>.<ext>`;
- * - `snapshots/` data copies, `<dataset>/<snapshot>.dpc`.
+ * - `snapshots/` data copies, `<dataset>/<snapshot>.dpc`;
+ * - `exports/`   approved files of detail rows, `<request>-<uuid>.csv.gz` (gone after 7 days).
  * Keys never contain anything a person typed and are never sent to the browser.
  */
 const OBJECT_KEY = /^objects\/\d+\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.[a-z0-9]{2,5}$/
 const SNAPSHOT_KEY = /^snapshots\/\d+\/\d+\.dpc$/
+const EXPORT_KEY = /^exports\/\d+-[0-9a-f-]{36}\.csv\.gz$/
 const UPLOAD_ID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/
 
 export class PrivateStorage {
@@ -21,7 +23,7 @@ export class PrivateStorage {
   }
 
   async init(): Promise<void> {
-    for (const folder of ['tmp', 'objects', 'snapshots']) {
+    for (const folder of ['tmp', 'objects', 'snapshots', 'exports']) {
       await mkdir(join(this.root, folder), { recursive: true })
     }
   }
@@ -35,9 +37,13 @@ export class PrivateStorage {
   snapshotKey = (datasetId: string, snapshotId: string) =>
     `snapshots/${datasetId}/${snapshotId}.dpc`
 
+  exportKey = (requestId: string) => `exports/${requestId}-${randomUUID()}.csv.gz`
+
   /** Absolute path for a key; refuses anything that would leave the private folder. */
   pathOf(key: string): string {
-    if (!OBJECT_KEY.test(key) && !SNAPSHOT_KEY.test(key)) throw new Error('Invalid storage key')
+    if (![OBJECT_KEY, SNAPSHOT_KEY, EXPORT_KEY].some((k) => k.test(key))) {
+      throw new Error('Invalid storage key')
+    }
     const full = resolve(this.root, key)
     if (!full.startsWith(this.root + sep)) throw new Error('Invalid storage key')
     return full
@@ -71,6 +77,24 @@ export class PrivateStorage {
       const path = join(folder, name)
       const info = await stat(path).catch(() => null)
       if (info?.isFile() && now - info.mtimeMs > hours * 3_600_000) {
+        await rm(path, { force: true })
+        removed += 1
+      }
+    }
+    return removed
+  }
+
+  /**
+   * Files of detail rows older than `days`, also those whose request is gone, and halves of
+   * files that a stopped server left behind.
+   */
+  async clearOldExports(days: number, now = Date.now()): Promise<number> {
+    const folder = join(this.root, 'exports')
+    let removed = 0
+    for (const name of await readdir(folder).catch(() => [])) {
+      const path = join(folder, name)
+      const info = await stat(path).catch(() => null)
+      if (info?.isFile() && now - info.mtimeMs > days * 86_400_000) {
         await rm(path, { force: true })
         removed += 1
       }

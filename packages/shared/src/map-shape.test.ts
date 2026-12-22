@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest'
+import { chartStyleSchema, MAP_SHAPES } from './content.js'
+
+describe('the shape of a province map', () => {
+  it('is one of the two shapes on offer', () => {
+    for (const shape of MAP_SHAPES) {
+      expect(chartStyleSchema.parse({ map_shape: shape })).toEqual({ map_shape: shape })
+    }
+    for (const shape of ['regions', 'KOTAK', '', 1, null]) {
+      expect(chartStyleSchema.safeParse({ map_shape: shape }).success, String(shape)).toBe(false)
+    }
+  })
+
+  it('is left out of charts saved before it existed', () => {
+    expect(chartStyleSchema.parse({ palette: 'PASKER' })).toEqual({ palette: 'PASKER' })
+  })
+})

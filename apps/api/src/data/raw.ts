@@ -31,6 +31,8 @@ export class DataProblem extends Error {
       | 'SOURCE_DENIED'
       | 'SOURCE_OWN'
       | 'SOURCE_SECRET_MISSING'
+      | 'SOURCE_PASSWORD_KEY_MISSING'
+      | 'SOURCE_PASSWORD_UNREADABLE'
       | 'SOURCE_TIMEOUT'
       | 'SOURCE_SQL'
       | 'SOURCE_OFF'
@@ -41,6 +43,8 @@ export class DataProblem extends Error {
       | 'UNREADABLE_FILE'
       | 'SHEET_NOT_FOUND'
       | 'INTERRUPTED'
+      | 'LIVE_TABLE_GONE'
+      | 'LIVE_KEY_GONE'
       | 'INTERNAL',
     readonly detail = '',
   ) {

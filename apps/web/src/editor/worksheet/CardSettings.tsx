@@ -1,6 +1,6 @@
 import {
   CALCULATIONS,
-  DATE_GRAINS,
+  DIM_GRAINS,
   type BundleField,
   type Calculation,
   type ChartType,
@@ -37,8 +37,9 @@ export function DimSettings({
       {isDateField(field) && (
         <Select
           label={t('editor.grainTitle')}
+          hint={dim.grain === 'AUTO' ? t('editor.grainAutoHint') : undefined}
           value={dim.grain ?? 'DAY'}
-          options={DATE_GRAINS.map((grain) => ({
+          options={DIM_GRAINS.map((grain) => ({
             value: grain,
             label: t(`editor.grain.${grain}`),
           }))}
@@ -201,7 +202,29 @@ export function MeasureSettings({
           value={format.suffix ?? ''}
           onValue={(suffix) => setFormat({ ...format, suffix }, 'suffix')}
         />
+        {/* The English words show once there is something to translate, or one is kept. */}
+        {(format.prefix || format.prefix_en) && (
+          <TextBox
+            label={t('editor.format.prefixEn')}
+            maxLength={12}
+            value={format.prefix_en ?? ''}
+            onValue={(prefix_en) => setFormat({ ...format, prefix_en }, 'prefix_en')}
+            className="col-start-1"
+          />
+        )}
+        {(format.suffix || format.suffix_en) && (
+          <TextBox
+            label={t('editor.format.suffixEn')}
+            maxLength={12}
+            value={format.suffix_en ?? ''}
+            onValue={(suffix_en) => setFormat({ ...format, suffix_en }, 'suffix_en')}
+            className="col-start-2"
+          />
+        )}
       </div>
+      {(format.prefix || format.suffix || format.prefix_en || format.suffix_en) && (
+        <p className="text-xs leading-snug text-ink-muted">{t('editor.format.affixEnHint')}</p>
+      )}
     </>
   )
 }

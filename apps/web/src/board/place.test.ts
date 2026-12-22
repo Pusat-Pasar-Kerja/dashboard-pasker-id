@@ -1,6 +1,6 @@
 import type { Box, CanvasItem } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { dropEmptyRows, growToFit, mapRows } from './place'
+import { dropEmptyRows, growToFit, mapRows, rowsKey, withRows } from './place'
 import { blocksOf, firstLine, plainText } from './rich-text'
 
 const item = (key: string, box: Box) => ({
@@ -45,6 +45,29 @@ describe('growToFit in a row of cards', () => {
   })
 })
 
+describe('withRows', () => {
+  // Four rows of 32 px with three gaps of 12: a card of 164 px.
+  const placed = [item('ringkasan', { x: 0, y: 0, w: 4, h: 4 })]
+
+  it('gives a table that a narrow card cuts off the room for its last rows', () => {
+    const needs = withRows(placed, { [rowsKey('ringkasan')]: 224 }, 32)
+    expect(needs.ringkasan).toBe(224)
+    expect(growToFit(placed, needs, 32).map((p) => p.box.h)).toEqual([6])
+  })
+
+  it('lets a long list keep scrolling inside its card', () => {
+    expect(withRows(placed, { [rowsKey('ringkasan')]: 2400 }, 32).ringkasan).toBeUndefined()
+  })
+
+  it('leaves a table that fits, and keeps what the card itself needs', () => {
+    expect(withRows(placed, { [rowsKey('ringkasan')]: 120 }, 32).ringkasan).toBeUndefined()
+    expect(withRows(placed, { ringkasan: 300, [rowsKey('ringkasan')]: 200 }, 32).ringkasan).toBe(
+      300,
+    )
+    expect(withRows(placed, {}, 32)).toEqual({})
+  })
+})
+
 describe('mapRows', () => {
   it('follows the width of the phone and the size of the text', () => {
     expect(mapRows(343, 32, false)).toBe(8)
@@ -52,6 +75,13 @@ describe('mapRows', () => {
     expect(mapRows(343, 32, true)).toBe(9)
     // Larger text: higher rows, so about as many of them.
     expect(mapRows(343, 48, false)).toBe(7)
+  })
+
+  it('leaves the real map room for its buttons, its key and the source of its borders', () => {
+    expect(mapRows(343, 32, false, true)).toBe(9)
+    expect(mapRows(343, 32, true, true)).toBe(10)
+    expect(mapRows(560, 32, false, true)).toBeGreaterThan(9)
+    expect(mapRows(343, 48, false, true)).toBe(10)
   })
 })
 

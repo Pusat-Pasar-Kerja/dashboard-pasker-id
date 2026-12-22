@@ -30,12 +30,12 @@ import { useShares, useWorkspaces } from '../../hooks/queries'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { apiErrorText } from '../../lib/api-errors'
 import { formatNumber } from '../../lib/format'
-import { spacePath } from '../../lib/home'
+import { ADMIN_HOME, spacePath } from '../../lib/home'
 import { useDataSource } from '../../services/use-data-source'
 
 const COUNTS = [
-  ['dashboards', 'nav.dashboards'],
   ['worksheets', 'nav.worksheets'],
+  ['dashboards', 'nav.dashboards'],
   ['stories', 'nav.stories'],
   ['datasets', 'nav.data'],
   ['members', 'nav.members'],
@@ -224,6 +224,7 @@ export function AdminSpacesPage() {
       <PageHeader
         title={t('nav.spaces')}
         subtitle={t('admin.spaces.subtitle')}
+        crumbs={[{ label: t('nav.adminSection'), to: ADMIN_HOME }, { label: t('nav.spaces') }]}
         actions={rows.length > 0 ? create : undefined}
       />
       {spaces.isPending ? (

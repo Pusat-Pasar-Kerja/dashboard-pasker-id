@@ -3,6 +3,7 @@ import {
   CustomChart,
   HeatmapChart,
   LineChart,
+  MapChart,
   PieChart,
   ScatterChart,
 } from 'echarts/charts'
@@ -26,6 +27,8 @@ echarts.use([
   HeatmapChart,
   ScatterChart,
   CustomChart,
+  // The province map; it brings its own geo layout.
+  MapChart,
   GridComponent,
   TooltipComponent,
   LegendScrollComponent,

@@ -2,13 +2,12 @@ import { fileUpdateSchema, UPLOAD_LIMITS, type FileDto } from '@dashboard/shared
 import { Hono } from 'hono'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile, rm } from 'node:fs/promises'
-import sharp from 'sharp'
 import { requireAuth } from '../auth/middleware.js'
 import { neededBy, visibleVersions } from '../content/in-use.js'
 import { execute, insertedId, select, selectOne } from '../db/tx.js'
+import { redrawPicture } from '../files/picture.js'
 import { receiveFile } from '../files/receive.js'
 import { sendFile } from '../files/send.js'
-import { sniff } from '../files/sniff.js'
 import { writeAudit } from '../lib/audit.js'
 import { AppError } from '../lib/errors.js'
 import { idParam, parseBody } from '../lib/validation.js'
@@ -16,8 +15,6 @@ import type { Services } from '../services.js'
 import type { AppEnv } from '../types.js'
 import { requireEditor } from '../workspaces/access.js'
 
-const MAX_PIXELS = 50_000_000
-const MAX_SIDE = 2400
 const KINDS = new Set(['BANNER', 'LOGO', 'IMAGE'])
 
 interface FileRow {
@@ -76,20 +73,7 @@ export function fileRoutes(services: Services) {
     const limit = UPLOAD_LIMITS.imageBytes
     const got = await receiveFile(c, temp, { png: limit, jpg: limit, jpeg: limit, webp: limit })
     try {
-      const input = await readFile(temp)
-      if (!['png', 'jpeg', 'webp'].includes(sniff(input.subarray(0, 4096)))) {
-        throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'This is not a picture.')
-      }
-      const image = await sharp(input, { limitInputPixels: MAX_PIXELS, failOn: 'error' })
-        .rotate()
-        .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 88 })
-        .toBuffer()
-        .catch(() => {
-          throw new AppError(422, 'VALIDATION_ERROR', 'The picture cannot be read.', [
-            { field: 'file', message: 'UNREADABLE_PICTURE' },
-          ])
-        })
+      const image = await redrawPicture(await readFile(temp))
       const key = storage.newObjectKey(workspace.id, 'webp')
       await storage.put(key, image)
       const kind = KINDS.has(got.fields.kind ?? '') ? (got.fields.kind as string) : 'IMAGE'

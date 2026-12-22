@@ -2,6 +2,8 @@ import { buildXlsx, buildZip } from '@dashboard/shared'
 import type { Context } from 'hono'
 import { describe, expect, it } from 'vitest'
 import { clientIp } from '../src/auth/sessions.js'
+import { readDataFile } from '../src/data/raw.js'
+import { shape } from '../src/data/refresh.js'
 import { openWorkbook, type SheetCell } from '../src/data/xlsx.js'
 import { TableStore } from '../src/engine/store.js'
 import type { PrivateStorage } from '../src/files/storage.js'
@@ -181,5 +183,20 @@ describe('Excel files', () => {
       read(handmade(sheet, strings, styles), 'Data')
     }
     expect(performance.now() - started).toBeLessThan(4000)
+  })
+})
+
+describe('very long cells', () => {
+  it('are read at once, also without spaces', () => {
+    const long = 'a'.repeat(160_000)
+    const csv = Buffer.from(`Isi;Jumlah\n${long};1\n${long}@${long};2\n`, 'utf8')
+    const started = performance.now()
+    const { raw } = readDataFile(csv, 'csv', {})
+    const { table } = shape(
+      { fields: new Map(), prep_steps: [], is_people: false, people_field_key: null },
+      raw,
+    )
+    expect(table.rows).toBe(2)
+    expect(performance.now() - started).toBeLessThan(2000)
   })
 })

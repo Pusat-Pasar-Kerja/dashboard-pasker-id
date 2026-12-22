@@ -8,3 +8,12 @@ internal
 docs
 database
 *.sql
+
+# Province borders, already made small: formatting them would only blow the file up
+apps/web/public/geo
+
+# Personal notes in the top folder are not part of the project
+/*.md
+!/README.md
+!/CHANGELOG.md
+!/AGENTS.md

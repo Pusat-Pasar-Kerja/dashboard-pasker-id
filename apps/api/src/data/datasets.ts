@@ -4,6 +4,7 @@ import type {
   DatasetListItem,
   DatasetSchemaDto,
   RelationDto,
+  RowLevel,
   SnapshotStatus,
 } from '@dashboard/shared'
 import { iso, isoDate, select, selectOne, type Db } from '../db/tx.js'
@@ -85,17 +86,31 @@ export async function datasetOf(
 }
 
 /** May this person open the detail rows right now? */
-export async function canViewRows(db: Db, meta: DatasetMeta, auth: AuthContext): Promise<boolean> {
-  if (meta.row_access === 'NONE') return false
-  if (meta.row_access === 'MEMBERS') return true
-  const grant = await selectOne(
+/**
+ * How far this person may look into the rows. Administrators see everything (and what they
+ * open is written down); others need the dataset to be open to members, or a permission of
+ * their own that has not run out.
+ */
+export async function rowLevel(
+  db: Db,
+  meta: DatasetMeta,
+  auth: Pick<AuthContext, 'userId' | 'isAdmin'>,
+): Promise<RowLevel | 'NONE'> {
+  if (auth.isAdmin) return 'FULL'
+  if (meta.row_access === 'NONE') return 'NONE'
+  const grant = await selectOne<{ row_level_code: RowLevel }>(
     db,
-    `SELECT id FROM content_permissions
+    `SELECT row_level_code FROM content_permissions
       WHERE dataset_id = ? AND user_id = ? AND can_view_rows = 1
         AND expires_at > UTC_TIMESTAMP(3)`,
     [meta.id, auth.userId],
   )
-  return grant !== null
+  if (grant) return grant.row_level_code === 'FULL' ? 'FULL' : 'MASKED'
+  return meta.row_access === 'MEMBERS' ? 'MASKED' : 'NONE'
+}
+
+export async function canViewRows(db: Db, meta: DatasetMeta, auth: AuthContext): Promise<boolean> {
+  return (await rowLevel(db, meta, auth)) !== 'NONE'
 }
 
 export async function listRelations(db: Db, datasetId: string): Promise<RelationDto[]> {
@@ -184,6 +199,7 @@ export async function datasetDetail(
   )
   if (!row) throw new AppError(404, 'NOT_FOUND', 'Dataset not found.')
   const used = await fieldUses(db, meta.id)
+  const level = await rowLevel(db, meta, auth)
   const fresh = (await data.meta(meta.id)) ?? meta
   return {
     ...toListItem(row),
@@ -199,15 +215,18 @@ export async function datasetDetail(
     source_label_en: fresh.source_label_en,
     people_field_key: fresh.people_field_key,
     min_cell_size: fresh.min_cell_size,
+    exact_people: fresh.exact_people,
     row_access_code: fresh.row_access,
     mask_order: fresh.mask_order,
+    live_rows: fresh.live,
     drop_alert_percent: fresh.drop_alert_percent,
     refresh_interval_minutes:
       row.refresh_interval_minutes === null ? null : Number(row.refresh_interval_minutes),
     next_refresh_at: iso(row.next_refresh_at),
     fields: [...fresh.fields.values()].map((field) => toField(field, used)),
     relations: await listRelations(db, meta.id),
-    can_view_rows: await canViewRows(db, fresh, auth),
+    can_view_rows: level !== 'NONE',
+    row_level: level,
     latest: (await listSnapshots(db, meta.id, 1))[0] ?? null,
   }
 }
@@ -236,6 +255,7 @@ export async function datasetSchema(
     related,
     is_people: meta.is_people,
     min_cell_size: meta.min_cell_size,
+    exact_people: meta.exact_people,
     stamp: await data.stampOf(meta.id),
   }
 }

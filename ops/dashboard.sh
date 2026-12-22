@@ -7,7 +7,8 @@
 #   bash ops/dashboard.sh rollback [ref]        back to the previous release (code only)
 #   bash ops/dashboard.sh start|stop|restart|status
 #   bash ops/dashboard.sh logs [lines]          last lines of the API log (default 100)
-#   bash ops/dashboard.sh backup [label]        database + data files, kept BACKUP_KEEP_DAYS days
+#   bash ops/dashboard.sh backup [label]        database + data files, kept BACKUP_KEEP_DAYS days;
+#                                               the tables in BACKUP_SKIP_TABLES stay out
 #   bash ops/dashboard.sh restore <dir> [--production]   default: test restore into a scratch database
 #   bash ops/dashboard.sh smoke [url]           checks of the public address
 #   bash ops/dashboard.sh create-admin --email a@b --name "Nama" [--reset-password]
@@ -135,6 +136,9 @@ PUBLIC_URL="${PUBLIC_URL:-$(conf PUBLIC_URL '')}"
 GIT_REMOTE="${GIT_REMOTE:-$(conf GIT_REMOTE origin)}"
 GIT_BRANCH="${GIT_BRANCH:-$(conf GIT_BRANCH main)}"
 BACKUP_KEEP_DAYS="${BACKUP_KEEP_DAYS:-$(conf BACKUP_KEEP_DAYS 30)}"
+# Tables left out of every backup, separated by spaces: the job vacancies and job seekers from
+# the data team. They are large, hold ID numbers and names, and are reloaded from the team's files.
+BACKUP_SKIP_TABLES="${BACKUP_SKIP_TABLES:-$(conf BACKUP_SKIP_TABLES 'sumber_kebutuhan_tenaga_kerja sumber_persediaan_tenaga_kerja')}"
 MYSQL_BIN_DIR="${MYSQL_BIN_DIR:-$(conf MYSQL_BIN_DIR '')}"
 API_PORT="$(env_get API_PORT)"
 API_PORT="${API_PORT:-$APACHE_PORT}"
@@ -151,6 +155,43 @@ need_env() { [ -f "$ENV_FILE" ] || die "Belum ada $ENV_FILE. Jalankan dulu: bash
 ensure_dirs() {
   mkdir -p "$DASHBOARD_HOME" "$DASHBOARD_HOME/config" "$LOG_DIR" "$RUN_DIR" "$BACKUP_DIR"
   chmod 700 "$DASHBOARD_HOME" "$DASHBOARD_HOME/config" "$BACKUP_DIR" 2>/dev/null || true
+}
+
+# The key that locks the passwords typed for data connections: made once and never changed, or
+# every stored password has to be typed again. Its value is never printed or put on a command
+# line (other users on the server could read it there), and backups leave api.env out.
+connection_key_state() { # -> ok | missing | broken
+  local key
+  key="$(env_get CONNECTION_PASSWORD_KEY)"
+  if [ -z "$key" ]; then printf 'missing'; elif [[ "$key" =~ ^[A-Za-z0-9+/_-]{43}=?$ ]]; then printf 'ok'; else printf 'broken'; fi
+}
+
+ensure_connection_key() {
+  case "$(connection_key_state)" in
+    ok) ok "Kunci kata sandi koneksi ada (isinya tidak ditampilkan)" && return 0 ;;
+    broken) die "CONNECTION_PASSWORD_KEY di $ENV_FILE rusak. Jangan dibuat baru: salin lagi dari pengelola kata sandi tim." ;;
+  esac
+  local key line tmp
+  key="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
+  [[ "$key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || die "Kunci kata sandi koneksi tidak bisa dibuat"
+  tmp="$(mktemp "$ENV_FILE.XXXXXX")"
+  {
+    local placed=0
+    while IFS= read -r line || [ -n "$line" ]; do
+      if [[ "$line" =~ ^[[:space:]]*CONNECTION_PASSWORD_KEY= ]] && [ "$placed" = 0 ]; then
+        printf "CONNECTION_PASSWORD_KEY='%s'\n" "$key"
+        placed=1
+      else printf '%s\n' "$line"; fi
+    done <"$ENV_FILE"
+    if [ "$placed" = 0 ]; then
+      printf '\n# Key that locks the passwords of data connections, made by ops/dashboard.sh. Never change\n'
+      printf "# or delete it; keep a copy in the team's password manager.\nCONNECTION_PASSWORD_KEY='%s'\n" "$key"
+    fi
+  } >"$tmp"
+  chmod 600 "$tmp"
+  mv -f "$tmp" "$ENV_FILE"
+  [ "$(connection_key_state)" = ok ] || die "Kunci kata sandi koneksi tidak tersimpan di $ENV_FILE"
+  ok "Kunci kata sandi koneksi dibuat; simpan salinannya di pengelola kata sandi tim"
 }
 
 in_app_dir() { case "$1" in "$APP_DIR" | "$APP_DIR"/*) return 0 ;; *) return 1 ;; esac; }
@@ -225,11 +266,29 @@ sql() { # sql CNF [mysql arguments...] -> rows, tab separated
   "$(mysql_tool mysql)" --defaults-extra-file="$cnf" -N -B "$@" | tr -d '\r'
 }
 
-row_counts() { # row_counts CNF DATABASE -> "table<TAB>rows" for every table
+row_counts() { # row_counts CNF DATABASE [SKIPPED] -> "table<TAB>rows" for every table not in SKIPPED
+  local skip="''" table
+  # SKIPPED comes from table_names: plain names only.
+  # shellcheck disable=SC2086
+  for table in ${3:-}; do skip="$skip, '$table'"; done
   sql "$1" "$2" -e "SELECT CONCAT('SELECT \"', table_name, '\", COUNT(*) FROM \`', table_name, '\`;')
     FROM information_schema.tables
-    WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' ORDER BY table_name" |
+    WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name NOT IN ($skip)
+    ORDER BY table_name" |
     sql "$1" "$2"
+}
+
+# Names from BACKUP_SKIP_TABLES or from a backup's manifest go into SQL and into mysqldump
+# options, so only letters, digits and _ pass, separated by spaces or commas.
+table_names() { # table_names "NAMES" -> each name once, one space apart; fails on anything else
+  local name list="" plain='^[A-Za-z0-9_,[:space:]]*$'
+  [[ "$1" =~ $plain ]] || return 1
+  # Nothing but names is left, so none of them can be read as a file pattern.
+  # shellcheck disable=SC2086
+  for name in ${1//,/ }; do
+    case " $list " in *" $name "*) ;; *) list="${list:+$list }$name" ;; esac
+  done
+  printf '%s' "$list"
 }
 
 node_ok() {
@@ -328,6 +387,11 @@ cmd_check() {
     mode="$(stat -c %a "$ENV_FILE" 2>/dev/null || echo '?')"
     if [ "$mode" = "600" ]; then ok "Pengaturan rahasia ada, izin 600"; else warn "Izin $ENV_FILE adalah $mode (harus 600)"; fi
     if grep -q '__DB_' "$ENV_FILE"; then warn "Akun database di api.env belum diisi"; else ok "Akun database sudah diisi (isinya tidak ditampilkan)"; fi
+    case "$(connection_key_state)" in
+      ok) ok "Kunci kata sandi koneksi ada (isinya tidak ditampilkan)" ;;
+      missing) info "Kunci kata sandi koneksi belum ada; dibuat otomatis saat deploy" ;;
+      *) bad "Kunci kata sandi koneksi di api.env rusak; salin lagi dari pengelola kata sandi tim" ;;
+    esac
   fi
   if crontab -l 2>/dev/null | grep -q 'ops/dashboard.sh'; then ok "Cron Dashboard terpasang"; else info "Cron Dashboard belum terpasang"; fi
 
@@ -386,6 +450,7 @@ cmd_setup() {
     chmod 600 "$ENV_FILE"
     ok "Dibuat: $ENV_FILE (izin 600)"
   fi
+  ensure_connection_key
 
   cmd_cron
   say "Setup selesai. Langkah berikutnya:"
@@ -519,7 +584,7 @@ tidy_backups() {
 cmd_backup() {
   ensure_dirs
   need_env
-  local label="${1:-manual}" dir cnf db storage dump needed
+  local label="${1:-manual}" dir cnf db storage dump needed skipped table
   label="${label//[^A-Za-z0-9_-]/}"
   dir="$BACKUP_DIR/$(now +%Y%m%d-%H%M%S)-${label:-manual}"
   dump="$(mysql_tool mysqldump)" || die "mysqldump tidak ditemukan (isi MYSQL_BIN_DIR di $DEPLOY_CONF)"
@@ -528,6 +593,8 @@ cmd_backup() {
   storage="$(env_get STORAGE_DIR)"
   [ -n "$db" ] || die "DB_NAME kosong di $ENV_FILE"
   [ -d "$storage" ] || die "STORAGE_DIR di $ENV_FILE tidak ditemukan"
+  skipped="$(table_names "$BACKUP_SKIP_TABLES")" ||
+    die "BACKUP_SKIP_TABLES di $DEPLOY_CONF hanya boleh berisi nama tabel, dipisah spasi"
   say "Backup ke $dir"
   tidy_backups
   needed=$(($(du -sm "$storage" | cut -f1) + DISK_RESERVE_MB))
@@ -539,13 +606,22 @@ cmd_backup() {
   app_cnf "$cnf"
 
   # Counted before and after: visitors keep adding rows while the copy is made.
-  row_counts "$cnf" "$db" >"$PART_DIR/rows.before" || die "Tidak bisa membaca database (cek akun database di api.env)"
+  row_counts "$cnf" "$db" "$skipped" >"$PART_DIR/rows.before" || die "Tidak bisa membaca database (cek akun database di api.env)"
+  # The skipped tables stay out of the copy; a name the database does not have is no error.
+  local options=(--single-transaction --quick --skip-lock-tables --no-tablespaces --skip-triggers --hex-blob
+    --default-character-set=utf8mb4)
+  # shellcheck disable=SC2086
+  for table in $skipped; do options+=("--ignore-table=$db.$table"); done
   # shellcheck disable=SC2024
-  gently "$dump" --defaults-extra-file="$cnf" --single-transaction --quick --skip-lock-tables \
-    --no-tablespaces --skip-triggers --hex-blob --default-character-set=utf8mb4 "$db" |
+  gently "$dump" --defaults-extra-file="$cnf" "${options[@]}" "$db" |
     gzip -6 >"$PART_DIR/db.sql.gz" || die "mysqldump gagal (cek akun database di api.env)"
-  row_counts "$cnf" "$db" >"$PART_DIR/rows.after"
+  row_counts "$cnf" "$db" "$skipped" >"$PART_DIR/rows.after"
+  # Both counts must name the same tables, or the numbers below would be paired wrongly; an
+  # empty list would make a restore remove every table.
+  [ -s "$PART_DIR/rows.before" ] && [ "$(cut -f 1 "$PART_DIR/rows.before")" = "$(cut -f 1 "$PART_DIR/rows.after")" ] ||
+    die "Daftar tabel tidak terbaca atau berubah selama backup, jadi backup dibatalkan. Ulangi backup."
   ok "Database: $(du -h "$PART_DIR/db.sql.gz" | cut -f1)"
+  [ -z "$skipped" ] || info "Tidak disalin karena bisa dimuat ulang dari berkas tim data: ${skipped// /, }"
 
   # After the database: a file it names is still there, newer ones do no harm. Exit code 1
   # means that a file came or went while tar was reading, which is normal on a live system.
@@ -556,6 +632,9 @@ cmd_backup() {
   {
     printf 'created=%s\nlabel=%s\napp_version=%s\ngit_commit=%s\ndatabase=%s\n' \
       "$(now '+%F %T WIB')" "$label" "$(app_version)" "$(git -C "$APP_DIR" rev-parse HEAD 2>/dev/null || echo '?')" "$db"
+    # Tells restore which tables are missing on purpose, so that it leaves them as they are.
+    # shellcheck disable=SC2086
+    for table in $skipped; do printf 'skip.%s=dimuat ulang dari berkas tim data\n' "$table"; done
     paste "$PART_DIR/rows.before" "$PART_DIR/rows.after" |
       awk -F '\t' '{ printf "rows.%s=%s-%s\n", $1, ($2 < $4 ? $2 : $4), ($2 < $4 ? $4 : $2) }'
     printf 'storage_files=%s\n' "$(tar --force-local -tzf "$PART_DIR/storage.tar.gz" | grep -vc '/$' || true)"
@@ -569,13 +648,21 @@ cmd_backup() {
 }
 
 cmd_restore() {
-  local dir="${1:-}" mode="${2:---check}" cnf db target
+  local dir="${1:-}" mode="${2:---check}" cnf db target skipped
   [ -n "$dir" ] && [ -f "$dir/db.sql.gz" ] || die "Pakai: bash ops/dashboard.sh restore <folder-backup> [--production]"
   case "$mode" in --check | --production) ;; *) die "Pilihan tidak dikenal: $mode" ;; esac
   need_env
   dir="$(cd "$dir" && pwd)"
   say "Memeriksa checksum $dir"
   (cd "$dir" && sha256sum -c SHA256SUMS) || die "Checksum tidak cocok; backup rusak"
+  # The tables this backup left out on purpose stay as they are: never counted, never removed.
+  # Its own list counts, not today's BACKUP_SKIP_TABLES; older backups have none.
+  skipped="$(table_names "$(awk -F '=' '/^skip[.]/ { print substr($1, 6) }' "$dir/manifest.txt")")" ||
+    die "Daftar tabel yang tidak disalin di $dir/manifest.txt tidak terbaca"
+  # Restore removes every table the manifest does not name, so a table list that lost its
+  # names would empty the database. Such a backup is refused before anything changes.
+  awk '/^rows[.]/ { n++; if ($0 !~ /^rows[.][^=]+=[0-9]+-[0-9]+$/) broken++ } END { exit !(n > 0 && !broken) }' \
+    "$dir/manifest.txt" || die "Daftar tabel di $dir/manifest.txt rusak, jadi backup ini tidak dipulihkan. Pakai backup lain."
   mysql_tool mysql >/dev/null || die "mysql tidak ditemukan (isi MYSQL_BIN_DIR di $DEPLOY_CONF)"
   db="$(env_get DB_NAME)"
   cnf="$RUN_DIR/restore.$$.cnf"
@@ -598,9 +685,15 @@ cmd_restore() {
 
   gzip -dc "$dir/db.sql.gz" | sql "$cnf" "$target"
   ok "Database dipulihkan ke $target"
+  if [ -n "$skipped" ]; then
+    if [ "$mode" = "--production" ]; then
+      info "Tidak ikut di backup ini, jadi dibiarkan seperti sekarang dan tidak dihitung: ${skipped// /, }"
+    else info "Tidak ikut di backup ini, jadi tidak dihitung: ${skipped// /, }"; fi
+  fi
 
   # Tables of a newer release are not in an older backup. Left in place they would make that
-  # release fail when it is installed again ("table already exists").
+  # release fail when it is installed again ("table already exists"). The skipped tables are
+  # not in the list at all.
   local table rows wanted mismatch=0
   while IFS=$'\t' read -r table rows; do
     wanted="$(kv_get "$dir/manifest.txt" "rows.$table")"
@@ -611,9 +704,9 @@ cmd_restore() {
       bad "$table: $rows baris, seharusnya $wanted"
       mismatch=1
     fi
-  done < <(row_counts "$cnf" "$target")
+  done < <(row_counts "$cnf" "$target" "$skipped")
   wanted="$(grep -c '^rows\.' "$dir/manifest.txt")"
-  rows="$(row_counts "$cnf" "$target" | wc -l | tr -d ' ')"
+  rows="$(row_counts "$cnf" "$target" "$skipped" | wc -l | tr -d ' ')"
   if [ "$rows" != "$wanted" ]; then
     bad "$rows tabel, seharusnya $wanted"
     mismatch=1
@@ -812,6 +905,7 @@ cmd_deploy() {
     fi
     migrate_as_admin || die "Migrasi gagal. Lihat log; pulihkan dari backup pre-deploy bila perlu."
   fi
+  ensure_connection_key
 
   say "Restart API"
   if ! cmd_restart; then
@@ -1013,7 +1107,9 @@ case "$command" in
   backup) cmd_backup "$@" ;;
   restore) cmd_restore "$@" ;;
   smoke) cmd_smoke "$@" || exit 1 ;;
-  __build) build_all ;;
+  # An update from v0.1.1 runs that release's deploy, which never makes the key and only calls
+  # __build of the new code; making a missing key here keeps typed passwords from being refused.
+  __build) build_all && { [ "$(connection_key_state)" != missing ] || ensure_connection_key; } ;;
   cron) cmd_cron ;;
   create-admin) api_script admin:create-super "$@" ;;
   protect-admin) api_script admin:protect "$@" ;;

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Box, CanvasItem, ItemType } from './index.js'
-import { autoLayout, CANVAS, compact, freePlace, layoutFor, moveBox, overlaps } from './layout.js'
+import {
+  autoLayout,
+  CANVAS,
+  compact,
+  freePlace,
+  layoutFor,
+  moveBox,
+  overlaps,
+  topPlace,
+} from './layout.js'
 
 const item = (key: string, type: ItemType, lg: Box, sm?: Box): CanvasItem => ({
   type,
@@ -119,5 +128,55 @@ describe('moving things on the canvas', () => {
     expect(freePlace(taken, 4, 4)).toEqual(box(4, 0, 4, 4))
     expect(freePlace(taken, 5, 2)).toEqual(box(0, 4, 5, 2))
     expect(freePlace([], 12, 9)).toEqual(box(0, 0, 12, 9))
+  })
+})
+
+describe('a new filter', () => {
+  const on = (items: CanvasItem[]) =>
+    items.map((i) => ({ box: i.layout.lg, top: i.type === 'FILTER' || i.type === 'BUTTON' }))
+  const expectApart = (boxes: Box[]) =>
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)))
+
+  it('joins the filters at the top while their row has room', () => {
+    const placed = topPlace(on(page), 3, 2)
+    expect(placed.box).toEqual(box(9, 0, 3, 2))
+    expect(placed.boxes).toEqual(page.map((i) => i.layout.lg))
+  })
+
+  it('opens a new row below them once their row is full, and moves the rest down', () => {
+    const full = [...page, item('tombol-1', 'BUTTON', box(9, 0, 3, 2))]
+    const placed = topPlace(on(full), 3, 2)
+    expect(placed.box).toEqual(box(0, 2, 3, 2))
+    // Everything below keeps its arrangement, just lower.
+    expect(placed.boxes.slice(3, 9)).toEqual(
+      page.slice(3).map(({ layout: { lg } }) => ({ ...lg, y: lg.y + 2 })),
+    )
+    expectApart([...placed.boxes, placed.box])
+  })
+
+  it('comes first on a page that starts with a chart', () => {
+    const charts = [
+      item('grafik-1', 'WORKSHEET', box(0, 0, 6, 9)),
+      item('grafik-2', 'WORKSHEET', box(6, 0, 6, 9)),
+      item('saringan-1', 'FILTER', box(0, 9, 3, 2)),
+    ]
+    const placed = topPlace(on(charts), 3, 2)
+    expect(placed.box).toEqual(box(0, 0, 3, 2))
+    expect(placed.boxes).toEqual([box(0, 2, 6, 9), box(6, 2, 6, 9), box(0, 11, 3, 2)])
+    expect(topPlace([], 3, 2)).toEqual({ box: box(0, 0, 3, 2), boxes: [] })
+  })
+
+  it('never lands on something that reaches into its row', () => {
+    // A chart starts beside the filters and goes on below them.
+    const mixed = [
+      item('saringan-1', 'FILTER', box(6, 0, 3, 2)),
+      item('saringan-2', 'FILTER', box(9, 0, 3, 2)),
+      item('grafik-1', 'WORKSHEET', box(0, 1, 6, 9)),
+      item('grafik-2', 'WORKSHEET', box(6, 2, 6, 8)),
+    ]
+    const placed = topPlace(on(mixed), 3, 2)
+    expect(placed.box).toEqual(box(0, 0, 3, 2))
+    expectApart([...placed.boxes, placed.box])
+    expect(placed.boxes.map((b) => b.y)).toEqual([2, 2, 3, 4])
   })
 })

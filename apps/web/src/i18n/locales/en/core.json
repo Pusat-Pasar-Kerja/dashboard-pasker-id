@@ -165,6 +165,7 @@
     "main": "Main Navigation",
     "openMenu": "Open Navigation Menu",
     "closeMenu": "Close Navigation Menu",
+    "account": "My Account",
     "profile": "My Profile",
     "adminSection": "Administration",
     "spaces": "Workspaces",
@@ -187,6 +188,8 @@
     "openApp": "Open Workspace",
     "publicMenu": "Main Menu",
     "requests": "Publish Requests",
+    "rowRequests": "Download Requests",
+    "myRequests": "My Requests",
     "shares": "Public Pages",
     "users": "Users",
     "recovery": "Account Recovery",
@@ -235,9 +238,9 @@
   "recovery": {
     "help": "Sign-In Help",
     "forgotPassword": "Forgot password?",
-    "forgotEmail": "Forgot e-mail?",
+    "forgotEmail": "Forgot email?",
     "forgotPasswordTab": "Forgot Password",
-    "forgotEmailTab": "Forgot E-mail",
+    "forgotEmailTab": "Forgot Email",
     "backToLogin": "Back to Sign In",
     "duration": {
       "daysHours": "{{days}} d {{hours}} h",
@@ -253,7 +256,7 @@
     },
     "kind": {
       "FORGOT_PASSWORD": "Forgot Password",
-      "FORGOT_EMAIL": "Forgot E-mail"
+      "FORGOT_EMAIL": "Forgot Email"
     },
     "status": {
       "OPEN": "Waiting",
@@ -267,19 +270,19 @@
       "ALL": "All"
     },
     "errors": {
-      "ACCOUNT_INACTIVE": "The account is inactive. Activate it before creating a reset link."
+      "ACCOUNT_INACTIVE": "The account is inactive. Activate it before creating a password reset link."
     },
     "request": {
       "title": "Contact the Admins",
       "subtitle": "An Admin will help you recover your account. Your request goes straight to their list.",
-      "introPassword": "Enter the e-mail of your account. After confirming who you are, an administrator sends you a link to set a new password.",
-      "introEmail": "Enter your name and a way to reach you. An administrator will look up your account and tell you the registered e-mail.",
-      "accountEmail": "Account E-mail",
-      "invalidEmail": "Not a valid e-mail address",
+      "introPassword": "Enter the email of your account. After confirming who you are, an administrator sends you a link to set a new password.",
+      "introEmail": "Enter your name and a way to reach you. An administrator will look up your account and tell you the registered email.",
+      "accountEmail": "Account Email",
+      "invalidEmail": "Not a valid email address",
       "contact": "How to Reach You",
-      "contactHint": "E.g. office WhatsApp number or another e-mail, so the administrator can confirm it is you.",
+      "contactHint": "E.g. office WhatsApp number or another email, so the administrator can confirm it is you.",
       "message": "Message to the administrators",
-      "messageHintEmail": "E.g. your unit or the e-mail you think you used.",
+      "messageHintEmail": "E.g. your unit or the email you think you used.",
       "submit": "Send to the Admins",
       "tooMany": "Too many requests from this network. Try again in 1 hour.",
       "sentTitle": "Request Sent",
@@ -301,33 +304,33 @@
         "REVOKED": "This link was revoked by an administrator."
       },
       "activationTitle": "Activate Your Account",
-      "activationIntro": "Create a password for this account. Afterwards you can sign in with that e-mail and password.",
+      "activationIntro": "Create a password for this account. Afterwards you can sign in with that email and password.",
       "activationSubmit": "Activate Account",
       "activationDone": "Your Account Is Active",
-      "activationDoneBody": "Please sign in with your e-mail and the password you just created."
+      "activationDoneBody": "Please sign in with your email and the password you just created."
     },
     "dialog": {
-      "title": "Create a Reset Link for {{name}}",
+      "title": "Create a Password Reset Link for {{name}}",
       "body_one": "The link is valid for {{count}} hour and works only once.",
       "body_other": "The link is valid for {{count}} hours and works only once.",
       "bodyNoHours": "The link is valid for a limited time and works only once.",
       "activeWarning": "This account already has an active link. To never have two links for one account, the old link is revoked when the new one is created.",
       "issue": "Create Link",
       "replace": "Revoke & Create New Link",
-      "issued": "Reset link for {{email}} created.",
-      "issuedTitle": "Reset Link Ready to Send",
+      "issued": "Password reset link for {{email}} created.",
+      "issuedTitle": "Password Reset Link Ready to Send",
       "linkFor": "Link for {{email}}",
       "tipSend": "Send it only to the owner of the account, through a number or address the office already knows.",
       "tipOnce": "The link is shown only this once. If it gets lost, create a new one (the old one is revoked).",
-      "tipWhat": "When opened, the owner sees the account e-mail and sets a new password. All their sessions are signed out."
+      "tipWhat": "When opened, the owner sees the account email and sets a new password. All their sessions are signed out."
     },
     "admin": {
       "title": "Account Recovery",
-      "subtitle": "Requests from \"Forgot Password\" and \"Forgot Email\" on the sign-in page. Check who it is through a number or address the office already knows, not only the contact they typed, then create a reset link.",
-      "howNotified": "There is no automatic e-mail yet: the number of new requests shows in the Administration menu.",
+      "subtitle": "Requests from \"Forgot Password\" and \"Forgot Email\" on the sign-in page. Check who it is through a number or address the office already knows, not only the contact they typed, then create a password reset link.",
+      "howNotified": "There is no automatic email yet: the number of new requests shows in the Administration menu.",
       "activeLinks": "Active Links",
       "activeLinksHint": "An account can have only one active link. The bar shows the remaining validity.",
-      "noActiveLinks": "No reset link is active.",
+      "noActiveLinks": "No password reset link is active.",
       "requests": "Requests",
       "issuedBy": "Created by {{name}}",
       "revoke": "Revoke",
@@ -347,18 +350,18 @@
       "sentAt": "Sent {{date}}",
       "sentTimes_one": "sent {{count}}×",
       "sentTimes_other": "sent {{count}}×",
-      "typedEmail": "E-mail Entered",
+      "typedEmail": "Email Entered",
       "account": "Account:",
-      "noMatch": "This e-mail matches no account. Link it to the right account if needed.",
+      "noMatch": "This email matches no account. Link it to the right account if needed.",
       "findHint": "Find the account that matches the name and contact above, then link it.",
-      "activeLink": "Active Reset Link",
+      "activeLink": "Active Password Reset Link",
       "handled": {
         "RESOLVED": "Resolved by {{name}}, {{date}}",
         "DISMISSED": "Dismissed by {{name}}, {{date}}"
       },
       "handledAuto": "Resolved automatically: the password was changed with the link",
       "newLink": "Create New Link",
-      "issueLink": "Create Reset Link",
+      "issueLink": "Create Password Reset Link",
       "resolve": "Mark Resolved",
       "dismiss": "Dismiss",
       "reopen": "Reopen",
@@ -367,13 +370,37 @@
         "DISMISSED": "Dismiss Request"
       },
       "note": "Note",
-      "noteHint": "Optional, e.g. \"Told the e-mail by WhatsApp\". Only Admins see it.",
+      "noteHint": "Optional, e.g. \"Told the email by WhatsApp\". Only Admins see it.",
       "emptyOpen": "No requests are waiting.",
       "empty": "No requests for this filter.",
       "adminOnly": "Links for Admin accounts are issued by the Lead Admin."
     }
   },
   "pages": {
+    "myRequests": {
+      "subtitle": "Files of detail rows you asked for. Once an administrator approves, the file can be downloaded here for 7 days.",
+      "emptyTitle": "No Requests Yet",
+      "empty": "Request a download from the detail rows on a data page. The answer appears here.",
+      "state": {
+        "WAITING": "Waiting for an administrator. Until it is decided, you can cancel it.",
+        "REJECTED": "An administrator turned this request down.",
+        "CANCELLED": "You cancelled this request.",
+        "BUILDING": "Approved. The file is being prepared, and this page checks on it by itself.",
+        "READY": "The file is ready. Download it before {{date}}; after that it is deleted automatically.",
+        "FAILED": "The file could not be prepared. An administrator can try again.",
+        "EXPIRED": "The file has been deleted automatically. Ask again if you still need it."
+      },
+      "download": "Download File",
+      "cancel": "Cancel Request",
+      "cancelTitle": "Cancel this request?",
+      "cancelBody": "No administrator will decide on it any more. If you still need the file, ask again from the data page.",
+      "cancelled": "The request is cancelled.",
+      "problem": {
+        "FILE_GONE": "That file is no longer there, perhaps because 7 days have passed. Request it again from the data page if you still need it.",
+        "NOT_FOUND": "That file is not among your requests. Download it from the list below.",
+        "SIGNED_OUT": "Please sign in again before downloading. Once signed in, press Download File once more."
+      }
+    },
     "login": {
       "submit": "Sign In",
       "invalid": "Incorrect email or password.",
@@ -428,7 +455,7 @@
       "updated": "Account {{name}} updated.",
       "empty": "No matching users.",
       "permanent": "Site Owner",
-      "resetLink": "Reset Link",
+      "resetLink": "Password Reset Link",
       "roleLegend": "Website Role",
       "notActivated": "Not Activated",
       "firstSpace": "Add to a Workspace",
@@ -452,15 +479,15 @@
       "defaultLocaleHint": "For visitors who have not chosen a language yet.",
       "supportContact": "Support Contact",
       "supportContactHint": "How to reach the administrators, shown on the sign-in page (e.g. team name and office WhatsApp).",
-      "sessionHours": "Sign-In Session Length (Hours)",
-      "sessionHoursHint": "1-72 hours. Applies to the next sign-in.",
+      "sessionHours": "Sign Out Automatically After (Hours)",
+      "sessionHoursHint": "1-72 hours. Applies to the next sign-in, except when \"Keep me signed in on this device\" is ticked.",
       "idleMinutes": "Sign Out When Idle (Minutes)",
       "idleMinutesHint": "5-1440 minutes without activity.",
       "save": "Save Settings",
       "saved": "Site settings saved.",
       "noChanges": "Nothing to save.",
       "lastChanged": "Changed {{date}} by {{name}}.",
-      "linkHours": "Reset Link Validity (Hours)",
+      "linkHours": "Password Reset Link Validity (Hours)",
       "linkHoursHint": "1-168 hours. Applies to links created from now on.",
       "rememberDays": "\"Keep Me Signed In\" Duration (Days)",
       "rememberDaysHint": "0-90 days. Enter 0 to hide this option on the sign-in page. Remembered sessions do not time out after inactivity.",
@@ -468,7 +495,7 @@
       "shortLinkBaseHint": "Leave empty to use this website's address. Fill it in when the IT team sets up a shorter domain that points to this website, e.g. https://example.id/.",
       "public": "Public Pages",
       "publicEnabled": "Open the Gallery and Every Public Page",
-      "publicEnabledHint": "The main switch. When off, the gallery, links and every iframe stop showing until it is turned on again.",
+      "publicEnabledHint": "The main switch. When off, the gallery, links and every embed stop showing until it is turned on again.",
       "publicTitle": "Gallery Title",
       "publicTitleEn": "Gallery Title (English)",
       "publicIntro": "Gallery Opening Line",
@@ -500,19 +527,19 @@
     "account": {
       "edit": "Edit",
       "editTitle": "Edit Account {{name}}",
-      "permanentEmail": "The site owner's e-mail is set on the server.",
+      "permanentEmail": "The site owner's email is set on the server.",
       "saved": "Account {{name}} saved.",
       "delete": "Delete",
       "title": "Delete the account of {{name}}?",
       "removableBody": "This account has not done any work yet, so it is removed completely.",
-      "retireBody": "This account has work to its name: {{dashboards}} dashboards, {{worksheets}} charts, {{stories}} stories and {{datasets}} datasets. All of it stays and the name stays on record, but the account leaves every workspace, cannot sign in any more, and its e-mail can be used for a new account.",
+      "retireBody": "This account has work to its name: {{worksheets}} charts, {{dashboards}} dashboards, {{stories}} stories and {{datasets}} datasets. All of it stays and the name stays on record, but the account leaves every workspace, cannot sign in any more, and its email can be used for a new account.",
       "confirm": "Delete Account",
       "done": "Account {{name}} deleted."
     }
   },
   "signIn": {
     "showPassword": "Show Password",
-    "intro": "Sign in with your account e-mail and password.",
+    "intro": "Sign in with your account email and password.",
     "welcome": {
       "eyebrow": "Labour Market Data in One Place",
       "title": "Welcome",

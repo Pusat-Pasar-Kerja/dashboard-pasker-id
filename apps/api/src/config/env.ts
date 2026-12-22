@@ -1,6 +1,7 @@
 import { isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
+import { KEY_BYTES } from '../data/connection-password.js'
 import type { DbConfig } from '../db/pool.js'
 
 const booleanFromString = z
@@ -43,7 +44,24 @@ const EnvSchema = z.object({
   DATA_CACHE_MB: z.coerce.number().int().min(64).max(16_384).default(512),
   /** Scheduled refreshes and the daily clean-up. */
   JOBS_ENABLED: booleanFromString.optional(),
+  /**
+   * Key that locks the passwords of data connections: 32 random bytes in base64. Empty = none
+   * yet; the website then refuses to store a typed password. Not a SOURCE_ name on purpose, so
+   * a connection can never ask for it.
+   */
+  CONNECTION_PASSWORD_KEY: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || keyBytes(value) !== null)
+    .optional(),
 })
+
+/** 32 bytes from base64 (or base64url), or null when the text is anything else. */
+function keyBytes(text: string): Buffer | null {
+  if (!/^[A-Za-z0-9+/_-]{43}=?$/.test(text)) return null
+  const bytes = Buffer.from(text, 'base64')
+  return bytes.length === KEY_BYTES ? bytes : null
+}
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production'
@@ -67,6 +85,8 @@ export interface AppConfig {
   jobsEnabled: boolean
   /** Passwords of source databases, by the name a connection refers to. Never sent out. */
   sourceSecret(name: string): string | null
+  /** The key for typed connection passwords, or null when the server has none yet. */
+  connectionKey(): Buffer | null
 }
 
 /** Project root (apps/api/{src,dist}/config -> repo). Private files must never live inside it. */
@@ -140,6 +160,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       throw new Error('STORAGE_DIR must not be inside the application directory.')
     }
   }
+  // Missing is allowed everywhere: connections that name a SOURCE_ setting keep working.
+  const connectionKey = values.CONNECTION_PASSWORD_KEY
+    ? keyBytes(values.CONNECTION_PASSWORD_KEY)
+    : null
 
   return {
     nodeEnv: values.NODE_ENV,
@@ -164,5 +188,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     // Only names that start with SOURCE_: a connection can never point at DB_PASSWORD.
     sourceSecret: (name) =>
       /^SOURCE_[A-Z0-9_]{2,50}$/.test(name) && env[name] ? (env[name] as string) : null,
+    // A function, so the key never shows up when the settings are printed or serialised.
+    connectionKey: () => (connectionKey ? Buffer.from(connectionKey) : null),
   }
 }

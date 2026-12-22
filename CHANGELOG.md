@@ -1,7 +1,124 @@
 # Catatan Perubahan
 
-Perubahan Dashboard Pasker ID, dari yang terbaru. Nomor versinya mengikuti
+Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
+
+## [0.2.0] - 2026-12-22
+
+Tampilan yang seragam dan lebih halus, peta Indonesia sungguhan, tabel baris rinci di dashboard, dan unduhan baris rinci
+lewat pengajuan. Pasang dengan `update.sh` seperti biasa. Kunci kata sandi koneksi dibuat sendiri saat pembaruan; simpan
+salinannya mengikuti [panduan server](docs/deploy/vps-deploy.md).
+
+### Ditambahkan
+
+**Untuk pembaca**
+
+- Peta Indonesia 38 provinsi yang bisa diperbesar dan digeser, dengan negara tetangga berwarna abu-abu di sekitarnya.
+  Sumber peta dan tautan lisensinya ada di bawah peta. Peta kotak tetap tersedia sebagai pilihan.
+- Tabel baris rinci di dashboard. Tabelnya mengikuti filter di atas dan klik pada grafik, bisa dicari, dan tampil per
+  halaman. Tombol Ajukan Unduhan mencatat filter yang sedang dipakai. Bagi yang tidak punya izin, tabelnya tidak tampil
+  dan isi halaman merapat.
+- Tabel itu bisa ditampilkan di halaman publik untuk data Terbuka yang bukan data orang. Pengunjung melihatnya per
+  halaman tanpa unduhan, dan nomor HP serta email di dalamnya disamarkan. Data pencari kerja tidak pernah tampil ke
+  publik.
+- Grafik yang hanya menampilkan bagian teratas, misalnya 10 teratas, punya tombol Lihat Semua. Daftar lengkapnya tampil
+  sebagai tabel dengan urutan yang sama, bisa dicari, tampil per halaman, dan mengikuti filter serta klik. Data yang
+  menyamarkan kelompok kecil tidak punya daftar ini, supaya kelompok kecilnya tidak bisa ditebak dari beberapa tampilan.
+- Dashboard bisa tampil lebih berwarna: spanduk mengikuti susunan warna dashboard, kartu bisa berwarna lembut, dan
+  logo Kemnaker serta Pasker ID bisa tampil di spanduk. Tulisan di atasnya tetap mudah dibaca, juga di tema gelap.
+
+**Untuk penyunting**
+
+- Grafik, dashboard, dan cerita data bisa diunduh sebagai berkas, lalu diimpor di ruang kerja lain dengan Impor dari
+  Berkas. Data dan kolomnya dicocokkan dengan yang ada di ruang kerja tujuan.
+- Warna grafik bebas dipilih, untuk seluruh grafik maupun tiap kategori. Delapan warna yang lama menjadi bawaan.
+- Susunan warna Ungu, dengan ungu anggur sebagai warna pertama.
+- Pengaturan dashboard punya Logo Kemnaker dan Pasker ID untuk spanduk, dan Warna Kartu: Polos atau Berwarna Lembut.
+  Tiap kartu juga bisa diberi warnanya sendiri, misalnya untuk menandai satu bagian. Unduhan PNG dan PDF ikut berwarna.
+- Kartu angka punya Warna Angka. Angkanya memakai warna itu bila cukup kontras dengan kartunya.
+- Kelompokkan per Otomatis (Bulan atau Tahun) untuk kolom tanggal: grafik menjadi per bulan bila semua tanggal yang
+  terpilih ada dalam satu tahun, dan per tahun bila lebih. Filter dan klik ikut menentukan.
+- Tombol Lihat Semua muncul sendiri pada grafik yang memakai Paling Banyak Ditampilkan, dan bisa dimatikan per grafik di
+  Urutan dan Batas.
+- Grafik dengan dua angka atau lebih punya pilihan Angka yang Ditulis, satu centang per angka. Angka batang selalu
+  berada di atas garis supaya tidak tertimpa.
+- Tampilan Angka di kolom data dan di pengaturan angka grafik punya Awalan (Inggris) dan Akhiran (Inggris), misalnya
+  " million" untuk " juta". Halaman berbahasa Inggris memakainya, dan bila kosong dipakai yang Indonesia.
+- Gabungkan Nilai di tab Kolom: centang beberapa nilai yang sama artinya, misalnya "JAWA TENGAH" dan "Jateng", lalu
+  satukan. Nilai yang kemungkinan sama disarankan untuk diperiksa.
+- Kata sandi database sumber diketik di formulir Tambah Koneksi dan disimpan terenkripsi di server. Kata sandi itu tidak
+  pernah ditampilkan lagi.
+
+**Untuk Admin**
+
+- Dua tingkat izin untuk baris rinci data orang. Tingkat 1, Lihat Baris Rinci: kelompok kecil dikosongkan, tanpa NIK dan
+  nama. Tingkat 2, Buka Data Orang: semua baris tampil, NIK dan nama tersembunyi di balik sakelar, dan setiap
+  pembukaannya tercatat. Admin selalu bisa membuka semuanya.
+- Pengajuan Unduhan. Baris rinci diunduh lewat pengajuan yang mencatat filter, kolom, jumlah baris, dan keperluannya.
+  Setelah Admin menyetujui, berkasnya disiapkan, hanya bisa diunduh pengaju dari Pengajuan Saya, dan terhapus otomatis
+  setelah 7 hari. Tidak ada batas jumlah baris. Pengajuan Admin langsung disetujui dan tetap tercatat.
+- NIK dan nama di berkas unduhan tetap samar, kecuali Admin mencentang Sertakan NIK dan Nama Asli, untuk pengaju yang
+  punya izin Tingkat 2 atau pada pengajuannya sendiri. Centang ini hanya ada bila baris rincinya dibaca langsung dari
+  tabel sumber yang memuat NIK atau nama, karena salinan data tidak pernah menyimpannya. Pilihannya tercatat di Riwayat
+  Aktivitas.
+- Angka Tepat tanpa Penyamaran untuk setiap data orang. Bila dinyalakan Admin, grafiknya menampilkan angka persis seperti
+  di Tableau, termasuk kelompok berisi 1 sampai 9 orang. Bawaannya mati, dan setiap perubahannya tercatat.
+- Baris rinci dari tabel sumber yang besar dibaca langsung per halaman, tanpa memuat seluruh isinya ke memori.
+
+### Berubah
+
+- Nama baru, DashBoard oleh Pasker ID, dengan logo yang sejalan dengan TestBoard.
+- Kerangka semua halaman seragam. Kepala halaman, menu, dan lebar isi tidak bergeser saat berpindah halaman, dan
+  perpindahannya lebih halus. Isian, pilihan, isian tanggal, dan tombol yang sebaris sama tinggi.
+- Setiap halaman punya jejak navigasi di atas judulnya, misalnya Administrasi › Pengguna, sehingga judul selalu berada
+  di tinggi yang sama.
+- Urutan menu menjadi Grafik, Dashboard, lalu Cerita Data.
+- Warna kuning dan oranye pada grafik sedikit lebih gelap, supaya jelas terlihat di latar putih.
+- Saringan menjadi Filter. Beberapa istilah lain diganti dengan kata yang lebih umum, misalnya Riwayat Aktivitas, Kode
+  Embed, Salinan Data, Perbarui, Perintah SQL, dan Keluar Otomatis Setelah.
+- Klik pada grafik mengisi filter di atas untuk kolom yang sama, dan pilihan di filter atas menggantikan klik itu.
+  Sebelumnya keduanya bisa bertentangan sampai semua grafik kosong.
+- Kolom di penyusun grafik diganti cukup dengan mengklik namanya. Grafik garis dan isian periode mulai dengan kolom
+  tanggal, dan grafik lain dengan kolom yang mudah dibaca.
+- Backup tidak lagi menyalin dua tabel besar dari tim data. Keduanya dimuat ulang dari berkasnya bila database hilang,
+  dan pemulihan membiarkannya seperti apa adanya.
+
+### Diperbaiki
+
+- Angka bergaya Inggris seperti "1,234" terbaca sebagai ribuan, bukan pecahan. Spasi ribuan seperti "1 300" juga
+  terbaca.
+- Satu sel yang tidak terbaca, misalnya "10-20" di kolom angka, tidak lagi mengosongkan seluruh kolomnya saat pembaruan.
+  Bila kolom yang tadinya utuh mulai kehilangan sel, pembaruannya ditahan dan contoh selnya ditampilkan.
+- Berkas dengan sel yang sangat panjang tanpa spasi tidak lagi memperlambat seluruh situs saat dibaca.
+- "D.I. Yogyakarta" tidak lagi berubah menjadi "d.i. Yogyakarta" saat nama dirapikan.
+- Hitung Banyaknya pada kolom ID berupa angka menghitung nilai yang berbeda, bukan menjumlahkan nomornya.
+- Filter baru masuk di baris paling atas dashboard dan langsung bisa dipindah dengan tombol panah. Tabel baru masuk
+  selebar halaman.
+- Aplikasi tidak lagi mengirim header Strict-Transport-Security, sesuai panduan server yang menyerahkannya ke firewall.
+- Angka yang diperpendek supaya muat di batang tidak pernah berubah menjadi 0 bila nilainya bukan 0, misalnya
+  "0 million" untuk 0,45 juta. Bila tidak muat, angkanya tidak ditulis dan tetap ada di tabel.
+- Sumbu angka dimulai dari 0 tanpa satuan, bukan "Rp0M" atau "0 million".
+- Di layar sempit, misalnya kode embed di HP, tab halaman dashboard pindah ke baris kedua, tidak lagi terpotong di tepi.
+- Di HP, alat dashboard yang lebih dari enam tombol disusun dua baris, supaya setiap tombol tetap paling kecil 44 piksel.
+- Grafik batang berisi sepuluh kategori, misalnya kelompok umur, kini muat di layar HP tanpa digeser. Nama kategorinya
+  dimiringkan lebih tegak supaya tidak bertumpuk.
+- Daftar di samping grafik donat pindah ke bawah lingkaran bila di sampingnya nama kategori akan terpotong, misalnya
+  "Tidak…" untuk "Tidak Aktif".
+- Tautan logo di bagian bawah kode embed setinggi 44 piksel, supaya mudah disentuh.
+- Bayangan di atas foto spanduk dashboard lebih pekat di sisi kanan, supaya tulisan putih tetap terbaca di HP walaupun
+  fotonya terang.
+- Bila daftar Lihat Semua tidak tersedia lagi setelah halaman dibuka, jendelanya menjelaskan hal itu dan meminta halaman
+  dimuat ulang, bukan menampilkan galat yang gagal terus saat dicoba lagi.
+- Di HP dan tablet, tabel yang terpotong oleh kartunya, misalnya ringkasan per klasifikasi, kini menampilkan semua
+  barisnya. Tabel yang panjang tetap digulir di dalam kartunya, dan susunan di laptop tidak berubah.
+- Grafik yang hanya kurang beberapa piksel dari kartunya digambar sedikit lebih rapat, bukan diberi batang gulir untuk
+  1 sampai 2 piksel.
+- Pada data orang yang menyamarkan kelompok kecil, total berjalan tidak pernah lagi menampilkan angka yang lebih kecil
+  dari yang sebenarnya. Sejak kelompok pertama yang disamarkan, titiknya kosong. Titik terakhir menampilkan total
+  sebenarnya bila grafik lain juga menampilkannya.
+- Grafik dan tabel silang dengan dua kolom atau lebih pada data orang ikut menyembunyikan kelompok yang disembunyikan
+  grafik per satu kolomnya. Kelompok kecil tidak lagi bisa dihitung dari selisih beberapa grafik, walaupun tabel silang
+  kadang menyembunyikan sedikit lebih banyak sel. Data yang Angka Tepat-nya dinyalakan tidak berubah.
 
 ## [0.1.1] - 2026-12-20
 

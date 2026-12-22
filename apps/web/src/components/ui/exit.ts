@@ -7,9 +7,14 @@ import { EXIT_MS, motionReduced } from './use-presence'
  * and plays the opening animations backwards (styles.css, [data-closing]); the copy cannot be
  * clicked, focused or read by screen readers. Nothing happens with reduced motion.
  */
-export function leaveCopy(element: HTMLElement, { overlay = false } = {}): void {
+export function leaveCopy(
+  element: HTMLElement,
+  { overlay = false }: { overlay?: Overlay } = {},
+): void {
   const parent = element.parentNode
   if (!parent || !element.isConnected || motionReduced()) return
+  // Measured before anything moves: the next page starts at the top of the window.
+  const box = overlay === 'fixed' ? element.getBoundingClientRect() : null
   const copy = element.cloneNode(true) as HTMLElement
   // What the reader saw: typed values and scroll positions.
   const before = [element, ...element.querySelectorAll<HTMLElement>('*')]
@@ -25,7 +30,18 @@ export function leaveCopy(element: HTMLElement, { overlay = false } = {}): void 
       twin.dataset.scrollLeft = String(node.scrollLeft)
     }
   })
-  if (overlay) {
+  if (box) {
+    // A whole page fades out where the reader saw it, even after the window went to the top,
+    // under the header (z-30) and over the page that replaces it.
+    Object.assign(copy.style, {
+      position: 'fixed',
+      top: `${box.top}px`,
+      left: `${box.left}px`,
+      width: `${box.width}px`,
+      margin: '0',
+      zIndex: '20',
+    })
+  } else if (overlay) {
     // A panel in the page flow fades out over its successor instead of pushing it down.
     Object.assign(copy.style, {
       position: 'absolute',
@@ -53,11 +69,22 @@ export function leaveCopy(element: HTMLElement, { overlay = false } = {}): void 
     node.scrollTop = Number(node.dataset.scrollTop ?? 0)
     node.scrollLeft = Number(node.dataset.scrollLeft ?? 0)
   }
+  // Still on the page: nothing left, the ref was only attached again (React does that once
+  // more on every mount in development). Checked before the next paint.
+  void Promise.resolve().then(() => {
+    if (element.isConnected) copy.remove()
+  })
   window.setTimeout(() => copy.remove(), EXIT_MS)
 }
 
+/**
+ * Where the closing copy stands: in the flow (false), over its successor in the flow (true),
+ * or fixed where it was on screen ('fixed', for whole pages: the window may jump to the top).
+ */
+export type Overlay = boolean | 'fixed'
+
 /** A ref for the outermost element of something that should animate out when it is removed. */
-export function useExitRef<T extends HTMLElement>(options?: { overlay?: boolean }) {
+export function useExitRef<T extends HTMLElement>(options?: { overlay?: Overlay }) {
   const overlay = options?.overlay ?? false
   return useCallback(
     (element: T | null) => {

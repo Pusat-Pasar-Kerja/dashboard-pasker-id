@@ -2,7 +2,10 @@ import type { ChartStyle } from '@dashboard/shared'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KPI_ICONS } from '../../charts/icons'
+import { paletteColors } from '../../charts/palette'
+import { useChartTheme } from '../../charts/theme'
 import { Check, Group, Segments, Select } from '../controls'
+import { ColorPicker } from './Colors'
 import type { SetStyle } from './StylePanel'
 
 /** A key figure: which figure, how it moved, and its picture. */
@@ -17,6 +20,7 @@ export function KpiStyle({
   hasPeriod: boolean
 }) {
   const { t } = useTranslation()
+  const theme = useChartTheme()
   const name = useId()
   const kpi = style.kpi ?? {}
   const change = (next: Partial<NonNullable<ChartStyle['kpi']>>) =>
@@ -93,6 +97,17 @@ export function KpiStyle({
             })}
           </div>
         </fieldset>
+      </Group>
+      {/* A colour can come with an imported dashboard, so it must be changeable here too. */}
+      <Group title={t('editor.kpi.color')} hint={t('editor.kpi.colorHint')}>
+        <ColorPicker
+          label={t('editor.kpi.color')}
+          selfNamed
+          value={style.color ?? null}
+          fallback={theme.ink}
+          palette={paletteColors(style.palette ?? 'PASKER', false)}
+          onValue={(color) => set({ color: color ?? undefined }, 'color')}
+        />
       </Group>
     </>
   )

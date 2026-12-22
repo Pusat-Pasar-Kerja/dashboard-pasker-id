@@ -12,6 +12,7 @@ import { useChartWords } from '../charts/words'
 import { Popover } from '../components/ui/Popover'
 import { useLocale } from '../i18n/use-locale'
 import { useBoard, useFilterOptions } from './board-context'
+import { cardFrame, useCardTint } from './card-look'
 import { useNeededHeight } from './measure'
 import { hasFigures } from './source'
 import { useFilterTitle } from './names'
@@ -66,13 +67,17 @@ export function FilterItem({ item, inline = false }: { item: CanvasItem; inline?
   const shared = { item, title, value, set }
   const body = useRef<HTMLDivElement>(null)
   useNeededHeight(item.config.key, body)
+  // A filter in the bar above the page stands on the bar, which has its own ground.
+  const tint = useCardTint(item)
+  const frame = cardFrame(inline ? null : tint)
   return (
     <div
       className={
         inline
           ? INLINE[control]
-          : 'flex h-full flex-col justify-center rounded-2xl border border-line bg-surface shadow-xs'
+          : `flex h-full flex-col justify-center rounded-2xl shadow-xs ${frame.className}`
       }
+      style={inline ? undefined : frame.style}
     >
       <div ref={body} className={inline ? '' : 'px-3 py-1.5 pointer-coarse:py-1'}>
         {control === 'DATE_RANGE' ? (
@@ -415,8 +420,9 @@ function SliderControl({ item, title, value, set }: ControlProps) {
 function DateRange({ title, value, set }: ControlProps) {
   const { t } = useTranslation()
   const id = useId()
+  // 12 px inside, like the lists beside it: the dates start where their names start.
   const field =
-    'h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-2 text-sm pointer-coarse:h-11'
+    'h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm pointer-coarse:h-11'
   const active = Boolean(value.from || value.to)
   return (
     <div role="group" aria-labelledby={id}>

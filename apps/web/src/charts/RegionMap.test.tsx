@@ -1,0 +1,246 @@
+import type { Locale, QueryResult } from '@dashboard/shared'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { I18nextProvider } from 'react-i18next'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createI18n } from '../i18n'
+import { onALaptop } from '../test/sized'
+import type * as Geo from './geo'
+import { joinShapes, type MapShapes } from './geo'
+import RegionMap from './RegionMap'
+import { shapeOf, type ChartWords } from './shape'
+import { chartTheme } from './theme'
+
+/** The drawing itself is ECharts' work; here it only has to receive the right settings. */
+const fake = vi.hoisted(() => {
+  const handlers = new Map<string, (params: unknown) => void>()
+  const options: unknown[] = []
+  const instance = {
+    on: (name: string, handler: (params: unknown) => void) => handlers.set(name, handler),
+    off: (name: string) => handlers.delete(name),
+    setOption: (option: unknown) => options.push(option),
+    resize: () => undefined,
+    dispose: () => undefined,
+    isDisposed: () => false,
+    getOption: () => ({ series: [{ center: [110, -7] }] }),
+  }
+  return { handlers, options, instance, load: vi.fn(), now: vi.fn() }
+})
+
+vi.mock('./echarts', () => ({
+  echarts: { init: () => fake.instance, registerMap: () => undefined },
+}))
+vi.mock('./geo', async (importOriginal) => ({
+  ...(await importOriginal<typeof Geo>()),
+  loadMapShapes: fake.load,
+  mapShapesNow: fake.now,
+}))
+
+onALaptop()
+
+const square = (x: number, y: number) => [
+  [
+    [x, y],
+    [x + 1, y],
+    [x + 1, y + 1],
+    [x, y + 1],
+    [x, y],
+  ],
+]
+const provinceFeatures = [
+  {
+    type: 'Feature',
+    properties: { name: 'Jawa Barat' },
+    geometry: { type: 'Polygon', coordinates: square(106, -7) },
+  },
+  {
+    type: 'Feature',
+    properties: { name: 'DI Yogyakarta' },
+    geometry: { type: 'Polygon', coordinates: square(110, -8) },
+  },
+]
+const shapes: MapShapes = joinShapes(
+  { type: 'FeatureCollection', features: provinceFeatures },
+  null,
+)
+
+const words: ChartWords = {
+  none: 'Tanpa Keterangan',
+  other: 'Lainnya',
+  hidden: 'Tidak Ditampilkan',
+  yes: 'Ya',
+  no: 'Tidak',
+  rows: 'Jumlah Baris',
+  total: 'Total',
+}
+
+/** Made-up figures for two provinces. */
+const answer = {
+  dims: [{ field: 'provinsi', label: 'Provinsi', label_en: null, type: 'TEXT', grain: null }],
+  has_series: false,
+  measures: [
+    {
+      label: 'Lowongan',
+      label_en: null,
+      agg: 'SUM',
+      field: null,
+      calc: null,
+      format: {},
+      additive: true,
+    },
+  ],
+  rows: [
+    { d: ['Jawa Barat'], m: [100] },
+    { d: ['DI Yogyakarta'], m: [300] },
+  ],
+  totals: [],
+  members: 2,
+  masked: 0,
+  truncated: false,
+  source_rows: 2,
+  stamp: { as_of: null, refreshed_at: null },
+} as unknown as QueryResult
+
+function show({ locale = 'id' as Locale, onPick = vi.fn() } = {}) {
+  render(
+    <I18nextProvider i18n={createI18n(locale)}>
+      <RegionMap
+        result={answer}
+        shape={shapeOf(answer, locale, words, { fillTime: false })}
+        palette="PASKER"
+        theme={chartTheme(null, { size: 12, motion: false })}
+        locale={locale}
+        words={words}
+        width={1200}
+        height={400}
+        label="Peta Lowongan Kerja. Peta Provinsi."
+        onPick={onPick}
+        selected={null}
+      />
+    </I18nextProvider>,
+  )
+  return { onPick }
+}
+
+const lastSeries = () =>
+  (fake.options.at(-1) as { series: { zoom: number; roam: boolean | string; center?: number[] }[] })
+    .series[0]
+
+beforeEach(() => {
+  fake.options.length = 0
+  fake.handlers.clear()
+  fake.load.mockReset()
+  fake.now.mockReset()
+})
+
+describe('the province map on a page', () => {
+  it('shows the sea while the borders load', () => {
+    fake.now.mockReturnValue(null)
+    fake.load.mockReturnValue(new Promise(() => undefined))
+    show()
+    expect(screen.getByRole('status')).toHaveTextContent('Memuat peta…')
+  })
+
+  it('says so when the borders cannot be loaded, and tries again', async () => {
+    fake.now.mockReturnValue(null)
+    fake.load.mockRejectedValueOnce(new Error('MAP_FILE')).mockResolvedValueOnce(shapes)
+    show()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Peta belum bisa dimuat.')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Coba Lagi' }))
+    })
+    expect(fake.load).toHaveBeenCalledTimes(2)
+    expect(await screen.findByRole('img', { name: /Peta Lowongan Kerja/ })).toBeInTheDocument()
+  })
+
+  /** The credit line as one text, although the name of the licence in it is a link. */
+  const credit = (text: string) =>
+    screen.getByText((_, node) => node?.tagName === 'P' && node.textContent === text)
+
+  it('writes the source of the borders and the key of the colours under the map', () => {
+    fake.now.mockReturnValue(shapes)
+    show()
+    expect(
+      credit(
+        'Batas provinsi: denyherianto, Indonesia GeoJSON & TopoJSON Maps (38 Provinces), CC BY 4.0, disederhanakan.',
+      ),
+    ).toBeInTheDocument()
+    // The licence asks for a link to its text.
+    expect(screen.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by/4.0/',
+    )
+    expect(screen.getByText('< 300')).toBeInTheDocument()
+    expect(screen.getByText('≥ 300')).toBeInTheDocument()
+    expect(screen.getByText('Tidak Ada Data')).toBeInTheDocument()
+  })
+
+  it('names the source of the neighbouring countries once they are drawn', () => {
+    const withNeighbours = joinShapes(
+      { type: 'FeatureCollection', features: provinceFeatures },
+      {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            properties: { name: 'Malaysia' },
+            geometry: { type: 'Polygon', coordinates: square(102, 3) },
+          },
+        ],
+      },
+    )
+    fake.now.mockReturnValue(withNeighbours)
+    show()
+    expect(
+      credit(
+        'Batas provinsi: denyherianto, Indonesia GeoJSON & TopoJSON Maps (38 Provinces), CC BY 4.0, disederhanakan. Negara tetangga: Natural Earth.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('writes them in English too', () => {
+    fake.now.mockReturnValue(shapes)
+    show({ locale: 'en' })
+    expect(
+      credit(
+        'Province borders: denyherianto, Indonesia GeoJSON & TopoJSON Maps (38 Provinces), CC BY 4.0, simplified.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Zoom In' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show All of Indonesia' })).toBeInTheDocument()
+  })
+
+  it('zooms with its buttons, and moves only once zoomed in', () => {
+    fake.now.mockReturnValue(shapes)
+    show()
+    const zoomIn = screen.getByRole('button', { name: 'Perbesar Peta' })
+    const zoomOut = screen.getByRole('button', { name: 'Perkecil Peta' })
+    const whole = screen.getByRole('button', { name: 'Tampilkan Seluruh Indonesia' })
+    expect(screen.getByRole('group', { name: 'Perbesaran Peta' })).toBeInTheDocument()
+    expect(lastSeries()).toMatchObject({ zoom: 1, roam: false })
+    expect(zoomOut).toBeDisabled()
+    expect(whole).toBeDisabled()
+
+    fireEvent.click(zoomIn)
+    expect(lastSeries()).toMatchObject({ zoom: 1.6, roam: 'move' })
+    // A drag tells where the map went; the next step starts there.
+    act(() => fake.handlers.get('georoam')?.({}))
+    fireEvent.click(zoomIn)
+    expect(lastSeries()).toMatchObject({ zoom: 2.56, center: [110, -7] })
+    expect(zoomOut).toBeEnabled()
+
+    fireEvent.click(whole)
+    expect(lastSeries()).toMatchObject({ zoom: 1, roam: false })
+    expect(lastSeries()?.center).toBeUndefined()
+    expect(whole).toBeDisabled()
+  })
+
+  it('chooses the province that is clicked, as a filter', () => {
+    fake.now.mockReturnValue(shapes)
+    const { onPick } = show()
+    act(() => fake.handlers.get('click')?.({ dataIndex: 1 }))
+    expect(onPick).toHaveBeenCalledWith(
+      { key: 'DI Yogyakarta', other: false, label: 'DI Yogyakarta' },
+      answer.dims[0],
+    )
+  })
+})

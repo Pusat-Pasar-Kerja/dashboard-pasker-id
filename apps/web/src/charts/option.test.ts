@@ -1,7 +1,7 @@
-import type { ChartType, QueryResult, ResultDim } from '@dashboard/shared'
+import type { ChartStyle, ChartType, QueryResult, ResultDim } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { drawChart, innerSize, type ChartInput } from './option'
-import { MemberColors } from './palette'
+import { colorKey, drawChart, innerSize, type ChartInput } from './option'
+import { contrast, MemberColors } from './palette'
 import { shapeOf, type ChartWords } from './shape'
 import { chartTheme } from './theme'
 
@@ -43,21 +43,30 @@ function result(
   } as unknown as QueryResult
 }
 
-function draw(type: ChartType, answer: QueryResult, size = { width: 480, height: 320 }) {
-  const theme = chartTheme(null, { size: 12, motion: false })
+function draw(
+  type: ChartType,
+  answer: QueryResult,
+  size = { width: 480, height: 320 },
+  {
+    style = {},
+    theme: look = null,
+    colors = new MemberColors(),
+  }: { style?: ChartStyle; theme?: 'dark' | 'contrast' | null; colors?: MemberColors } = {},
+) {
+  const theme = chartTheme(look, { size: 12, motion: false })
   const shape = shapeOf(answer, 'id', words, { fillTime: true })
   const input: ChartInput = {
     type,
     result: answer,
     shape,
-    style: {},
+    style,
     marks: [],
     palette: 'PASKER',
     theme,
     locale: 'id',
     words,
-    ...innerSize({ type, shape, style: {}, theme }, size.width, size.height),
-    colors: new MemberColors(),
+    ...innerSize({ type, shape, style, theme }, size.width, size.height),
+    colors,
     fieldName: (id) => id,
     selected: null,
   }
@@ -69,11 +78,13 @@ function draw(type: ChartType, answer: QueryResult, size = { width: 480, height:
     option: drawing.option as {
       series: {
         id: string
+        color?: string
         data: {
           value: number | null
           label?: { show?: boolean; formatter?: string; position?: string }
           row?: number
           name?: string
+          itemStyle?: { color?: string }
         }[]
         label?: { show?: boolean }
       }[]
@@ -82,6 +93,7 @@ function draw(type: ChartType, answer: QueryResult, size = { width: 480, height:
           show?: boolean
           formatter: (value: never, at: number) => string
           interval?: (at: number) => boolean
+          rotate?: number
         }
       }
       yAxis: { axisLabel: { show?: boolean; formatter: (value: never, at: number) => string } }
@@ -133,6 +145,41 @@ describe('drawing charts', () => {
     const [all, total] = parts(result([dim('jurusan')], rows, { totals: [580] }))
     expect(all).toHaveLength(2)
     expect(total).toContain('580')
+  })
+
+  it('puts the list of a donut below the ring where the names beside it would be cut', () => {
+    const answer = result(
+      [dim('status')],
+      [
+        [['Tidak Aktif'], 40],
+        [['Aktif'], 60],
+      ],
+    )
+    const listOf = (width: number, height: number) =>
+      (draw('DONUT', answer, { width, height }).option as unknown as { legend: { left: unknown } })
+        .legend
+    // A phone: beside the ring "Tidak Aktif" would keep about 40 px.
+    expect(listOf(260, 200).left).toBe('center')
+    // A card on a laptop has room beside it.
+    expect(listOf(560, 300).left).toEqual(expect.any(Number))
+  })
+
+  it('names the periods of a trend that picked its own grain as that grain', () => {
+    const labels = (grain: 'YEAR' | 'MONTH', keys: string[], locale: 'id' | 'en' = 'id') => {
+      const answer = result(
+        [dim('tanggal', { type: 'DATE', grain, auto: true })],
+        keys.map((key, i) => [[key], 10 + i]),
+      )
+      return shapeOf(answer, locale, words, { fillTime: true }).members.map((m) => m.label)
+    }
+    expect(labels('YEAR', ['2024', '2025', '2027'])).toEqual(['2024', '2025', '2026', '2027'])
+    expect(labels('MONTH', ['2026-01', '2026-02', '2026-04'])).toEqual([
+      'Jan 2026',
+      'Feb 2026',
+      'Mar 2026',
+      'Apr 2026',
+    ])
+    expect(labels('MONTH', ['2026-05'], 'en')).toEqual(['May 2026'])
   })
 
   it('fills the months in between when the data is monthly', () => {
@@ -189,6 +236,40 @@ describe('drawing charts', () => {
     expect(draw('BAR', months(84), { width: 485, height: 320 }).input.width).toBeGreaterThan(900)
   })
 
+  it('fits ten age groups in a phone, leaning their names steeply, and scrolls past that', () => {
+    const ages = (count: number) =>
+      result(
+        [dim('umur')],
+        Array.from({ length: count }, (_, i) => [[`${15 + i * 5}-${19 + i * 5}`], 1000 + i]),
+      )
+    const phone = draw('BAR', ages(10), { width: 266, height: 300 })
+    expect(phone.input.width).toBe(266)
+    expect(phone.option.xAxis.axisLabel.rotate).toBe(60)
+    expect(draw('COMBO', ages(10), { width: 266, height: 300 }).input.width).toBe(266)
+    // On a laptop the names lean gently, as before.
+    expect(draw('BAR', ages(10), { width: 400, height: 300 }).option.xAxis.axisLabel.rotate).toBe(
+      38,
+    )
+    // Fourteen are too many for a phone: the chart grows and scrolls inside its card.
+    expect(draw('BAR', ages(14), { width: 266, height: 300 }).input.width).toBeGreaterThan(266)
+  })
+
+  it('draws two bars a little tighter instead of scrolling for the last pixels', () => {
+    const two = result(
+      [dim('jenis')],
+      [
+        [['Laki-laki'], 60],
+        [['Perempuan'], 40],
+      ],
+    )
+    // Two bars need 90 px; a card that gives 88 draws them in its own height.
+    expect(draw('BAR_HORIZONTAL', two, { width: 300, height: 88 }).input.height).toBe(88)
+    expect(draw('BAR_HORIZONTAL', two, { width: 300, height: 84 }).input.height).toBe(84)
+    // Lacking more than a few pixels, the chart still grows and scrolls.
+    expect(draw('BAR_HORIZONTAL', two, { width: 300, height: 70 }).input.height).toBe(90)
+    expect(draw('BAR_HORIZONTAL', two, { width: 300, height: 200 }).input.height).toBe(200)
+  })
+
   it('writes the last figure beside a line, and above one that another line runs past', () => {
     const years = (early: (month: number) => number) => {
       const rows: [string[], number][] = []
@@ -210,6 +291,27 @@ describe('drawing charts', () => {
     expect(years((m) => 40_000 + m)).toEqual(['right', 'right', 'right'])
     // It stops on the line of 2025, which goes on to the right of it.
     expect(years((m) => 30_100 + m)).toEqual(['right', 'right', 'top'])
+  })
+
+  it('keeps room for the whole last figure of a line that writes one on every point', () => {
+    const YEAR = dim('tahun', { type: 'DATE', grain: 'YEAR' })
+    const answer = result(
+      [YEAR],
+      [
+        [['2024'], 1_204_862],
+        [['2025'], 980_112],
+        [['2026'], 418_943],
+      ],
+    )
+    for (const width of [900, 343]) {
+      const { option } = draw('LINE', answer, { width, height: 320 }, { style: { labels: true } })
+      expect(option.series[0]?.data[2]?.label?.show).toBe(true)
+      // Centred over the last point, half of "418.943" stands beside the plot.
+      expect(option.grid.right).toBeGreaterThanOrEqual(24)
+    }
+    // Without figures on the points the plot keeps its usual edge.
+    const plain = draw('LINE', answer, undefined, { style: { labels: false } })
+    expect(plain.option.grid.right).toBe(10)
   })
 
   it('names periods at spacings people read easily', () => {
@@ -287,5 +389,243 @@ describe('drawing charts', () => {
       'Industri',
       'Perdagangan',
     ])
+  })
+})
+
+describe('colours the maker of a chart chose', () => {
+  const provinces = result(
+    [dim('provinsi')],
+    [
+      [['Bali'], 10],
+      [['Riau'], 7],
+      [['Banten'], 5],
+    ],
+  )
+  const two = result(
+    [dim('provinsi')],
+    [
+      [['Bali'], 10, 4],
+      [['Riau'], 7, 3],
+    ],
+  )
+  const colorsOf = (drawing: ReturnType<typeof draw>, id: string) =>
+    drawing.option.series.find((s) => s.id === id)?.data.map((d) => d.itemStyle?.color)
+
+  it('colour one series, or each figure side by side', () => {
+    expect(
+      draw('BAR', provinces, undefined, { style: { color: '#be123c' } }).option.series[0],
+    ).toMatchObject({ color: '#be123c' })
+    const figures = draw('LINE', two, undefined, { style: { measure_colors: [null, '#047857'] } })
+    expect(figures.option.series.map((s) => s.color)).toEqual(['#1f6cbc', '#047857'])
+    expect(colorKey(figures.input)).toEqual({ kind: 'figures', colors: ['#1f6cbc', '#047857'] })
+    // The main colour stays with one series, as before figures had colours of their own.
+    const before = draw('LINE', two, undefined, { style: { color: '#be123c' } })
+    expect(before.option.series.map((s) => s.color)).toEqual(['#1f6cbc', '#10a493'])
+  })
+
+  it('give single bars colours of their own, the others keep the colour of the series', () => {
+    const plain = draw('BAR', provinces)
+    expect(colorKey(plain.input)).toBeNull()
+    const bars = draw('BAR', provinces, undefined, { style: { colors: { Riau: '#be123c' } } })
+    const id = bars.option.series[0]?.id ?? ''
+    expect(colorsOf(bars, id)).toEqual([undefined, '#be123c', undefined])
+    expect(colorKey(bars.input)).toEqual({
+      kind: 'members',
+      dim: 0,
+      colors: new Map([
+        ['Bali', '#1f6cbc'],
+        ['Riau', '#be123c'],
+        ['Banten', '#1f6cbc'],
+      ]),
+      other: '#1f6cbc',
+    })
+  })
+
+  it('hold in their own chart only, and take no colour from the rest of the page', () => {
+    const page = new MemberColors()
+    const chosen = draw('DONUT', provinces, undefined, {
+      style: { colors: { Bali: '#334155' } },
+      colors: page,
+    })
+    expect(colorsOf(chosen, 'parts')).toEqual(['#334155', '#1f6cbc', '#10a493'])
+    expect(colorKey(chosen.input)).toMatchObject({
+      dim: 0,
+      colors: new Map([
+        ['Bali', '#334155'],
+        ['Riau', '#1f6cbc'],
+        ['Banten', '#10a493'],
+      ]),
+    })
+    // Another chart of the page gives Bali the next colour that is still free there.
+    expect(colorsOf(draw('DONUT', provinces, undefined, { colors: page }), 'parts')).toEqual([
+      '#ea702c',
+      '#1f6cbc',
+      '#10a493',
+    ])
+  })
+
+  it('follow the theme: their own dark step, and strong enough in high contrast', () => {
+    const dark = draw('BAR', provinces, undefined, { style: { color: '#1e3a8a' }, theme: 'dark' })
+    expect(dark.option.series[0]?.color).toBe('#8fb0f0')
+    const strong = draw('DONUT', provinces, undefined, {
+      style: { colors: { Bali: '#eda100' } },
+      theme: 'contrast',
+    })
+    const [bali, riau, banten] = colorsOf(strong, 'parts') ?? []
+    expect(contrast(bali ?? '', '#ffffff')).toBeGreaterThanOrEqual(3)
+    expect(bali).not.toBe('#000000')
+    // Colours that are already strong enough stay as they are.
+    expect([riau, banten]).toEqual(['#1f6cbc', '#10a493'])
+  })
+
+  it('show up in the table of a chart split by colour', () => {
+    const split = result(
+      [dim('provinsi'), dim('kelamin')],
+      [
+        [['Bali', 'L'], 6],
+        [['Bali', 'P'], 4],
+        [['Riau', 'L'], 7],
+      ],
+      { has_series: true },
+    )
+    const drawing = draw('BAR', split, undefined, { style: { colors: { P: '#be123c' } } })
+    expect(drawing.option.series.map((s) => s.color)).toEqual(['#1f6cbc', '#be123c'])
+    expect(colorKey(drawing.input)).toEqual({
+      kind: 'members',
+      dim: 1,
+      colors: new Map([
+        ['L', '#1f6cbc'],
+        ['P', '#be123c'],
+      ]),
+      other: null,
+    })
+  })
+})
+
+describe('figures written per figure', () => {
+  /** Vacancies and wages per province: two figures side by side. */
+  const two = result(
+    [dim('provinsi')],
+    [
+      [['Bali'], 1200, 4.5],
+      [['Riau'], 800, 3.9],
+      [['Papua'], 300, 3.5],
+    ],
+  )
+  const written = (drawing: ReturnType<typeof draw>) =>
+    drawing.option.series.map((s) =>
+      s.data.flatMap((d) =>
+        d.label?.show !== false && d.label?.formatter ? d.label.formatter : [],
+      ),
+    )
+  const plain = (drawing: ReturnType<typeof draw>) => JSON.stringify(drawing.option)
+
+  it('leave charts without a choice of their own exactly as they were', () => {
+    for (const type of ['COMBO', 'BAR', 'LINE', 'AREA', 'BAR_HORIZONTAL'] as const) {
+      const before = plain(draw(type, two))
+      expect(plain(draw(type, two, undefined, { style: { measure_labels: [] } })), type).toBe(
+        before,
+      )
+      expect(
+        plain(draw(type, two, undefined, { style: { measure_labels: [null, null] } })),
+        type,
+      ).toBe(before)
+    }
+    // A chart of one figure has the chart's switch only.
+    const one = result(
+      [dim('provinsi')],
+      [
+        [['Bali'], 1200],
+        [['Riau'], 800],
+      ],
+    )
+    expect(plain(draw('BAR', one, undefined, { style: { measure_labels: [false] } }))).toBe(
+      plain(draw('BAR', one)),
+    )
+  })
+
+  it('write the bars of bars with a line, or the line, as the maker chose', () => {
+    expect(written(draw('COMBO', two))).toEqual([[], []])
+    // The line runs through the bars, so their figures always ride above it on a quiet series.
+    const bars = draw('COMBO', two, undefined, { style: { measure_labels: [true] } })
+    expect(written(bars)).toEqual([[], [], ['1.200', '800', '300']])
+    const line = draw('COMBO', two, undefined, { style: { measure_labels: [null, true] } })
+    expect(written(line)).toEqual([[], ['4,5', '3,9', '3,5']])
+    // The chart's switch on: the bar writes its figures by itself, and can still keep quiet.
+    const on = { labels: true }
+    expect(written(draw('COMBO', two, undefined, { style: on }))).toEqual([
+      [],
+      [],
+      ['1.200', '800', '300'],
+    ])
+    expect(
+      written(draw('COMBO', two, undefined, { style: { ...on, measure_labels: [false] } })),
+    ).toEqual([[], []])
+  })
+
+  it('keep the figures of a bar above a line that writes its own', () => {
+    const both = draw('COMBO', two, undefined, { style: { measure_labels: [true, true] } })
+    // The bar's figures ride on a quiet series of their own, drawn above the line.
+    expect(written(both)).toEqual([[], ['4,5', '3,9', '3,5'], ['1.200', '800', '300']])
+    const [bars, line, above] = both.option.series as unknown as {
+      name: string
+      type: string
+      z?: number
+      label: { show: boolean; textBorderColor?: string; textBorderWidth?: number }
+    }[]
+    expect(bars?.label.show).toBe(false)
+    expect(above).toMatchObject({
+      type: 'scatter',
+      name: bars?.name,
+      silent: true,
+      z: 4,
+      tooltip: { show: false },
+      labelLayout: { hideOverlap: true },
+      label: { textBorderWidth: 3 },
+    })
+    // Both carry a rim in the colour of the card, so a bar or a line never runs through them.
+    expect(line?.label.textBorderWidth).toBe(3)
+    expect(line?.label.textBorderColor).toBe(above?.label.textBorderColor)
+    // The legend still names each figure once, and hides the bar with its figures.
+    const { legend } = both.option as unknown as { legend: { data: string[] } }
+    expect(legend.data).toEqual([bars?.name, line?.name])
+    // Only the line writes: the bars keep their own series, and their figures stay quiet.
+    const line2 = draw('COMBO', two, undefined, { style: { measure_labels: [false, true] } })
+    expect(line2.option.series).toHaveLength(2)
+  })
+
+  it('write one of several bars or lines, and keep the others quiet', () => {
+    const bars = draw('BAR', two, undefined, { style: { measure_labels: [false, true] } })
+    expect(written(bars)).toEqual([[], ['4,5', '3,9', '3,5']])
+    expect(bars.option.series[1]).toMatchObject({ labelLayout: { hideOverlap: true } })
+    // Lines end with their last figure by themselves; one may be left without it.
+    expect(written(draw('LINE', two)).map((texts) => texts.length)).toEqual([1, 1])
+    const quiet = draw('LINE', two, undefined, { style: { measure_labels: [false] } })
+    expect(written(quiet)).toEqual([[], ['3,5']])
+    const every = draw('LINE', two, undefined, { style: { measure_labels: [true, false] } })
+    expect(written(every)).toEqual([['1.200', '800', '300'], []])
+  })
+
+  it('write the parts of a stack inside them, where they fit, in a colour that reads', () => {
+    const parts = result(
+      [dim('provinsi')],
+      [
+        [['Bali'], 900, 300],
+        [['Riau'], 800, 4],
+      ],
+    )
+    const stack = draw('BAR', parts, undefined, {
+      style: { stack: 'STACK', measure_labels: [true, true] },
+    })
+    const [first, second] = stack.option.series as unknown as {
+      label: { position: string; color: string }
+      color: string
+      data: { label?: { show?: boolean; formatter?: string } }[]
+    }[]
+    expect(first?.label.position).toBe('inside')
+    expect(contrast(first?.label.color ?? '', first?.color ?? '')).toBeGreaterThanOrEqual(4.5)
+    expect(written(stack)).toEqual([['900', '800'], ['300']])
+    // The part of four is too thin to hold its figure.
+    expect(second?.data[1]?.label).toEqual({ show: false })
   })
 })

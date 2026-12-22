@@ -21,6 +21,7 @@ export const AGGREGATE_FUNCTIONS = [
   'SUM',
   'AVG',
   'MEDIAN',
+  'WEIGHTED_MEDIAN',
   'MIN',
   'MAX',
   'COUNT',
@@ -140,6 +141,7 @@ const ARITY: Record<FunctionName, [number, number]> = {
   SUM: [1, 1],
   AVG: [1, 1],
   MEDIAN: [1, 1],
+  WEIGHTED_MEDIAN: [2, 2],
   MIN: [1, 1],
   MAX: [1, 1],
   COUNT: [0, 1],
@@ -311,6 +313,10 @@ export function parseFormula(
         case 'MAX':
         case 'ABS':
           need(arg(0), 'number', at)
+          return made(node, 'number')
+        case 'WEIGHTED_MEDIAN':
+          need(arg(0), 'number', at)
+          need(arg(1), 'number', at)
           return made(node, 'number')
         case 'ROUND':
           need(arg(0), 'number', at)

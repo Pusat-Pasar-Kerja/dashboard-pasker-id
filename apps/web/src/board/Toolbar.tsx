@@ -108,6 +108,19 @@ export function Toolbar({
   useFullScreen(full, onFull)
   const has = (button: ToolbarButton) => buttons.includes(button)
   const playKey = bundle.interaction.play_filter
+  // On a phone the buttons share the width; more than six would come out under 44 px, so
+  // they go in two even rows (eight is the most there can be).
+  const shown = [
+    has('UNDO'),
+    has('REDO'),
+    has('RESET'),
+    has('PLAY') && Boolean(playKey),
+    has('REFRESH'),
+    has('DOWNLOAD'),
+    has('FULLSCREEN'),
+    has('SHARE') && Boolean(share),
+  ].filter(Boolean).length
+  const rows = shown > 6 ? 'max-sm:grid max-sm:grid-cols-4 max-sm:rounded-3xl max-sm:py-1' : ''
   if (buttons.length === 0 && !actions) return null
   return (
     <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full">
@@ -115,7 +128,7 @@ export function Toolbar({
         <div
           role="toolbar"
           aria-label={t('board.toolbar.label')}
-          className="flex items-center rounded-full border border-line bg-surface px-1 shadow-xs max-sm:w-full"
+          className={`flex items-center rounded-full border border-line bg-surface px-1 shadow-xs max-sm:w-full ${rows}`}
         >
           {has('UNDO') && (
             <ToolButton

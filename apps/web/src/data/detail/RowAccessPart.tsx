@@ -1,13 +1,26 @@
-import { ROW_ACCESS, type DatasetDetail } from '@dashboard/shared'
+import {
+  fieldKey,
+  fieldLabel,
+  ROW_ACCESS,
+  sourceNameSchema,
+  type DatasetDetail,
+  type LiveRows,
+  type SourceTable,
+  UNREADABLE_SQL_TYPE,
+} from '@dashboard/shared'
 import { ArrowDown, ArrowUp, Ban, UserCheck, UsersRound, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Switch } from '../../components/a11y/Switch'
 import { Button } from '../../components/ui/Button'
-import { FormAlert } from '../../components/ui/Form'
+import { FormAlert, SelectField } from '../../components/ui/Form'
 import { DescriptionList, Section } from '../../components/ui/Section'
+import { ErrorState, LoadingState } from '../../components/ui/States'
 import { inLocale, useLocale } from '../../i18n/use-locale'
+import { formatNumber } from '../../lib/format'
 import { ChoiceCards } from '../ChoiceCards'
 import { differences, isEmpty } from '../fields'
+import { useSourceTables } from '../sql/tables'
 import { useSaveDataset } from '../use-dataset'
 import { EditButton, EditForm, type PartProps } from './EditForm'
 import { moved } from './steps'
@@ -27,28 +40,84 @@ export function RowAccessPart(props: PartProps) {
     return field ? inLocale(locale, field.label, field.label_en) : key
   }
   return (
+    <>
+      <Section
+        title={t('data.access.title')}
+        action={
+          <EditButton
+            editing={editing}
+            label={t('data.access.title')}
+            onClick={() => onEdit(PART)}
+          />
+        }
+      >
+        {editing === PART ? (
+          <RowAccessForm {...props} label={label} />
+        ) : (
+          <DescriptionList
+            items={[
+              {
+                label: t('data.protect.rowAccess'),
+                value: `${t(`data.rowAccess.${dataset.row_access_code}`)}. ${t(`data.rowAccessMeaning.${dataset.row_access_code}`)}`,
+                wide: true,
+              },
+              ...(dataset.is_people && dataset.mask_order.length > 0
+                ? [
+                    {
+                      label: t('data.access.maskOrder'),
+                      value: dataset.mask_order.map(label).join(' → '),
+                      wide: true,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        )}
+      </Section>
+      {dataset.source_kind !== 'FILE' && dataset.connection && (
+        <LiveRowsPart {...props} connection={dataset.connection.id} />
+      )}
+    </>
+  )
+}
+
+const LIVE = 'live-rows'
+/** As many NIK and name columns as the server keeps back. */
+const MOST_IDENTITY = 10
+const isSourceName = (name: string) => sourceNameSchema.safeParse(name).success
+
+/** Rows read straight from a table of the source database, page by page: an administrator's call. */
+function LiveRowsPart(props: PartProps & { connection: string }) {
+  const { t } = useTranslation()
+  const { dataset, editing, onEdit } = props
+  const live = dataset.live_rows
+  return (
     <Section
-      title={t('data.access.title')}
+      title={t('data.live.title')}
+      description={t('data.live.hint')}
       action={
-        <EditButton editing={editing} label={t('data.access.title')} onClick={() => onEdit(PART)} />
+        <EditButton editing={editing} label={t('data.live.title')} onClick={() => onEdit(LIVE)} />
       }
     >
-      {editing === PART ? (
-        <RowAccessForm {...props} label={label} />
+      {editing === LIVE ? (
+        <LiveRowsForm {...props} />
       ) : (
         <DescriptionList
           items={[
             {
-              label: t('data.protect.rowAccess'),
-              value: `${t(`data.rowAccess.${dataset.row_access_code}`)}. ${t(`data.rowAccessMeaning.${dataset.row_access_code}`)}`,
+              label: t('data.live.from'),
+              value: live ? t('data.live.fromTable', { table: live.table }) : t('data.live.copy'),
               wide: true,
             },
-            ...(dataset.is_people && dataset.mask_order.length > 0
+            ...(live
               ? [
+                  { label: t('data.live.key'), value: live.key },
                   {
-                    label: t('data.access.maskOrder'),
-                    value: dataset.mask_order.map(label).join(' → '),
-                    wide: true,
+                    label: t('data.live.identity'),
+                    value:
+                      live.identity.length > 0
+                        ? live.identity.join(', ')
+                        : t('data.live.identityAuto'),
                   },
                 ]
               : []),
@@ -59,10 +128,178 @@ export function RowAccessPart(props: PartProps) {
   )
 }
 
+const sameLive = (a: LiveRows | null, b: LiveRows | null) =>
+  a === null || b === null
+    ? a === b
+    : a.table === b.table && a.key === b.key && a.identity.join() === b.identity.join()
+
+function LiveRowsForm({ code, dataset, onEdit, connection }: PartProps & { connection: string }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const tables = useSourceTables(code, connection)
+  const before = dataset.live_rows
+  const [on, setOn] = useState(before !== null)
+  const [table, setTable] = useState(
+    before?.table ?? (dataset.source.kind === 'TABLE' ? dataset.source.table : ''),
+  )
+  const [key, setKey] = useState(before?.key ?? '')
+  const [identity, setIdentity] = useState<string[]>(before?.identity ?? [])
+  const [tried, setTried] = useState(false)
+  const save = useSaveDataset(code, dataset.id, () => onEdit(null))
+  if (tables.isPending) return <LoadingState rows={3} />
+  if (tables.isError) {
+    return <ErrorState error={tables.error} onRetry={() => void tables.refetch()} />
+  }
+  const usable = tables.data.filter((item) => isSourceName(item.name))
+  const chosen = usable.find((item) => item.name === table)
+  const columns = (chosen?.columns ?? []).map((column) => column.name)
+  const named = columns.filter(isSourceName)
+  const odd = columns.filter((name) => !isSourceName(name))
+  // Tables made for this site number their rows in "no_baris": the usual key.
+  const keyNow = key || (named.includes('no_baris') ? 'no_baris' : '')
+  const kept = identity.filter((name) => named.includes(name))
+  const next: LiveRows | null = on ? { table, key: keyNow, identity: kept } : null
+  const valid =
+    !on || (chosen !== undefined && named.includes(keyNow) && kept.length <= MOST_IDENTITY)
+  const dirty = !sameLive(before, next)
+  const pick = { value: '', label: t('data.relation.pick') }
+  return (
+    <EditForm
+      dirty={dirty}
+      valid={valid}
+      busy={save.isPending}
+      error={save.error}
+      onCancel={() => onEdit(null)}
+      onSubmit={() => {
+        setTried(true)
+        if (!valid) return
+        if (!dirty) return onEdit(null)
+        save.mutate({ live_rows: next })
+      }}
+    >
+      <Switch
+        checked={on}
+        onChange={setOn}
+        label={t('data.live.use')}
+        hint={t('data.live.useHint')}
+      />
+      {on && (
+        <div className="animate-fade-in space-y-5">
+          <SelectField
+            className="max-w-md"
+            label={t('data.live.table')}
+            hint={t('data.live.tableHint')}
+            required
+            value={table}
+            error={
+              tried && !chosen
+                ? table
+                  ? t('data.live.tableGone', { table })
+                  : t('form.required')
+                : undefined
+            }
+            onChange={(event) => {
+              setTable(event.target.value)
+              setKey('')
+              setIdentity([])
+            }}
+            options={[
+              ...(table === '' ? [pick] : chosen ? [] : [{ value: table, label: table }]),
+              ...usable.map((item) => ({
+                value: item.name,
+                label:
+                  item.rows === null
+                    ? item.name
+                    : t('data.live.tableOption', {
+                        name: item.name,
+                        rows: formatNumber(item.rows, locale),
+                      }),
+              })),
+            ]}
+          />
+          {chosen && (
+            <>
+              <SelectField
+                className="max-w-md"
+                label={t('data.live.key')}
+                hint={t('data.live.keyHint')}
+                required
+                value={keyNow}
+                error={tried && !named.includes(keyNow) ? t('data.live.keyNeeded') : undefined}
+                onChange={(event) => setKey(event.target.value)}
+                options={[
+                  ...(keyNow === '' ? [pick] : []),
+                  ...named.map((name) => ({ value: name, label: name })),
+                ]}
+              />
+              <fieldset className="min-w-0">
+                <legend className="text-sm font-medium">{t('data.live.identity')}</legend>
+                <p className="mt-0.5 text-xs text-ink-muted">{t('data.live.identityHint')}</p>
+                <div className="mt-2 grid max-h-56 gap-x-4 overflow-y-auto rounded-lg border border-line p-2 sm:grid-cols-2">
+                  {named.map((name) => (
+                    <label
+                      key={name}
+                      className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1 text-sm hover:bg-brand-50 pointer-coarse:min-h-11"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={kept.includes(name)}
+                        onChange={(event) =>
+                          setIdentity(
+                            event.target.checked
+                              ? [...kept, name]
+                              : kept.filter((other) => other !== name),
+                          )
+                        }
+                        className="size-4 shrink-0 accent-brand-700"
+                      />
+                      <span className="min-w-0 break-all">{name}</span>
+                    </label>
+                  ))}
+                </div>
+                {kept.length > MOST_IDENTITY && (
+                  <p role="alert" className="mt-1 text-xs font-medium text-danger">
+                    {t('data.live.tooMany', { max: MOST_IDENTITY })}
+                  </p>
+                )}
+              </fieldset>
+              {odd.length > 0 && (
+                <p className="text-xs text-ink-muted">
+                  {t('data.live.oddNames', { names: odd.join(', ') })}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </EditForm>
+  )
+}
+
 const formOf = (dataset: DatasetDetail) => ({
   row_access_code: dataset.row_access_code,
   mask_order: dataset.mask_order,
 })
+
+/**
+ * The columns rows read from a source table can be blanked by: that table's own, keyed as the
+ * server keys them, without its key, NIK and names. Null while the table is not known.
+ */
+function liveMaskColumns(
+  tables: SourceTable[] | undefined,
+  live: LiveRows,
+): { key: string; label: string }[] | null {
+  const table = tables?.find((item) => item.name === live.table)
+  if (!table) return null
+  const taken = new Set<string>()
+  const left = new Set([live.key, ...live.identity].map((name) => name.toLowerCase()))
+  return table.columns.flatMap((column) => {
+    // Skipped before keys are given out, exactly as the server does.
+    if (UNREADABLE_SQL_TYPE.test(column.type)) return []
+    const key = fieldKey(column.name, taken)
+    return left.has(column.name.toLowerCase()) ? [] : [{ key, label: fieldLabel(column.name) }]
+  })
+}
 
 function RowAccessForm({
   code,
@@ -75,6 +312,19 @@ function RowAccessForm({
   const [form, setForm] = useState(before)
   const [tried, setTried] = useState(false)
   const save = useSaveDataset(code, dataset.id, () => onEdit(null))
+  const live = dataset.live_rows
+  const tables = useSourceTables(code, live ? (dataset.connection?.id ?? null) : null)
+  const fromTable = live ? liveMaskColumns(tables.data, live) : null
+  const columns =
+    fromTable?.map((column) => column.key) ??
+    dataset.fields
+      .filter(
+        (field) =>
+          !field.formula && !field.is_hidden && field.field_key !== dataset.people_field_key,
+      )
+      .map((field) => field.field_key)
+  const nameOf = (key: string) =>
+    fromTable?.find((column) => column.key === key)?.label ?? label(key)
   // Rows about people need to know what may be blanked before they can be opened at all.
   const needsOrder = dataset.is_people && form.row_access_code === 'GRANTED'
   const valid = !needsOrder || form.mask_order.length > 0
@@ -107,19 +357,19 @@ function RowAccessForm({
             access === 'MEMBERS' && dataset.is_people ? t('data.access.notForPeople') : undefined,
         }))}
       />
-      {needsOrder && (
-        <MaskOrder
-          columns={dataset.fields
-            .filter(
-              (field) =>
-                !field.formula && !field.is_hidden && field.field_key !== dataset.people_field_key,
-            )
-            .map((field) => field.field_key)}
-          order={form.mask_order}
-          label={label}
-          onChange={(mask_order) => setForm((now) => ({ ...now, mask_order }))}
-        />
-      )}
+      {needsOrder &&
+        (live && tables.isPending ? (
+          <LoadingState rows={2} />
+        ) : live && tables.isError ? (
+          <ErrorState error={tables.error} onRetry={() => void tables.refetch()} />
+        ) : (
+          <MaskOrder
+            columns={columns}
+            order={form.mask_order}
+            label={nameOf}
+            onChange={(mask_order) => setForm((now) => ({ ...now, mask_order }))}
+          />
+        ))}
       <FormAlert message={tried && !valid ? t('data.access.orderNeeded') : null} />
     </EditForm>
   )

@@ -63,8 +63,9 @@ export function StoryView({
   const source = useMemo(() => sourceFor(current?.key ?? ''), [sourceFor, current?.key])
   if (!current) return null
   const title = inLocale(locale, story.title, story.title_en)
+  // my-0.5 matches the room the list of slides keeps for its focus ring: one height for all.
   const arrow =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-brand-700 shadow-xs hover:bg-brand-50 disabled:opacity-40'
+    'my-0.5 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-brand-700 shadow-xs hover:bg-brand-50 disabled:opacity-40'
   return (
     <div className="space-y-4">
       <header>

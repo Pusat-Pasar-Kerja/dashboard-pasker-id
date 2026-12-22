@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BrandLogo } from '../components/brand/BrandLogo'
 import { BrandMark } from '../components/brand/BrandMark'
+import { FRAME_END, FRAME_START_APP, FRAME_START_SITE } from './frame'
 
 /**
  * The one header of the whole website: a single row that never wraps, the same on the
@@ -10,6 +11,8 @@ import { BrandMark } from '../components/brand/BrandMark'
  * buttons, a thin line, then the account. The blue-to-teal line on top is the Pasker
  * signature.
  *
+ * It always spans the whole window and never follows the width of the page below it, so the
+ * logo and the account stand in the same place on every page (frame.ts holds the sizes).
  * In the application (frame="app") the logo sits in a column exactly as wide as the left
  * panel, like Google Drive, and the rest lines up with the page below it.
  *
@@ -24,7 +27,6 @@ export function TopBar({
   account,
   frame = 'site',
   panel = true,
-  width = 'max-w-6xl',
 }: {
   /** Where the logo leads. */
   home: string
@@ -37,23 +39,24 @@ export function TopBar({
   actions?: ReactNode
   /** The right end: the account menu, or one pill (sign in, back, leave). */
   account?: ReactNode
-  /** "app": full width with the logo above the left panel; "site": a centred column. */
+  /** "app": the logo stands above the left panel; "site": the public pages. */
   frame?: 'app' | 'site'
   /** The left panel stands below the logo (application only), so a line carries on upwards. */
   panel?: boolean
-  /** Width of the centred column (site frame). */
+  /**
+   * @deprecated The header spans the window on every page, so the logo never moves. Kept
+   * so older callers still compile; it has no effect.
+   */
   width?: string
 }) {
   const app = frame === 'app'
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface">
       <div aria-hidden="true" className="chip-gradient h-1" />
-      <div className={`mx-auto flex h-16 items-stretch ${app ? '' : `${width} px-4 sm:px-6`}`}>
+      <div className="flex h-16 items-stretch">
         <div
-          className={`flex shrink-0 items-center gap-1 ${
-            app
-              ? `pl-2 sm:pl-4 ${panel ? 'lg:w-[288px] lg:border-r lg:border-line lg:pl-6 xl:w-[304px]' : ''}`
-              : ''
+          className={`flex shrink-0 items-center gap-1 ${app ? FRAME_START_APP : FRAME_START_SITE} ${
+            app && panel ? 'lg:w-[288px] lg:border-r lg:border-line xl:w-[304px]' : ''
           }`}
         >
           {menuButton}
@@ -70,8 +73,8 @@ export function TopBar({
         </div>
 
         <div
-          className={`flex min-w-0 flex-1 items-center gap-2 sm:gap-3 ${
-            app ? 'pr-2 pl-2 sm:pr-4 sm:pl-3 lg:px-8' : 'pl-2 sm:pl-3'
+          className={`flex min-w-0 flex-1 items-center gap-2 sm:gap-3 ${FRAME_END} ${
+            app ? 'pl-2 sm:pl-3 lg:pl-8' : 'pl-2 sm:pl-3'
           }`}
         >
           {context ? (

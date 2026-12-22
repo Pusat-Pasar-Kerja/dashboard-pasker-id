@@ -1,6 +1,7 @@
 import { LoaderCircle, type LucideIcon } from 'lucide-react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { BUTTON } from './control'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 
@@ -11,8 +12,8 @@ const VARIANT: Record<Variant, string> = {
   ghost: 'text-brand-700 hover:bg-brand-50',
 }
 
-const BASE =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50'
+/** The sizes come from control.ts, so a button stands level with the fields beside it. */
+const BASE = `${BUTTON} active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50`
 
 export function Button({
   variant = 'primary',

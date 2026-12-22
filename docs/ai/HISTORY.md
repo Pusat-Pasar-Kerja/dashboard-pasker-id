@@ -43,3 +43,36 @@ _What was asked, what changed and what was approved, oldest first; details are i
   up and restores a view._
 - **Persetujuan / Approval:** Pemilik, 20 Desember 2026.
   _The owner, 20 December 2026._
+
+## v0.2.0 - 2026-12-22
+
+- **Permintaan / Request:** 15 catatan tampilan dari Pemilik dan daftar kerja 32 nomor, ditambah filter silang, tabel
+  baris rinci di bawah dashboard yang boleh tampil ke publik kecuali data pencari kerja, peta sungguhan, istilah yang mudah
+  dipahami, angka tepat seperti Tableau, tiga dashboard Tableau, dan dashboard green job; semuanya dalam satu rilis.
+  _The owner's 15 notes and a list of 32 items, plus cross filtering, a detail-row table under dashboards that may go
+  public except for job seekers, a real map, plain terms, exact figures as in Tableau, three Tableau dashboards and a green
+  job dashboard, all in one release._
+- **Permintaan malam / Evening request:** dashboard yang lebih berwarna dengan logo yang sesuai, pengganti 18 kotak
+  Tableau di halaman Informasi Pasar Kerja, tampilan yang baik di tablet dan HP termasuk iframe-nya, empat dashboard yang
+  siap diimpor, dan langkah demi langkah untuk MobaXterm dan website. Keputusan diambil sendiri lalu dilaporkan.
+  _A more colourful look with the right logos, replacements for the 18 Tableau boxes, good tablet and phone views
+  including the iframes, four dashboards ready to import, and step-by-step instructions; decisions taken and reported._
+- **Perubahan / Change:** dua tingkat izin baris rinci, pengajuan unduhan, baris langsung dari tabel sumber, Angka Tepat
+  tanpa Penyamaran, kata sandi koneksi terenkripsi, unduh dan impor berkas, warna bebas, Gabungkan Nilai, peta 38
+  provinsi dengan negara tetangga, filter silang, tabel baris rinci di dashboard, jejak navigasi di setiap halaman, tombol
+  Lihat Semua, per waktu otomatis, angka yang ditulis per ukuran, awalan dan akhiran bahasa Inggris, centang NIK asli pada
+  pengajuan Admin sendiri, nama baru, istilah baru, dan migrasi `0001` sampai `0005`.
+  _Two levels for detail rows, download requests, live rows, exact figures, encrypted connection passwords, file transfer,
+  free colours, merging values, the province map with its neighbours, cross filtering, the dashboard table, breadcrumbs on
+  every page, See All, the automatic time grain, figures per measure, English affixes, the real-NIK tick on the
+  administrator's own request, the new name and terms, and migrations 0001 to 0005._
+- **Perubahan malam / Evening change:** spanduk mengikuti susunan warna, logo Kemnaker dan Pasker ID, kartu berwarna
+  lembut, susunan warna Ungu, Warna Angka, perbaikan tampilan HP (sepuluh kategori, donat, alat, tab, tabel, grafik yang
+  kurang beberapa piksel), tiga celah penyamaran ditutup, dan kunci koneksi dibuat pada pembaruan pertama dari v0.1.1.
+  Di luar git: skrip pemasangan untuk sembilan data, empat berkas dashboard, dan 18 dashboard kecil.
+  _Banners follow the colour set, the two logos, soft card colours, the Purple set, the figure colour, phone fixes,
+  three masking gaps closed, and the key made on the first update from v0.1.1; outside git, a setup script for nine
+  datasets, four dashboard files and 18 small dashboards._
+- **Persetujuan / Approval:** Pemilik menyetujui daftar kerja dan keputusannya pada 22 Desember 2026 (`DECISIONS.md`), dan
+  memasangnya sendiri dengan `update.sh`.
+  _The owner approved the list and its decisions on 22 December 2026 and installs it with update.sh._

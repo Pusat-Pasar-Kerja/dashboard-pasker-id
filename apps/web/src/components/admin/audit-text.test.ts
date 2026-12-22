@@ -74,6 +74,21 @@ describe('activity log in sentences', () => {
     ])
   })
 
+  it('says that the password of a connection changed, never what it is', () => {
+    expect(
+      details({
+        entity_type: 'connection',
+        changes: [change('user', 'pembaca2', 'pembaca'), change('credential', 'REPLACED')],
+      }),
+    ).toEqual([
+      `${t('admin.audit.field.dbUser')}: pembaca > pembaca2`,
+      `${t('admin.audit.field.password')}: ${t('admin.audit.credential.REPLACED')}`,
+    ])
+    expect(details({ entity_type: 'connection', changes: [change('credential', 'SET')] })).toEqual([
+      `${t('admin.audit.field.password')}: ${t('admin.audit.credential.SET')}`,
+    ])
+  })
+
   it('shows people by name and dates as dates', () => {
     const [person, until] = details({
       action_code: 'GRANT',
@@ -86,6 +101,58 @@ describe('activity log in sentences', () => {
     })
     expect(person).toContain('Sari Contoh')
     expect(until).toContain('31 Des 2026')
+  })
+
+  it('follows a file of detail rows from the request to the download', () => {
+    const say = (...args: Parameters<typeof logEntry>) =>
+      `${actorOf(t, logEntry(...args))} ${sentenceOf(t, logEntry(...args))}`
+    const rows = { entity_type: 'dataset', entity_label: 'Pencaker Contoh' }
+    expect(say({ ...rows, action_code: 'REQUEST_ROWS' })).toBe(
+      'Sari Contoh mengajukan unduhan baris rinci dari data “Pencaker Contoh”.',
+    )
+    expect(say({ ...rows, action_code: 'REVEAL_IDENTITY' })).toBe(
+      'Sari Contoh membuka NIK dan nama di baris rinci data “Pencaker Contoh”.',
+    )
+    // The file is made by the website itself; an old entry with a person was a download.
+    expect(say({ ...rows, action_code: 'EXPORT', actor: null })).toBe(
+      `${t('admin.system')} menyiapkan berkas baris rinci dari data “Pencaker Contoh”.`,
+    )
+    expect(say({ ...rows, action_code: 'EXPORT' })).toBe(
+      'Sari Contoh mengunduh baris rinci dari data “Pencaker Contoh”.',
+    )
+    expect(say({ ...rows, action_code: 'DOWNLOAD_ROWS' })).toBe(
+      'Sari Contoh mengunduh berkas baris rinci dari data “Pencaker Contoh”.',
+    )
+    expect(
+      details({
+        ...rows,
+        action_code: 'APPROVE_ROWS',
+        changes: [
+          change('request', '71'),
+          change('name', 'Pencaker Contoh'),
+          change('requester', 'Pembaca Contoh'),
+          change('rows', 320),
+          change('real_identity', true),
+          change('level', 'FULL'),
+        ],
+      }),
+    ).toEqual([
+      `${t('admin.audit.field.requester')}: Pembaca Contoh`,
+      `${t('admin.audit.field.rows')}: 320`,
+      `${t('admin.audit.field.realIdentity')}: Ya`,
+      `${t('admin.audit.field.level')}: Tingkat 2`,
+    ])
+    expect(
+      details({
+        ...rows,
+        action_code: 'EXPORT',
+        actor: null,
+        changes: [change('bytes', 204_800), change('ignored', ['Status'])],
+      }),
+    ).toEqual([
+      `${t('admin.audit.field.size')}: 200 KB`,
+      `${t('admin.audit.field.ignored')}: Status`,
+    ])
   })
 
   it('keeps technical values and what the sentence already says out of sight', () => {

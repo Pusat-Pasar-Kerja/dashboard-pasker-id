@@ -195,7 +195,7 @@ describe('Tempat Sampah', () => {
     })
     await user.click(await screen.findByRole('button', { name: 'Hapus Permanen Lowongan Lama' }))
     const dialog = screen.getByRole('alertdialog', { name: 'Hapus Lowongan Lama secara permanen?' })
-    expect(dialog).toHaveTextContent('Semua cuplikan datanya ikut terhapus.')
+    expect(dialog).toHaveTextContent('Semua salinan datanya ikut terhapus.')
     expect(purgeTrash).not.toHaveBeenCalled()
     await user.click(within(dialog).getByRole('button', { name: 'Hapus Permanen' }))
     expect(purgeTrash).toHaveBeenCalledWith('CONTOH', 'DATASET', '5')

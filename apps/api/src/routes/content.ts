@@ -2,6 +2,9 @@ import {
   bookmarkSchema,
   copySchema,
   dashboardSaveSchema,
+  importRequestSchema,
+  itemListSchema,
+  itemRowsSchema,
   itemsQuerySchema,
   publishDirectSchema,
   publishInternalSchema,
@@ -15,11 +18,13 @@ import {
   type ContentDetail,
   type ContentKind,
   type DashboardState,
+  type ListAnswer,
+  type RowsPage,
 } from '@dashboard/shared'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { requireAdmin, requireAuth } from '../auth/middleware.js'
-import { answerItems } from '../content/answer.js'
+import { answerItems, listItem, rowsPageFilters } from '../content/answer.js'
 import { bundleDatasets, liveBundle, withoutFormulas } from '../content/bundle.js'
 import {
   cancelRequest,
@@ -42,6 +47,7 @@ import {
   type ContentRow,
 } from '../content/repository.js'
 import { saveBundle, saveDashboard, saveStory, saveWorksheet } from '../content/save.js'
+import { exportContent, importContent, previewImport } from '../content/transfer.js'
 import type { PublicShares } from '../content/shares.js'
 import { execute, insertedId, iso, parseJson, select, withTransaction } from '../db/tx.js'
 import { writeAudit } from '../lib/audit.js'
@@ -49,7 +55,9 @@ import { AppError } from '../lib/errors.js'
 import { idParam, parseBody } from '../lib/validation.js'
 import type { Services } from '../services.js'
 import type { AppEnv } from '../types.js'
+import { datasetOf } from '../data/datasets.js'
 import { requireEditor } from '../workspaces/access.js'
+import { showRows } from './datasets.js'
 
 /** Charts, dashboards and stories of one workspace: the same routes for all three. */
 export function contentRoutes(services: Services, shares: PublicShares) {
@@ -198,6 +206,28 @@ export function contentRoutes(services: Services, shares: PublicShares) {
     return c.json(await detail(c, kind, id), 201)
   })
 
+  // ------------------------------------------------------------------ files
+
+  /** "Unduh Berkas": the latest saved state with everything it needs, for another workspace. */
+  routes.get(`${PATH}/:id/export`, async (c) => {
+    const workspace = requireEditor(c)
+    return c.json(await exportContent(services, kindOf(c), idParam(c, 'id'), workspace.id))
+  })
+
+  /** "Impor dari Berkas", first look: what would be made, and with which datasets. */
+  routes.post('/imports/preview', async (c) => {
+    const workspace = requireEditor(c)
+    const body = await parseBody(c, importRequestSchema)
+    return c.json((await previewImport(services, workspace, body)).preview)
+  })
+
+  /** Everything in the file becomes a draft here; publishing follows the normal approval. */
+  routes.post('/imports', async (c) => {
+    const workspace = requireEditor(c)
+    const body = await parseBody(c, importRequestSchema)
+    return c.json(await importContent(services, c, workspace, body), 201)
+  })
+
   // ------------------------------------------------------------------ figures
 
   routes.post(`${PATH}/:id/query`, async (c) => {
@@ -208,6 +238,46 @@ export function contentRoutes(services: Services, shares: PublicShares) {
     return c.json(
       await answerItems(data, await bundleFor(c, kind, row), body, { userId: auth.userId }),
     )
+  })
+
+  /** "Lihat Semua": the whole list behind a chart that keeps only its largest members. */
+  routes.post(`${PATH}/:id/list`, async (c) => {
+    const auth = requireAuth(c)
+    const kind = kindOf(c)
+    const row = await contentRow(pool, kind, idParam(c, 'id'), c.get('workspace').id)
+    const body = await parseBody(c, itemListSchema)
+    return c.json(
+      (await listItem(data, await bundleFor(c, kind, row), body, {
+        userId: auth.userId,
+      })) satisfies ListAnswer,
+    )
+  })
+
+  /** A table of detail rows on a dashboard, narrowed by the page's filters and clicks. */
+  routes.post(`${PATH}/:id/rows`, async (c) => {
+    const kind = kindOf(c)
+    const workspace = c.get('workspace')
+    const row = await contentRow(pool, kind, idParam(c, 'id'), workspace.id)
+    const body = await parseBody(c, itemRowsSchema)
+    const bound = await rowsPageFilters(data, await bundleFor(c, kind, row), body, false)
+    if (!bound) throw new AppError(404, 'NOT_FOUND', 'Table not found.')
+    const meta = await datasetOf(data, workspace, bound.datasetId)
+    const page = await showRows(
+      services,
+      c,
+      meta,
+      {
+        search: body.filters,
+        sort: body.sort ?? null,
+        pageFilters: bound.filters,
+        page: body.page,
+        pageSize: body.page_size,
+        reveal: body.reveal,
+        columns: bound.item.config.columns,
+      },
+      row.title,
+    )
+    return c.json({ ...page, page_filters: bound.filters } satisfies RowsPage)
   })
 
   // ------------------------------------------------------------------ versions

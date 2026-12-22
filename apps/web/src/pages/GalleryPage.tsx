@@ -9,6 +9,7 @@ import { SearchField } from '../components/ui/Filters'
 import { EmptyState, ErrorState } from '../components/ui/States'
 import { usePublicSettings } from '../hooks/queries'
 import { inLocale, useLocale } from '../i18n/use-locale'
+import { PAGE_GUTTER, PAGE_WIDTH } from '../layout/frame'
 import { PublicSiteLayout } from '../layout/PublicSiteLayout'
 import { useDataSource } from '../services/use-data-source'
 
@@ -27,7 +28,7 @@ export function GalleryPage() {
   const ds = useDataSource()
   const sortId = useId()
   const settings = usePublicSettings().data
-  const siteName = settings?.['site.name'] ?? 'Dashboard Pasker ID'
+  const siteName = settings?.['site.name'] ?? 'DashBoard oleh Pasker ID'
   const [params, setParams] = useSearchParams()
   const words = params.get('cari') ?? ''
   const sort = SORTS.find((s) => s === params.get('urut')) ?? 'newest'
@@ -76,9 +77,9 @@ export function GalleryPage() {
 
   const off = settings?.['public.enabled'] === false
   return (
-    <PublicSiteLayout width="max-w-7xl" bare>
+    <PublicSiteLayout bare>
       <section className="board-banner text-white">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+        <div className={`mx-auto ${PAGE_WIDTH.reading} ${PAGE_GUTTER} py-10 sm:py-14`}>
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
             {t('public.gallery.title')}
           </h1>
@@ -87,7 +88,7 @@ export function GalleryPage() {
           </p>
         </div>
       </section>
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className={`mx-auto ${PAGE_WIDTH.reading} ${PAGE_GUTTER} py-8`}>
         {off ? (
           <EmptyState
             title={t('public.gallery.offTitle')}

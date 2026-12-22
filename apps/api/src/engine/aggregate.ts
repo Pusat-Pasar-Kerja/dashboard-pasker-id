@@ -1,4 +1,9 @@
-import { PEOPLE_STEP, type Aggregation, type QueryMeasure } from '@dashboard/shared'
+import {
+  PEOPLE_STEP,
+  type Aggregation,
+  type FormulaNode,
+  type QueryMeasure,
+} from '@dashboard/shared'
 import { groupValues, rowColumn } from './evaluate.js'
 import { membersOf, type Members } from './members.js'
 import { asShare, countsPeople, filledIn, inFives, weightsOf } from './people.js'
@@ -149,6 +154,45 @@ function median(values: Float64Array, rows: Uint32Array, groups: Grouping): Floa
   return out
 }
 
+/**
+ * The middle value when every row counts as often as its weight, such as a wage weighted by
+ * openings: the first value, in rising order, at which the running weight reaches half of the
+ * total. Two middle values are never averaged, so the answer is always a value that occurs.
+ * Rows without a value or without a positive weight do not count.
+ */
+export function weightedMedian(
+  values: Float64Array,
+  weights: Float64Array,
+  rows: Uint32Array,
+  groups: Grouping,
+): Float64Array {
+  const { of, count } = groups
+  const members: number[][] = Array.from({ length: count }, () => [])
+  for (let i = 0; i < of.length; i += 1) {
+    const row = rows[i] as number
+    const w = weights[row] as number
+    if (Number.isNaN(values[row] as number) || !(w > 0)) continue
+    ;(members[of[i] as number] as number[]).push(row)
+  }
+  const out = new Float64Array(count).fill(NaN)
+  for (let g = 0; g < count; g += 1) {
+    const part = members[g] as number[]
+    if (part.length === 0) continue
+    part.sort((a, b) => (values[a] as number) - (values[b] as number))
+    let total = 0
+    for (const row of part) total += weights[row] as number
+    let running = 0
+    for (const row of part) {
+      running += weights[row] as number
+      if (running * 2 >= total) {
+        out[g] = values[row] as number
+        break
+      }
+    }
+  }
+  return out
+}
+
 function totalNumbers(
   agg: Exclude<Aggregation, 'COUNT' | 'COUNT_DISTINCT'>,
   values: Float64Array,
@@ -266,6 +310,22 @@ function totalOf(
   return { values, people, coarse }
 }
 
+/** A weighted middle value; about people it is treated like any other middle value. */
+function weightedOf(
+  data: EngineData,
+  source: Source,
+  weight: Source,
+  rows: Uint32Array,
+  groups: Grouping,
+): Figures {
+  if (source.column.kind !== 'number') throw new QueryProblem('NOT_A_NUMBER', source.name)
+  if (weight.column.kind !== 'number') throw new QueryProblem('NOT_A_NUMBER', weight.name)
+  const values = weightedMedian(source.column.values, weight.column.values, rows, groups)
+  if (!data.people) return { values, people: null, coarse: exact }
+  const { people } = speakers(data, 'MEDIAN', source, rows, groups)
+  return { values, people, coarse: asShare(1) }
+}
+
 /** The smallest number of people behind any part of a formula. */
 const fewest = (a: Float64Array | null, b: Float64Array): Float64Array =>
   a
@@ -302,18 +362,23 @@ export function figuresFor(
     return totalOf(data, measure.agg, source, rows, groups)
   }
 
+  const sourceOf = (argument: FormulaNode): Source => {
+    const name = `formula:${JSON.stringify(argument)}`
+    const column = cached(data.table, name, () =>
+      rowColumn(argument, data.table.rows, (inner) => columnFor(data, inner)),
+    )
+    const members = () => cached(data.table, `members::${name}`, () => membersOf(column, null))
+    return { column, name, calculated: argument.t !== 'field', members }
+  }
+
   let people: Float64Array | null = null
   const values = groupValues(field.formula.node, groups.count, (call) => {
-    const argument = call.args[0]
+    const [argument, weight] = call.args
     let part: Figures
-    if (argument) {
-      const name = `formula:${JSON.stringify(argument)}`
-      const column = cached(data.table, name, () =>
-        rowColumn(argument, data.table.rows, (inner) => columnFor(data, inner)),
-      )
-      const members = () => cached(data.table, `members::${name}`, () => membersOf(column, null))
-      const source = { column, name, calculated: argument.t !== 'field', members }
-      part = totalOf(data, call.fn as Aggregation, source, rows, groups)
+    if (call.fn === 'WEIGHTED_MEDIAN' && argument && weight) {
+      part = weightedOf(data, sourceOf(argument), sourceOf(weight), rows, groups)
+    } else if (argument) {
+      part = totalOf(data, call.fn as Aggregation, sourceOf(argument), rows, groups)
     } else part = everybody()
     if (!part.people) return part.values
     const speaking = part.people

@@ -1,16 +1,22 @@
 import {
+  itemListSchema,
   itemsQuerySchema,
+  publicRowsSchema,
   shortCodeOf,
   usageEventSchema,
   wibDay,
   type GalleryItem,
+  type ListAnswer,
+  type RowsPage,
 } from '@dashboard/shared'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { clientIp } from '../auth/sessions.js'
-import { answerItems } from '../content/answer.js'
+import { answerItems, listItem, rowsPageFilters } from '../content/answer.js'
 import { bundleFiles } from '../content/bundle.js'
 import type { PublicShares } from '../content/shares.js'
+import { detailRows } from '../data/detail-rows.js'
+import type { Meter } from '../data/service.js'
 import { execute, parseJson, selectOne } from '../db/tx.js'
 import { sendFile } from '../files/send.js'
 import { Budget } from '../lib/budget.js'
@@ -18,6 +24,7 @@ import { AppError } from '../lib/errors.js'
 import { idParam, parseBody } from '../lib/validation.js'
 import type { Services } from '../services.js'
 import type { AppEnv } from '../types.js'
+import { rowsError } from './datasets.js'
 
 /** Questions being worked on for visitors. More than this, and new ones are asked to wait. */
 const MAX_BUSY = 60
@@ -61,15 +68,14 @@ export function publicRoutes(services: Services, shares: PublicShares) {
 
   routes.get('/shares/:slug', async (c) => c.json(await shares.dto(await open(c))))
 
-  routes.post('/shares/:slug/query', async (c) => {
-    const { bundle } = await open(c)
-    const body = await parseBody(c, itemsQuerySchema)
+  /** Work for one visitor: refused while the server is very busy, metered per address. */
+  const asVisitor = async <T>(c: Context<AppEnv>, ask: (visitor: Meter) => Promise<T>) => {
     if (busy >= MAX_BUSY) {
       c.header('Retry-After', '3')
       throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Very busy. Please try again shortly.')
     }
     const address = clientIp(c) ?? ''
-    const visitor = {
+    const visitor: Meter = {
       check: () => {
         const wait = work.wait(address)
         if (wait === 0) return
@@ -80,8 +86,86 @@ export function publicRoutes(services: Services, shares: PublicShares) {
     }
     busy += 1
     try {
-      return c.json(await answerItems(data, bundle, body, { visitor }))
+      return await ask(visitor)
     } finally {
+      busy -= 1
+    }
+  }
+
+  routes.post('/shares/:slug/query', async (c) => {
+    const { bundle } = await open(c)
+    const body = await parseBody(c, itemsQuerySchema)
+    return c.json(await asVisitor(c, (visitor) => answerItems(data, bundle, body, { visitor })))
+  })
+
+  /**
+   * "Lihat Semua" under a chart of an approved public page: the whole list, only where that
+   * chart offers it, of open data, and with small groups of people hidden as in the chart.
+   */
+  routes.post('/shares/:slug/list', async (c) => {
+    const { bundle } = await open(c)
+    const body = await parseBody(c, itemListSchema)
+    return c.json(
+      (await asVisitor(c, (visitor) =>
+        listItem(data, bundle, body, { visitor }),
+      )) satisfies ListAnswer,
+    )
+  })
+
+  /**
+   * A table of detail rows that was switched on for the public, with its page's filters. Only
+   * open data that is not about people, page by page, without contacts and without a file.
+   */
+  routes.post('/shares/:slug/rows', async (c) => {
+    const { bundle } = await open(c)
+    const body = await parseBody(c, publicRowsSchema)
+    const bound = await rowsPageFilters(data, bundle, body, true)
+    if (!bound || bound.item.config.public_rows !== true) {
+      throw new AppError(404, 'NOT_FOUND', 'Table not found.')
+    }
+    const meta = await data.meta(bound.datasetId)
+    // Open data whose rows every member of the workspace may read, never rows about people.
+    if (
+      !meta ||
+      meta.deleted ||
+      meta.is_people ||
+      meta.classification !== 'TERBUKA' ||
+      meta.row_access !== 'MEMBERS'
+    ) {
+      throw new AppError(403, 'FORBIDDEN', 'These rows are not open.')
+    }
+    if (busy >= MAX_BUSY) {
+      c.header('Retry-After', '3')
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Very busy. Please try again shortly.')
+    }
+    const address = clientIp(c) ?? ''
+    const wait = work.wait(address)
+    if (wait > 0) {
+      c.header('Retry-After', String(wait))
+      throw new AppError(429, 'RATE_LIMITED', 'Too many new questions. Please wait a moment.')
+    }
+    busy += 1
+    const started = Date.now()
+    try {
+      const page = await detailRows(
+        { pool, config, data, live: services.live },
+        meta,
+        { level: 'MASKED', userId: null },
+        {
+          search: body.filters,
+          sort: body.sort ?? null,
+          pageFilters: bound.filters,
+          page: body.page,
+          pageSize: body.page_size,
+          reveal: false,
+          columns: bound.item.config.columns,
+        },
+      )
+      return c.json({ ...page, page_filters: bound.filters } satisfies RowsPage)
+    } catch (error) {
+      throw rowsError(error)
+    } finally {
+      work.spend(address, Date.now() - started)
       busy -= 1
     }
   })

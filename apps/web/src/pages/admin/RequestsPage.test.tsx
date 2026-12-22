@@ -27,9 +27,12 @@ const request = (parts: Partial<PublishRequestDto> = {}): PublishRequestDto => (
 })
 
 function open(source: Partial<DataSource>, at = '/admin/pengajuan') {
-  const getAdminSummary = vi
-    .fn<DataSource['getAdminSummary']>()
-    .mockResolvedValue({ pending_requests: 1, held_snapshots: 0, open_recovery: 0 })
+  const getAdminSummary = vi.fn<DataSource['getAdminSummary']>().mockResolvedValue({
+    pending_requests: 1,
+    held_snapshots: 0,
+    open_recovery: 0,
+    waiting_row_requests: 0,
+  })
   renderPages([{ path: '/admin/pengajuan', element: <RequestsPage /> }], {
     at,
     source: { getAdminSummary, listWorkspaces: () => Promise.resolve([]), ...source },

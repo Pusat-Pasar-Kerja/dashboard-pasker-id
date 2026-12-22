@@ -182,6 +182,9 @@ export async function dashboardBundle(
   for (const w of Object.values(worksheets)) note(uses, w.dataset_id, usedFields(w.query))
   for (const item of items) {
     for (const target of item.config.targets ?? []) note(uses, target.dataset, [target.field])
+    if (item.type === 'ROWS' && item.config.dataset) {
+      note(uses, item.config.dataset, item.config.columns ?? [])
+    }
   }
   return {
     kind: 'DASHBOARD',
@@ -364,9 +367,18 @@ export function publicBundle(bundle: ContentBundle): ContentBundle {
     const used = new Set<string>()
     const worksheets = part.kind === 'WORKSHEET' ? [part.worksheet] : Object.values(part.worksheets)
     for (const w of worksheets) for (const id of usedFields(w.query)) used.add(id)
-    if (part.kind === 'DASHBOARD') {
-      for (const page of part.pages) {
-        for (const item of page.items) for (const t of item.config.targets ?? []) used.add(t.field)
+    // A table of detail rows goes out only when it was switched on for the public.
+    const pages =
+      part.kind === 'DASHBOARD'
+        ? part.pages.map((page) => ({
+            ...page,
+            items: page.items.filter((i) => i.type !== 'ROWS' || i.config.public_rows === true),
+          }))
+        : []
+    for (const page of pages) {
+      for (const item of page.items) {
+        for (const t of item.config.targets ?? []) used.add(t.field)
+        for (const id of item.config.columns ?? []) used.add(id)
       }
     }
     const all = Object.values(part.datasets).flatMap((d) => Object.values(d.fields))
@@ -385,6 +397,6 @@ export function publicBundle(bundle: ContentBundle): ContentBundle {
         },
       ]),
     )
-    return { ...part, datasets }
+    return part.kind === 'DASHBOARD' ? { ...part, pages, datasets } : { ...part, datasets }
   })
 }

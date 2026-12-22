@@ -29,6 +29,28 @@ export type Classification = (typeof CLASSIFICATIONS)[number]
 export const ROW_ACCESS = ['NONE', 'MEMBERS', 'GRANTED'] as const
 export type RowAccess = (typeof ROW_ACCESS)[number]
 
+/**
+ * How far one person may look into the rows. MASKED (level 1): rows about people are blanked
+ * until each looks like at least ten people. FULL (level 2): whole rows; name and NIK stay
+ * hidden until that person opens them, which is written down.
+ */
+export const ROW_LEVELS = ['MASKED', 'FULL'] as const
+/** How deep a public table of detail rows goes: enough to read, not to copy everything. */
+export const PUBLIC_ROW_PAGES = 1000
+export type RowLevel = (typeof ROW_LEVELS)[number]
+
+/** A request to download detail rows, from asking to the file being gone. */
+export const ROW_REQUEST_STATUSES = [
+  'WAITING',
+  'REJECTED',
+  'CANCELLED',
+  'BUILDING',
+  'READY',
+  'FAILED',
+  'EXPIRED',
+] as const
+export type RowRequestStatus = (typeof ROW_REQUEST_STATUSES)[number]
+
 export const SOURCE_KINDS = ['FILE', 'TABLE', 'SQL'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 
@@ -60,6 +82,16 @@ export const DATE_GRAINS = [
 ] as const
 export type DateGrain = (typeof DATE_GRAINS)[number]
 
+/**
+ * How a chart groups its dates: one of the grains, or AUTO, which the engine turns into MONTH
+ * when the selected dates all fall in one year and into YEAR otherwise. Only a chart's own
+ * categories may be AUTO; filters, clicks and the periods of a filter always name a grain.
+ */
+export const DIM_GRAINS = ['AUTO', ...DATE_GRAINS] as const
+export type DimGrain = (typeof DIM_GRAINS)[number]
+/** What AUTO may become. */
+export const AUTO_GRAINS = ['MONTH', 'YEAR'] as const satisfies readonly DateGrain[]
+
 export const CHART_TYPES = [
   'KPI',
   'BAR',
@@ -76,7 +108,7 @@ export const CHART_TYPES = [
 ] as const
 export type ChartType = (typeof CHART_TYPES)[number]
 
-export const ITEM_TYPES = ['WORKSHEET', 'FILTER', 'TEXT', 'IMAGE', 'BUTTON'] as const
+export const ITEM_TYPES = ['WORKSHEET', 'FILTER', 'TEXT', 'IMAGE', 'BUTTON', 'ROWS'] as const
 export type ItemType = (typeof ITEM_TYPES)[number]
 
 export const FILTER_CONTROLS = ['SELECT', 'SEARCH', 'BUTTONS', 'SLIDER', 'DATE_RANGE'] as const

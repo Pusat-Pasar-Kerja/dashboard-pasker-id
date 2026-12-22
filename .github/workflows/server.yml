@@ -155,6 +155,9 @@ jobs:
           sudo sed -i "s/__DB_USER__/dashboard_app/; s/__DB_PASSWORD__/$password/" "$DATA/config/api.env"
           [ "$(sudo stat -c %a "$DATA/config/api.env")" = 600 ]
           sudo crontab -l -u dashboard | grep -c 'ops/dashboard.sh'
+          # Setup makes the key for connection passwords; only a fingerprint of it is kept here.
+          sudo grep -qE "^CONNECTION_PASSWORD_KEY='[A-Za-z0-9+/]{43}='$" "$DATA/config/api.env"
+          sudo grep -E '^CONNECTION_PASSWORD_KEY=' "$DATA/config/api.env" | sha256sum >"$RUNNER_TEMP/key.sha"
 
       - name: First installation
         run: |
@@ -193,10 +196,34 @@ jobs:
           cd "$APP"
           sudo install -o dashboard -m 600 "$RUNNER_TEMP/db/root-client.cnf" /home/dashboard/admin.cnf
           echo 'isi berkas' | sudo -u dashboard tee "$DATA/storage/uji.txt"
-          sudo bash ops/dashboard.sh backup uji
+          # A made-up stand-in for a table loaded from the data team's files, which every backup
+          # leaves out. The other table it leaves out does not exist here at all.
+          client=(mysql --defaults-extra-file="$RUNNER_TEMP/db/root-client.cnf" -N dashboard)
+          "${client[@]}" -e "
+            CREATE TABLE sumber_kebutuhan_tenaga_kerja (no_baris INT NOT NULL PRIMARY KEY, jabatan VARCHAR(60));
+            INSERT INTO sumber_kebutuhan_tenaga_kerja VALUES (1, 'Juru Masak Contoh'), (2, 'Penjahit Contoh'), (3, 'Montir Contoh');"
+          sudo bash ops/dashboard.sh backup uji | tee "$RUNNER_TEMP/backup.txt"
+          grep -q 'Tidak disalin .*: sumber_kebutuhan_tenaga_kerja, sumber_persediaan_tenaga_kerja$' "$RUNNER_TEMP/backup.txt"
           folder="$(sudo find "$DATA/backups" -maxdepth 1 -name '*-uji')"
+          # The key for connection passwords never goes into a backup.
+          key="$(sudo sed -n "s/^CONNECTION_PASSWORD_KEY='\(.*\)'$/\1/p" "$DATA/config/api.env")"
+          echo "::add-mask::$key"
+          for file in $(sudo find "$folder" -type f); do
+            if sudo zgrep -qF -- "$key" "$file"; then echo "the key is in $file"; exit 1; fi
+          done
           sudo zgrep -q "VIEW.*sumber_lowongan" "$folder/db.sql.gz"
-          sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf bash ops/dashboard.sh restore "$folder"
+          found="$(sudo zgrep -c sumber_kebutuhan_tenaga_kerja "$folder/db.sql.gz" || true)"
+          echo "sumber_kebutuhan_tenaga_kerja in db.sql.gz: $found lines"
+          [ "$found" = 0 ]
+          for table in sumber_kebutuhan_tenaga_kerja sumber_persediaan_tenaga_kerja; do
+            sudo grep -Fx "skip.$table=dimuat ulang dari berkas tim data" "$folder/manifest.txt"
+          done
+          if sudo grep '^rows\.sumber_kebutuhan_tenaga_kerja=' "$folder/manifest.txt"; then exit 1; fi
+          sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf bash ops/dashboard.sh restore "$folder" | tee "$RUNNER_TEMP/restore.txt"
+          grep -q 'jadi tidak dihitung: sumber_kebutuhan_tenaga_kerja' "$RUNNER_TEMP/restore.txt"
+          rows="$("${client[@]}" -e 'SELECT COUNT(*) FROM sumber_kebutuhan_tenaga_kerja')"
+          echo "sumber_kebutuhan_tenaga_kerja after the test restore: $rows rows"
+          [ "$rows" = 3 ]
 
       - name: Restore into the live database
         run: |
@@ -204,7 +231,13 @@ jobs:
           folder="$(sudo find "$DATA/backups" -maxdepth 1 -name '*-uji')"
           sudo rm "$DATA/storage/uji.txt"
           echo dashboard | sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf \
-            script -qec "bash ops/dashboard.sh restore $folder --production" /dev/null
+            script -qec "bash ops/dashboard.sh restore $folder --production" /dev/null | tee "$RUNNER_TEMP/restore.txt"
+          grep -q 'dibiarkan seperti sekarang dan tidak dihitung: sumber_kebutuhan_tenaga_kerja' "$RUNNER_TEMP/restore.txt"
+          # The table the backup left out is neither removed nor replaced.
+          rows="$(mysql --defaults-extra-file="$RUNNER_TEMP/db/root-client.cnf" -N \
+            -e 'SELECT COUNT(*) FROM dashboard.sumber_kebutuhan_tenaga_kerja')"
+          echo "sumber_kebutuhan_tenaga_kerja after the restore: $rows rows"
+          [ "$rows" = 3 ]
           sudo grep -x 'isi berkas' "$DATA/storage/uji.txt"
           sudo bash ops/dashboard.sh status | tee "$RUNNER_TEMP/status.txt"
           grep -q 'API berjalan' "$RUNNER_TEMP/status.txt"
@@ -226,7 +259,20 @@ jobs:
           cd "$APP"
           sudo cp ops/update.sh.example update.sh && sudo chmod +x update.sh
           sudo ./update.sh "$GITHUB_SHA"
+          # Updates keep the key, or every stored connection password would be lost.
+          sudo grep -E '^CONNECTION_PASSWORD_KEY=' "$DATA/config/api.env" | sha256sum | diff - "$RUNNER_TEMP/key.sha"
           sudo bash ops/dashboard.sh rollback
           sudo bash ops/dashboard.sh smoke
           sudo bash ops/dashboard.sh maintenance --dry-run
           sudo bash ops/dashboard.sh logs 20
+
+      - name: An update from v0.1.1 makes the key
+        run: |
+          cd "$APP"
+          # v0.1.1 runs its own deploy, which only calls __build of the new code.
+          sudo cp "$DATA/config/api.env" "$RUNNER_TEMP/api.env.kept"
+          sudo sed -i '/^CONNECTION_PASSWORD_KEY=/d' "$DATA/config/api.env"
+          sudo bash ops/dashboard.sh __build
+          sudo grep -qE "^CONNECTION_PASSWORD_KEY='[A-Za-z0-9+/]{43}='$" "$DATA/config/api.env"
+          [ "$(sudo stat -c %a "$DATA/config/api.env")" = 600 ]
+          sudo cp "$RUNNER_TEMP/api.env.kept" "$DATA/config/api.env"

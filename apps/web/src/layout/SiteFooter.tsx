@@ -1,17 +1,21 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { FRAME_END, FRAME_START_SITE } from './frame'
 
 /**
  * The one footer of the whole website: a slim bar that mirrors the header - who runs the
- * site on the left, a few links and the release number on the right.
+ * site on the left, a few links and the release number on the right. On public pages it
+ * spans the window like the header, so its ends line up with the logo and the account.
  */
 export function SiteFooter({
   frame = 'site',
-  width = 'max-w-6xl',
 }: {
-  /** "app": inside the page column next to the left panel; "site": a centred column. */
+  /** "app": inside the page column next to the left panel; "site": the whole window. */
   frame?: 'app' | 'site'
-  /** Width of the centred column (site frame), the same as the header's. */
+  /**
+   * @deprecated The footer spans the window like the header, whatever the page column.
+   * Kept so older callers still compile; it has no effect.
+   */
   width?: string
 }) {
   const { t } = useTranslation()
@@ -22,7 +26,7 @@ export function SiteFooter({
     <footer className="border-t border-line bg-surface">
       <div
         className={`flex flex-col items-center gap-1 py-3 text-center text-xs text-ink-muted sm:flex-row sm:justify-between sm:gap-4 sm:py-2 sm:text-left ${
-          isApp ? 'px-4 sm:px-6 lg:px-8' : `mx-auto ${width} px-4 sm:px-6`
+          isApp ? 'px-4 sm:px-6 lg:px-8' : `${FRAME_START_SITE} ${FRAME_END}`
         }`}
       >
         <p>

@@ -2,6 +2,7 @@ import { FIELD_ROLES, type DatasetFieldDto, type FieldType } from '@dashboard/sh
 import {
   Calculator,
   CalendarDays,
+  Combine,
   Eye,
   EyeOff,
   Hash,
@@ -24,6 +25,8 @@ import { QuickSearch } from '../sql/TableTree'
 import { useSaveDataset } from '../use-dataset'
 import type { PartProps } from './EditForm'
 import { FieldEditor } from './FieldEditor'
+import { mergeColumns } from './merge'
+import { MergeDialog } from './MergeDialog'
 import { StepsPart } from './StepsPart'
 
 const ICONS: Record<FieldType, LucideIcon> = {
@@ -43,6 +46,10 @@ export function FieldsTab(props: PartProps) {
   const { t } = useTranslation()
   const { code, dataset, editing, onEdit } = props
   const [words, setWords] = useState('')
+  /** The column whose values are being merged ('' = the first one), or null. */
+  const [merging, setMerging] = useState<string | null>(null)
+  // Values come from the data in use, so there is nothing to merge before it was read.
+  const canMerge = dataset.row_count !== null && mergeColumns(dataset).length > 0
   const wanted = words.trim().toLowerCase()
   const shown = dataset.fields.filter(
     (field) =>
@@ -97,12 +104,24 @@ export function FieldsTab(props: PartProps) {
               }
               description={t(`data.roleHint.${role}`)}
             >
-              <FieldList {...props} fields={fields} />
+              <FieldList
+                {...props}
+                fields={fields}
+                onMerge={canMerge ? (key) => setMerging(key) : undefined}
+              />
             </Section>
           )
         )
       })}
-      <StepsPart {...props} />
+      <StepsPart {...props} onMerge={canMerge ? () => setMerging('') : undefined} />
+      {merging !== null && (
+        <MergeDialog
+          code={code}
+          dataset={dataset}
+          field={merging || undefined}
+          onClose={() => setMerging(null)}
+        />
+      )}
     </div>
   )
 }
@@ -113,7 +132,8 @@ function FieldList({
   editing,
   onEdit,
   fields,
-}: PartProps & { fields: DatasetFieldDto[] }) {
+  onMerge,
+}: PartProps & { fields: DatasetFieldDto[]; onMerge?: (key: string) => void }) {
   const { t } = useTranslation()
   const toast = useToast()
   const [turning, setTurning] = useState<string | null>(null)
@@ -146,6 +166,11 @@ function FieldList({
             blocked={turning !== null}
             onToggle={() => toggle(field)}
             onEdit={() => onEdit(partOf(field))}
+            onMerge={
+              onMerge && field.data_type === 'TEXT' && !field.formula
+                ? () => onMerge(field.field_key)
+                : undefined
+            }
           />
           {editing === partOf(field) && (
             <div className="mt-4 rounded-xl border border-line bg-canvas/50 p-4">
@@ -172,6 +197,7 @@ function FieldRow({
   blocked,
   onToggle,
   onEdit,
+  onMerge,
 }: {
   field: DatasetFieldDto
   fields: DatasetFieldDto[]
@@ -183,6 +209,8 @@ function FieldRow({
   blocked: boolean
   onToggle: () => void
   onEdit: () => void
+  /** Only for a text column of the data itself. */
+  onMerge?: () => void
 }) {
   const { t } = useTranslation()
   const locale = useLocale()
@@ -225,6 +253,18 @@ function FieldRow({
       </div>
       {idle && (
         <div className="flex shrink-0 items-center gap-1">
+          {onMerge && (
+            <button
+              type="button"
+              aria-label={t('data.merge.openFor', { name })}
+              title={t('data.merge.open')}
+              disabled={blocked}
+              onClick={onMerge}
+              className="inline-flex size-11 items-center justify-center rounded-lg text-ink-muted hover:bg-neutral-soft disabled:opacity-50"
+            >
+              <Combine aria-hidden="true" className="size-4.5" />
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={field.is_hidden}

@@ -1,5 +1,6 @@
 import {
   API_BASE_PATH,
+  CONTENT_FILE_LIMITS,
   PUBLIC_SITE_SETTING_KEYS,
   REQUEST_ID_HEADER,
   type PublicSiteSettings,
@@ -29,6 +30,7 @@ import { fileRoutes } from './routes/files.js'
 import { healthRoutes } from './routes/health.js'
 import { pageRoutes } from './routes/pages.js'
 import { publicRoutes } from './routes/public.js'
+import { rowRequestRoutes } from './routes/row-requests.js'
 import { recoveryAdminRoutes, recoveryPublicRoutes } from './routes/recovery.js'
 import { sqlLabRoutes } from './routes/sql-lab.js'
 import { trashRoutes } from './routes/trash.js'
@@ -54,6 +56,8 @@ function publicSettings(all: SiteSettings): PublicSiteSettings {
 
 /** Files stream to disk with a limit of their own (files/receive.ts). */
 const UPLOAD_PATH = /\/workspaces\/[^/]+\/(uploads|files)\/?$/
+/** A content file arrives as text inside JSON, pictures included (content/transfer.ts). */
+const IMPORT_PATH = /\/workspaces\/[^/]+\/imports(\/preview)?\/?$/
 
 export function createApp({
   services,
@@ -69,7 +73,9 @@ export function createApp({
   if (logRequests) app.use('*', logger())
 
   const api = new Hono<AppEnv>()
-  api.use('*', secureHeaders())
+  // https ends at the firewall in front of the server, which decides about HSTS for the whole
+  // domain; one application must not switch it on for every subdomain by itself.
+  api.use('*', secureHeaders({ strictTransportSecurity: false }))
   api.route('/health', healthRoutes(version, checkDatabase))
 
   if (services) {
@@ -81,9 +87,14 @@ export function createApp({
       await next()
     })
     const jsonLimit = bodyLimit({ maxSize: 1024 * 1024 })
-    api.use('*', (c, next) =>
-      c.req.method === 'POST' && UPLOAD_PATH.test(c.req.path) ? next() : jsonLimit(c, next),
-    )
+    // Inside JSON a quote or a line end of the file takes two characters; the size of the file
+    // itself is checked exactly once it has arrived.
+    const importLimit = bodyLimit({ maxSize: CONTENT_FILE_LIMITS.bytes * 2 + 64 * 1024 })
+    api.use('*', (c, next) => {
+      if (c.req.method !== 'POST') return jsonLimit(c, next)
+      if (UPLOAD_PATH.test(c.req.path)) return next()
+      return (IMPORT_PATH.test(c.req.path) ? importLimit : jsonLimit)(c, next)
+    })
     // A visitor only sends a handful of choices.
     api.use('/public/*', bodyLimit({ maxSize: 64 * 1024 }))
     api.use('*', sessionMiddleware(pool, config, settings))
@@ -112,6 +123,7 @@ export function createApp({
       api.route('/workspaces/:code', routes)
     }
 
+    api.route('/', rowRequestRoutes(services))
     api.route('/admin', adminRoutes(services, shares))
     api.route('/admin', recoveryAdminRoutes(pool, settings))
     api.route('/admin/workspaces', workspaceAdminRoutes(services, shares))

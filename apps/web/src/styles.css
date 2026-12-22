@@ -94,8 +94,11 @@
   /* Motion: short, soft deceleration; nothing bounces or flashes. */
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   /* `backwards`, not `both`: a finished animation must not keep acting as a transform,
-     which would trap `position: fixed` descendants inside the page wrapper. */
-  --animate-page-in: page-in 260ms var(--ease-soft) backwards;
+     which would trap `position: fixed` descendants inside the page wrapper.
+     The new page waits 60 ms, so the page that leaves (page-out) is mostly gone before it
+     shows: the two never sit on top of each other at full strength. */
+  --animate-page-in: page-in 240ms var(--ease-soft) 60ms backwards;
+  --animate-page-out: fade-out 120ms ease-in both;
   --animate-fade-in: fade-in 180ms var(--ease-soft) both;
   --animate-drawer-in: drawer-in 280ms var(--ease-soft) both;
   --animate-pop-in: pop-in 180ms var(--ease-soft) both;
@@ -203,6 +206,12 @@
     color-scheme: light;
     scroll-behavior: smooth;
   }
+  /* The room of the scroll bar is always kept, so a page never shifts sideways when it gets
+     or loses one, or when a dialog stops the scrolling. Phones draw their bar over the page
+     and keep nothing. A dashboard inside another website has no bar of its own (EmbedPage). */
+  html:not([data-embed]) {
+    scrollbar-gutter: stable;
+  }
 
   body {
     @apply bg-canvas font-sans text-ink antialiased;
@@ -235,6 +244,7 @@
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
@@ -263,20 +273,30 @@ details[data-closing] > :not(summary) {
   animation: var(--animate-sheet-out) !important;
 }
 :is([data-closing].animate-page-in, [data-closing] .animate-page-in) {
-  animation: var(--animate-fade-out) !important;
+  animation: var(--animate-page-out) !important;
 }
 
 /*
- * Dropdowns: our own chevron with room around it (the native arrow sat against the edge).
+ * Dropdowns: our own chevron, the same 16 px arrow 12 px from the edge as the lists that open
+ * a panel (FilterItem, FilterBar), so every arrow in a row stands in one line.
  * Unlayered on purpose, so it wins over padding utilities such as px-3 on <select>.
  */
 select:not([multiple]):not([size]) {
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23556273' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.875rem center;
-  background-size: 1.125rem;
-  padding-right: 2.75rem;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  padding-right: 2.25rem;
+}
+/* The calendar of a date field: the same size and place as the dropdown arrow. */
+input[type='date']::-webkit-calendar-picker-indicator {
+  width: 1rem;
+  height: 1rem;
+  margin: 0 0 0 0.5rem;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.75;
 }
 
 /* Icon chip in the Pasker style: blue to teal. Decorative; the icon is white. */
@@ -449,20 +469,55 @@ select:not([multiple]):not([size]) {
   border: 1px solid var(--color-line-strong);
 }
 
-/* Head of a dashboard: the blue of the Pusat Pasar Kerja site, or a picture under a shade. */
+/*
+ * Head of a dashboard: the colours of its palette, or a picture under a shade. The values come
+ * from board/banner.ts (BANNERS) as custom properties; the fallbacks are the blue of the
+ * Pusat Pasar Kerja site, the PASKER family.
+ */
 .board-banner {
-  background-color: #17569a;
+  background-color: var(--banner-mid, #17569a);
   background-image:
-    radial-gradient(60rem 18rem at 100% 0%, rgb(16 164 147 / 0.55), transparent 60%),
-    linear-gradient(100deg, #15406a 0%, #17569a 45%, #1f6cbc 100%);
+    radial-gradient(
+      60rem 18rem at 100% 0%,
+      var(--banner-glow, rgb(16 164 147 / 0.55)),
+      transparent 60%
+    ),
+    linear-gradient(
+      100deg,
+      var(--banner-from, #15406a) 0%,
+      var(--banner-mid, #17569a) 45%,
+      var(--banner-to, #1f6cbc) 100%
+    );
 }
 .board-banner-shade {
   background-image: linear-gradient(
     90deg,
-    rgb(14 44 75 / 0.9) 0%,
-    rgb(14 44 75 / 0.72) 55%,
-    rgb(14 44 75 / 0.4) 100%
+    rgb(var(--banner-shade, 14 44 75) / var(--banner-shade-start, 0.9)) 0%,
+    rgb(var(--banner-shade, 14 44 75) / var(--banner-shade-middle, 0.8)) 55%,
+    rgb(var(--banner-shade, 14 44 75) / var(--banner-shade-end, 0.7)) 100%
   );
+}
+/* The logos stay on white in every theme: their colours may never change. */
+.logo-plate {
+  background-color: #ffffff;
+}
+
+/*
+ * Tinted cards ("Warna Kartu"): a soft wash of --tint over the card, a slightly stronger edge,
+ * titles and key figures in the tint's dark shade (through --text-color-brand-800), and the
+ * light accents inside (table heads, chosen options, the badge of a key figure) a step
+ * stronger than the card (through --color-brand-50). The mixes are those of charts/tint.ts
+ * (TINT); tint.test.ts keeps both in step and proves every text keeps 4.5:1 on them.
+ */
+.card-tinted {
+  --tint-now: var(--tint);
+  background-color: color-mix(in oklab, var(--tint-now) 12%, var(--color-surface));
+  border-color: color-mix(in oklab, var(--tint-now) 28%, var(--color-surface));
+  --color-brand-50: color-mix(in oklab, var(--tint-now) 16%, var(--color-surface));
+  --text-color-brand-800: color-mix(in oklab, var(--tint-now) 70%, #000000);
+}
+.card-tinted .kpi-badge {
+  color: var(--text-color-brand-800);
 }
 
 /* Dots on the canvas of the editor, so columns and rows can be seen while placing things. */
@@ -587,6 +642,7 @@ html[data-reduce-motion='on'] *,
 html[data-reduce-motion='on'] ::before,
 html[data-reduce-motion='on'] ::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
@@ -653,6 +709,14 @@ html[data-theme='dark'] .card-pasker {
   background-image: linear-gradient(165deg, #152842, #122136);
   border-color: rgb(143 194 243 / 0.16);
 }
+/* Dark cards take the tint's own dark step, a little more of it, and light titles. */
+html[data-theme='dark'] .card-tinted {
+  --tint-now: var(--tint-night);
+  background-color: color-mix(in oklab, var(--tint-now) 18%, var(--color-surface));
+  border-color: color-mix(in oklab, var(--tint-now) 40%, var(--color-surface));
+  --color-brand-50: color-mix(in oklab, var(--tint-now) 24%, var(--color-surface));
+  --text-color-brand-800: color-mix(in oklab, var(--tint-now) 35%, #ffffff);
+}
 html[data-theme='dark'] select:not([multiple]):not([size]) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b8ca' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
@@ -716,6 +780,16 @@ html[data-theme='contrast'] .board-banner {
 html[data-theme='contrast'] .board-banner-shade {
   background-image: none;
   background-color: rgb(3 27 54 / 0.92);
+}
+html[data-theme='contrast'] .logo-plate {
+  border: 2px solid #111a26;
+}
+/* No tints in high contrast; the page leaves them out, and this holds until it has. */
+html[data-theme='contrast'] .card-tinted {
+  background-color: var(--color-surface);
+  border-color: var(--color-line);
+  --color-brand-50: inherit;
+  --text-color-brand-800: inherit;
 }
 html[data-theme='contrast'] a:not([class*='bg-'], .brand-link) {
   text-decoration-line: underline;

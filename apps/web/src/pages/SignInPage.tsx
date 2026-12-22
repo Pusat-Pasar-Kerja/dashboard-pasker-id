@@ -202,7 +202,7 @@ export function SignInPage() {
 
   if (me.data) return <Navigate to={safeNext(params.get('next')) ?? homeOf(me.data)} replace />
 
-  const siteName = publicSettings.data?.['site.name'] ?? 'Dashboard Pasker ID'
+  const siteName = publicSettings.data?.['site.name'] ?? 'DashBoard oleh Pasker ID'
   const support = publicSettings.data?.['site.support_contact']
   const guide = (
     <>
@@ -213,7 +213,7 @@ export function SignInPage() {
 
   return (
     <PublicSiteLayout>
-      <div className="mx-auto grid max-w-5xl animate-page-in overflow-hidden rounded-[28px] card-pasker lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[28px] card-pasker lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <aside className="hidden flex-col justify-between gap-8 bg-gradient-to-br from-brand-50 via-surface to-teal-50 p-10 lg:flex">
           <div>
             <p className="text-sm font-semibold tracking-wide text-teal-700 uppercase">

@@ -10,7 +10,7 @@ import type {
   WorksheetBundle,
 } from './content.js'
 import type { DateGrain } from './enums.js'
-import type { ChartQuery, QueryDim, QueryFilter } from './query.js'
+import { grainFits, type ChartQuery, type QueryDim, type QueryFilter } from './query.js'
 
 /**
  * What a dashboard asks when someone moves a filter or clicks a bar. The browser and the
@@ -85,6 +85,50 @@ function sameField(
   return undefined
 }
 
+/**
+ * The filter at the top that shows a click in this chart: on the same page or on every page,
+ * aimed at the clicked column (in the chart's own data, or one with the same key), and made of
+ * choices rather than a range. A click sets that filter too, so the two never disagree.
+ */
+export function linkedFilter(
+  bundle: DashboardBundle,
+  chartKey: string,
+  field: string,
+  grain: DateGrain | undefined,
+): CanvasItem | undefined {
+  const page = pageOf(bundle, chartKey)
+  const chart = page?.items.find((i) => i.config.key === chartKey)
+  const worksheet = chart?.worksheet_id ? bundle.worksheets[chart.worksheet_id] : undefined
+  if (!page || !worksheet) return undefined
+  return filtersFor(bundle, page).find(
+    (filter) =>
+      filter.config.control !== 'SLIDER' &&
+      filter.config.control !== 'DATE_RANGE' &&
+      (filter.config.targets ?? []).some(
+        (target) =>
+          (target.grain ?? null) === (grain ?? null) &&
+          sameField(bundle, target.field, worksheet.dataset_id)?.id === field,
+      ),
+  )
+}
+
+const sameMembers = (a: readonly (string | null)[], b: readonly (string | null)[]) =>
+  a.length === b.length && a.every((member) => b.includes(member))
+
+/** The key of the filter that shows this chart's click, when it shows exactly that click. */
+function mirrorOf(
+  bundle: DashboardBundle,
+  state: DashboardState,
+  chartKey: string,
+): string | undefined {
+  const click = state.clicks[chartKey]
+  const filter = click && linkedFilter(bundle, chartKey, click.field, click.grain)
+  if (!click || !filter) return undefined
+  return sameMembers(filterChoice(filter, state).values ?? [], click.values)
+    ? filter.config.key
+    : undefined
+}
+
 /** Everything the page's filters and clicks add to the charts of one dataset. */
 export function stateFilters(
   bundle: DashboardBundle,
@@ -94,8 +138,10 @@ export function stateFilters(
   self: { key: string; isFilter: boolean },
 ): QueryFilter[] {
   const out: QueryFilter[] = []
+  // The clicked chart keeps all its bars, also while the filter at the top shows the click.
+  const mirror = self.isFilter ? undefined : mirrorOf(bundle, state, self.key)
   for (const item of filtersFor(bundle, page)) {
-    if (item.config.key === self.key) continue
+    if (item.config.key === self.key || item.config.key === mirror) continue
     if (!self.isFilter && item.config.exclude?.includes(self.key)) continue
     const target = item.config.targets?.find((t) => t.dataset === datasetId)
     const value = filterChoice(item, state)
@@ -106,6 +152,8 @@ export function stateFilters(
   for (const [key, click] of Object.entries(state.clicks)) {
     if (key === self.key) continue
     if (!page.items.some((item) => item.config.key === key && item.config.click !== false)) continue
+    // A filter that shows a click still offers all its choices.
+    if (self.isFilter && mirrorOf(bundle, state, key) === self.key) continue
     const field = sameField(bundle, click.field, datasetId)
     if (!field) continue
     out.push({
@@ -115,7 +163,14 @@ export function stateFilters(
       values: click.values,
     })
   }
-  return out
+  // A click and the filter that shows it ask the same: once is enough.
+  const seen = new Set<string>()
+  return out.filter((filter) => {
+    const text = JSON.stringify(filter)
+    if (seen.has(text)) return false
+    seen.add(text)
+    return true
+  })
 }
 
 export interface BoundQuery {
@@ -141,6 +196,22 @@ export function chartQueryFor(
     worksheet,
     dataset_id: worksheet.dataset_id,
     query: { ...worksheet.query, filters: [...worksheet.query.filters, ...extra] },
+  }
+}
+
+/** The filters and clicks of the page that reach a table of detail rows. */
+export function rowsFiltersFor(
+  bundle: DashboardBundle,
+  itemKey: string,
+  state: DashboardState,
+): { dataset_id: string; filters: QueryFilter[] } | null {
+  const page = pageOf(bundle, itemKey)
+  const item = page?.items.find((i) => i.config.key === itemKey)
+  const datasetId = item?.type === 'ROWS' ? item.config.dataset : undefined
+  if (!page || !datasetId) return null
+  return {
+    dataset_id: datasetId,
+    filters: stateFilters(bundle, page, datasetId, state, { key: itemKey, isFilter: false }),
   }
 }
 
@@ -185,8 +256,15 @@ export function cleanState(bundle: DashboardBundle, state: DashboardState): Dash
     if (!worksheet || item?.config.click === false) continue
     const dims: QueryDim[] = [...worksheet.query.dims]
     if (worksheet.query.series) dims.push(worksheet.query.series)
-    const dim = dims.find((d) => d.field === click.field && d.grain === click.grain)
+    const dim = dims.find((d) => d.field === click.field && grainFits(d.grain, click.grain))
     if (dim) clicks[key] = click
+  }
+  // Another choice in the filter at the top wins over a click on the same column: together
+  // they asked for two things at once and showed nothing (an address may still carry both).
+  for (const [key, click] of Object.entries(clicks)) {
+    const filter = linkedFilter(bundle, key, click.field, click.grain)
+    const chosen = filter ? (filterChoice(filter, { filters, clicks }).values ?? []) : []
+    if (chosen.length > 0 && !sameMembers(chosen, click.values)) delete clicks[key]
   }
   const page = bundle.pages.some((p) => p.key === state.page) ? state.page : undefined
   return { ...(page && { page }), filters, clicks }

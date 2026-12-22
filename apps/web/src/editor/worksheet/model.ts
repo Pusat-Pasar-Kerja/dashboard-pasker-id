@@ -186,19 +186,142 @@ export const dimOf = (field: BundleField): QueryDim => ({
   ...(isDateField(field) && { grain: 'MONTH' as const }),
 })
 
-/** Adding up is the usual wish; a rate is averaged, and text can only be counted. */
+/**
+ * Adding up is the usual wish; a rate is averaged. A category can only be counted, also when
+ * it is written in numbers: adding up "ID Pemberi Kerja" would add up the numbers themselves.
+ */
 export const measureOf = (field: BundleField | null): QueryMeasure =>
   field === null
     ? { field: null, agg: 'COUNT' }
     : {
         field: field.id,
         agg:
-          field.aggregation !== 'NONE'
-            ? field.aggregation
-            : isNumberField(field) || isTotalField(field)
-              ? 'SUM'
-              : 'COUNT_DISTINCT',
+          field.role === 'DIMENSION'
+            ? 'COUNT_DISTINCT'
+            : field.aggregation !== 'NONE'
+              ? field.aggregation
+              : isNumberField(field) || isTotalField(field)
+                ? 'SUM'
+                : 'COUNT_DISTINCT',
       }
+
+/**
+ * A key rather than a name: "ID Lowongan", "kode_kbli", "No. Urut", "NIK". It tells one row
+ * from another and reads badly as a category, so a new chart never starts with it.
+ */
+const KEY_WORD = /(^|[^\p{L}\p{N}])(id|no|nomor|kode|code|nik|nip|npwp|uuid)([^\p{L}\p{N}]|$)/iu
+export const isKeyField = (field: BundleField) =>
+  [field.key, field.label, field.label_en ?? ''].some((name) => KEY_WORD.test(name))
+
+const isDayField = (field: BundleField) => field.role === 'DIMENSION' && isDateField(field)
+const isProvinceField = (field: BundleField) =>
+  /provinsi|province/i.test(`${field.key} ${field.label} ${field.label_en ?? ''}`)
+
+/**
+ * The category a new chart starts with. Lines and periods start with the first date; the other
+ * kinds with the first category that reads well: a name before other categories, never a key
+ * or a date. Maps start with the provinces.
+ */
+export function startDims(type: ChartType, schema: DatasetSchemaDto): QueryDim[] {
+  const fields = Object.values(schema.fields)
+  const day = fields.find(isDayField)
+  const readable = fields.filter(
+    (field) => field.role === 'DIMENSION' && !isDateField(field) && !isKeyField(field),
+  )
+  const name = readable.find((field) => field.type === 'TEXT') ?? readable[0]
+  const first = (...choices: (BundleField | undefined)[]) => {
+    const field = choices.find(Boolean)
+    return field ? [dimOf(field)] : []
+  }
+  switch (type) {
+    case 'KPI':
+      return first(day)
+    case 'LINE':
+    case 'AREA':
+      return first(day, name)
+    case 'MAP':
+      return first(readable.find(isProvinceField), name)
+    default:
+      return first(name, day)
+  }
+}
+
+const sameDims = (a: readonly QueryDim[], b: readonly QueryDim[]) =>
+  a.length === b.length &&
+  a.every((dim, i) => dim.field === b[i]?.field && dim.grain === b[i]?.grain && !dim.label)
+
+/** Names that rank by their figure: the ten largest at first, so a long list stays readable. */
+const TOP_TEN = { count: 10, from: 'TOP' as const, other: false }
+
+/**
+ * Another kind of chart. While the categories are still the ones the old kind started with,
+ * the new kind starts its own way (a date for lines and periods, a name for the rest); what
+ * somebody chose stays, as far as the new kind can show it.
+ */
+export function retype(
+  schema: DatasetSchemaDto | undefined,
+  from: ChartType,
+  to: ChartType,
+  query: ChartQuery,
+): ChartQuery {
+  const fitted = fitQuery(to, query)
+  if (!schema || query.series || !sameDims(query.dims, startDims(from, schema))) return fitted
+  const dims = startDims(to, schema)
+  if (sameDims(dims, fitted.dims)) return fitted
+  const first = dims[0] ? schema.fields[dims[0].field] : undefined
+  const bars = (to === 'BAR' || to === 'BAR_HORIZONTAL') && first && !isDateField(first)
+  const { limit: _limit, ...rest } = fitted
+  return withOrder(to, { ...rest, dims, ...(bars && { limit: TOP_TEN }) }, first)
+}
+
+/** Another field in the place of category `at`; what belonged to the old field goes with it. */
+export function replaceDim(
+  type: ChartType,
+  query: ChartQuery,
+  at: number,
+  field: BundleField,
+  old: BundleField | undefined,
+): ChartQuery {
+  const next = { ...query, dims: query.dims.map((dim, i) => (i === at ? dimOf(field) : dim)) }
+  // The order of the first category depends on its kind: time runs forward, names rank.
+  const otherKind = !old || isDateField(old) !== isDateField(field)
+  if (at === 0 && (otherKind || query.sort?.by === 'CUSTOM')) return withOrder(type, next, field)
+  return next
+}
+
+/** Another field for the colours; an order of the old members means nothing for the new. */
+export function replaceSeries(query: ChartQuery, field: BundleField): ChartQuery {
+  const { series_sort: sort, ...rest } = query
+  return {
+    ...rest,
+    series: dimOf(field),
+    ...(sort && sort.by !== 'CUSTOM' && { series_sort: sort }),
+  }
+}
+
+/**
+ * Another field for figure `at`. How it is shown (a share of the total, its axis, bar or
+ * line) stays; its name and its number format belonged to the old field.
+ */
+export function replaceMeasure(
+  query: ChartQuery,
+  at: number,
+  field: BundleField | null,
+): ChartQuery {
+  return {
+    ...query,
+    measures: query.measures.map((measure, i) => {
+      if (i !== at) return measure
+      const { calc, axis, mark } = measure
+      return {
+        ...measureOf(field),
+        ...(calc && { calc }),
+        ...(axis && { axis }),
+        ...(mark && { mark }),
+      }
+    }),
+  }
+}
 
 /** Every field a chart of this dataset may use, looked-up ones included. */
 export function fieldMap(schema: DatasetSchemaDto): Map<string, BundleField> {
@@ -224,7 +347,10 @@ export function withOrder(
   })
 }
 
-/** A first picture right after the data is chosen; changing one is easier than starting. */
+/**
+ * A first picture right after the data is chosen; changing one is easier than starting. Bars
+ * of a readable category, else a line through time, else one key figure.
+ */
 export function startFor(
   schema: DatasetSchemaDto,
 ): Pick<WorksheetDraft, 'chart_type' | 'query' | 'style'> {
@@ -233,20 +359,22 @@ export function startFor(
     (field) => field.role === 'MEASURE' && isNumberField(field) && field.aggregation === 'SUM',
   )
   const measures = [measureOf(figure ?? null)]
-  const name = fields.find((field) => field.role === 'DIMENSION' && field.type === 'TEXT')
-  const day = fields.find((field) => field.role === 'DIMENSION' && isDateField(field))
-  const first = name ?? day
+  const bars = startDims('BAR_HORIZONTAL', schema)
+  const named = bars[0] ? schema.fields[bars[0].field] : undefined
+  const type: ChartType =
+    named && !isDateField(named) ? 'BAR_HORIZONTAL' : bars.length > 0 ? 'LINE' : 'KPI'
+  const dims = startDims(type, schema)
+  const first = dims[0] ? schema.fields[dims[0].field] : undefined
   if (!first) return { chart_type: 'KPI', query: { ...EMPTY_QUERY, measures }, style: {} }
-  const type: ChartType = name ? 'BAR_HORIZONTAL' : 'LINE'
   return {
     chart_type: type,
     query: withOrder(
       type,
       {
         ...EMPTY_QUERY,
-        dims: [dimOf(first)],
+        dims,
         measures,
-        ...(name && { limit: { count: 10, from: 'TOP' as const, other: false } }),
+        ...(type === 'BAR_HORIZONTAL' && { limit: TOP_TEN }),
       },
       first,
     ),

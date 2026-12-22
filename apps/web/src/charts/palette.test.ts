@@ -1,13 +1,20 @@
 import { PALETTES } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
 import {
+  chosenFigureColor,
+  colorName,
   contrast,
   forTheme,
+  hexColor,
   inkOn,
+  mainColor,
   MemberColors,
+  moreColors,
   paletteColors,
   rampAt,
   rampColors,
+  strongEnough,
+  themed,
 } from './palette'
 
 /*
@@ -74,6 +81,19 @@ describe('chart colours', () => {
     },
   )
 
+  it('shows every default colour clearly on its background', () => {
+    for (const name of PALETTES) {
+      for (const [dark, surface] of [
+        [false, '#ffffff'],
+        [true, '#122136'],
+      ] as const) {
+        for (const color of paletteColors(name, dark)) {
+          expect(contrast(color, surface), `${name} ${color}`).toBeGreaterThanOrEqual(3)
+        }
+      }
+    }
+  })
+
   it('keeps text readable on every fill', () => {
     for (const name of PALETTES) {
       for (const dark of [false, true]) {
@@ -101,5 +121,69 @@ describe('chart colours', () => {
     expect(['L', 'P'].map((m) => colors.slot('jk', m))).toEqual([0, 1])
     expect(colors.slot('jk', 'P')).toBe(1)
     expect(colors.slot('status', 'P')).toBe(0)
+  })
+})
+
+describe('colours a chart maker may choose', () => {
+  const LIGHT = '#ffffff'
+  const DARK = '#122136'
+  const more = moreColors(PALETTES.flatMap((name) => paletteColors(name, false)))
+
+  it('offer sixteen more, each with a step of its own for dark, all seen on both', () => {
+    expect(more).toHaveLength(16)
+    expect(new Set(more).size).toBe(16)
+    for (const color of more) {
+      const night = forTheme(color, true)
+      expect(night, color).not.toBe(color)
+      expect(forTheme(night, false)).toBe(color)
+      expect(contrast(color, LIGHT), color).toBeGreaterThanOrEqual(3)
+      expect(contrast(night, DARK), night).toBeGreaterThanOrEqual(3)
+      expect(colorName(color), color).not.toBeNull()
+      expect(colorName(night)).toBe(colorName(color))
+    }
+  })
+
+  it('leave out what the palette offers already', () => {
+    const own = paletteColors('PASKER', false)
+    const rest = moreColors(own)
+    expect(rest).toHaveLength(18)
+    expect(rest.filter((color) => own.includes(color))).toEqual([])
+    expect(colorName('#1F6CBC')).toBe('blue')
+    expect(colorName('#123456')).toBeNull()
+  })
+
+  it('read a colour code the way people type it', () => {
+    expect(hexColor('#1F6CBC')).toBe('#1f6cbc')
+    expect(hexColor(' 1f6cbc ')).toBe('#1f6cbc')
+    expect(hexColor('#16b')).toBe('#1166bb')
+    expect(['', 'biru', '#12345', '#1234567', '#ggg000'].map(hexColor)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+    ])
+  })
+
+  it('make a faint colour just strong enough, and keep its hue', () => {
+    expect(strongEnough('#1f6cbc', LIGHT)).toBe('#1f6cbc')
+    const amber = strongEnough('#eda100', LIGHT)
+    expect(contrast(amber, LIGHT)).toBeGreaterThanOrEqual(3)
+    expect(contrast(amber, LIGHT)).toBeLessThan(4)
+    expect(contrast(strongEnough('#1e3a8a', DARK), DARK)).toBeGreaterThanOrEqual(3)
+    const contrastTheme = { dark: false, contrast: true, surface: LIGHT }
+    expect(themed('#eda100', contrastTheme)).toBe(amber)
+    expect(themed('#1e3a8a', { dark: true, contrast: false, surface: DARK })).toBe('#8fb0f0')
+    // A colour typed in by hand stays as it is; the builder warns when it is hard to see.
+    expect(themed('#ffee00', { dark: true, contrast: false, surface: DARK })).toBe('#ffee00')
+  })
+
+  it('give a chart its main colour: first figure, then its own, then the palette', () => {
+    expect(mainColor({}, 'GREEN')).toBe('#17803d')
+    expect(mainColor({ color: '#be123c' }, 'GREEN')).toBe('#be123c')
+    expect(mainColor({ color: '#be123c', measure_colors: ['#047857'] }, 'GREEN')).toBe('#047857')
+    expect(chosenFigureColor({ color: '#be123c' }, 0, 1)).toBe('#be123c')
+    expect(chosenFigureColor({ color: '#be123c' }, 0, 2)).toBeNull()
+    expect(chosenFigureColor({ measure_colors: [null, '#047857'] }, 1, 2)).toBe('#047857')
   })
 })

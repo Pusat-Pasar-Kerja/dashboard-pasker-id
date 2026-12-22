@@ -2,15 +2,21 @@ import {
   chartQueryFor,
   cleanState,
   findItem,
+  offersWholeList,
   optionsQueryFor,
+  rowsFiltersFor,
   slideDashboard,
   worksheetAsDashboard,
+  type CanvasItem,
   type ContentBundle,
   type DashboardBundle,
   type DashboardState,
   type FilterValue,
+  type itemListSchema,
   type itemsQuerySchema,
   type ItemsAnswer,
+  type ListAnswer,
+  type QueryFilter,
 } from '@dashboard/shared'
 import type { z } from 'zod'
 import { usedFields, type AskOptions, type DataService, type Meter } from '../data/service.js'
@@ -76,6 +82,25 @@ async function offeredState(
 }
 
 /**
+ * The filters a table of detail rows gets from its page, rebuilt from the saved version and
+ * the reader's choices like the figures are. Null when the page has no such table.
+ */
+export async function rowsPageFilters(
+  data: DataService,
+  bundle: ContentBundle,
+  body: { item: string; slide?: string | undefined; state: DashboardState },
+  visitor: boolean,
+): Promise<{ item: CanvasItem; datasetId: string; filters: QueryFilter[] } | null> {
+  const dashboard = asDashboard(bundle, body.slide)
+  const item = findItem(dashboard, body.item)
+  if (item?.type !== 'ROWS') return null
+  const cleaned = cleanState(dashboard, body.state)
+  const state = visitor ? await offeredState(data, dashboard, cleaned) : cleaned
+  const bound = rowsFiltersFor(dashboard, body.item, state)
+  return bound ? { item, datasetId: bound.dataset_id, filters: bound.filters } : null
+}
+
+/**
  * Figures for the things on one page. The question is rebuilt from the saved version and the
  * visitor's choices; nothing a browser writes can ask for more than the page shows.
  */
@@ -123,4 +148,47 @@ export async function answerItems(
     await new Promise((resolve) => setImmediate(resolve))
   }
   return { results }
+}
+
+/**
+ * The whole list behind one chart of a page ("Lihat Semua"). The question is rebuilt from the
+ * saved version and the reader's choices like the chart's own, and it exists only where the
+ * chart offers it: a visitor gets nothing the page does not already offer.
+ */
+export async function listItem(
+  data: DataService,
+  bundle: ContentBundle,
+  body: z.output<typeof itemListSchema>,
+  who: { userId: string } | { visitor: Meter },
+): Promise<ListAnswer> {
+  const dashboard = asDashboard(bundle, body.slide)
+  const cleaned = cleanState(dashboard, body.state)
+  const state = 'visitor' in who ? await offeredState(data, dashboard, cleaned) : cleaned
+  const bound =
+    findItem(dashboard, body.item)?.type === 'WORKSHEET'
+      ? chartQueryFor(dashboard, body.item, state)
+      : null
+  const { worksheet } = bound ?? {}
+  if (
+    !bound ||
+    !worksheet ||
+    !offersWholeList(worksheet.chart_type, bound.query, worksheet.style)
+  ) {
+    throw new AppError(404, 'NOT_FOUND', 'This chart has no list.')
+  }
+  const { dataset_id: datasetId, query } = bound
+  if ('visitor' in who && !(await data.isOpen(datasetId, usedFields(query)))) {
+    return { error: 'NOT_ALLOWED' }
+  }
+  try {
+    const list = await data.list(datasetId, query, body, {
+      rules: 'userId' in who ? await data.rulesFor(datasetId, who.userId) : [],
+      version: dashboard.datasets[datasetId]?.fields,
+      ...('visitor' in who && { visitor: true, meter: who.visitor }),
+    })
+    return list ?? { error: 'NO_DATA_YET' }
+  } catch (error) {
+    if (!(error instanceof QueryProblem)) throw error
+    return { error: 'BROKEN' }
+  }
 }

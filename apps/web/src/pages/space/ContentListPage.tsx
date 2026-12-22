@@ -6,6 +6,8 @@ import {
   Copy,
   EllipsisVertical,
   Eye,
+  FileDown,
+  FileUp,
   LayoutDashboard,
   PencilLine,
   Plus,
@@ -16,7 +18,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Sketch } from '../../components/Sketch'
-import { ButtonLink } from '../../components/ui/Button'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/Dialog'
 import { FilterBar, SearchField, SelectFilter } from '../../components/ui/Filters'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -31,6 +33,8 @@ import { apiErrorText } from '../../lib/api-errors'
 import { spacePath } from '../../lib/home'
 import { StatusBadges } from '../../publish/StatusBadges'
 import { useDataSource } from '../../services/use-data-source'
+import { ImportDialog } from '../../transfer/ImportDialog'
+import { saveContentFile } from '../../transfer/save-content-file'
 
 const ICON: Record<ContentKind, LucideIcon> = {
   DASHBOARD: LayoutDashboard,
@@ -71,13 +75,20 @@ function ContentListPage({ kind }: { kind: ContentKind }) {
       (!state || (state === 'PENDING' ? item.pending !== null : item.visibility_code === state)),
   )
   const path = `${spacePath(code)}/${KIND_PATH[kind]}`
+  const [importing, setImporting] = useState(false)
   const create = canEdit ? (
-    <ButtonLink to={`${path}/baru`} icon={Plus}>
-      {t(`board.list.create.${kind}`)}
-    </ButtonLink>
+    <>
+      <Button variant="secondary" icon={FileUp} onClick={() => setImporting(true)}>
+        {t('board.transfer.import')}
+      </Button>
+      <ButtonLink to={`${path}/baru`} icon={Plus}>
+        {t(`board.list.create.${kind}`)}
+      </ButtonLink>
+    </>
   ) : null
   return (
     <>
+      {canEdit && <ImportDialog open={importing} code={code} onClose={() => setImporting(false)} />}
       <PageHeader
         title={t(`board.list.title.${kind}`)}
         subtitle={t(`board.list.lead.${kind}`)}
@@ -100,7 +111,7 @@ function ContentListPage({ kind }: { kind: ContentKind }) {
         <EmptyState
           title={t(`board.list.empty.${kind}`)}
           description={canEdit ? t(`board.list.emptyBody.${kind}`) : t('board.list.emptyReader')}
-          action={create}
+          action={create && <div className="flex flex-wrap justify-center gap-2">{create}</div>}
         />
       ) : (
         <>
@@ -211,6 +222,18 @@ function CardMenu({ item, title, path }: { item: ContentListItem; title: string;
     },
     onError: (error) => show(apiErrorText(t, error), 'error'),
   })
+  const download = useMutation({
+    mutationFn: () => ds.exportContent(code, item.kind, item.id),
+    onSuccess: (file) => {
+      const leftOut = saveContentFile(file, title)
+      show(
+        leftOut > 0
+          ? t('board.transfer.downloadedLeftOut', { count: leftOut })
+          : t('board.transfer.downloaded'),
+      )
+    },
+    onError: (error) => show(apiErrorText(t, error), 'error'),
+  })
   const remove = useMutation({
     mutationFn: () => ds.deleteContent(code, item.kind, item.id),
     onSuccess: () => {
@@ -239,6 +262,12 @@ function CardMenu({ item, title, path }: { item: ContentListItem; title: string;
             onSelect: () => void navigate(`${path}/${item.id}/ubah`),
           },
           { label: t('actions.duplicate'), icon: Copy, onSelect: () => copy.mutate() },
+          {
+            label: t('board.transfer.download'),
+            icon: FileDown,
+            disabled: download.isPending,
+            onSelect: () => download.mutate(),
+          },
           {
             label: t('actions.delete'),
             icon: Trash2,

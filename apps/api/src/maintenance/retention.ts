@@ -4,6 +4,7 @@ import { DAY_MS, purge, PURGE_ORDER } from '../content/trash.js'
 import { KIND } from '../content/repository.js'
 import { execute, select, selectOne } from '../db/tx.js'
 import type { PrivateStorage } from '../files/storage.js'
+import { expireExports } from '../data/row-requests.js'
 import { writeSystemAudit } from '../lib/audit.js'
 
 /**
@@ -16,6 +17,8 @@ export interface RetentionReport {
   revisions_removed: number
   files_removed: number
   uploads_removed: number
+  /** Approved files of detail rows past their seven days. */
+  exports_removed: number
   sessions_removed: number
   login_attempts_removed: number
   recovery_requests_removed: number
@@ -48,6 +51,7 @@ export async function runRetention(
     revisions_removed: 0,
     files_removed: 0,
     uploads_removed: 0,
+    exports_removed: 0,
     sessions_removed: 0,
     login_attempts_removed: 0,
     recovery_requests_removed: 0,
@@ -129,6 +133,7 @@ export async function runRetention(
     await storage.remove(file.storage_path)
   }
   if (!dryRun) report.uploads_removed = await storage.clearOldUploads(24, now.getTime())
+  if (!dryRun) report.exports_removed = await expireExports(pool, storage, now)
 
   // 4. Traces of people that are no longer needed.
   const sessions = before(KEEP.sessions)

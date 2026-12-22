@@ -14,16 +14,19 @@ import { useLocale } from '../i18n/use-locale'
 import { CardMessage } from './CardMessage'
 import { DataTable } from './DataTable'
 import { describeChart } from './describe'
+import { drawsRegions } from './geo'
 import { KpiView } from './KpiView'
-import { innerSize, type ChartInput } from './option'
-import { forTheme, MAX_COLORS, MemberColors, paletteColors } from './palette'
+import { MapSkeleton } from './MapSkeleton'
+import { colorKey, innerSize, type ChartInput } from './option'
+import { mainColor, MAX_COLORS, MemberColors, themed } from './palette'
 import { noFigures, noRows, withheldNotes } from './remarks'
 import { isTime, provinceFigures, shapeOf, type Member } from './shape'
-import { useChartTheme } from './theme'
+import { useCardTheme } from './theme'
 import { TileMap } from './TileMap'
 import { useChartWords } from './words'
 
 const EChart = lazy(() => import('./EChart'))
+const RegionMap = lazy(() => import('./RegionMap'))
 
 export interface ChartViewProps {
   type: ChartType
@@ -43,6 +46,8 @@ export interface ChartViewProps {
   busy?: boolean
   /** Key figures tell how much height their texts take; every other chart fits its box. */
   onNeed?: (height: number) => void
+  /** What a table needs to show every row (board/place.ts withRows decides). */
+  onRows?: (height: number) => void
 }
 
 const sameName = (id: string) => id
@@ -73,7 +78,8 @@ export function ChartView(props: ChartViewProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const words = useChartWords()
-  const theme = useChartTheme()
+  // A chart in a tinted card is drawn on that tint: rims, slice borders and the 3:1 of marks.
+  const theme = useCardTheme()
   const { ref, size } = useBoxSize()
   const fieldName = props.fieldName ?? sameName
 
@@ -87,11 +93,32 @@ export function ChartView(props: ChartViewProps) {
     () => shapeOf(result, locale, words, { fillTime: timed }),
     [result, locale, words, timed],
   )
-  const main = style.color
-    ? forTheme(style.color, theme.dark)
-    : (paletteColors(palette, theme.dark)[0] as string)
+  const main = themed(mainColor(style, palette), theme)
 
   const plain = asTable || type === 'TABLE'
+  const figureColors = result.measures.map((_, i) => {
+    const chosen = style.measure_colors?.[i]
+    return chosen ? themed(chosen, theme) : main
+  })
+  // The table of a chart repeats its colours, so each row can be found in the picture.
+  const key = useMemo(
+    () =>
+      asTable && type !== 'TABLE'
+        ? colorKey({
+            type,
+            result,
+            shape,
+            style,
+            palette,
+            theme,
+            words,
+            locale,
+            colors: colors as MemberColors,
+            fieldName,
+          })
+        : null,
+    [asTable, type, result, shape, style, palette, theme, words, locale, colors, fieldName],
+  )
   // A table still has its names, and a key figure writes a dash of its own.
   const hasSomething = type === 'KPI' || (plain && result.rows.length > 0)
   const nothing = noRows(result, t) ?? (hasSomething ? null : noFigures(result, t))
@@ -175,9 +202,11 @@ export function ChartView(props: ChartViewProps) {
             locale={locale}
             words={words}
             caption={title}
-            color={main}
+            colors={figureColors}
+            colorKey={key}
             onPick={onPick}
             selected={selected}
+            onNeed={type === 'TABLE' ? props.onRows : undefined}
           />
         ) : type === 'KPI' ? (
           <KpiView
@@ -192,6 +221,35 @@ export function ChartView(props: ChartViewProps) {
             height={size.height}
             onNeed={props.onNeed}
           />
+        ) : type === 'MAP' && drawsRegions(type, style) ? (
+          <ErrorBoundary
+            retryOn={result}
+            fallback={
+              <CardMessage
+                icon={ChartNoAxesColumn}
+                title={t('chart.broken')}
+                body={t('chart.brokenBody')}
+              />
+            }
+          >
+            <Suspense
+              fallback={<MapSkeleton width={size.width} height={size.height} theme={theme} />}
+            >
+              <RegionMap
+                result={result}
+                shape={shape}
+                palette={palette}
+                theme={theme}
+                locale={locale}
+                words={words}
+                width={size.width}
+                height={size.height}
+                label={describeChart({ t, title, type, result, shape, locale })}
+                onPick={onPick}
+                selected={selected}
+              />
+            </Suspense>
+          </ErrorBoundary>
         ) : type === 'MAP' ? (
           <TileMap
             result={result}

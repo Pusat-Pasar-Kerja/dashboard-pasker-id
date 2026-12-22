@@ -2,9 +2,13 @@ import { z } from 'zod'
 import type { IdString } from './api.js'
 import {
   AGGREGATIONS,
+  AUTO_GRAINS,
   DATE_GRAINS,
+  DIM_GRAINS,
   type Aggregation,
+  type ChartType,
   type DateGrain,
+  type DimGrain,
   type FieldType,
 } from './enums.js'
 import { NUMBER_STYLES, type NumberFormat } from './format.js'
@@ -21,6 +25,8 @@ export const numberFormatSchema = z
     decimals: z.number().int().min(0).max(6).optional(),
     prefix: z.string().max(12).optional(),
     suffix: z.string().max(12).optional(),
+    prefix_en: z.string().max(12).optional(),
+    suffix_en: z.string().max(12).optional(),
   })
   .strict()
 
@@ -30,12 +36,19 @@ export const memberSchema = z.string().max(500).nullable()
 export const dimSchema = z
   .object({
     field: idString,
-    grain: z.enum(DATE_GRAINS).optional(),
+    grain: z.enum(DIM_GRAINS).optional(),
     label: label.optional(),
     label_en: label.optional(),
   })
   .strict()
 export type QueryDim = z.infer<typeof dimSchema>
+
+/**
+ * Whether a click or a period names one of the grains a chart's category may show: AUTO shows
+ * months or years, depending on what is selected.
+ */
+export const grainFits = (dim: DimGrain | undefined, used: DateGrain | undefined): boolean =>
+  dim === 'AUTO' ? (AUTO_GRAINS as readonly string[]).includes(used ?? '') : dim === used
 
 export const CALCULATIONS = [
   'PERCENT_OF_TOTAL',
@@ -128,6 +141,19 @@ export const limitSchema = z
 
 export const QUERY_LIMITS = { dims: 4, measures: 12, filters: 30, rows: 5000 } as const
 
+/** Rows on one page of a chart's whole list ("Lihat Semua"), and the longest search. */
+export const WHOLE_LIST = { page: 50, search: 100 } as const
+
+/**
+ * Whether a chart offers its whole list ("Lihat Semua"): it keeps only its largest (or
+ * smallest) members, and its maker left the button on. A key figure and a map have no list.
+ */
+export const offersWholeList = (
+  type: ChartType,
+  query: { limit?: unknown },
+  style: { see_all?: boolean | undefined },
+): boolean => Boolean(query.limit) && style.see_all !== false && type !== 'KPI' && type !== 'MAP'
+
 export const querySchema = z
   .object({
     dims: z.array(dimSchema).max(QUERY_LIMITS.dims).default([]),
@@ -150,7 +176,10 @@ export interface ResultDim {
   label: string
   label_en: string | null
   type: FieldType
+  /** The grain the periods are in; for AUTO the one the engine chose. */
   grain: DateGrain | null
+  /** Set when the chart asked for AUTO: `grain` follows the selection. */
+  auto?: true
 }
 
 export interface ResultMeasure {
@@ -212,3 +241,26 @@ export interface QueryResult {
 }
 
 export const EMPTY_STAMP: DataStamp = { as_of: null, refreshed_at: null }
+
+/**
+ * One page of the whole list behind a chart that keeps only its largest members: the same
+ * groups and figures, ranked as the chart ranks them, and protected the same way.
+ */
+export interface ChartList {
+  dims: ResultDim[]
+  has_series: boolean
+  measures: ResultMeasure[]
+  /** `r` = place of the row's first member in the whole list, 1 = the chart's first. */
+  rows: (ResultRow & { r: number })[]
+  totals: (number | null)[]
+  /** Rows that fit the search; all rows without one. */
+  total: number
+  /** Members of the first dimension in the whole list, whatever the search. */
+  members: number
+  page: number
+  page_size: number
+  /** Groups of the whole list left out because too few people are in them. */
+  masked: number
+  source_rows: number
+  stamp: DataStamp
+}

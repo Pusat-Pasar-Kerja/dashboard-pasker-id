@@ -8,7 +8,10 @@ import type {
   QueryResult,
 } from '@dashboard/shared'
 import type { EChartsCoreOption } from './echarts'
+import { drawsRegions } from './geo'
+import { regionColors } from './map-colors'
 import {
+  chosenFigureColor,
   forTheme,
   inkOn,
   MAX_COLORS,
@@ -16,6 +19,7 @@ import {
   paletteColors,
   rampAt,
   rampColors,
+  themed,
   type MemberColors,
 } from './palette'
 import {
@@ -26,6 +30,7 @@ import {
   isTime,
   type Member,
   memberText,
+  ownFigureLabels,
   type Series,
   type Shape,
   showsLabels,
@@ -37,6 +42,7 @@ import {
   clip,
   figuresThatFit,
   fittingFigure,
+  shortFigure,
   spread,
   textWidth,
   wrap,
@@ -85,6 +91,13 @@ export interface Drawing {
 
 const isStacked = (style: ChartStyle) => style.stack === 'STACK' || style.stack === 'PERCENT'
 
+/**
+ * Pixels a chart may lack before it scrolls: two bars that need 90 px of an 88 px card are
+ * drawn a little tighter, which reads better than a scroll bar for 2 px.
+ */
+const SLACK = 6
+const fitsIn = (room: number, need: number) => (need <= room + SLACK ? room : need)
+
 /** A chart with more marks than its card can hold grows, and scrolls inside the card. */
 export function innerSize(
   input: Pick<ChartInput, 'type' | 'shape' | 'style' | 'theme'>,
@@ -97,20 +110,21 @@ export function innerSize(
     type === 'COMBO' || isStacked(style) ? 1 : Math.min(MAX_COLORS, shape.series.length)
   if (type === 'BAR_HORIZONTAL') {
     const row = Math.max(22, theme.size * 1.9, beside > 1 ? beside * 12 + 10 : 0)
-    return { width, height: Math.max(height, Math.round(n * row + 44)) }
+    return { width, height: fitsIn(height, Math.round(n * row + 44)) }
   }
   if (type === 'BAR' || type === 'COMBO') {
     const time = isTime(shape.dim)
     const needs = (least: number, each: number) =>
       Math.round(n * Math.max(least, beside * each + each - 2)) + 48
-    // A little less room per column is better than a chart whose last column is out of sight.
-    if (width >= (time ? needs(9, 5) : needs(26, 10))) return { width, height }
+    // A little less room per column is better than a chart whose last column is out of sight:
+    // ten columns still fit a phone's 266 px, their names leaning more steeply.
+    if (width + SLACK >= (time ? needs(9, 5) : needs(21, 10))) return { width, height }
     return { width: time ? needs(12, 7) : needs(34, 10), height }
   }
   if (type === 'HEATMAP') {
     return {
-      width: Math.max(width, n * 30 + 140),
-      height: Math.max(height, shape.series.length * 22 + 44),
+      width: fitsIn(width, n * 30 + 140),
+      height: fitsIn(height, shape.series.length * 22 + 44),
     }
   }
   return { width, height }
@@ -118,29 +132,42 @@ export function innerSize(
 
 // ---------------------------------------------------------------------------- shared parts
 
-function colorsFor(input: ChartInput, dimId: string | null, members: (Member | null)[]): string[] {
+/** What the colours of a chart depend on. */
+type ColorParts = Pick<ChartInput, 'theme' | 'style' | 'colors' | 'fieldName' | 'palette'>
+
+/** The colour an editor chose for this member in this chart, as the theme draws it. */
+const chosenFor = (input: ColorParts, member: Member | null | undefined): string | null => {
+  const chosen = member && !member.other ? input.style.colors?.[member.key ?? ''] : undefined
+  return chosen ? themed(chosen, input.theme) : null
+}
+
+function colorsFor(input: ColorParts, dimId: string | null, members: (Member | null)[]): string[] {
   const { theme, style, colors, fieldName } = input
   const palette = paletteColors(input.palette, theme.dark)
   if (members.every((m) => m === null)) {
+    // Figures side by side: the colour chosen for each, or the palette's in their order.
     return members.map((_, i) =>
-      members.length === 1 && style.color
-        ? forTheme(style.color, theme.dark)
-        : (palette[i % palette.length] as string),
+      themed(
+        chosenFigureColor(style, i, members.length) ?? (palette[i % palette.length] as string),
+        theme,
+      ),
     )
   }
   const field = dimId ? fieldName(dimId) : ''
   const out = members.map((member): string | null => {
     if (!member || member.other) return otherColor(theme.dark)
     const fixed = style.colors?.[member.key ?? '']
+    // A colour chosen here holds in this chart only, so the member takes no place of the page.
     if (fixed) return forTheme(fixed, theme.dark)
     return palette[colors.slot(field, member.key ?? '\u0000')] ?? null
   })
   // A late arrival takes a colour nobody in this chart is using.
   const free = palette.filter((color) => !out.includes(color))
-  return out.map((color) => color ?? free.shift() ?? otherColor(theme.dark))
+  return out.map((color) => themed(color ?? free.shift() ?? otherColor(theme.dark), theme))
 }
 
-const base = (input: ChartInput): EChartsCoreOption => ({
+/** What every drawing shares; the province map (region-map.ts) uses it too. */
+export const base = (input: Pick<ChartInput, 'still' | 'theme'>): EChartsCoreOption => ({
   animation: !input.still && input.theme.motion,
   animationDuration: 420,
   animationDurationUpdate: 320,
@@ -149,7 +176,10 @@ const base = (input: ChartInput): EChartsCoreOption => ({
   textStyle: { fontFamily: input.theme.font, fontSize: input.theme.size, color: input.theme.ink },
 })
 
-const tooltip = (input: ChartInput, extra: Record<string, unknown>) =>
+export const tooltip = (
+  input: Pick<ChartInput, 'still' | 'theme'>,
+  extra: Record<string, unknown>,
+) =>
   input.still
     ? { show: false }
     : {
@@ -337,7 +367,8 @@ function axisNames(input: ChartInput, members: Member[], band: number, horizonta
   return {
     interval: 0,
     lineHeight,
-    ...(leaning && { rotate: 38 }),
+    // In narrow columns a gentle slope would lay each name over the next.
+    ...(leaning && { rotate: band < 26 ? 60 : 38 }),
     formatter: (_: string, at: number) => names[at] ?? '',
   }
 }
@@ -368,6 +399,8 @@ function axisTip(
   series: Series[],
   colors: string[],
   percent: boolean,
+  /** Bars of one series in colours of their own: the colour of the bar under the pointer. */
+  barColors: (string | null)[] | null,
 ) {
   return (points: { dataIndex: number }[]) => {
     const index = points[0]?.dataIndex ?? 0
@@ -381,13 +414,31 @@ function axisTip(
             ? ` (${figure(value / total, { style: 'PERCENT' }, input.locale)})`
             : ''
         return {
-          color: series.length > 1 ? colors[i] : undefined,
+          color: barColors
+            ? (barColors[index] ?? colors[i])
+            : series.length > 1
+              ? colors[i]
+              : undefined,
           value: figure(value, s.format, input.locale) + share,
           label: s.label,
         }
       }),
     )
   }
+}
+
+/**
+ * A single series of bars may give its categories colours of their own; the others keep the
+ * colour of the series. Null when no category has one, so the chart stays in one colour.
+ */
+function barColorsOf(
+  input: ColorParts & Pick<ChartInput, 'type'>,
+  shape: Shape,
+): (string | null)[] | null {
+  const bars = input.type === 'BAR' || input.type === 'BAR_HORIZONTAL'
+  if (!bars || shape.seriesDim || shape.series.length !== 1) return null
+  const colors = shape.members.map((member) => chosenFor(input, member))
+  return colors.some((color) => color !== null) ? colors : null
 }
 
 /** The last figure of a line, and where it stands. */
@@ -411,6 +462,7 @@ function cartesian(input: ChartInput): Drawing {
     shape.seriesDim?.field ?? null,
     series.map((s) => s.member),
   )
+  const barColors = barColorsOf(input, shape)
   const stacked = !combo && series.length > 1 && isStacked(style)
   const percent = stacked && style.stack === 'PERCENT'
   const isBar = (i: number) =>
@@ -419,12 +471,17 @@ function cartesian(input: ChartInput): Drawing {
   const barCount = series.filter((_, i) => isBar(i)).length
 
   const withLabels = showsLabels(type, style)
+  // Of several figures, each may show or hide its values by itself; null follows the chart.
+  const perFigure = { measures: result.measures, series: shape.seriesDim }
+  const own = (i: number): boolean | null =>
+    ownFigureLabels(type, style, perFigure, series[i]?.measure ?? -1)
   const size = theme.size
   const count = Math.max(1, members.length)
   // A figure on every bar, all spelled alike, or on none of them.
-  const barSeries = barCount === 1 && !stacked ? series.find((_, i) => isBar(i)) : undefined
+  const barAt = barCount === 1 && !stacked ? series.findIndex((_, i) => isBar(i)) : -1
+  const barSeries = barAt >= 0 && own(barAt) !== false ? series[barAt] : undefined
   const barTexts =
-    withLabels && barSeries
+    (withLabels || own(barAt) === true) && barSeries
       ? figuresThatFit(
           barSeries.values,
           barSeries.format,
@@ -481,7 +538,8 @@ function cartesian(input: ChartInput): Drawing {
       const figures = drawnFigures[i] as (number | null)[]
       const at = figures.findLastIndex((value) => value !== null)
       const value = figures[at]
-      if (isBar(i) || value === null || value === undefined) return
+      // A figure that chose for itself is written as it chose, below.
+      if (isBar(i) || own(i) !== null || value === null || value === undefined) return
       const there = drawnFigures.flatMap((list) => list[at] ?? [])
       const text = fittingFigure(value, s.format, locale, 90, size, theme.font)
       const reached = stacked
@@ -511,6 +569,43 @@ function cartesian(input: ChartInput): Drawing {
     })
   }
 
+  // Bars whose maker asked for their figures where the chart would not write them by itself:
+  // beside or above every bar, or inside the parts of a stack.
+  const asked = new Map<number, string[]>()
+  series.forEach((s, i) => {
+    if (!isBar(i) || own(i) !== true || s === barSeries) return
+    const room = stacked
+      ? horizontal
+        ? input.width
+        : barSize - 4
+      : horizontal
+        ? input.width * 0.32 - 12
+        : band / Math.max(1, barCount) - 4
+    asked.set(
+      i,
+      figuresThatFit(s.values, s.format, locale, room, size, theme.font) ??
+        s.values.map((value) => (value === null ? '' : shortFigure(value, s.format, locale, 0))),
+    )
+  })
+  const span = Math.max(1e-9, scale.to - scale.from)
+  /** A figure inside a part of a stack only where that part is large enough to hold it. */
+  const fitsInside = (share: number, text: string) => {
+    const length = (Math.abs(share) / span) * (horizontal ? input.width * 0.55 : plot)
+    return horizontal
+      ? length >= textWidth(text, size, theme.font, 600) + 8 && barSize >= size * 1.2
+      : length >= size * 1.4 && textWidth(text, size, theme.font, 600) <= barSize - 2
+  }
+
+  // A line runs above the bars and through their figures. Those figures then ride on a quiet
+  // series of their own above every line, with a rim in the colour of the card; a line's own
+  // figures get the same rim where they stand on a bar.
+  const linesRun = barCount > 0 && series.some((_, i) => !isBar(i))
+  const lifted = linesRun && barSeries !== undefined && barTexts !== null ? barSeries : undefined
+  const rim = { textBorderColor: theme.surface, textBorderWidth: 3 }
+  // Without bars a line runs from edge to edge, so a figure centred over its last point needs
+  // half its width beside the plot.
+  let lastHalf = 0
+
   const drawn = series.map((s, i) => {
     const figures = drawnFigures[i] as (number | null)[]
     const common = {
@@ -524,6 +619,8 @@ function cartesian(input: ChartInput): Drawing {
       blur: { itemStyle: { opacity: 0.35 }, lineStyle: { opacity: 0.35 } },
     }
     if (isBar(i)) {
+      const texts = s === lifted ? null : s === barSeries ? barTexts : (asked.get(i) ?? null)
+      const inside = stacked && texts !== null
       return {
         ...common,
         type: 'bar',
@@ -535,36 +632,48 @@ function cartesian(input: ChartInput): Drawing {
           ? { borderColor: theme.surface, borderWidth: 1 }
           : { borderRadius: radius(horizontal, false, barSize) },
         label: {
-          show: barTexts !== null,
-          color: theme.ink,
+          show: texts !== null,
+          color: inside ? inkOn(colors[i] ?? theme.ink) : theme.ink,
           fontSize: size,
           fontWeight: 600,
           distance: 5,
-          position: horizontal ? 'right' : 'top',
+          position: inside ? 'inside' : horizontal ? 'right' : 'top',
         },
+        ...(asked.has(i) && { labelLayout: { hideOverlap: true } }),
         data: figures.map((value, at) => ({
           value,
           itemStyle: {
+            ...(barColors?.[at] ? { color: barColors[at] } : {}),
             opacity: dimmed(input, members[at]) ? 0.3 : 1,
             ...(!stacked &&
               (value ?? 0) < 0 && { borderRadius: radius(horizontal, true, barSize) }),
           },
-          ...(barTexts &&
-            value !== null && {
-              label: {
-                formatter: barTexts[at],
-                ...(value < 0 && { position: horizontal ? 'left' : 'bottom' }),
-              },
-            }),
+          ...(texts &&
+            value !== null &&
+            (inside && !fitsInside(value, texts[at] ?? '')
+              ? { label: { show: false } }
+              : {
+                  label: {
+                    formatter: texts[at],
+                    ...(value < 0 && !inside && { position: horizontal ? 'left' : 'bottom' }),
+                  },
+                })),
         })),
       }
     }
     const known = figures.filter((value) => value !== null).length
     const last = figures.findLastIndex((value) => value !== null)
-    const alone = series.length === 1 && withLabels
+    // A line that asked for its figures gets them as a line alone does.
+    const asks = own(i) === true
+    const alone = (series.length === 1 && withLabels) || asks
     // Few points: a figure on each. Many: only where the line ends.
     const everyPoint = alone && known <= 14 && band >= 34
     const ending = endings.get(i)
+    const lastFigure = figures[members.length - 1]
+    if (everyPoint && barCount === 0 && lastFigure !== null && lastFigure !== undefined) {
+      const text = fittingFigure(lastFigure, s.format, locale, band - 4, size, theme.font)
+      lastHalf = Math.max(lastHalf, Math.ceil(textWidth(text, size, theme.font, 600) / 2) + 4)
+    }
     return {
       ...common,
       type: 'line',
@@ -583,8 +692,9 @@ function cartesian(input: ChartInput): Drawing {
         fontSize: size,
         fontWeight: 600,
         position: 'top',
+        ...(asks && barCount > 0 && rim),
       },
-      labelLayout: { hideOverlap: everyPoint, dy: ending?.shift ?? 0 },
+      labelLayout: { hideOverlap: everyPoint || asks, dy: ending?.shift ?? 0 },
       data: figures.map((value, at) => ({
         value,
         itemStyle: { opacity: dimmed(input, members[at]) ? 0.35 : 1 },
@@ -615,9 +725,46 @@ function cartesian(input: ChartInput): Drawing {
       })),
     }
   })
+  const liftedAt = lifted ? series.indexOf(lifted) : -1
+  // Same name as its bars, so the legend hides both at once; no tooltip, clicks or fading.
+  const above = (lifted && barTexts ? [lifted] : []).map((s) => ({
+    id: `${s.id}:figures`,
+    name: s.label,
+    type: 'scatter',
+    silent: true,
+    z: 4,
+    symbolSize: 0,
+    ...(hasRight && { yAxisIndex: onRight(liftedAt) ? 1 : 0 }),
+    tooltip: { show: false },
+    emphasis: { disabled: true },
+    blur: { label: { opacity: 1 } },
+    label: {
+      show: true,
+      color: theme.ink,
+      fontSize: size,
+      fontWeight: 600,
+      distance: 5,
+      position: 'top',
+      ...rim,
+    },
+    labelLayout: { hideOverlap: true },
+    data: (drawnFigures[liftedAt] ?? []).map((value, at) =>
+      value === null
+        ? { value }
+        : {
+            value,
+            // Faded with its bar, as a bar's own figure would be.
+            itemStyle: { opacity: dimmed(input, members[at]) ? 0.3 : 1 },
+            label: {
+              formatter: barTexts?.[at],
+              ...(value < 0 && { position: 'bottom' }),
+            },
+          },
+    ),
+  }))
 
   const beside = horizontal
-    ? (barTexts ?? [])
+    ? [...(barTexts ?? []), ...(stacked ? [] : [...asked.values()].flat())]
     : [...endings.values()].flatMap((e) => (e.place === 'margin' ? e.text : []))
   const longest = Math.max(0, ...beside.map((text) => textWidth(text, size, theme.font, 600)))
   const categories = {
@@ -662,7 +809,8 @@ function cartesian(input: ChartInput): Drawing {
     splitLine: { show: false },
     position: 'right',
   }
-  const right = longest > 0 ? longest + 16 : hasRight ? 0 : 10
+  const right =
+    longest > 0 ? Math.max(longest + 16, lastHalf) : hasRight ? 0 : Math.max(10, lastHalf)
 
   return {
     option: {
@@ -682,11 +830,11 @@ function cartesian(input: ChartInput): Drawing {
           },
           lineStyle: { color: theme.axis, width: 1 },
         },
-        formatter: axisTip(input, members, series, colors, percent),
+        formatter: axisTip(input, members, series, colors, percent, barColors),
       }),
       xAxis: horizontal ? main : categories,
       yAxis: horizontal ? categories : hasRight ? [main, second] : main,
-      series: drawn,
+      series: [...drawn, ...above],
     },
     pick: shape.dim ? (horizontal ? 'y' : 'x') : null,
     members,
@@ -721,10 +869,14 @@ function donut(input: ChartInput): Drawing {
   const percentOf = (value: number | null) =>
     figure(total > 0 ? (value ?? 0) / total : 0, { style: 'PERCENT' }, locale)
 
-  // Ring and list side by side where the card is wide, below each other where it is tall.
+  // Ring and list side by side where the card is wide, below each other where it is tall,
+  // and below as well where the names beside the ring would be cut to a stub ("Tidak…").
   const size = theme.size
   const withList = style.legend !== 'NONE'
-  const beside = withList && width >= height * 1.2 && width >= 250
+  const longest = Math.max(0, ...shown.map((s) => textWidth(s.member.label, size, theme.font)))
+  const roomBeside = width - Math.max(60, Math.min(height - 12, width * 0.46)) - 100
+  const beside =
+    withList && width >= height * 1.2 && width >= 250 && roomBeside >= Math.min(longest, 90)
   const listHeight = withList && !beside ? Math.min(height * 0.48, shown.length * (size + 11)) : 0
   const diameter = Math.max(
     60,
@@ -847,6 +999,17 @@ function donut(input: ChartInput): Drawing {
   }
 }
 
+/** The boxes of a tree map, largest first; empty ones take no room. */
+export const treeOrder = (shape: Shape) =>
+  shape.members
+    .map((member, index) => ({
+      member,
+      index,
+      value: shape.series.reduce((sum, s) => sum + (s.values[index] ?? 0), 0),
+    }))
+    .filter((entry) => entry.value > 0)
+    .sort((a, b) => b.value - a.value)
+
 /**
  * One box per member, sized by its figure. With a second category every member is a framed
  * group under its own name, so nobody has to learn the colours.
@@ -856,14 +1019,7 @@ function treemap(input: ChartInput): Drawing {
   const measure = result.measures[0]
   const format = measure?.format ?? {}
   const valueName = (measure && dimLabel(measure, locale)) || words.rows
-  const order = shape.members
-    .map((member, index) => ({
-      member,
-      index,
-      value: shape.series.reduce((sum, s) => sum + (s.values[index] ?? 0), 0),
-    }))
-    .filter((entry) => entry.value > 0)
-    .sort((a, b) => b.value - a.value)
+  const order = treeOrder(shape)
   const colors = colorsFor(
     input,
     shape.dim?.field ?? null,
@@ -880,7 +1036,9 @@ function treemap(input: ChartInput): Drawing {
   )
   order.forEach((entry, row) => {
     const box = all[row] as TreeBox
-    const color = colors[row] ?? otherColor(theme.dark)
+    // Past the eighth box only a colour chosen for it stands out from the grey.
+    const color =
+      colors[row] ?? chosenFor(input, entry.member) ?? themed(otherColor(theme.dark), theme)
     if (!nested) {
       tiles.push({ ...box, row, name: entry.member.label, value: entry.value, color })
       return
@@ -1081,21 +1239,9 @@ function heatmap(input: ChartInput): Drawing {
   }
 }
 
-function scatter(input: ChartInput): Drawing {
-  const { theme, locale, result, words, style } = input
-  const dim = result.has_series && result.dims.length < 2 ? null : (result.dims[0] ?? null)
+/** Points of a scatter chart per member of the split (one group without a split). */
+function scatterGroups(result: QueryResult, locale: Locale, words: ChartWords) {
   const seriesDim = result.has_series ? result.dims[result.dims.length - 1] : undefined
-  const [across, up, sized] = result.measures
-  const members: Member[] = result.rows.map((row) => ({
-    key: row.d[0] ?? null,
-    other: Boolean(row.o),
-    label: row.o
-      ? words.other
-      : dim
-        ? memberText(dim, row.d[0] ?? null, locale, words)
-        : words.total,
-  }))
-  const largest = result.rows.reduce((max, row) => Math.max(max, Math.abs(row.m[2] ?? 0)), 1e-9)
   const groups = new Map<string | null, { member: Member | null; rows: number[] }>()
   result.rows.forEach((row, at) => {
     if ((row.m[0] ?? null) === null || (row.m[1] ?? null) === null) return
@@ -1112,7 +1258,26 @@ function scatter(input: ChartInput): Drawing {
     }
     group.rows.push(at)
   })
-  const list = [...groups.values()].slice(0, MAX_COLORS)
+  return [...groups.values()]
+}
+
+function scatter(input: ChartInput): Drawing {
+  const { theme, locale, result, words, style } = input
+  const dim = result.has_series && result.dims.length < 2 ? null : (result.dims[0] ?? null)
+  const seriesDim = result.has_series ? result.dims[result.dims.length - 1] : undefined
+  const [across, up, sized] = result.measures
+  const members: Member[] = result.rows.map((row) => ({
+    key: row.d[0] ?? null,
+    other: Boolean(row.o),
+    label: row.o
+      ? words.other
+      : dim
+        ? memberText(dim, row.d[0] ?? null, locale, words)
+        : words.total,
+  }))
+  const largest = result.rows.reduce((max, row) => Math.max(max, Math.abs(row.m[2] ?? 0)), 1e-9)
+  const groups = scatterGroups(result, locale, words)
+  const list = groups.slice(0, MAX_COLORS)
   const colors = colorsFor(
     input,
     seriesDim?.field ?? null,
@@ -1138,13 +1303,23 @@ function scatter(input: ChartInput): Drawing {
         'circle',
       ),
       tooltip: tooltip(input, {
-        formatter: ({ data }: { data: { row: number } }) => {
+        formatter: ({ data, seriesIndex }: { data: { row: number }; seriesIndex: number }) => {
           const row = result.rows[data.row]
+          // With several groups the dot says which group the point belongs to.
+          const color = list.length > 1 ? colors[seriesIndex] : undefined
           return row
             ? tipElement(
                 members[data.row]?.label ?? '',
                 [across, up, sized].flatMap((m, i) =>
-                  m ? [{ value: figure(row.m[i], m.format, locale), label: nameOf(m) }] : [],
+                  m
+                    ? [
+                        {
+                          ...(i === 0 && color ? { color } : {}),
+                          value: figure(row.m[i], m.format, locale),
+                          label: nameOf(m),
+                        },
+                      ]
+                    : [],
                 ),
               )
             : ''
@@ -1184,7 +1359,122 @@ function scatter(input: ChartInput): Drawing {
     },
     pick: dim ? 'item' : null,
     members,
-    left: groups.size - list.length,
+    left: groups.length - list.length,
+  }
+}
+
+/** The colours the table of a chart repeats, so a row can be found in the picture. */
+export type ColorKey =
+  | {
+      kind: 'members'
+      /** Place of the coloured column among the categories of the answer. */
+      dim: number
+      /** Colour per member; null for a member that is not in the picture. */
+      colors: ReadonlyMap<string | null, string | null>
+      /** Members inside "Lainnya", and the row "Lainnya" itself; null when they are not drawn. */
+      other: string | null
+    }
+  | { kind: 'figures'; colors: string[] }
+
+/** Null when the chart has one colour, or none that stands for a row (heat map, map of squares). */
+export function colorKey(
+  input: ColorParts & Pick<ChartInput, 'type' | 'result' | 'shape' | 'words' | 'locale'>,
+): ColorKey | null {
+  const { type, result, words, theme } = input
+  const additive = result.measures[0]?.additive ?? false
+  const grey = themed(otherColor(theme.dark), theme)
+  const members = (
+    dim: number,
+    list: (Member | null)[],
+    colors: (string | null)[],
+    other: string | null,
+  ): ColorKey => ({
+    kind: 'members',
+    dim,
+    colors: new Map(
+      list.flatMap((member, i) =>
+        member && !member.other ? [[member.key, colors[i] ?? null] as const] : [],
+      ),
+    ),
+    other,
+  })
+  switch (type) {
+    case 'BAR':
+    case 'BAR_HORIZONTAL':
+    case 'LINE':
+    case 'AREA':
+    case 'COMBO': {
+      const { shape } = foldSeries(input.shape, MAX_COLORS, additive, words)
+      const list = shape.series.map((s) => s.member)
+      const colors = colorsFor(input, shape.seriesDim?.field ?? null, list)
+      if (shape.seriesDim) {
+        const folded = list.some((member) => member?.other)
+        return members(result.dims.length - 1, list, colors, folded ? grey : null)
+      }
+      if (shape.series.length > 1) return { kind: 'figures', colors }
+      const bars = barColorsOf(input, shape)
+      const main = colors[0] ?? grey
+      return bars
+        ? members(
+            0,
+            shape.members,
+            bars.map((color) => color ?? main),
+            main,
+          )
+        : null
+    }
+    case 'DONUT': {
+      const { slices } = slicesOf(input.shape, MAX_COLORS, additive, words)
+      const shown = slices.filter((slice) => (slice.value ?? 0) > 0).map((slice) => slice.member)
+      const colors = colorsFor(input, input.shape.dim?.field ?? null, shown)
+      const slice = new Map(shown.map((member, i) => [member, colors[i] ?? null]))
+      const kept = new Set(slices.map((part) => part.member))
+      const folded = shown.some((member) => member.other) ? grey : null
+      const list = input.shape.members
+      // A member that is no slice of its own is inside "Lainnya", unless it was left out.
+      const all = list.map((member) => slice.get(member) ?? (kept.has(member) ? null : folded))
+      return members(0, list, all, folded)
+    }
+    case 'TREEMAP': {
+      const order = treeOrder(input.shape)
+      const colors = colorsFor(
+        input,
+        input.shape.dim?.field ?? null,
+        order.slice(0, MAX_COLORS).map((entry) => entry.member),
+      )
+      const boxes = new Map(
+        order.map((entry, i) => [entry.index, colors[i] ?? chosenFor(input, entry.member) ?? grey]),
+      )
+      const list = input.shape.members
+      return members(
+        0,
+        list,
+        list.map((_, i) => boxes.get(i) ?? null),
+        grey,
+      )
+    }
+    case 'SCATTER': {
+      if (!result.has_series) return null
+      const list = scatterGroups(result, input.locale, words)
+        .slice(0, MAX_COLORS)
+        .map((group) => group.member)
+      const field = result.dims[result.dims.length - 1]?.field ?? null
+      return members(result.dims.length - 1, list, colorsFor(input, field, list), null)
+    }
+    case 'MAP': {
+      // The real map has no names on it: the table tells which class each province is in.
+      if (!drawsRegions(type, input.style)) return null
+      const colors = regionColors(input.shape, input.palette, theme)
+      const list = input.shape.members
+      return members(
+        0,
+        list,
+        list.map((member) => colors.get(member.key) ?? null),
+        null,
+      )
+    }
+    default:
+      return null
   }
 }
 

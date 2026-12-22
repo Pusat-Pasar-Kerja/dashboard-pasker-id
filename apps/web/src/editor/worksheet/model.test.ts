@@ -5,9 +5,16 @@ import {
   completeQuery,
   emptyDraft,
   fitQuery,
+  isKeyField,
   maySplit,
+  measureOf,
   missingIn,
   mostMeasures,
+  replaceDim,
+  replaceMeasure,
+  replaceSeries,
+  retype,
+  startDims,
   startFor,
   toInput,
 } from './model'
@@ -37,6 +44,7 @@ const schema = (...fields: BundleField[]): DatasetSchemaDto => ({
   related: [],
   is_people: false,
   min_cell_size: 0,
+  exact_people: false,
   stamp: { as_of: null, refreshed_at: null },
 })
 const query = (more: Partial<ChartQuery>): ChartQuery => ({
@@ -117,6 +125,151 @@ describe('the first picture', () => {
       query: { dims: [{ field: '1', grain: 'MONTH' }], measures: [{ field: null, agg: 'COUNT' }] },
     })
     expect(startFor(schema()).chart_type).toBe('KPI')
+  })
+})
+
+/** Vacancies the way they come in: keys first, then dates and names. */
+const vacancies = schema(
+  field('1', { key: 'id_lowongan', label: 'ID Lowongan', type: 'INTEGER' }),
+  field('2', { key: 'kode_kbli', label: 'Kode KBLI' }),
+  field('3', { key: 'tanggal_tayang', label: 'Tanggal Tayang', type: 'DATE' }),
+  field('4', { key: 'nama_jabatan', label: 'Nama Jabatan' }),
+  field('5', { key: 'provinsi', label: 'Provinsi', label_en: 'Province' }),
+  field('6', {
+    key: 'jumlah',
+    label: 'Jumlah Lowongan',
+    type: 'INTEGER',
+    role: 'MEASURE',
+    aggregation: 'SUM',
+  }),
+)
+const DAY = { field: '3', grain: 'MONTH' }
+
+describe('the first columns of a chart', () => {
+  it('tell keys from names', () => {
+    const isKey = (key: string, label: string, label_en: string | null = null) =>
+      isKeyField(field('1', { key, label, label_en }))
+    expect(isKey('id_lowongan', 'ID Lowongan')).toBe(true)
+    expect(isKey('id_pemberi_kerja', 'ID Pemberi Kerja')).toBe(true)
+    expect(isKey('kode_kbli', 'Kode KBLI')).toBe(true)
+    expect(isKey('no_urut', 'No. Urut')).toBe(true)
+    expect(isKey('nomor', 'Nomor Lowongan')).toBe(true)
+    expect(isKey('nik', 'NIK')).toBe(true)
+    expect(isKey('provinsi_id', 'Provinsi')).toBe(true)
+    expect(isKey('kolom_9', 'Kolom 9', 'Vacancy ID')).toBe(true)
+    expect(isKey('provinsi', 'Provinsi', 'Province')).toBe(false)
+    expect(isKey('kondisi_fisik', 'Kondisi Fisik')).toBe(false)
+    expect(isKey('identitas', 'Identitas Perusahaan')).toBe(false)
+    expect(isKey('nomenklatur', 'Nomenklatur Jabatan')).toBe(false)
+  })
+
+  it('start lines and periods with a date, and the rest with a name', () => {
+    expect(startFor(vacancies)).toMatchObject({
+      chart_type: 'BAR_HORIZONTAL',
+      query: { dims: [{ field: '4' }], measures: [{ field: '6', agg: 'SUM' }] },
+    })
+    for (const type of ['LINE', 'AREA', 'KPI'] as const) {
+      expect(startDims(type, vacancies), type).toEqual([DAY])
+    }
+    for (const type of ['BAR', 'DONUT', 'TREEMAP', 'TABLE', 'COMBO'] as const) {
+      expect(startDims(type, vacancies), type).toEqual([{ field: '4' }])
+    }
+    expect(startDims('MAP', vacancies)).toEqual([{ field: '5' }])
+    // Without a name, a line through time; without a date, a period stays empty.
+    const keysAndDates = schema(
+      vacancies.fields['1'] as BundleField,
+      vacancies.fields['3'] as BundleField,
+    )
+    expect(startFor(keysAndDates).chart_type).toBe('LINE')
+    expect(startDims('BAR', keysAndDates)).toEqual([DAY])
+    expect(startDims('KPI', schema(vacancies.fields['4'] as BundleField))).toEqual([])
+  })
+
+  it('change along with the kind of chart until somebody chooses them', () => {
+    const start = startFor(vacancies).query
+    const line = retype(vacancies, 'BAR_HORIZONTAL', 'LINE', start)
+    expect(line.dims).toEqual([DAY])
+    expect(line.sort).toMatchObject({ by: 'LABEL', dir: 'ASC' })
+    expect(line.limit ?? null).toBeNull()
+    const back = retype(vacancies, 'LINE', 'BAR', line)
+    expect(back.dims).toEqual([{ field: '4' }])
+    expect(back).toMatchObject({ sort: { by: 'VALUE', dir: 'DESC' }, limit: { count: 10 } })
+    expect(retype(vacancies, 'BAR', 'KPI', back).dims).toEqual([DAY])
+    // A column somebody chose stays.
+    const chosen = { ...start, dims: [{ field: '5' }] }
+    expect(retype(vacancies, 'BAR_HORIZONTAL', 'LINE', chosen).dims).toEqual([{ field: '5' }])
+    expect(querySchema.safeParse(line).success).toBe(true)
+    expect(querySchema.safeParse(back).success).toBe(true)
+  })
+})
+
+describe('changing a column in its place', () => {
+  const name = vacancies.fields['4'] as BundleField
+  const province = vacancies.fields['5'] as BundleField
+  const day = vacancies.fields['3'] as BundleField
+
+  it('keeps the order of a category of the same kind, and orders another kind its own way', () => {
+    const ranked = query({
+      dims: [{ field: '4' }, { field: '1' }],
+      measures: [{ field: '6', agg: 'SUM' }],
+      sort: { by: 'VALUE', dir: 'ASC', measure: 0 },
+    })
+    const same = replaceDim('TABLE', ranked, 0, province, name)
+    expect(same.dims).toEqual([{ field: '5' }, { field: '1' }])
+    expect(same.sort).toEqual(ranked.sort)
+    const dated = replaceDim('BAR', ranked, 0, day, name)
+    expect(dated.dims[0]).toEqual(DAY)
+    expect(dated.sort).toMatchObject({ by: 'LABEL', dir: 'ASC' })
+    // The second place leaves the order alone.
+    expect(replaceDim('TABLE', ranked, 1, province, undefined).sort).toEqual(ranked.sort)
+  })
+
+  it('forgets an order of the old members when the colours change', () => {
+    const split = query({
+      series: { field: '4' },
+      series_sort: { by: 'CUSTOM', dir: 'ASC', order: ['Operator'] },
+    } as Partial<ChartQuery>)
+    const next = replaceSeries(split, province)
+    expect(next.series).toEqual({ field: '5' })
+    expect(next.series_sort).toBeUndefined()
+  })
+
+  it('keeps how a figure is shown, but not the name of the old one', () => {
+    const shown = query({
+      measures: [
+        {
+          field: '6',
+          agg: 'SUM',
+          label: 'Lowongan',
+          label_en: 'Vacancies',
+          format: { decimals: 1 },
+          calc: 'PERCENT_OF_TOTAL',
+          axis: 'RIGHT',
+          mark: 'LINE',
+        },
+      ],
+    })
+    const next = replaceMeasure(shown, 0, vacancies.fields['1'] as BundleField)
+    expect(next.measures).toEqual([
+      { field: '1', agg: 'COUNT_DISTINCT', calc: 'PERCENT_OF_TOTAL', axis: 'RIGHT', mark: 'LINE' },
+    ])
+    expect(replaceMeasure(shown, 0, null).measures[0]).toMatchObject({ field: null, agg: 'COUNT' })
+  })
+})
+
+describe('counting', () => {
+  it('counts the different values of a category written in numbers, never adds them up', () => {
+    const employer = field('1', {
+      key: 'id_pemberi_kerja',
+      label: 'ID Pemberi Kerja',
+      type: 'INTEGER',
+    })
+    expect(measureOf(employer)).toEqual({ field: '1', agg: 'COUNT_DISTINCT' })
+    expect(measureOf({ ...employer, aggregation: 'SUM' }).agg).toBe('COUNT_DISTINCT')
+    expect(measureOf(vacancies.fields['6'] as BundleField)).toEqual({ field: '6', agg: 'SUM' })
+    const rate = field('7', { type: 'DECIMAL', role: 'MEASURE', aggregation: 'AVG' })
+    expect(measureOf(rate).agg).toBe('AVG')
+    expect(measureOf(null)).toEqual({ field: null, agg: 'COUNT' })
   })
 })
 

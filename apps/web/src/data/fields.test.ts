@@ -64,6 +64,8 @@ describe('a formula', () => {
     const known = [
       total({ field_key: 'kolom', data_type: 'DECIMAL' }),
       total({ field_key: 'column', data_type: 'DECIMAL' }),
+      total({ field_key: 'bobot', data_type: 'INTEGER' }),
+      total({ field_key: 'weight', data_type: 'INTEGER' }),
       ...['tanggal', 'mulai', 'selesai', 'date', 'start', 'end'].map((key) =>
         field({ field_key: key, data_type: 'DATE' }),
       ),

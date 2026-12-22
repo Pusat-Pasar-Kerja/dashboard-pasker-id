@@ -15,23 +15,52 @@ import type { FormulaNode } from './formula.js'
 import { idString, memberSchema, type ChartQuery } from './query.js'
 
 /** Colour families. Every one is checked for contrast on light and dark backgrounds. */
-export const PALETTES = ['PASKER', 'OCEAN', 'TEAL', 'NAVY', 'SUNRISE', 'GREEN'] as const
+export const PALETTES = ['PASKER', 'OCEAN', 'TEAL', 'NAVY', 'SUNRISE', 'GREEN', 'PURPLE'] as const
 export type PaletteName = (typeof PALETTES)[number]
+
+/** Cards of a dashboard: white, or softly tinted with the first colour of the palette. */
+export const CARD_LOOKS = ['PLAIN', 'TINTED'] as const
+export type CardLook = (typeof CARD_LOOKS)[number]
 
 const text = (max: number) => z.string().trim().max(max)
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 /** Stable name of a page, item or slide inside its dashboard; references use it. */
 export const keySchema = z.string().regex(/^[a-z0-9-]{1,40}$/)
 
+/** Colours an editor may pick for the members of one chart; a style stays small. */
+export const MOST_MEMBER_COLORS = 100
+
+/** How a province map is drawn: real borders, or one equal square per province. */
+export const MAP_SHAPES = ['REGIONS', 'TILES'] as const
+export type MapShape = (typeof MAP_SHAPES)[number]
+
 /** How one chart looks. Everything is optional: left out = the house style. */
 export const chartStyleSchema = z
   .object({
     palette: z.enum(PALETTES).optional(),
-    /** One colour for a single series. */
+    /** One colour for a single series: every bar, the line, the dots. */
     color: hex.optional(),
-    /** Fixed colours per member, so "Laki-laki" keeps its colour everywhere. */
-    colors: z.record(z.string().max(200), hex).optional(),
+    /**
+     * Colours per member, in this chart only: a category, a slice, a box, or a member of the
+     * split. Members without one follow the palette, and keep that colour on the whole page.
+     */
+    colors: z
+      .record(z.string().max(500), hex)
+      .refine((colors) => Object.keys(colors).length <= MOST_MEMBER_COLORS, 'Too many colours')
+      .optional(),
+    /** Colours of the figures side by side, in their order; null keeps the palette's. */
+    measure_colors: z.array(hex.nullable()).max(12).optional(),
     labels: z.boolean().optional(),
+    /**
+     * Figures on the marks, per figure side by side (bars with a line, several bars or lines),
+     * in their order; null follows `labels`. A chart of one figure has only `labels`.
+     */
+    measure_labels: z.array(z.boolean().nullable()).max(12).optional(),
+    /**
+     * "Lihat Semua" under a chart that keeps only its largest members: the whole list in a
+     * table. Left out = on whenever the list was cut.
+     */
+    see_all: z.boolean().optional(),
     legend: z.enum(['AUTO', 'TOP', 'BOTTOM', 'NONE']).optional(),
     stack: z.enum(['NONE', 'STACK', 'PERCENT']).optional(),
     smooth: z.boolean().optional(),
@@ -68,6 +97,8 @@ export const chartStyleSchema = z
       .object({ center: z.enum(['TOTAL', 'NONE']).optional(), pie: z.boolean().optional() })
       .strict()
       .optional(),
+    /** Left out = REGIONS: charts saved before the choice existed get the real map. */
+    map_shape: z.enum(MAP_SHAPES).optional(),
   })
   .strict()
 export type ChartStyle = z.infer<typeof chartStyleSchema>
@@ -130,6 +161,11 @@ export const itemConfigSchema = z
     text_en: text(5000).optional(),
     align: z.enum(['LEFT', 'CENTER', 'RIGHT']).optional(),
     tone: z.enum(['PLAIN', 'SOFT', 'BRAND']).optional(),
+    /**
+     * Framed things (chart, filter, table, soft text): the colour of this card's tint, so cards
+     * can form sections. Null or left out follows the dashboard ("Warna Kartu").
+     */
+    tint: hex.nullable().optional(),
     /** Picture. */
     alt: text(300).optional(),
     alt_en: text(300).optional(),
@@ -143,6 +179,11 @@ export const itemConfigSchema = z
       .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), 'Not a web address')
       .optional(),
     page: keySchema.optional(),
+    /** Detail rows: the dataset and the columns shown, in order (none = every shown column). */
+    dataset: idString.optional(),
+    columns: z.array(idString).max(60).optional(),
+    /** Visitors of the public page see the rows too; never for rows about people. */
+    public_rows: z.boolean().optional(),
   })
   .strict()
 export type ItemConfig = z.infer<typeof itemConfigSchema>
@@ -163,6 +204,8 @@ export const canvasItemSchema = z
       ctx.addIssue({ code: 'custom', path: ['config', 'targets'], message: 'Choose a field' })
     if (item.type === 'IMAGE' && !item.file_id)
       ctx.addIssue({ code: 'custom', path: ['file_id'], message: 'Choose a picture' })
+    if (item.type === 'ROWS' && !item.config.dataset)
+      ctx.addIssue({ code: 'custom', path: ['config', 'dataset'], message: 'Choose a dataset' })
   })
 export type CanvasItem = z.infer<typeof canvasItemSchema>
 
@@ -181,6 +224,10 @@ export const dashboardThemeSchema = z
     palette: z.enum(PALETTES).optional(),
     header: z.enum(['BANNER', 'PLAIN', 'NONE']).optional(),
     background: z.enum(['SOFT', 'PLAIN']).optional(),
+    /** The Kemnaker and Pasker ID logos on a white plate in the banner. Left out = off. */
+    logos: z.boolean().optional(),
+    /** Left out = PLAIN: dashboards saved before the choice keep their white cards. */
+    cards: z.enum(CARD_LOOKS).optional(),
   })
   .strict()
 export type DashboardTheme = z.infer<typeof dashboardThemeSchema>

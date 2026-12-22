@@ -1,9 +1,12 @@
 import type { RowsPage } from '@dashboard/shared'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { isDate, isNumber } from '../fields'
 import { cellText, type RowSort } from './cell'
+
+const HEAD =
+  'flex min-h-10 w-full min-w-24 items-center gap-1 px-3 py-2 text-xs font-bold text-brand-800'
 
 /** Rows as they are in the data; a click on a heading sorts, the third click stops sorting. */
 export function RowsTable({
@@ -12,6 +15,9 @@ export function RowsTable({
   onSort,
   caption,
   faded,
+  sortable = page.sortable,
+  hidden = page.hidden_identity,
+  bounded = true,
 }: {
   page: RowsPage
   sort: RowSort | null
@@ -19,6 +25,12 @@ export function RowsTable({
   caption: string
   /** The next page is on its way. */
   faded: boolean
+  /** Off for rows read straight from a source table: they come in the order of the source. */
+  sortable?: boolean
+  /** Columns whose values are kept back, such as NIK and names; they are marked as hidden. */
+  hidden?: readonly string[]
+  /** Scrolls inside a set height; off where the page grows with a short table instead. */
+  bounded?: boolean
 }) {
   const { t } = useTranslation()
   const locale = useLocale()
@@ -29,49 +41,63 @@ export function RowsTable({
       tabIndex={0}
       aria-label={caption}
       aria-busy={faded || undefined}
-      className={`max-h-[min(70dvh,44rem)] overflow-auto rounded-lg border border-line transition-opacity ${
-        faded ? 'opacity-60' : ''
-      }`}
+      className={`overflow-auto rounded-lg border border-line transition-opacity ${
+        bounded ? 'max-h-[min(70dvh,44rem)]' : ''
+      } ${faded ? 'opacity-60' : ''}`}
     >
       <table className="w-full border-separate border-spacing-0 text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
             {page.columns.map((column) => {
-              const active = sort?.field === column.id
-              const down = active && sort.dir === 'DESC'
+              const active = sortable && sort?.field === column.id
+              const down = active && sort?.dir === 'DESC'
               const Arrow = down ? ArrowDown : ArrowUp
-              const right = isNumber(column.type)
+              const right = isNumber(column.type) ? 'justify-end text-right' : 'text-left'
+              const label = (
+                <span className="break-words">
+                  {inLocale(locale, column.label, column.label_en)}
+                  {hidden.includes(column.id) && (
+                    <>
+                      {' '}
+                      <EyeOff aria-hidden="true" className="inline size-3.5 align-[-0.15em]" />
+                      <span className="sr-only">({t('data.row.hidden')})</span>
+                    </>
+                  )}
+                </span>
+              )
               return (
                 <th
                   key={column.id}
                   scope="col"
-                  aria-sort={active ? (down ? 'descending' : 'ascending') : 'none'}
+                  aria-sort={
+                    sortable ? (active ? (down ? 'descending' : 'ascending') : 'none') : undefined
+                  }
                   className="sticky top-0 z-10 border-b border-line-strong bg-brand-50 p-0"
                 >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSort(
-                        !active
-                          ? { field: column.id, dir: 'ASC' }
-                          : down
-                            ? null
-                            : { field: column.id, dir: 'DESC' },
-                      )
-                    }
-                    className={`flex min-h-10 w-full min-w-24 items-center gap-1 px-3 py-2 text-xs font-bold text-brand-800 hover:bg-brand-100 pointer-coarse:min-h-11 ${
-                      right ? 'justify-end text-right' : 'text-left'
-                    }`}
-                  >
-                    <span className="break-words">
-                      {inLocale(locale, column.label, column.label_en)}
-                    </span>
-                    <Arrow
-                      aria-hidden="true"
-                      className={`size-3.5 shrink-0 ${active ? '' : 'opacity-0'}`}
-                    />
-                  </button>
+                  {sortable ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSort(
+                          !active
+                            ? { field: column.id, dir: 'ASC' }
+                            : down
+                              ? null
+                              : { field: column.id, dir: 'DESC' },
+                        )
+                      }
+                      className={`${HEAD} hover:bg-brand-100 pointer-coarse:min-h-11 ${right}`}
+                    >
+                      {label}
+                      <Arrow
+                        aria-hidden="true"
+                        className={`size-3.5 shrink-0 ${active ? '' : 'opacity-0'}`}
+                      />
+                    </button>
+                  ) : (
+                    <span className={`${HEAD} ${right}`}>{label}</span>
+                  )}
                 </th>
               )
             })}

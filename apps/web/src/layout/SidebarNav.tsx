@@ -4,6 +4,7 @@ import {
   ChartColumn,
   ChevronLeft,
   Database,
+  FileDown,
   FolderKanban,
   GalleryVerticalEnd,
   Globe,
@@ -175,17 +176,17 @@ function SpaceNav({ code, onNavigate }: { code: string; onNavigate?: () => void 
       <GroupTitle>{t('nav.compose')}</GroupTitle>
       <ul>
         <Item
-          to={at('dashboard')}
-          icon={LayoutDashboard}
-          label={t('nav.dashboards')}
-          count={space?.counts.dashboards}
-          onNavigate={onNavigate}
-        />
-        <Item
           to={at('worksheet')}
           icon={ChartColumn}
           label={t('nav.worksheets')}
           count={space?.counts.worksheets}
+          onNavigate={onNavigate}
+        />
+        <Item
+          to={at('dashboard')}
+          icon={LayoutDashboard}
+          label={t('nav.dashboards')}
+          count={space?.counts.dashboards}
           onNavigate={onNavigate}
         />
         <Item
@@ -247,6 +248,17 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
           {...item}
         />
         <Item to="/admin/tayangan" icon={Globe} label={t('nav.shares')} {...item} />
+      </ul>
+      <GroupTitle>{t('nav.data')}</GroupTitle>
+      <ul>
+        <Item
+          to="/admin/unduhan"
+          icon={FileDown}
+          label={t('nav.rowRequests')}
+          count={summary?.waiting_row_requests ?? 0}
+          waiting={t('nav.waiting')}
+          {...item}
+        />
       </ul>
       <GroupTitle>{t('nav.people')}</GroupTitle>
       <ul>

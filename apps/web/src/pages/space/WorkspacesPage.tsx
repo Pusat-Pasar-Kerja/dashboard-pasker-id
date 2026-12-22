@@ -34,6 +34,8 @@ export function WorkspacesPage() {
       <PageHeader
         title={t('nav.spaces')}
         subtitle={t('data.space.intro')}
+        // The top of the workspaces, named as the links that lead here.
+        crumbs={[{ label: t('nav.allSpaces') }]}
         actions={spaces.data && spaces.data.length > 0 ? manage : null}
       />
       {me.isPending || spaces.isPending ? (
@@ -69,8 +71,8 @@ function SpaceCard({ space, showRole }: { space: WorkspaceDto; showRole: boolean
   const { t } = useTranslation()
   const locale = useLocale()
   const counts = [
-    { label: t('nav.dashboards'), value: space.counts.dashboards },
     { label: t('nav.worksheets'), value: space.counts.worksheets },
+    { label: t('nav.dashboards'), value: space.counts.dashboards },
     { label: t('nav.data'), value: space.counts.datasets },
     { label: t('nav.members'), value: space.counts.members },
   ]

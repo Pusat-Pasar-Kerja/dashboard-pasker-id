@@ -41,6 +41,11 @@ describe('values in capitals', () => {
       'DIPLOMA III (D3)': 'Diploma III (D3)',
       'PT. MAJU DAN JAYA': 'PT. Maju dan Jaya',
       'jawa barat': 'Jawa Barat',
+      // Initials with full stops used to come out small ("d.i. Yogyakarta").
+      'D.I. Yogyakarta': 'DI Yogyakarta',
+      'D.K.I. JAKARTA': 'DKI Jakarta',
+      'P.T. MAJU JAYA': 'P.T. Maju Jaya',
+      'IR. BUDI, S.KOM.': 'Ir. Budi, S.Kom.',
       '2026': '2026',
       '': '',
     }

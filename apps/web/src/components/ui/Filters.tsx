@@ -1,9 +1,12 @@
 import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CONTROL_HEIGHT, FIELD, FILTER_LABEL, LIST_BUTTON, fieldBorder } from './control'
 
-const control =
-  'min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-brand-600'
+/** Every filter field: the same box as the form fields (control.ts). */
+const control = `${FIELD} ${CONTROL_HEIGHT} ${fieldBorder()}`
+/** Every filter beside another: the same width, half a row on a phone. */
+const ONE_FILTER = 'w-[calc(50%-0.375rem)] min-w-36 sm:w-44'
 
 /**
  * One row of filters above the content they scope (wraps on small screens). `more` holds
@@ -41,7 +44,7 @@ export function FilterBar({
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-neutral-soft"
+            className={`${LIST_BUTTON} font-medium`}
           >
             <SlidersHorizontal aria-hidden="true" className="size-4 text-ink-muted" />
             {t('filters.more')}
@@ -60,7 +63,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50"
+            className={`inline-flex ${CONTROL_HEIGHT} items-center gap-1 rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50`}
           >
             <X aria-hidden="true" className="size-4" />
             {t('actions.resetFilters')}
@@ -111,7 +114,7 @@ export function SearchField({
         onSearch(draft.trim())
       }}
     >
-      <label htmlFor={id} className="mb-1 block text-xs font-medium text-ink-muted">
+      <label htmlFor={id} className={FILTER_LABEL}>
         {label}
       </label>
       <div className="flex">
@@ -125,7 +128,7 @@ export function SearchField({
         />
         <button
           type="submit"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-lg border border-l-0 border-line-strong bg-brand-700 text-white hover:bg-brand-800"
+          className={`inline-flex ${CONTROL_HEIGHT} min-w-11 items-center justify-center rounded-r-lg border border-l-0 border-line-strong bg-brand-700 text-white hover:bg-brand-800`}
         >
           <Search aria-hidden="true" className="size-4" />
           <span className="sr-only">{t('actions.search')}</span>
@@ -151,8 +154,8 @@ export function SelectFilter({
   const { t } = useTranslation()
   const id = useId()
   return (
-    <div className="w-[calc(50%-0.375rem)] min-w-36 sm:w-44">
-      <label htmlFor={id} className="mb-1 block text-xs font-medium text-ink-muted">
+    <div className={ONE_FILTER}>
+      <label htmlFor={id} className={FILTER_LABEL}>
         {label}
       </label>
       <select
@@ -188,8 +191,8 @@ export function DateFilter({
 }) {
   const id = useId()
   return (
-    <div className="w-[calc(50%-0.375rem)] min-w-36 sm:w-44">
-      <label htmlFor={id} className="mb-1 block text-xs font-medium text-ink-muted">
+    <div className={ONE_FILTER}>
+      <label htmlFor={id} className={FILTER_LABEL}>
         {label}
       </label>
       <input

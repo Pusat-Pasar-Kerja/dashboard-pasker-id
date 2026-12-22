@@ -7,6 +7,9 @@ export function homeOf(user: CurrentUser | null | undefined): string {
   return only && !second ? `/ruang/${only.workspace_code}` : '/ruang'
 }
 
+/** Where the administration opens, as the header and the account menu lead there too. */
+export const ADMIN_HOME = '/admin/pengajuan'
+
 /** Address of a page inside a workspace. */
 export const spacePath = (code: string, page = '') =>
   `/ruang/${encodeURIComponent(code)}${page ? `/${page}` : ''}`

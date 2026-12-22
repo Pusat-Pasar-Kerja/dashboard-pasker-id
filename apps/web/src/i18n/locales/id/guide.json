@@ -39,16 +39,16 @@
       ]
     },
     "filter": {
-      "title": "Menyaring Data",
-      "intro": "Satu saringan mengubah semua grafik yang terhubung dengannya.",
+      "title": "Memakai Filter",
+      "intro": "Satu filter mengubah semua grafik yang terhubung dengannya.",
       "steps": [
-        "Pilih nilai di kotak saringan, misalnya provinsi atau tahun.",
-        "Tekan satu batang atau bagian grafik untuk menyaring grafik lain di halaman itu. Tekan sekali lagi untuk melepasnya.",
+        "Pilih nilai di kotak filter, misalnya provinsi atau tahun.",
+        "Tekan satu batang atau bagian grafik untuk memfilter grafik lain di halaman itu. Tekan sekali lagi untuk melepasnya.",
         "Tekan **$t(board.toolbar.RESET)** untuk kembali ke tampilan awal."
       ],
       "facts": [
         "Pilihan Anda ikut tersimpan di alamat halaman, jadi orang yang menerima tautannya melihat tampilan yang sama.",
-        "Yang punya akun bisa menyimpan saringan favorit di **$t(board.view.mine)**."
+        "Yang punya akun bisa menyimpan filter favorit di **$t(board.view.mine)**."
       ]
     },
     "buttons": {
@@ -56,7 +56,7 @@
       "intro": "Sebagian tombol bisa saja disembunyikan oleh Admin.",
       "facts": [
         "**$t(board.toolbar.UNDO)** dan **$t(board.toolbar.REDO)**: mundur atau maju satu pilihan.",
-        "**$t(board.toolbar.PLAY)**: menjalankan saringan waktu selangkah demi selangkah.",
+        "**$t(board.toolbar.PLAY)**: menjalankan filter waktu selangkah demi selangkah.",
         "**$t(board.toolbar.REFRESH)**: mengambil angka terbaru.",
         "**$t(board.toolbar.DOWNLOAD)**: menyimpan halaman sebagai gambar atau PDF, atau datanya sebagai Excel.",
         "**$t(board.toolbar.FULLSCREEN)**: untuk layar rapat.",
@@ -111,9 +111,24 @@
         "Kolom yang jelas berisi data pribadi, seperti NIK, email, dan nomor telepon, tidak ikut disimpan.",
         "Judul kolom dua baris dan sel yang digabung ke bawah di Excel langsung terbaca. Baris jumlah, catatan, dan tanda tangan dilewati; yang dilewati disebutkan di langkah **$t(data.new.step2)**.",
         "Tabel pivot Excel terbaca bila susunannya Tabular Form: pilih Design, Report Layout, lalu Show in Tabular Form.",
+        "Nilai yang sama artinya, misalnya \"JAWA TENGAH\" dan \"Jateng\", disatukan lewat **$t(data.merge.open)** di tab **$t(data.tab.fields)**. Nilai yang kemungkinan sama disarankan untuk diperiksa.",
         "Data dari database diperbarui sesuai jadwal. Data dari berkas diperbarui dengan mengirim berkas baru. Keduanya diatur di tab **$t(data.tab.updates)**.",
         "Bila barisnya berkurang 10% atau lebih, data barunya ditahan sampai ada yang memutuskan. Batas ini bisa diubah untuk setiap data.",
         "Batasnya 3.000.000 baris dan 300 kolom."
+      ]
+    },
+    "rows": {
+      "title": "Membuka dan Mengunduh Baris Rinci",
+      "intro": "Baris rinci terbuka bagi yang diberi izin, di tab **$t(data.tab.rows)** setiap data dan di tabel dashboard.",
+      "steps": [
+        "Cari baris yang dibutuhkan dengan filter di atas tabel.",
+        "Tekan **$t(data.rowRequest.ask)**, lalu tulis tujuannya. Filter, kolom, dan jumlah barisnya ikut tercatat.",
+        "Tunggu persetujuan Admin. Pengajuan Admin sendiri langsung disetujui.",
+        "Unduh berkasnya dari **$t(nav.myRequests)**. Berkasnya terhapus 7 hari setelah siap."
+      ],
+      "facts": [
+        "NIK dan nama di berkasnya disamarkan, kecuali Admin mencentang **$t(admin.rowRequests.realIdentity)** untuk pengaju yang punya **$t(data.grant.levelChoice.FULL)** atau pada pengajuannya sendiri. Centang ini hanya ada bila baris rincinya dibaca langsung dari tabel sumber yang memuat NIK atau nama.",
+        "Setiap pembukaan dan unduhan tercatat."
       ]
     },
     "chart": {
@@ -124,19 +139,30 @@
         "Tentukan **$t(editor.shelf.category)** dan **$t(editor.shelf.figures)** yang ditampilkan.",
         "Pilih **$t(editor.worksheet.type)** yang paling mudah dibaca.",
         "Beri judul yang menyebut isi dan periodenya, lalu simpan."
+      ],
+      "facts": [
+        "Warna bawaannya delapan, dengan urutan tetap, dan satu nama selalu berwarna sama di semua grafik dalam satu halaman. Warna lain bisa dipilih di tab **$t(editor.tab.look)**, bagian **$t(editor.style.colors)**.",
+        "**$t(chart.types.MAP)** menggambar 38 provinsi dan bisa diperbesar. Sumber batas wilayahnya tertulis di bawah peta. Di **$t(editor.style.mapShape)**, peta bisa diganti menjadi **$t(editor.style.mapShapes.TILES)**.",
+        "Grafik yang memakai **$t(editor.limit.count)** punya tombol **$t(board.seeAll.open)** untuk membuka daftar lengkapnya, lengkap dengan pencarian. Data yang menyamarkan kelompok kecil tidak punya daftar ini.",
+        "Untuk kolom tanggal, pilihan **$t(editor.grain.AUTO)** di **$t(editor.grainTitle)** membuat grafik per bulan bila semua tanggal yang terpilih ada dalam satu tahun, dan per tahun bila lebih.",
+        "Pada grafik dengan beberapa angka, **$t(editor.style.figureLabels)** menentukan angka mana yang ditulis di grafik.",
+        "Untuk halaman berbahasa Inggris, isi **$t(data.field.prefixEn)** dan **$t(data.field.suffixEn)** di **$t(data.field.format)**, misalnya \" million\" untuk \" juta\". Bila kosong, dipakai yang Indonesia."
       ]
     },
     "board": {
       "title": "Menyusun Dashboard",
-      "intro": "Dashboard menggabungkan beberapa grafik dan saringan dalam satu halaman.",
+      "intro": "Dashboard menggabungkan beberapa grafik dan filter dalam satu halaman.",
       "steps": [
         "Buka **$t(nav.dashboards)**, lalu tekan **$t(board.list.create.DASHBOARD)**.",
-        "Pilih isinya di panel **$t(editor.add.title)**: grafik, saringan, teks, gambar, atau tombol.",
+        "Pilih isinya di panel **$t(editor.add.title)**: grafik, filter, teks, gambar, tombol, atau tabel baris rinci.",
         "Geser isinya untuk mengatur letak dan ukurannya.",
         "Periksa tampilan **$t(editor.screen.lg)**, **$t(editor.screen.md)**, dan **$t(editor.screen.sm)**, lalu simpan."
       ],
       "facts": [
         "Taruh angka terpenting di bagian atas.",
+        "Warna spanduk mengikuti **$t(editor.palette.title)**. Nyalakan **$t(editor.look.logos)** untuk menampilkan logo di spanduk, dan pilih **$t(editor.look.cardLooks.TINTED)** di **$t(editor.look.cards)** supaya kartu ikut berwarna. Satu kartu bisa diberi warnanya sendiri di **$t(editor.item.tint)**.",
+        "**$t(editor.item.kind.ROWS)** mengikuti filter dan klik pada grafik. Setiap orang melihatnya sesuai izinnya, dan pengunjung halaman publik hanya bila **$t(editor.rowsItem.public)** dinyalakan.",
+        "Untuk membawa grafik, dashboard, atau cerita data ke ruang kerja lain, pilih **$t(board.transfer.download)** di menunya pada daftar, lalu tekan **$t(board.transfer.import)** di daftar ruang kerja tujuan.",
         "Setiap kali disimpan terbentuk versi baru. Versi lama bisa dikembalikan lewat **$t(editor.versions.title)**.",
         "Yang dihapus masuk ke **$t(nav.trash)** dan masih bisa dipulihkan untuk sementara."
       ]
@@ -154,7 +180,7 @@
       "title": "Menayangkan",
       "intro": "Yang baru disimpan masih berupa draf. Hanya Penyunting dan Admin yang melihatnya.",
       "steps": [
-        "Tekan **$t(board.publish.open)** pada dashboard, grafik, atau cerita data.",
+        "Tekan **$t(board.publish.open)** pada grafik, dashboard, atau cerita data.",
         "Pilih **$t(board.publish.internalAction)** untuk anggota ruang kerja. Versinya langsung terlihat.",
         "Pilih **$t(board.publish.ask)** untuk publik. Admin memeriksanya dulu, lalu siapa pun bisa membukanya."
       ],
@@ -171,6 +197,7 @@
         "Buka **$t(nav.requests)**, lalu lihat versi yang diajukan.",
         "Periksa judul, angka, sumber, dan tanggal datanya.",
         "Pastikan datanya boleh dilihat umum. Data yang belum ditandai **$t(data.classification.TERBUKA)** menahan persetujuan.",
+        "Bila ada **$t(editor.item.kind.ROWS)** dengan **$t(editor.rowsItem.public)** menyala, pastikan kolomnya memang boleh dilihat umum.",
         "Tekan **$t(admin.requests.approve)**, atau **$t(admin.requests.reject)** dengan catatan yang jelas."
       ]
     },
@@ -178,8 +205,8 @@
       "title": "Mengatur dan Mematikan Tayangan",
       "intro": "Setiap tayangan punya sakelar di **$t(nav.shares)**.",
       "facts": [
-        "Begitu dimatikan, tautan, kode QR, dan semua iframe-nya berhenti menampilkan isi. Persetujuannya tetap tersimpan.",
-        "Tombol **$t(admin.shares.settings)** berisi pilihan tombol, tinggi iframe, website yang boleh memasang, dan tanggal berakhir.",
+        "Begitu dimatikan, tautan, kode QR, dan semua tampilannya di website lain berhenti menampilkan isi. Persetujuannya tetap tersimpan.",
+        "Tombol **$t(admin.shares.settings)** berisi pilihan tombol, tinggi embed, website yang boleh memasang, dan tanggal berakhir.",
         "Tayangan di luar galeri hanya bisa dibuka lewat tautannya.",
         "Sakelar utama untuk semua tayangan ada di **$t(nav.settings)**."
       ]
@@ -190,8 +217,10 @@
       "facts": [
         "Hanya data **$t(data.classification.TERBUKA)** yang bisa tampil di halaman publik.",
         "Pilih **$t(data.protect.peopleYes)** untuk data yang berisi orang. Kelompok yang terlalu kecil lalu tidak ditampilkan, begitu juga nilai terkecil dan terbesar, karena itu angka satu orang.",
-        "Baris rinci data orang hanya terbuka lewat **$t(data.grant.title)**, lengkap dengan keperluan dan tanggal berakhirnya. Setiap kali dibuka, tercatat di **$t(nav.audit)**.",
-        "Baris rinci tidak pernah tampil di halaman publik."
+        "Baris rinci data orang punya dua tingkat izin di **$t(data.grant.title)**. **$t(data.grant.levelChoice.MASKED)** menyamarkan kelompok kecil tanpa NIK dan nama. **$t(data.grant.levelChoice.FULL)** menampilkan semua baris, dengan NIK dan nama di balik sakelar. Setiap pembukaan tercatat di **$t(nav.audit)**.",
+        "Baris rinci diunduh lewat **$t(nav.rowRequests)** yang disetujui Admin. Berkasnya hanya untuk pengaju dan terhapus 7 hari setelah siap.",
+        "Tabel baris rinci bisa tampil di halaman publik hanya untuk data **$t(data.classification.TERBUKA)** yang bukan data orang. Data pencari kerja tidak pernah tampil ke publik.",
+        "**$t(data.protect.exact)** menampilkan angka persis dari data orang, juga kelompok kecil. Nyalakan hanya bila sumber resminya sudah menayangkan angka itu."
       ]
     },
     "accounts": {
@@ -200,7 +229,7 @@
       "steps": [
         "Buat akun di **$t(nav.users)**. Kata sandi sementaranya tampil sekali, berikan langsung kepada pemiliknya.",
         "Buat ruang kerja di **$t(nav.spaces)**, lalu tambahkan anggotanya sebagai $t(codes.role.EDITOR) atau $t(codes.role.VIEWER).",
-        "Bila seseorang lupa kata sandi, buka **$t(nav.recovery)**. Pastikan orangnya lewat nomor atau email yang sudah dikenal kantor, bukan hanya kontak di permintaannya, sebelum mengirim tautan reset."
+        "Bila seseorang lupa kata sandi, buka **$t(nav.recovery)**. Pastikan orangnya lewat nomor atau email yang sudah dikenal kantor, bukan hanya kontak di permintaannya, sebelum mengirim tautan reset kata sandi."
       ],
       "facts": [
         "Admin bisa bekerja di semua ruang kerja. Hanya $t(codes.systemRole.SUPER_ADMIN) yang bisa mengangkat dan mencabut Admin.",
@@ -212,7 +241,7 @@
       "intro": "Diperlukan bila data harus diperbarui otomatis. Letaknya di **$t(nav.connections)**."
     },
     "iframe": {
-      "title": "Memasang Iframe",
+      "title": "Memasang di Website Lain",
       "intro": "Lebarnya mengikuti tempatnya dan tingginya mengikuti isinya, di komputer maupun ponsel.",
       "steps": [
         "Minta Admin memasukkan alamat website Anda ke daftar yang diizinkan.",

@@ -31,6 +31,7 @@ import { usePublicSettings, useShares, useWorkspaces } from '../../hooks/queries
 import { useLocale } from '../../i18n/use-locale'
 import { apiErrorText } from '../../lib/api-errors'
 import { formatDate, formatNumber } from '../../lib/format'
+import { ADMIN_HOME } from '../../lib/home'
 import { readableUrl, shortUrl, useShortBase } from '../../lib/short-link'
 import { useDataSource } from '../../services/use-data-source'
 
@@ -208,7 +209,11 @@ export function SharesPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.shares')} subtitle={t('admin.shares.subtitle')} />
+      <PageHeader
+        title={t('nav.shares')}
+        subtitle={t('admin.shares.subtitle')}
+        crumbs={[{ label: t('nav.adminSection'), to: ADMIN_HOME }, { label: t('nav.shares') }]}
+      />
       {siteOff && (
         <div className="mb-5 flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft p-4 text-sm">
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warning" />

@@ -128,15 +128,17 @@ describe('a dashboard everyone may see', () => {
     await waitFor(() => expect(address()).toBe('/lihat/lowongan-contoh'))
   })
 
-  it('lets a click in one chart filter the others, not itself', async () => {
+  it('lets a click in one chart filter the others, not itself, and shows it at the top', async () => {
     const { user, address } = open()
     await user.click(within(await table()).getByRole('button', { name: 'Banten' }))
     const chip = await screen.findByRole('button', { name: 'Lepas Pilihan Provinsi: Banten' })
     await waitFor(() => expect(screen.queryByText('24', { selector: 'p' })).toBeNull())
     expect(await provinces()).toHaveLength(3)
+    // The filter of the same column at the top shows the click, so the two never disagree.
     expect(address()).toBe(
-      `/lihat/lowongan-contoh?${new URLSearchParams({ k_tabel: '11:Banten' })}`,
+      `/lihat/lowongan-contoh?${new URLSearchParams({ f_provinsi: 'Banten', k_tabel: '11:Banten' })}`,
     )
+    expect(screen.getByRole('button', { name: 'Provinsi: Banten' })).toBeInTheDocument()
     await user.click(chip)
     await waitFor(() => expect(address()).toBe('/lihat/lowongan-contoh'))
   })

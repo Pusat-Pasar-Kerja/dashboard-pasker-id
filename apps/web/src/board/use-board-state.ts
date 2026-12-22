@@ -2,6 +2,7 @@ import {
   cleanState,
   EMPTY_STATE,
   findItem,
+  linkedFilter,
   type DashboardBundle,
   type DashboardState,
   type DateGrain,
@@ -70,32 +71,51 @@ export function useBoardState(
     })
   }, [])
 
-  const actions = useMemo(
-    () => ({
+  const actions = useMemo(() => {
+    /** The filter at the top that shows the click of this chart, if there is one. */
+    const linkOf = (key: string, click: DashboardState['clicks'][string] | undefined) =>
+      click ? linkedFilter(bundle, key, click.field, click.grain)?.config.key : undefined
+    /** Drops a click together with the choice it put in the filter at the top. */
+    const dropClick = (now: DashboardState, key: string) => {
+      const clicks = { ...now.clicks }
+      const filters = { ...now.filters }
+      const before = clicks[key]
+      const link = linkOf(key, before)
+      if (link && before && sameValue(filters[link] ?? {}, { values: before.values })) {
+        delete filters[link]
+      }
+      delete clicks[key]
+      return { ...now, clicks, filters }
+    }
+    return {
       setFilter: (key: string, value: FilterValue | null, quiet?: boolean) =>
         change((now) => {
           const filters = { ...now.filters }
           const standard = findItem(bundle, key)?.config.default ?? {}
           if (value === null || sameValue(value, standard)) delete filters[key]
           else filters[key] = isEmptyValue(value) ? { values: [] } : value
-          return { ...now, filters }
+          // A choice at the top replaces a click on the same column.
+          const clicks = Object.fromEntries(
+            Object.entries(now.clicks).filter(([chart, click]) => linkOf(chart, click) !== key),
+          )
+          return { ...now, filters, clicks }
         }, quiet),
       pick: (key: string, field: string, grain: DateGrain | null, member: string | null) =>
         change((now) => {
-          const clicks = { ...now.clicks }
-          const before = clicks[key]
+          const before = now.clicks[key]
           const again =
             before?.field === field && before.values.length === 1 && before.values[0] === member
-          if (again) delete clicks[key]
-          else clicks[key] = { field, ...(grain && { grain }), values: [member] }
-          return { ...now, clicks }
+          if (again) return dropClick(now, key)
+          const click = { field, ...(grain && { grain }), values: [member] }
+          const link = linkOf(key, click)
+          return {
+            ...now,
+            clicks: { ...now.clicks, [key]: click },
+            // The filter at the top shows what was clicked.
+            filters: link ? { ...now.filters, [link]: { values: [member] } } : now.filters,
+          }
         }),
-      clearPick: (key: string) =>
-        change((now) => {
-          const clicks = { ...now.clicks }
-          delete clicks[key]
-          return { ...now, clicks }
-        }),
+      clearPick: (key: string) => change((now) => dropClick(now, key)),
       goPage: (key: string) => setHistory((h) => ({ ...h, now: { ...h.now, page: key } })),
       undo: () =>
         setHistory((h) => {
@@ -111,9 +131,8 @@ export function useBoardState(
         }),
       reset: () => change((now) => ({ ...EMPTY_STATE, ...(now.page && { page: now.page }) })),
       replace: (next: DashboardState) => change(() => next),
-    }),
-    [bundle, change],
-  )
+    }
+  }, [bundle, change])
 
   const controls = useMemo(
     () => ({

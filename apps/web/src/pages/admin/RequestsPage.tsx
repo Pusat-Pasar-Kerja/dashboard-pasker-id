@@ -359,7 +359,12 @@ export function RequestsPage() {
   const active = params.get('status') === 'selesai' ? 'selesai' : 'menunggu'
   return (
     <>
-      <PageHeader title={t('nav.requests')} subtitle={t('admin.requests.subtitle')} />
+      <PageHeader
+        title={t('nav.requests')}
+        subtitle={t('admin.requests.subtitle')}
+        // The administration opens on this page: its name needs no link back to it.
+        crumbs={[{ label: t('nav.adminSection') }, { label: t('nav.requests') }]}
+      />
       <Tabs
         label={t('nav.requests')}
         active={active}

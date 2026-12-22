@@ -1,18 +1,22 @@
 import {
   batchQuerySchema,
-  csvCell,
   datasetCreateSchema,
+  datasetRowsSchema,
   datasetUpdateSchema,
+  draftListSchema,
   previewQuerySchema,
   refreshSchema,
   relationCreateSchema,
   rowGrantSchema,
-  rowsQuerySchema,
+  rowRequestSchema,
   ruleSetSchema,
   snapshotUploadSchema,
   uploadPreviewSchema,
+  VALUE_LIST_LIMITS,
+  type FieldValuesDto,
   type GrantDto,
   type ItemsAnswer,
+  type ListAnswer,
   type QueryFilter,
   type QueryResult,
   type RefreshAnswer,
@@ -29,13 +33,18 @@ import {
   datasetSchema,
   listDatasets,
   listRelations,
+  rowLevel,
 } from '../data/datasets.js'
+import { countRows, detailRows, holdsIdentity, type RowsAsk } from '../data/detail-rows.js'
+import { LiveRuleProblem } from '../data/live-rows.js'
+import { DataProblem } from '../data/raw.js'
+import { requestById, requestDto } from '../data/row-requests.js'
 import { checkFields, saveFields } from '../data/fields.js'
 import { neededBy, visibleVersions } from '../content/in-use.js'
 import { sqlProblem } from '../data/mariadb.js'
 import { nextRefresh } from '../data/jobs.js'
-import { listSnapshots, type RefreshOptions } from '../data/refresh.js'
-import { usedFields, type DatasetMeta, type FieldMeta } from '../data/service.js'
+import { listSnapshots, sourceAccess, type RefreshOptions } from '../data/refresh.js'
+import type { DatasetMeta } from '../data/service.js'
 import { Uploads } from '../data/uploads.js'
 import {
   execute,
@@ -48,10 +57,8 @@ import {
   withTransaction,
 } from '../db/tx.js'
 import { membersOf } from '../engine/members.js'
-import { makeSafe, pickRows, rowsPage, safeTable } from '../engine/rows.js'
-import { QueryProblem, selectRows, type EngineData } from '../engine/select.js'
-import { cellValue } from '../engine/table.js'
-import { disposition } from '../files/receive.js'
+import { QueryProblem } from '../engine/select.js'
+import { valueCounts } from '../engine/values.js'
 import { writeAudit } from '../lib/audit.js'
 import { AppError } from '../lib/errors.js'
 import { idParam, parseBody } from '../lib/validation.js'
@@ -61,7 +68,6 @@ import { requireEditor } from '../workspaces/access.js'
 
 /** Wait this long for a small refresh, so most people never see a spinner. */
 const QUICK_MS = 6000
-const EXPORT_ROWS = 200_000
 
 const refuse = (field: string, message: string) =>
   new AppError(422, 'VALIDATION_ERROR', 'The submitted data is invalid.', [{ field, message }])
@@ -73,8 +79,12 @@ function allowSql(auth: AuthContext, config: unknown): void {
 }
 
 /** One filter in a few signs, for the activity log: "Provinsi = Banten, DKI Jakarta". */
-function filterText(meta: DatasetMeta, { field, op, values, from, to, count }: QueryFilter) {
-  const name = meta.fields.get(field)?.label ?? field
+export function filterText(
+  meta: DatasetMeta,
+  { field, op, values, from, to, count }: QueryFilter,
+  labels: ReadonlyMap<string, string> = new Map(),
+) {
+  const name = meta.fields.get(field)?.label ?? labels.get(field) ?? field
   const list = (values ?? []).slice(0, 10).map((v) => (v ?? '-').slice(0, 60))
   const named = list.join(', ') + ((values?.length ?? 0) > list.length ? ', …' : '')
   const signs: Record<QueryFilter['op'], string> = {
@@ -94,6 +104,79 @@ function filterText(meta: DatasetMeta, { field, op, values, from, to, count }: Q
 /** A question the data cannot answer is the asker's mistake, not a server error. */
 export function asQuestionError(error: unknown): unknown {
   return error instanceof QueryProblem ? refuse('query', `${error.code}|${error.field}`) : error
+}
+
+/** Detail rows that cannot be shown, in words the screen can translate. */
+export function rowsError(error: unknown): unknown {
+  // A limit on somebody's rows that the source table cannot follow: nothing is shown.
+  if (error instanceof LiveRuleProblem) {
+    return new AppError(403, 'FORBIDDEN', 'The limit on these rows cannot be applied.', [
+      { field: 'rules', message: `RULE_UNREADABLE|${error.field}` },
+    ])
+  }
+  if (error instanceof DataProblem) {
+    return new AppError(409, 'CONFLICT', 'The rows cannot be read now.', [
+      { field: 'data', message: error.message },
+    ])
+  }
+  return asQuestionError(error)
+}
+
+/** What was opened, in words an auditor can read. */
+export const opened = (
+  meta: DatasetMeta,
+  filters: QueryFilter[],
+  labels: ReadonlyMap<string, string> = new Map(),
+) => ({
+  name: meta.name,
+  ...(filters.length > 0 && {
+    searched: filters.map((f) => filterText(meta, f, labels)).join('; '),
+  }),
+})
+
+/**
+ * Detail rows for one signed-in person at their own level, on the data page or on a
+ * dashboard. Rows about people, and names opened at level 2, are always written down.
+ */
+export async function showRows(
+  services: Services,
+  c: Context<AppEnv>,
+  meta: DatasetMeta,
+  ask: RowsAsk,
+  origin?: string,
+): Promise<RowsPage> {
+  const auth = requireAuth(c)
+  const level = await rowLevel(services.pool, meta, auth)
+  if (level === 'NONE') throw new AppError(403, 'FORBIDDEN', 'No permission for detail rows.')
+  if (!meta.snapshot) throw new AppError(409, 'CONFLICT', 'This dataset has no figures yet.')
+  try {
+    const { pool, config, data, live } = services
+    const page = await detailRows(
+      { pool, config, data, live },
+      meta,
+      { level, userId: auth.userId },
+      { ...ask, reveal: ask.reveal && level === 'FULL' },
+    )
+    if (meta.is_people || page.revealed) {
+      const labels = new Map(page.columns.map((col) => [col.id, col.label]))
+      await writeAudit(pool, c, {
+        workspaceId: meta.workspace_id,
+        entityType: 'dataset',
+        entityId: meta.id,
+        action: page.revealed ? 'REVEAL_IDENTITY' : 'VIEW_ROWS',
+        newValues: {
+          ...opened(meta, [...ask.pageFilters, ...ask.search], labels),
+          rows: page.total,
+          page: ask.page,
+          level,
+          ...(origin && { origin }),
+        },
+      })
+    }
+    return page
+  } catch (error) {
+    throw rowsError(error)
+  }
 }
 
 export function datasetRoutes(services: Services) {
@@ -249,12 +332,45 @@ export function datasetRoutes(services: Services) {
     const minCell =
       body.min_cell_size ?? (isPeople ? Math.max(10, meta.min_cell_size) : meta.min_cell_size)
     if (isPeople && minCell < 10) throw refuse('min_cell_size', 'PEOPLE_MINIMUM')
+    // Exact figures only mean something for people; leaving people data switches them off.
+    const exact = isPeople && (body.exact_people ?? meta.exact_people)
     if (isPeople && rowAccess === 'MEMBERS') throw refuse('row_access_code', 'PEOPLE_NEEDS_GRANT')
     if (isPeople && rowAccess === 'GRANTED' && maskOrder.length === 0) {
       throw refuse('mask_order', 'REQUIRED')
     }
     const keys = new Set([...meta.fields.values()].map((f) => f.key))
-    if (maskOrder.some((key) => !keys.has(key))) throw refuse('mask_order', 'UNKNOWN_FIELD')
+    // Rows straight from a source table open more than the figures: an administrator's call.
+    const live = body.live_rows === undefined ? meta.live : body.live_rows
+    if (body.live_rows !== undefined) {
+      if (!auth.isAdmin) {
+        throw new AppError(403, 'FORBIDDEN', 'Administrators only.', [
+          { field: 'live_rows', message: 'ADMIN_ONLY' },
+        ])
+      }
+      if (body.live_rows && meta.source_kind === 'FILE') throw refuse('live_rows', 'NOT_A_DATABASE')
+    }
+    // The source is only asked when these settings change: a renamed dataset must never
+    // wait for, or fail on, a source that is away.
+    const checkMask = !live || body.live_rows !== undefined || body.mask_order !== undefined
+    // Rows read straight from a source table are blanked in that table: only its own columns
+    // can be, never a name or NIK, or a column that only the copy of the data has.
+    let maskable: Set<string> | null = null
+    if (live && checkMask) {
+      try {
+        const access = await sourceAccess(pool, config, meta.connection_id)
+        maskable = new Set()
+        for (const column of await services.live.columns(access, live, isPeople)) {
+          keys.add(column.key)
+          if (!column.identity) maskable.add(column.key)
+        }
+      } catch (error) {
+        if (!(error instanceof DataProblem)) throw error
+        throw refuse('live_rows', error.message)
+      }
+    }
+    if (checkMask && maskOrder.some((key) => !(maskable ?? keys).has(key))) {
+      throw refuse('mask_order', maskable ? 'NOT_IN_LIVE_TABLE' : 'UNKNOWN_FIELD')
+    }
     if (body.people_field_key && !keys.has(body.people_field_key)) {
       throw refuse('people_field_key', 'UNKNOWN_FIELD')
     }
@@ -264,13 +380,21 @@ export function datasetRoutes(services: Services) {
       const weakens =
         (meta.is_people && !isPeople) ||
         (meta.is_people && minCell < meta.min_cell_size) ||
+        (exact && !meta.exact_people) ||
         (body.people_field_key !== undefined &&
           meta.is_people &&
           body.people_field_key !== meta.people_field_key) ||
         (body.row_access_code !== undefined && body.row_access_code !== meta.row_access)
       if (opens || weakens) {
         throw new AppError(403, 'FORBIDDEN', 'Administrators only.', [
-          { field: opens ? 'classification_code' : 'is_people', message: 'ADMIN_ONLY' },
+          {
+            field: opens
+              ? 'classification_code'
+              : exact && !meta.exact_people
+                ? 'exact_people'
+                : 'is_people',
+            message: 'ADMIN_ONLY',
+          },
         ])
       }
     }
@@ -304,9 +428,13 @@ export function datasetRoutes(services: Services) {
     if (body.is_people !== undefined) set.is_people = body.is_people ? 1 : 0
     if (body.people_field_key !== undefined) set.people_field_key = body.people_field_key
     if (minCell !== meta.min_cell_size) set.min_cell_size = minCell
+    if (exact !== meta.exact_people) set.exact_people = exact ? 1 : 0
     if (body.row_access_code) set.row_access_code = body.row_access_code
     if (body.mask_order !== undefined) {
       set.mask_order_json = maskOrder.length ? JSON.stringify(maskOrder) : null
+    }
+    if (body.live_rows !== undefined) {
+      set.live_rows_json = body.live_rows ? JSON.stringify(body.live_rows) : null
     }
     if (body.drop_alert_percent !== undefined) set.drop_alert_percent = body.drop_alert_percent
     if (body.refresh_interval_minutes !== undefined) {
@@ -346,6 +474,7 @@ export function datasetRoutes(services: Services) {
           classification_code: meta.classification,
           is_people: meta.is_people,
           min_cell_size: meta.min_cell_size,
+          exact_people: meta.exact_people,
           row_access_code: meta.row_access,
         },
         newValues: {
@@ -353,7 +482,9 @@ export function datasetRoutes(services: Services) {
           classification_code: body.classification_code ?? meta.classification,
           is_people: isPeople,
           min_cell_size: minCell,
+          exact_people: exact,
           row_access_code: rowAccess,
+          ...(body.live_rows !== undefined && { live_rows: body.live_rows?.table ?? null }),
           ...(fields && { fields: fields.length }),
           ...(body.source && { source: 'CHANGED' }),
         },
@@ -521,6 +652,21 @@ export function datasetRoutes(services: Services) {
     }
   })
 
+  /** "Lihat Semua" for a chart that is still being composed: its whole list, page by page. */
+  routes.post('/query/list', async (c) => {
+    const workspace = requireEditor(c)
+    const auth = requireAuth(c)
+    const { dataset_id: datasetId, query, ...ask } = await parseBody(c, draftListSchema)
+    const meta = await datasetOf(data, workspace, datasetId)
+    try {
+      const rules = await data.rulesFor(meta.id, auth.userId)
+      const list = await data.list(meta.id, query, ask, { rules })
+      return c.json((list ?? { error: 'NO_DATA_YET' }) satisfies ListAnswer)
+    } catch (error) {
+      throw asQuestionError(error)
+    }
+  })
+
   /** A whole page of a dashboard that is still being composed. */
   routes.post('/queries', async (c) => {
     const workspace = requireEditor(c)
@@ -541,6 +687,51 @@ export function datasetRoutes(services: Services) {
       await new Promise((resolve) => setImmediate(resolve))
     }
     return c.json({ results } satisfies ItemsAnswer)
+  })
+
+  /**
+   * The values of one text column with their rows, after the clean-up steps, for merging
+   * spellings of one name. Small groups of people stay hidden as among the choices of a
+   * filter, except for someone who may open every row anyway; that look is written down.
+   */
+  routes.get('/datasets/:id/fields/:field/values', async (c) => {
+    const workspace = requireEditor(c)
+    const auth = requireAuth(c)
+    const meta = await datasetOf(data, workspace, idParam(c, 'id'))
+    const field = meta.fields.get(idParam(c, 'field'))
+    if (!field || field.formula_text || field.type !== 'TEXT') {
+      throw new AppError(404, 'NOT_FOUND', 'Field not found.')
+    }
+    try {
+      const rules = await data.rulesFor(meta.id, auth.userId)
+      const engine = await data.engine(meta, [field.id, ...rules.map((rule) => rule.field)])
+      if (!engine) throw new AppError(409, 'CONFLICT', 'This dataset has no figures yet.')
+      const everything = engine.people !== null && (await rowLevel(pool, meta, auth)) === 'FULL'
+      const found = valueCounts(engine, field.id, {
+        rules,
+        everything,
+        limit: VALUE_LIST_LIMITS.values,
+        longest: VALUE_LIST_LIMITS.longest,
+      })
+      if (found.revealed > 0 && meta.is_people) {
+        await writeAudit(pool, c, {
+          workspaceId: workspace.id,
+          entityType: 'dataset',
+          entityId: meta.id,
+          action: 'VIEW_ROWS',
+          newValues: {
+            ...opened(meta, rules),
+            field: field.label,
+            level: 'FULL',
+            origin: 'MERGE_VALUES',
+          },
+        })
+      }
+      const { values, total, hidden, long } = found
+      return c.json({ field_key: field.key, values, total, hidden, long } satisfies FieldValuesDto)
+    } catch (error) {
+      throw asQuestionError(error)
+    }
   })
 
   // ------------------------------------------------------------------ relations
@@ -637,99 +828,115 @@ export function datasetRoutes(services: Services) {
 
   // ------------------------------------------------------------------ detail rows
 
-  /** The rows as this person may see them: own restrictions, and masked when about people. */
-  async function detail(c: Context<AppEnv>) {
-    const workspace = c.get('workspace')
-    const auth = requireAuth(c)
-    const meta = await datasetOf(data, workspace, idParam(c, 'id'))
-    if (!(await canViewRows(pool, meta, auth))) {
-      throw new AppError(403, 'FORBIDDEN', 'No permission for detail rows.')
-    }
-    if (!meta.snapshot) throw new AppError(409, 'CONFLICT', 'This dataset has no figures yet.')
-    const body = await parseBody(c, rowsQuerySchema)
-    const rules = await data.rulesFor(meta.id, auth.userId)
-    const shown = [...meta.fields.values()].filter(
-      (f) => !f.is_hidden && !f.formula?.aggregate && !(meta.is_people && f.formula),
-    )
-    // Only what is on the screen can be searched and sorted; trying values on anything else
-    // would tell what the screen leaves out.
-    const open = new Set(shown.map((f) => f.id))
-    const asked = [...body.filters.map((f) => f.field), ...(body.sort ? [body.sort.field] : [])]
-    const hidden = asked.find((id) => !open.has(id))
-    if (hidden) throw new QueryProblem('UNKNOWN_FIELD', hidden)
+  const rowsCtx = { pool, config, data, live: services.live }
 
-    const full = (await data.engine(
-      meta,
-      usedFields({ dims: [], measures: [], filters: rules }),
-    )) as EngineData
-    const question = { filters: body.filters, sort: body.sort ?? null }
-    if (!meta.is_people) {
-      const both = { ...question, filters: [...body.filters, ...rules] }
-      return { meta, shown, body, question: both, engine: full, safe: null }
-    }
-    const visible = shown.map((f) => f.key)
-    const people = { column: meta.people_field_key, min: Math.max(10, meta.min_cell_size) }
-    const allowed =
-      rules.length > 0 ? { name: JSON.stringify(rules), rows: selectRows(full, rules) } : null
-    const safe = makeSafe(full.table, visible, meta.mask_order, people, allowed)
-    const engine: EngineData = {
-      ...full,
-      table: safeTable(full.table, visible, meta.mask_order, safe, allowed),
-    }
-    return { meta, shown, body, question, engine, safe }
+  /** A dataset this person may look into, and how far. */
+  async function rowsAccess(c: Context<AppEnv>) {
+    const auth = requireAuth(c)
+    const meta = await datasetOf(data, c.get('workspace'), idParam(c, 'id'))
+    const level = await rowLevel(pool, meta, auth)
+    if (level === 'NONE') throw new AppError(403, 'FORBIDDEN', 'No permission for detail rows.')
+    if (!meta.snapshot) throw new AppError(409, 'CONFLICT', 'This dataset has no figures yet.')
+    return { auth, meta, level }
   }
 
-  /** What was opened, in words an auditor can read. */
-  const opened = (meta: DatasetMeta, filters: QueryFilter[]) => ({
-    name: meta.name,
-    ...(filters.length > 0 && {
-      searched: filters.map((f) => filterText(meta, f)).join('; '),
-    }),
-  })
+  /** Labels of the columns of a source table, which a search on that table names. */
+  const liveLabels = async (meta: DatasetMeta): Promise<Map<string, string>> => {
+    if (!meta.live || !meta.connection_id) return new Map()
+    const access = await sourceAccess(pool, config, meta.connection_id)
+    const columns = await services.live.columns(access, meta.live, meta.is_people)
+    const byKey = new Map([...meta.fields.values()].map((f) => [f.key, f.label]))
+    return new Map(columns.map((col) => [col.id, byKey.get(col.key) ?? col.label]))
+  }
 
   routes.post('/datasets/:id/rows', async (c) => {
+    const meta = await datasetOf(data, c.get('workspace'), idParam(c, 'id'))
+    const body = await parseBody(c, datasetRowsSchema)
+    // A table in the dashboard editor, before it is saved. Its page filters may name columns
+    // the table leaves out, which a reader must not try values on: editors build such tables
+    // anyway, so only they may ask.
+    const preview = body.page_filters.length > 0
+    if (preview) requireEditor(c)
+    const page = await showRows(services, c, meta, {
+      search: body.filters,
+      sort: body.sort ?? null,
+      pageFilters: body.page_filters,
+      page: body.page,
+      pageSize: body.page_size,
+      reveal: body.reveal,
+      ...(body.columns && { columns: body.columns }),
+    })
+    return c.json(preview ? { ...page, page_filters: body.page_filters } : page)
+  })
+
+  /** Asking for a file: an administrator decides; an administrator's own request is approved. */
+  routes.post('/datasets/:id/requests', async (c) => {
     try {
-      const { meta, body, shown, question, engine, safe } = await detail(c)
-      const page: RowsPage = rowsPage(
-        engine,
-        shown,
-        { ...question, page: body.page, pageSize: body.page_size },
-        safe,
-      )
-      if (meta.is_people) {
-        await writeAudit(pool, c, {
+      const { auth, meta, level } = await rowsAccess(c)
+      const body = await parseBody(c, rowRequestSchema)
+      if (body.real_identity) {
+        // Anybody else's request waits: the administrator who approves it decides on this.
+        if (!auth.isAdmin) {
+          throw new AppError(403, 'FORBIDDEN', 'Administrators only.', [
+            { field: 'real_identity', message: 'ADMIN_ONLY' },
+          ])
+        }
+        // Where approving offers it too: data about people at level 2, which administrators hold.
+        if (!meta.is_people) throw refuse('real_identity', 'NOT_PEOPLE')
+        // And only where the file can hold them: a copy of the data never keeps NIK or names.
+        if (!(await holdsIdentity(rowsCtx, meta))) throw refuse('real_identity', 'NO_IDENTITY')
+      }
+      const viewer = { level, userId: auth.userId }
+      const { rows, ignored } = await countRows(rowsCtx, meta, viewer, body.filters)
+      const labels = await liveLabels(meta)
+      const words = body.filters.map((f) => filterText(meta, f, labels)).join('; ')
+      const id = await withTransaction(pool, async (conn) => {
+        const result = await execute(
+          conn,
+          `INSERT INTO row_requests
+             (workspace_id, dataset_id, requested_by, purpose, origin, filters_json, filters_text,
+              level_code, row_count, status_code, real_identity, decided_by, decided_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            meta.workspace_id,
+            meta.id,
+            auth.userId,
+            body.purpose,
+            body.origin ?? null,
+            JSON.stringify(body.filters),
+            words ? words.slice(0, 2000) : null,
+            level,
+            rows,
+            auth.isAdmin ? 'BUILDING' : 'WAITING',
+            body.real_identity ? 1 : 0,
+            auth.isAdmin ? auth.userId : null,
+            auth.isAdmin ? new Date() : null,
+          ],
+        )
+        const id = insertedId(result)
+        await writeAudit(conn, c, {
           workspaceId: meta.workspace_id,
           entityType: 'dataset',
           entityId: meta.id,
-          action: 'VIEW_ROWS',
-          newValues: { ...opened(meta, body.filters), rows: page.total, page: body.page },
+          action: auth.isAdmin ? 'APPROVE_ROWS' : 'REQUEST_ROWS',
+          newValues: {
+            ...opened(meta, body.filters, labels),
+            request: id,
+            rows,
+            level,
+            purpose: body.purpose,
+            // Approved at once, so the choice is logged here, as when approving somebody else's.
+            ...(auth.isAdmin && { real_identity: body.real_identity }),
+            ...(ignored.length > 0 && { ignored }),
+          },
         })
-      }
-      return c.json(page)
-    } catch (error) {
-      throw asQuestionError(error)
-    }
-  })
-
-  routes.post('/datasets/:id/rows/export', async (c) => {
-    try {
-      const { meta, shown, body, question, engine, safe } = await detail(c)
-      const rows = pickRows(engine, question, safe)
-      if (rows.length > EXPORT_ROWS) {
-        throw refuse('rows', `TOO_MANY_ROWS|${EXPORT_ROWS}`)
-      }
-      await writeAudit(pool, c, {
-        workspaceId: meta.workspace_id,
-        entityType: 'dataset',
-        entityId: meta.id,
-        action: 'EXPORT',
-        newValues: { ...opened(meta, body.filters), rows: rows.length },
+        return id
       })
-      c.header('Content-Type', 'text/csv; charset=utf-8')
-      c.header('Content-Disposition', disposition('attachment', `${meta.name}.csv`))
-      return c.body(csvStream(engine, shown, rows))
+      if (auth.isAdmin) services.exports.start(id)
+      const row = await requestById(pool, id)
+      return c.json(requestDto(row as NonNullable<typeof row>, auth.userId), 201)
     } catch (error) {
-      throw asQuestionError(error)
+      throw rowsError(error)
     }
   })
 
@@ -762,19 +969,25 @@ export function datasetRoutes(services: Services) {
       await execute(
         conn,
         `INSERT INTO content_permissions
-           (user_id, dataset_id, access_level, can_view_rows, purpose, expires_at, granted_by)
-         VALUES (?, ?, 'VIEWER', 1, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE can_view_rows = 1, purpose = VALUES(purpose),
-           expires_at = VALUES(expires_at), granted_by = VALUES(granted_by),
-           granted_at = UTC_TIMESTAMP(3)`,
-        [body.user_id, meta.id, body.purpose, expires, admin.userId],
+           (user_id, dataset_id, access_level, can_view_rows, row_level_code, purpose,
+            expires_at, granted_by)
+         VALUES (?, ?, 'VIEWER', 1, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE can_view_rows = 1, row_level_code = VALUES(row_level_code),
+           purpose = VALUES(purpose), expires_at = VALUES(expires_at),
+           granted_by = VALUES(granted_by), granted_at = UTC_TIMESTAMP(3)`,
+        [body.user_id, meta.id, body.level, body.purpose, expires, admin.userId],
       )
       await writeAudit(conn, c, {
         workspaceId: meta.workspace_id,
         entityType: 'dataset',
         entityId: meta.id,
         action: 'GRANT',
-        newValues: { user_id: body.user_id, purpose: body.purpose, expires_at: body.expires_at },
+        newValues: {
+          user_id: body.user_id,
+          purpose: body.purpose,
+          expires_at: body.expires_at,
+          level: body.level,
+        },
       })
     })
     return c.json(await listGrants(services, meta.id), 201)
@@ -885,42 +1098,6 @@ async function fileConnection(
   return insertedId(result)
 }
 
-function csvStream(
-  engine: EngineData,
-  fields: FieldMeta[],
-  rows: Uint32Array,
-): ReadableStream<Uint8Array> {
-  const encoder = new TextEncoder()
-  const columns = fields.flatMap((f) => {
-    const column = engine.table.columns.get(f.key)
-    return column ? [{ label: f.label, column }] : []
-  })
-  let at = -1
-  return new ReadableStream({
-    pull(controller) {
-      if (at < 0) {
-        // The mark in front makes Excel read the file as UTF-8.
-        controller.enqueue(
-          encoder.encode(`\uFEFF${columns.map((c) => csvCell(c.label)).join(',')}\r\n`),
-        )
-        at = 0
-        return
-      }
-      if (at >= rows.length) {
-        controller.close()
-        return
-      }
-      let text = ''
-      const end = Math.min(rows.length, at + 5000)
-      for (; at < end; at += 1) {
-        const row = rows[at] as number
-        text += `${columns.map((c) => csvCell(cellValue(c.column, row))).join(',')}\r\n`
-      }
-      controller.enqueue(encoder.encode(text))
-    },
-  })
-}
-
 async function listGrants({ pool }: Services, datasetId: string): Promise<GrantDto[]> {
   const rows = await select<{
     id: string
@@ -932,10 +1109,11 @@ async function listGrants({ pool }: Services, datasetId: string): Promise<GrantD
     granter_id: string | null
     granter_name: string | null
     granted_at: Date
+    row_level_code: string
   }>(
     pool,
     `SELECT p.id, u.id AS user_id, u.display_name, u.email, p.purpose, p.expires_at,
-            g.id AS granter_id, g.display_name AS granter_name, p.granted_at
+            g.id AS granter_id, g.display_name AS granter_name, p.granted_at, p.row_level_code
        FROM content_permissions p
        JOIN users u ON u.id = p.user_id
        LEFT JOIN users g ON g.id = p.granted_by
@@ -952,6 +1130,7 @@ async function listGrants({ pool }: Services, datasetId: string): Promise<GrantD
       ? { id: String(row.granter_id), display_name: row.granter_name ?? '' }
       : null,
     granted_at: iso(row.granted_at) as string,
+    level: row.row_level_code === 'FULL' ? 'FULL' : 'MASKED',
   }))
 }
 

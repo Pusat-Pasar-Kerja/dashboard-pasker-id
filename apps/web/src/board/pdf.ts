@@ -78,7 +78,7 @@ export function buildPdf(
   )
   object(3, () =>
     add(
-      `<< /Title ${pdfText(info.title)} /Creator (Dashboard Pasker ID) /CreationDate ${pdfDate(
+      `<< /Title ${pdfText(info.title)} /Creator (DashBoard oleh Pasker ID) /CreationDate ${pdfDate(
         info.created ?? new Date(),
       )} >>`,
     ),

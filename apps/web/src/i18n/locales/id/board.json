@@ -1,5 +1,9 @@
 {
   "pages": "Halaman Dashboard",
+  "logos": {
+    "kemnaker": "Kementerian Ketenagakerjaan",
+    "pasker": "Pasker ID, Pusat Pasar Kerja"
+  },
   "picked": "Dipilih dari grafik:",
   "unpick": "Lepas Pilihan {{name}}",
   "source": "Sumber: {{source}}",
@@ -19,6 +23,19 @@
     "savePicture": "Unduh Gambar (PNG)",
     "saveCsv": "Unduh Data (CSV)",
     "saveXlsx": "Unduh Data (Excel)"
+  },
+  "seeAll": {
+    "open": "Lihat Semua",
+    "openFor": "Lihat Semua: {{title}}",
+    "lead_one": "{{count, number}} kategori, diurutkan seperti di grafik.",
+    "lead_other": "{{count, number}} kategori, diurutkan seperti di grafik.",
+    "found_one": "{{count, number}} kategori cocok dengan pencarian.",
+    "found_other": "{{count, number}} kategori cocok dengan pencarian.",
+    "search": "Cari {{name}}",
+    "searchPlaceholder": "Ketik nama untuk mencari",
+    "rank": "Peringkat",
+    "caption": "Daftar lengkap {{title}}",
+    "gone": "Daftar lengkap tidak tersedia untuk grafik ini. Muat ulang halaman untuk melihat tampilan terbaru."
   },
   "problem": {
     "NO_DATA_YET": "Datanya belum pernah dimuat. Grafik muncul setelah pembaruan data pertama selesai.",
@@ -47,7 +64,7 @@
     "RESET": "Atur Ulang",
     "PLAY": "Putar",
     "pause": "Jeda",
-    "REFRESH": "Segarkan",
+    "REFRESH": "Perbarui",
     "DOWNLOAD": "Unduh",
     "FULLSCREEN": "Layar Penuh",
     "leaveFull": "Tutup Layar Penuh",
@@ -59,7 +76,7 @@
     "xlsx": "Data Semua Grafik (Excel)",
     "busy": "Menyiapkan berkas…",
     "failed": "Berkasnya gagal dibuat. Coba lagi sebentar lagi.",
-    "picked": "Saringan: {{list}}",
+    "picked": "Filter: {{list}}",
     "about": "Keterangan",
     "moreRows_one": "{{count}} baris lain ada di berkas Excel.",
     "moreRows_other": "{{count}} baris lain ada di berkas Excel.",
@@ -68,11 +85,11 @@
   "share": {
     "title": "Bagikan Dashboard",
     "link": "Tautan",
-    "linkHint": "Saringan yang sedang dipilih ikut tersimpan di tautan ini.",
+    "linkHint": "Filter yang sedang dipilih ikut tersimpan di tautan ini.",
     "short": "Tautan Pendek",
     "shortHint": "Untuk dicetak atau dibacakan. Tautan dan kode QR ini tidak berubah.",
     "qr": "Kode QR Menuju {{title}}",
-    "embed": "Kode untuk Website Lain",
+    "embed": "Kode Embed",
     "embedHint": "Tempel di halaman website. Tingginya mengikuti isi dan lebarnya mengikuti wadahnya."
   },
   "kind": {
@@ -96,7 +113,7 @@
       "STORY": "Cerita Data"
     },
     "lead": {
-      "DASHBOARD": "Beberapa grafik dan saringan dalam satu halaman.",
+      "DASHBOARD": "Beberapa grafik dan filter dalam satu halaman.",
       "WORKSHEET": "Satu grafik dari satu data. Grafik yang sama bisa dipakai di banyak dashboard.",
       "STORY": "Urutan grafik dengan penjelasan, untuk dibaca langkah demi langkah."
     },
@@ -164,8 +181,8 @@
     "closedData": "Belum bisa tayang, karena data ini belum ditandai Terbuka: {{names}}. Admin bisa mengubahnya di halaman data.",
     "publicDoneTitle": "Sudah Tayang untuk Publik",
     "publicDone": "Publik melihat versi terbaru, tayang sejak {{time}}.",
-    "linkTitle": "Tautan dan Kode Iframe",
-    "linkBody": "Salin tautan, kode QR, atau kode iframe yang tingginya mengikuti isi.",
+    "linkTitle": "Tautan dan Kode Embed",
+    "linkBody": "Salin tautan, kode QR, atau kode embed yang tingginya mengikuti isi.",
     "link": "Atur Tautan",
     "toDraft": "Kembalikan ke Draf",
     "toDraftTitle": "Kembalikan ke Draf?",
@@ -173,7 +190,7 @@
     "drafted": "Sudah kembali menjadi draf.",
     "unpublish": "Hentikan Tayangan Publik",
     "unpublishTitle": "Hentikan Tayangan Publik?",
-    "offBody": "Tautan, kode QR, dan iframe-nya langsung berhenti menampilkan isi. Alamatnya tetap disimpan bila nanti ditayangkan lagi.",
+    "offBody": "Tautan, kode QR, dan tampilannya di website lain langsung berhenti menampilkan isi. Alamatnya tetap disimpan bila nanti ditayangkan lagi.",
     "unpublished": "Tayangan publiknya sudah berhenti."
   },
   "view": {
@@ -184,7 +201,7 @@
     "default": "Terbuka Otomatis",
     "remove": "Hapus Tampilan {{name}}",
     "add": "Simpan Tampilan Ini",
-    "addBody": "Saringan yang sedang dipilih disimpan untuk Anda sendiri.",
+    "addBody": "Filter yang sedang dipilih disimpan untuk Anda sendiri.",
     "name": "Nama Tampilan",
     "always": "Buka Tampilan Ini Setiap Kali",
     "saved": "Tampilannya tersimpan."
@@ -194,5 +211,79 @@
     "slides": "Bagian Cerita",
     "previous": "Sebelumnya",
     "next": "Berikutnya"
+  },
+  "transfer": {
+    "download": "Unduh Berkas",
+    "downloaded": "Berkasnya sudah diunduh. Pakai Impor dari Berkas di ruang kerja lain.",
+    "downloadedLeftOut_one": "Berkasnya sudah diunduh. {{count}} gambar tidak ikut karena terlalu besar.",
+    "downloadedLeftOut_other": "Berkasnya sudah diunduh. {{count}} gambar tidak ikut karena terlalu besar.",
+    "import": "Impor dari Berkas",
+    "intro": "Pilih berkas yang diunduh dengan Unduh Berkas dari ruang kerja lain. Data dan kolomnya dicocokkan dengan yang ada di sini.",
+    "drop": "Tarik berkas JSON ke sini.",
+    "pick": "Pilih Berkas",
+    "other": "Ganti Berkas",
+    "limits": "Hanya berkas JSON, paling besar {{size}}.",
+    "reading": "Membaca isi berkas…",
+    "contents": "Isi Berkas",
+    "refused": {
+      "type": "Pilih berkas JSON (.json) yang diunduh dengan Unduh Berkas.",
+      "size": "Berkas ini lebih besar dari {{limit}}.",
+      "unreadable": "Berkas ini tidak bisa dibaca. Coba unduh lagi."
+    },
+    "kind": {
+      "DASHBOARD": "Dashboard",
+      "WORKSHEET": "Grafik",
+      "STORY": "Cerita Data"
+    },
+    "count": {
+      "worksheets_one": "{{count}} grafik",
+      "worksheets_other": "{{count}} grafik",
+      "dashboards_one": "{{count}} dashboard",
+      "dashboards_other": "{{count}} dashboard",
+      "stories_one": "{{count}} cerita data",
+      "stories_other": "{{count}} cerita data",
+      "pictures_one": "{{count}} gambar",
+      "pictures_other": "{{count}} gambar"
+    },
+    "exportedAt": "Berkas dibuat {{time}}.",
+    "datasets": "Data yang Dipakai",
+    "useDataset": "Data di Ruang Kerja Ini",
+    "chooseDataset": "Pilih Data",
+    "state": {
+      "ok": "Cocok",
+      "missing": "Kolom Kurang",
+      "unlinked": "Belum Terhubung",
+      "none": "Belum Dipilih"
+    },
+    "how": {
+      "NAME": "Ditemukan data dengan nama yang sama.",
+      "NAME_SEVERAL": "Ada {{count}} data dengan nama ini. Yang kolomnya paling lengkap sudah dipilih.",
+      "TABLE": "Ditemukan data yang membaca tabel yang sama ({{table}}).",
+      "CHOSEN": "Dipilih sendiri.",
+      "NONE": "Belum ada data dengan nama ini. Pilih data yang isinya sama.",
+      "EMPTY": "Ruang kerja ini belum punya data. Tambahkan dulu lewat menu Data."
+    },
+    "allFields_one": "Semua kolom yang dipakai sudah ada ({{count}} kolom).",
+    "allFields_other": "Semua kolom yang dipakai sudah ada ({{count}} kolom).",
+    "missingIntro_one": "{{count}} kolom berikut belum ada. Tambahkan dulu di data ini, atau pilih data lain:",
+    "missingIntro_other": "{{count}} kolom berikut belum ada. Tambahkan dulu di data ini, atau pilih data lain:",
+    "formulaNote": "Kolom hitungan, dengan rumus: {{formula}}",
+    "unlinkedNote": "Data ini belum terhubung ke {{name}}. Hubungkan dulu lewat tab Hubungan di halaman data ini.",
+    "sameTitleNote": "Judul berikut sudah ada di ruang kerja ini: {{titles}}. Yang diimpor dibuat sebagai draf baru, dan yang lama tidak berubah.",
+    "leftOutNote": "Gambar berikut tidak ikut karena terlalu besar, jadi kotaknya tidak dibuat: {{names}}.",
+    "draftNote": "Semuanya dibuat sebagai draf. Penayangan tetap lewat persetujuan biasa.",
+    "submit": "Impor",
+    "needFile": "Pilih berkasnya dulu.",
+    "notReady": "Impor belum bisa dilakukan.",
+    "imported": "“{{title}}” sudah diimpor sebagai draf."
+  },
+  "rows": {
+    "title": "Baris Rinci {{name}}",
+    "titlePublic": "Baris Rinci",
+    "following": "Mengikuti pilihan di halaman ini: {{filters}}.",
+    "search": "Cari di Tabel",
+    "publicDepth": "Halaman publik menampilkan paling banyak {{rows}} baris pertama. Persempit dengan pencarian untuk melihat baris lainnya.",
+    "publicNote": "Nomor HP dan email disamarkan.",
+    "draft": "Pratinjau penyunting. Setiap pembaca melihat baris sesuai izinnya sendiri."
   }
 }

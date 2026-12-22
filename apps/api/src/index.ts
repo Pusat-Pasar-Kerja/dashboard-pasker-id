@@ -21,6 +21,8 @@ if (services) {
   await services.storage.init()
   // A database that is still starting must not keep the API from answering /health.
   await failInterrupted(services).catch(services.logError)
+  // Files of detail rows that were being made when the server stopped are made again.
+  await services.exports.resume().catch(services.logError)
   if (config.jobsEnabled) {
     stopJobs = startJobs(services, async () =>
       runRetention(services.pool, services.storage, await settings.get()),
@@ -45,7 +47,11 @@ function shutdown(signal: string) {
   stopJobs()
   server.close(() => {
     // Let a refresh that is being stored finish before the pool closes.
-    void (services ? services.refresher.idle() : Promise.resolve())
+    void (
+      services
+        ? Promise.all([services.refresher.idle(), services.exports.idle()])
+        : Promise.resolve()
+    )
       .then(() => pool?.end())
       .finally(() => process.exit(0))
   })

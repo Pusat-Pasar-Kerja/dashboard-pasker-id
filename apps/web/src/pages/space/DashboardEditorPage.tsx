@@ -154,11 +154,24 @@ function DashboardEditor({
         if (words) return words.length > 60 ? `${words.slice(0, 59)}…` : words
       }
       if (it.type === 'IMAGE' && config.alt) return inLocale(locale, config.alt, config.alt_en)
+      if (it.type === 'ROWS') {
+        const dataset = config.dataset ? parts.datasets[config.dataset] : undefined
+        if (dataset) {
+          return t('board.rows.title', { name: inLocale(locale, dataset.name, dataset.name_en) })
+        }
+      }
       return t(`editor.item.kind.${it.type}`)
     },
     [locale, parts, t],
   )
 
+  /** Brings a new thing into view; one alone also takes the focus, for the arrow keys. */
+  const showNew = (key: string | null, focus: boolean) =>
+    requestAnimationFrame(() => {
+      const card = document.querySelector<HTMLElement>(`[data-item="${key}"]`)
+      card?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      if (focus) card?.focus({ preventScroll: true })
+    })
   const insert = (list: NewItem[]) => {
     if (!page) return
     const { draft: next, keys } = addItems(draft, page.key, list)
@@ -166,11 +179,7 @@ function DashboardEditor({
     setView('edit')
     const last = keys.at(-1) ?? null
     setSelected(list.length === 1 ? last : null)
-    requestAnimationFrame(() =>
-      document
-        .querySelector(`[data-item="${last}"]`)
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
-    )
+    showNew(last, list.length === 1)
   }
   const onAdd = (type: ItemType) => {
     if (type === 'FILTER' && usedDatasets(draft, parts).length === 0) {
@@ -179,6 +188,16 @@ function DashboardEditor({
     }
     if (type === 'WORKSHEET' || type === 'FILTER' || type === 'IMAGE') {
       setDialog(type)
+      return
+    }
+    if (type === 'ROWS') {
+      // The rows of a chart's data follow the filters and clicks of the page.
+      const first = usedDatasets(draft, parts)[0]
+      if (!first) {
+        show(t('editor.add.chartFirstRows'), 'error')
+        return
+      }
+      insert([{ type, size: startSize(type), config: { dataset: first.id } }])
       return
     }
     insert([
@@ -208,6 +227,7 @@ function DashboardEditor({
           const { draft: next, keys } = copyItem(draft, page.key, key)
           change(() => next)
           setSelected(keys[0] ?? null)
+          showNew(keys[0] ?? null, true)
         }}
         onRemove={(key) => {
           setSelected(null)
@@ -344,7 +364,7 @@ function DashboardEditor({
                 worksheet_id: id,
                 size: startSize(
                   'WORKSHEET',
-                  chart.kind === 'WORKSHEET' && chart.worksheet.chart_type === 'KPI',
+                  chart.kind === 'WORKSHEET' ? chart.worksheet.chart_type : undefined,
                 ),
               })),
             )

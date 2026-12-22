@@ -53,15 +53,17 @@ _Working rules for anyone who changes this project, with or without an AI. Every
   _Labels use title case, checked by a test; sentences stay sentences._
 - **Keadaan kosong, memuat, dan galat** selalu ada, dan menyebut langkah berikutnya.
   _Empty, loading and error states always exist and say what to do next._
-- **Grafik:** paling banyak delapan warna dengan urutan tetap, warna mengikuti nama, satu sumbu, dan selalu punya tabel.
-  "Tidak Ada Data" bukan nol. Sumber dan "Data per" selalu terlihat.
-  _Charts: eight colours in a fixed order, colour follows the name, one axis, always a table; no data is not zero; source
-  and date always visible._
+- **Grafik:** delapan warna dengan urutan tetap menjadi bawaan, dan pembuat grafik boleh memilih warna lain; warna
+  mengikuti nama, satu sumbu, dan selalu punya tabel. "Tidak Ada Data" bukan nol. Sumber dan "Data per" selalu terlihat.
+  _Charts: eight colours in a fixed order are the default and the maker may choose others; colour follows the name, one
+  axis, always a table; no data is not zero; source and date always visible._
 
 ## 4. Teks / Texts
 
-- Kalimat pendek dan faktual, dengan kata yang dipakai penggunanya. Tanpa istilah teknis, basa-basi, dan emoji hiasan.
-  _Short factual sentences in the users' own words; no jargon, filler or decorative emoji._
+- Kalimat pendek dan faktual, dengan kata yang dipakai penggunanya. Pakai istilah yang lazim di Indonesia dan mudah
+  dipahami orang awam; kata teknis atau bahasa Inggris boleh bila memang umum dipakai. Tanpa basa-basi dan emoji hiasan.
+  _Short factual sentences in the users' own words: common Indonesian terms that ordinary readers know, technical or
+  English words only when they are the common ones; no filler or decorative emoji._
 - Yang dibaca orang (website, commit, tag, PR, README, CHANGELOG, dokumen, komentar kode) tidak menyebut AI, dan
   kontributornya hanya manusia. Berkas ini dan `docs/ai/` tidak ditautkan dari README atau website.
   _What people read never mentions AI and contributors are people only; this file and docs/ai are never linked from the
@@ -94,10 +96,27 @@ _Working rules for anyone who changes this project, with or without an AI. Every
 - **Data pribadi asli tidak pernah dipakai** di kode, tes, contoh, atau catatan.
   _Real personal data never appears in code, tests, samples or notes._
 - Aturan berikut dijaga tes; jangan dilonggarkan tanpa persetujuan Pemilik: hanya data `TERBUKA` yang tayang, publik hanya
-  melihat versi yang disetujui, kelompok di bawah 10 orang disamarkan, kolom pribadi tidak disimpan, dan baris rinci hanya
-  lewat izin.
+  melihat versi yang disetujui, kelompok di bawah 10 orang disamarkan, kolom pribadi tidak disimpan di salinan data, dan
+  baris rinci hanya lewat izin.
   _These rules are tested and never loosened without the owner: only open data is public, only the approved version is
-  shown, groups below ten people are masked, personal columns are never stored, detail rows need permission._
+  shown, groups below ten people are masked, personal columns are never stored in a data copy, detail rows need
+  permission._
+- **Dilonggarkan Pemilik pada 22 Desember 2026:** tabel baris rinci di dashboard boleh tampil ke publik bila sakelar
+  "Tampilkan ke Publik" dinyalakan dan disetujui bersama dashboard-nya. Syaratnya data `TERBUKA`, bukan data orang, dan
+  baris rincinya sudah terbuka untuk anggota ruang kerja. Tabelnya tampil per halaman tanpa unduhan, nomor HP dan e-mail
+  disamarkan, dan data pencari kerja tidak pernah tampil ke publik.
+  _Loosened by the owner on 22 December 2026: a detail-row table on a dashboard may go public when switched on and
+  approved with its dashboard, only for open data that is not about people and whose rows members may already read;
+  paged, no download, phone numbers and e-mail addresses masked, job seekers never public._
+- **Dilonggarkan Pemilik pada 22 Desember 2026 (angka tepat):** grafik dari data orang, misalnya pencari kerja, boleh
+  menampilkan angka persis seperti di Tableau, termasuk kelompok berisi 1 sampai 9 orang, di halaman publik maupun untuk
+  yang login. Syaratnya Admin menyalakan "Angka Tepat tanpa Penyamaran" di dataset itu. Bawaannya mati, setiap
+  perubahannya tercatat, dan siapa pun yang boleh mengubah dataset boleh mematikannya. Nilai terkecil dan terbesar tetap
+  tidak tersedia, tabel baris rinci tetap disamarkan, dan baris data pencari kerja tetap tidak pernah tampil ke publik.
+  _Loosened by the owner on 22 December 2026 (exact figures): charts from data about people may show exact figures as in
+  Tableau, groups of 1 to 9 included, to visitors and members alike, once an administrator switches on "Angka Tepat tanpa
+  Penyamaran" for that dataset; off by default, logged, and anyone who may edit the dataset may switch it off; no
+  smallest or largest value, detail rows stay masked, job-seeker rows are never public._
 
 ## 7. Git dan Rilis / Git and Releases
 

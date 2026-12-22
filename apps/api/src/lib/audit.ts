@@ -19,7 +19,15 @@ export type AuditAction =
   | 'SNAPSHOT_APPROVE'
   | 'SNAPSHOT_REJECT'
   | 'VIEW_ROWS'
+  | 'REVEAL_IDENTITY'
   | 'EXPORT'
+  | 'IMPORT'
+  | 'REQUEST_ROWS'
+  | 'CANCEL_ROWS'
+  | 'APPROVE_ROWS'
+  | 'RETRY_ROWS'
+  | 'REJECT_ROWS'
+  | 'DOWNLOAD_ROWS'
   | 'SQL_RUN'
   | 'GRANT'
   | 'REVOKE'
@@ -31,8 +39,8 @@ export type AuditAction =
 
 const SECRET_KEYS = /password|token|secret(?!_name)|cookie|hash/i
 
-/** Remove secrets before anything reaches audit_logs. */
-function redact(value: unknown): unknown {
+/** Remove secrets before anything reaches audit_logs (exported for its test). */
+export function redact(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redact)
   if (value && typeof value === 'object') {
     return Object.fromEntries(

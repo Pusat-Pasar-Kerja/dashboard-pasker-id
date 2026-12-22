@@ -1,6 +1,14 @@
-import { formatWib, wibDay, type DatasetDetail, type GrantDto } from '@dashboard/shared'
+import {
+  formatWib,
+  MIN_PEOPLE_CELL,
+  ROW_LEVELS,
+  wibDay,
+  type DatasetDetail,
+  type GrantDto,
+  type RowLevel,
+} from '@dashboard/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock, Trash2, UserPlus } from 'lucide-react'
+import { Clock, IdCard, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../components/ui/Badge'
@@ -13,6 +21,7 @@ import { useToast } from '../../components/ui/toast-context'
 import { useLocale } from '../../i18n/use-locale'
 import { apiErrorText } from '../../lib/api-errors'
 import { useDataSource } from '../../services/use-data-source'
+import { ChoiceCards } from '../ChoiceCards'
 import { LeaveGuard } from '../guard'
 import { useDataChanged } from '../use-data-changed'
 import { usePeople } from '../use-people'
@@ -21,6 +30,8 @@ const DAY_MS = 86_400_000
 /** The server's rules: a purpose that says something, and a year at most. */
 const PURPOSE = { min: 10, max: 300 }
 const LONGEST_DAYS = 365
+/** Level 1 sees masked rows, level 2 every row; only data about people tells them apart. */
+const LEVEL_ICON = { MASKED: ShieldCheck, FULL: IdCard }
 
 /** Who may open the rows, why, and until when. Every permission ends by itself. */
 export function GrantsPart({
@@ -75,6 +86,13 @@ export function GrantsPart({
                 <div className="min-w-0 space-y-1 text-sm">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
                     <span className="break-words">{grant.user.display_name}</span>
+                    {dataset.is_people && (
+                      <Badge
+                        tone={grant.level === 'FULL' ? 'brand' : 'info'}
+                        icon={LEVEL_ICON[grant.level]}
+                        label={t(`data.row.level.${grant.level}`)}
+                      />
+                    )}
                     {grant.expired && (
                       <Badge tone="muted" icon={Clock} label={t('data.grant.expired')} />
                     )}
@@ -142,7 +160,12 @@ function GrantForm({
   const { people, isPending, error } = usePeople(code)
   const [now] = useState(() => Date.now())
   const [first, last] = [wibDay(now), wibDay(now + LONGEST_DAYS * DAY_MS)]
-  const empty = { user_id: '', purpose: '', expires_at: wibDay(now + 30 * DAY_MS) }
+  const empty = {
+    user_id: '',
+    purpose: '',
+    expires_at: wibDay(now + 30 * DAY_MS),
+    level: 'MASKED' as RowLevel,
+  }
   const [form, setForm] = useState(empty)
   const [tried, setTried] = useState(false)
   const purpose = form.purpose.trim()
@@ -212,6 +235,21 @@ function GrantForm({
           onChange={(event) => setForm({ ...form, purpose: event.target.value })}
         />
       </div>
+      {dataset.is_people && (
+        <ChoiceCards
+          legend={t('data.grant.level')}
+          value={form.level}
+          onChange={(level) => setForm({ ...form, level })}
+          choices={ROW_LEVELS.map((level) => ({
+            value: level,
+            label: t(`data.grant.levelChoice.${level}`),
+            hint: t(`data.grant.levelHint.${level}`, {
+              min: Math.max(MIN_PEOPLE_CELL, dataset.min_cell_size),
+            }),
+            icon: LEVEL_ICON[level],
+          }))}
+        />
+      )}
       <FormAlert
         message={add.isError ? apiErrorText(t, add.error) : error ? apiErrorText(t, error) : null}
       />

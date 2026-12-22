@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { inLocale, useLocale } from '../i18n/use-locale'
 import { useBoard } from './board-context'
+import { cardFrame, useCardTint } from './card-look'
 import { useNeededHeight } from './measure'
 import { RichText } from './RichText'
 import { fillDates } from './rich-text'
@@ -21,8 +22,16 @@ export function TextItem({ item }: { item: CanvasItem }) {
   const { text = '', text_en, align = 'LEFT', tone = 'PLAIN' } = item.config
   const body = useRef<HTMLDivElement>(null)
   useNeededHeight(item.config.key, body)
+  // A soft text is a card too: it takes the tint of the cards when there is one.
+  const tint = useCardTint(item)
+  const frame = cardFrame(tint)
   return (
-    <div className={`flex h-full flex-col justify-center text-sm leading-relaxed ${TONE[tone]}`}>
+    <div
+      className={`flex h-full flex-col justify-center text-sm leading-relaxed ${
+        tint ? `rounded-2xl ${frame.className}` : TONE[tone]
+      }`}
+      style={frame.style}
+    >
       <div ref={body} className={`${ALIGN[align]} ${tone === 'PLAIN' ? 'px-1 py-1' : 'px-4 py-3'}`}>
         <RichText
           text={fillDates(inLocale(locale, text, text_en), stamps, locale)}

@@ -21,6 +21,7 @@ import {
   usedDatasets,
   withParts,
   type DashboardDraft,
+  type NewItem,
 } from './model'
 
 const field = (id: string, dataset: string, key: string): BundleField => ({
@@ -59,16 +60,85 @@ const start = (): DashboardDraft => {
   return draft
 }
 
+const itemOf = (draft: DashboardDraft, key: string) =>
+  draft.pages.flatMap((page) => page.items).find((item) => item.config.key === key)
+
 describe('putting a dashboard together', () => {
   it('finds a free place and a name of its own for everything', () => {
     const draft = start()
     const items = draft.pages[0]?.items ?? []
-    expect(items.map((item) => item.config.key)).toEqual(['grafik-1', 'grafik-2', 'saringan-1'])
+    // In reading order: the filter went to the top.
+    expect(items.map((item) => item.config.key)).toEqual(['saringan-1', 'grafik-1', 'grafik-2'])
     items.forEach((a, i) =>
       items.slice(i + 1).forEach((b) => expect(overlaps(a.layout.lg, b.layout.lg)).toBe(false)),
     )
     expect(dashboardSaveSchema.safeParse(toDashboardInput(draft)).success).toBe(true)
     expect(newKey(draft.pages, 'WORKSHEET')).toBe('grafik-3')
+  })
+
+  it('puts a new filter at the top, beside the filters already there', () => {
+    const filter = (): NewItem => ({
+      type: 'FILTER',
+      config: { targets: [{ dataset: '1', field: '11' }], control: 'SELECT' },
+      size: startSize('FILTER'),
+    })
+    let draft = start()
+    expect(itemOf(draft, 'saringan-1')?.layout.lg).toEqual({ x: 0, y: 0, w: 3, h: 2 })
+    // The charts moved down together and still stand side by side.
+    expect(itemOf(draft, 'grafik-1')?.layout.lg).toEqual({ x: 0, y: 2, w: 6, h: 9 })
+    expect(itemOf(draft, 'grafik-2')?.layout.lg).toEqual({ x: 6, y: 2, w: 6, h: 9 })
+    draft = addItems(draft, 'halaman-1', [filter(), filter(), filter()]).draft
+    expect(
+      ['saringan-2', 'saringan-3', 'saringan-4'].map((k) => itemOf(draft, k)?.layout.lg),
+    ).toEqual([
+      { x: 3, y: 0, w: 3, h: 2 },
+      { x: 6, y: 0, w: 3, h: 2 },
+      { x: 9, y: 0, w: 3, h: 2 },
+    ])
+    // A fifth one opens the next row; the charts make room for it.
+    draft = addItems(draft, 'halaman-1', [filter()]).draft
+    expect(itemOf(draft, 'saringan-5')?.layout.lg).toEqual({ x: 0, y: 2, w: 3, h: 2 })
+    expect(itemOf(draft, 'grafik-2')?.layout.lg).toEqual({ x: 6, y: 4, w: 6, h: 9 })
+    expect(draft.pages[0]?.items.map((item) => item.config.key)).toEqual([
+      'saringan-1',
+      'saringan-2',
+      'saringan-3',
+      'saringan-4',
+      'saringan-5',
+      'grafik-1',
+      'grafik-2',
+    ])
+  })
+
+  it('lets what made room for a filter follow on tablet and phone', () => {
+    const { draft } = addItems({ ...emptyDashboard('Ringkasan'), title: 'Contoh' }, 'halaman-1', [
+      { type: 'WORKSHEET', worksheet_id: '7', size: startSize('WORKSHEET') },
+    ])
+    const own = {
+      ...draft,
+      pages: draft.pages.map((page) => ({
+        ...page,
+        items: page.items.map((item) => ({
+          ...item,
+          layout: { ...item.layout, sm: { x: 0, y: 0, w: 4, h: 9 } },
+        })),
+      })),
+    }
+    const next = addItems(own, 'halaman-1', [
+      { type: 'FILTER', config: { control: 'SELECT', targets: [] }, size: startSize('FILTER') },
+    ]).draft
+    expect(itemOf(next, 'grafik-1')?.layout).toEqual({ lg: { x: 0, y: 2, w: 6, h: 9 } })
+  })
+
+  it('gives a new table the whole width, and a figure a small card', () => {
+    expect(startSize('WORKSHEET', 'TABLE')).toEqual({ w: 12, h: 9 })
+    expect(startSize('WORKSHEET', 'KPI')).toEqual({ w: 3, h: 4 })
+    expect(startSize('WORKSHEET', 'BAR')).toEqual({ w: 6, h: 9 })
+    expect(startSize('WORKSHEET')).toEqual({ w: 6, h: 9 })
+    const { draft } = addItems(start(), 'halaman-1', [
+      { type: 'WORKSHEET', worksheet_id: '9', size: startSize('WORKSHEET', 'TABLE') },
+    ])
+    expect(itemOf(draft, 'grafik-3')?.layout.lg).toEqual({ x: 0, y: 11, w: 12, h: 9 })
   })
 
   it('never reuses a name that is still taken', () => {
@@ -98,7 +168,7 @@ describe('putting a dashboard together', () => {
   it('lets tablet and phone follow a new arrangement', () => {
     const draft = start()
     const first = draft.pages[0]
-    const item = first?.items[0]
+    const item = itemOf(draft, 'grafik-1')
     if (!first || !item) throw new Error('empty')
     const withOwn = {
       ...draft,
@@ -120,7 +190,7 @@ describe('putting a dashboard together', () => {
   it('takes emptied settings out again', () => {
     const named = changeConfig(start(), 'grafik-1', { title: 'Judul', click: false })
     const back = changeConfig(named, 'grafik-1', { title: '', click: undefined })
-    expect(back.pages[0]?.items[0]?.config).toEqual({ key: 'grafik-1' })
+    expect(itemOf(back, 'grafik-1')?.config).toEqual({ key: 'grafik-1' })
   })
 })
 

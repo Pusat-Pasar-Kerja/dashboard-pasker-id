@@ -36,7 +36,7 @@ import { useAdminUsers, useCurrentUser } from '../../hooks/queries'
 import { useLocale } from '../../i18n/use-locale'
 import { apiErrorText } from '../../lib/api-errors'
 import { formatDateTime, formatShortDateTime } from '../../lib/format'
-import { spacePath } from '../../lib/home'
+import { ADMIN_HOME, spacePath } from '../../lib/home'
 import { useDataSource } from '../../services/use-data-source'
 
 const PAGE_SIZE = 25
@@ -279,6 +279,10 @@ export function AdminUsersPage() {
       <PageHeader
         title={t('pages.adminUsers.title')}
         subtitle={t('pages.adminUsers.subtitle')}
+        crumbs={[
+          { label: t('nav.adminSection'), to: ADMIN_HOME },
+          { label: t('pages.adminUsers.title') },
+        ]}
         actions={
           <Button icon={UserPlus} onClick={() => setCreating(true)}>
             {t('pages.adminUsers.create')}

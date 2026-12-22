@@ -238,7 +238,7 @@ it('a statement from the SQL Lab starts the first step half done, and leaving as
     },
     { state: { connection_id: '4', sql: 'SELECT provinsi FROM lowongan' } },
   )
-  expect(await screen.findByRole('textbox', { name: /Pernyataan SQL/ })).toHaveValue(
+  expect(await screen.findByRole('textbox', { name: /Perintah SQL/ })).toHaveValue(
     'SELECT provinsi FROM lowongan',
   )
   await user.click(screen.getByRole('link', { name: 'Ruang Contoh' }))

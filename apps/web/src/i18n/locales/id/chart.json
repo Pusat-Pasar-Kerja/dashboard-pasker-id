@@ -8,8 +8,8 @@
     "COMBO": "Batang dan Garis",
     "DONUT": "Grafik Donat",
     "TABLE": "Tabel",
-    "HEATMAP": "Peta Panas",
-    "TREEMAP": "Peta Kotak",
+    "HEATMAP": "Heatmap",
+    "TREEMAP": "Treemap",
     "SCATTER": "Grafik Sebar",
     "MAP": "Peta Provinsi"
   },
@@ -24,8 +24,8 @@
     "TABLE": "Angka persis untuk dibaca satu per satu.",
     "HEATMAP": "Dua kategori sekaligus, warna sebagai besaran.",
     "TREEMAP": "Banyak bagian, kotak sebesar nilainya.",
-    "SCATTER": "Hubungan antara dua ukuran.",
-    "MAP": "Nilai setiap provinsi di peta kotak."
+    "SCATTER": "Hubungan antara dua angka.",
+    "MAP": "Nilai setiap provinsi di peta Indonesia."
   },
   "words": {
     "none": "Tanpa Keterangan",
@@ -64,5 +64,15 @@
   "tablePages": "Halaman Tabel",
   "tablePage": "Halaman {{page}} dari {{pages}}",
   "broken": "Gambarnya Gagal Dibuat",
-  "brokenBody": "Angkanya tetap bisa dibaca lewat Lihat Tabel."
+  "brokenBody": "Angkanya tetap bisa dibaca lewat Lihat Tabel.",
+  "map": {
+    "source": "Batas provinsi: denyherianto, Indonesia GeoJSON & TopoJSON Maps (38 Provinces), CC BY 4.0, disederhanakan.",
+    "neighbourSource": "Negara tetangga: Natural Earth.",
+    "loading": "Memuat peta…",
+    "failed": "Peta belum bisa dimuat.",
+    "zoom": "Perbesaran Peta",
+    "zoomIn": "Perbesar Peta",
+    "zoomOut": "Perkecil Peta",
+    "zoomReset": "Tampilkan Seluruh Indonesia"
+  }
 }

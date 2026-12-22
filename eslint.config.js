@@ -16,6 +16,7 @@ export default defineConfig([
     // Git-ignored local data and scratch files (never part of the app).
     '.private-storage/**',
     '.local-db/**',
+    'internal/**',
     'docs/**',
     'database/**',
   ]),

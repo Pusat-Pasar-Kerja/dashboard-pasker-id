@@ -15,6 +15,7 @@ import {
 } from '@dashboard/shared'
 import type { QueryClient } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
+import { mapsReadyFor } from '../charts/geo'
 import type { ChartWords } from '../charts/shape'
 import {
   MARK_DOT,
@@ -24,10 +25,14 @@ import {
 } from '../components/brand/mark-geometry'
 import { inLocale } from '../i18n/use-locale'
 import { saveFile } from '../lib/download'
+import { BANNERS } from './banner'
 import { figuresQuery, type Board } from './board-context'
+import { cardTint } from './card-look'
 import { choicesInWords, downloadedAt, fileName, sheetOf, sourcesInWords } from './files'
+import { LOGOS, PLATE, plateSize } from './logos'
 import {
   canvasBlob,
+  cardPaint,
   chartHeight,
   paintChart,
   PAPER,
@@ -205,6 +210,7 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
     fieldName: board.fieldName,
   }
   const answers = await answersFor(job, page)
+  await mapsReadyFor([...answers.values()].map((chart) => chart.worksheet))
   const items = page.items.filter(isPrinted)
   const pictures = new Map(
     await Promise.all(
@@ -213,6 +219,12 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
         .map(async (item) => [item.config.key, await pictureOf(board, item)] as const),
     ),
   )
+
+  // The logos come along when the banner on screen shows them.
+  const withLogos = bundle.theme.logos === true && (bundle.theme.header ?? 'BANNER') === 'BANNER'
+  const logos = withLogos ? await logoPictures() : null
+  const plate = logos ? plateSize() : null
+  const shift = plate ? plate.width + 22 : 0
 
   const inner = WIDTH - 2 * EDGE
   const column = (inner - GAP * (CANVAS.lg.columns - 1)) / CANVAS.lg.columns
@@ -231,15 +243,19 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
 
   const title = inLocale(locale, bundle.title, bundle.title_en)
   const pageName = bundle.pages.length > 1 ? inLocale(locale, page.title, page.title_en) : null
-  const heading = wrap(pageName ? `${title}: ${pageName}` : title, inner - 260, 26, 800, 3)
+  const room = inner - 260 - shift
+  const heading = wrap(pageName ? `${title}: ${pageName}` : title, room, 26, 800, 3)
   const about = bundle.description
-    ? wrap(inLocale(locale, bundle.description, bundle.description_en), inner - 260, 14, 400, 3)
+    ? wrap(inLocale(locale, bundle.description, bundle.description_en), room, 14, 400, 3)
     : []
   const choices = choicesInWords(board, page, locale, words)
   const chosen = choices.length
-    ? wrap(t('board.download.picked', { list: choices.join('; ') }), inner - 260, 13, 600, 3)
+    ? wrap(t('board.download.picked', { list: choices.join('; ') }), room, 13, 600, 3)
     : []
-  const band = 22 + heading.length * 34 + about.length * 20 + chosen.length * 19 + 22
+  const band = Math.max(
+    22 + heading.length * 34 + about.length * 20 + chosen.length * 19 + 22,
+    plate ? plate.height + 44 : 0,
+  )
   const foot = [...sourcesInWords(board, locale, t), downloadedAt(locale, t)].flatMap((line) =>
     wrap(line, inner, 12),
   )
@@ -250,13 +266,16 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
   ctx.fillStyle = bundle.theme.background === 'PLAIN' ? '#ffffff' : PAPER.canvas
   ctx.fillRect(0, 0, WIDTH, total)
 
+  // The banner in the colours of the palette, as on screen (board/banner.ts).
+  const banner = BANNERS[board.palette]
   const fill = ctx.createLinearGradient(EDGE, 0, WIDTH - EDGE, 0)
-  fill.addColorStop(0, PAPER.navy)
-  fill.addColorStop(0.5, PAPER.brand)
-  fill.addColorStop(1, '#1f6cbc')
+  fill.addColorStop(0, banner.from)
+  fill.addColorStop(0.5, banner.middle)
+  fill.addColorStop(1, banner.to)
   paper.box({ x: EDGE, y: EDGE, w: inner, h: band }, { fill, radius: 16 })
+  if (logos && plate) paintPlate(paper, logos, EDGE + 26, EDGE + (band - plate.height) / 2)
   let top = EDGE + 22
-  const left = EDGE + 26
+  const left = EDGE + 26 + shift
   top = paper.lines(heading, left, top, {
     size: 26,
     weight: 800,
@@ -276,9 +295,10 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
       h: place.height,
     }
     const chart = answers.get(item.config.key)
-    if (chart) paintChart(paper, rect, chart, item.config.frame !== false)
-    else if (item.type === 'FILTER') paintFilter(paper, rect, item, board, page)
-    else if (item.type === 'TEXT') paintText(paper, rect, item, textOf(item, board, locale))
+    const tint = cardTint(item, bundle.theme)
+    if (chart) paintChart(paper, rect, chart, item.config.frame !== false, tint)
+    else if (item.type === 'FILTER') paintFilter(paper, rect, item, board, page, tint)
+    else if (item.type === 'TEXT') paintText(paper, rect, item, textOf(item, board, locale), tint)
     else if (item.type === 'IMAGE') paintImage(paper, rect, item, pictures.get(item.config.key))
   }
   paper.lines(foot, EDGE, EDGE + band + 14 + body + 18, {
@@ -300,10 +320,17 @@ const textHeight = (text: string, width: number, item: CanvasItem) =>
     2 * padOf(item),
   )
 
-function paintText(paper: Paper, rect: Rect, item: CanvasItem, text: string) {
+function paintText(paper: Paper, rect: Rect, item: CanvasItem, text: string, tint: string | null) {
   const { tone = 'PLAIN', align = 'LEFT' } = item.config
   const pad = padOf(item)
-  if (tone === 'SOFT') paper.box(rect, { fill: PAPER.soft, stroke: PAPER.line })
+  // Only a soft text is a card, so only a soft text can be tinted (card-look.ts).
+  const card = cardPaint(tint)
+  if (tone === 'SOFT') {
+    paper.box(
+      rect,
+      tint ? { fill: card.fill, stroke: card.edge } : { fill: PAPER.soft, stroke: PAPER.line },
+    )
+  }
   if (tone === 'BRAND') paper.box(rect, { fill: PAPER.brand })
   const lines = textLines(text, rect.w - 2 * pad)
   let y = rect.y + Math.max(pad, (rect.h - textHeight(text, rect.w, item)) / 2 + pad)
@@ -315,7 +342,7 @@ function paintText(paper: Paper, rect: Rect, item: CanvasItem, text: string) {
         : rect.x + pad
   for (const line of lines) {
     y += line.gap
-    const color = tone === 'BRAND' ? '#ffffff' : line.weight > 400 ? PAPER.navy : PAPER.theme.ink
+    const color = tone === 'BRAND' ? '#ffffff' : line.weight > 400 ? card.title : PAPER.theme.ink
     const list = line.indent > 0
     if (line.bullet) paper.text('•', rect.x + pad + 3, y + line.size * 1.05, { size: 14, color })
     paper.text(line.text, list ? rect.x + pad + line.indent : x, y + line.size * 1.05, {
@@ -329,7 +356,14 @@ function paintText(paper: Paper, rect: Rect, item: CanvasItem, text: string) {
 }
 
 /** On paper a filter is a fact: its name and what was chosen. */
-function paintFilter(paper: Paper, rect: Rect, item: CanvasItem, board: Board, page: CanvasPage) {
+function paintFilter(
+  paper: Paper,
+  rect: Rect,
+  item: CanvasItem,
+  board: Board,
+  page: CanvasPage,
+  tint: string | null,
+) {
   const { locale, words, t } = paper.tools
   const target = item.config.targets?.[0]
   const field = target && board.bundle.datasets[target.dataset]?.fields[target.field]
@@ -346,7 +380,8 @@ function paintFilter(paper: Paper, rect: Rect, item: CanvasItem, board: Board, p
     words,
   )
   const value = line ? line.slice(title.length + 2) : t('board.filter.all')
-  paper.box(rect, { fill: PAPER.theme.surface, stroke: PAPER.line })
+  const card = cardPaint(tint)
+  paper.box(rect, { fill: card.fill, stroke: card.edge })
   const middle = rect.y + rect.h / 2
   paper.text(title, rect.x + 14, middle - 5, {
     size: 11,
@@ -357,7 +392,7 @@ function paintFilter(paper: Paper, rect: Rect, item: CanvasItem, board: Board, p
   paper.text(value, rect.x + 14, middle + 14, {
     size: 14,
     weight: 700,
-    color: PAPER.navy,
+    color: card.title,
     room: rect.w - 28,
   })
 }
@@ -382,17 +417,17 @@ function paintImage(
   ctx.restore()
 }
 
-/** "Dashboard oleh PASKER ID", right-aligned, so a loose page still says where it is from. */
+/** "DashBoard oleh PASKER ID", right-aligned, so a loose page still says where it is from. */
 function paintBrand(paper: Paper, right: number, middle: number) {
   const { ctx } = paper
   const size = 27
   paper.font(size, 800)
   const first = ctx.measureText('Dash').width
   paper.font(size, 300)
-  const second = ctx.measureText('board').width
+  const second = ctx.measureText('Board').width
   const left = right - first - second
   paper.text('Dash', left, middle + 5, { size, weight: 800, color: '#ffffff' })
-  paper.text('board', left + first, middle + 5, { size, weight: 300, color: '#ffffff' })
+  paper.text('Board', left + first, middle + 5, { size, weight: 300, color: '#ffffff' })
   paper.text('oleh PASKER ID', right, middle + 18, {
     size: 9.5,
     weight: 600,
@@ -414,4 +449,44 @@ function paintBrand(paper: Paper, right: number, middle: number) {
   ctx.arc(MARK_DOT.cx, MARK_DOT.cy, MARK_DOT.r, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
+}
+
+interface LogoPictures {
+  kemnaker: HTMLImageElement
+  pasker: HTMLImageElement
+}
+
+/** The logos for the head of a file; when they cannot be read the file goes without them. */
+async function logoPictures(): Promise<LogoPictures | null> {
+  const load = async (src: string) => {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+    return image
+  }
+  try {
+    const [kemnaker, pasker] = await Promise.all([load(LOGOS.kemnaker.src), load(LOGOS.pasker.src)])
+    return { kemnaker, pasker }
+  } catch {
+    return null
+  }
+}
+
+/** The logos on their white plate, as on screen (LogoPlate.tsx), never stretched. */
+function paintPlate(paper: Paper, logos: LogoPictures, x: number, y: number) {
+  const { ctx } = paper
+  const { width, height } = plateSize()
+  paper.box({ x, y, w: width, h: height }, { fill: '#ffffff', radius: PLATE.radius })
+  // Each picture keeps its own proportions: the width follows from the height.
+  const draw = (image: HTMLImageElement, left: number, tall: number) => {
+    const wide = (tall * image.naturalWidth) / Math.max(1, image.naturalHeight)
+    ctx.drawImage(image, left, y + (height - tall) / 2, wide, tall)
+    return wide
+  }
+  let left = x + PLATE.padX
+  left += draw(logos.kemnaker, left, LOGOS.kemnaker.height) + PLATE.gap
+  ctx.fillStyle = '#d3dae4'
+  ctx.fillRect(left, y + (height - 36) / 2, PLATE.rule, 36)
+  left += PLATE.rule + PLATE.gap
+  draw(logos.pasker, left, LOGOS.pasker.height)
 }

@@ -9,6 +9,8 @@ import {
   useRef,
 } from 'react'
 
+/** What an item reports when it has nothing to show this reader: the page closes up around it. */
+export const LEAVE_OUT = -1
 /** Texts and rows of buttons need more height on a narrow screen; they say how much. */
 export const NeedsContext = createContext<(key: string, height: number) => void>(() => undefined)
 /** Reports the height the content of `ref` really needs. */

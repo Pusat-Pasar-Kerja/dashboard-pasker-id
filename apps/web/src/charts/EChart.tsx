@@ -71,7 +71,8 @@ export default function EChart({
     <div
       ref={holder}
       aria-hidden="true"
-      className={onPick && drawing?.pick ? 'cursor-pointer' : undefined}
+      // Its own layer: the tooltip inside never rises above a dialog or a menu.
+      className={onPick && drawing?.pick ? 'isolate cursor-pointer' : 'isolate'}
       style={{ width, height }}
     />
   )

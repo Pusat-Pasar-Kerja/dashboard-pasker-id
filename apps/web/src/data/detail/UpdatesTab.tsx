@@ -3,10 +3,20 @@ import {
   formatWib,
   NO_VALUE,
   type DatasetDetail,
+  type DatasetFieldDto,
+  type LostCells,
   type SnapshotDto,
 } from '@dashboard/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownRight, ArrowUpRight, Check, Hand, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Check,
+  Hand,
+  RotateCcw,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../components/ui/Badge'
@@ -20,6 +30,7 @@ import { apiErrorText, serverText } from '../../lib/api-errors'
 import { formatBytes, formatNumber, formatPercent } from '../../lib/format'
 import { useDataSource } from '../../services/use-data-source'
 import { SnapshotBadge } from '../badges'
+import { isDate, isNumber } from '../fields'
 import { useDataChanged } from '../use-data-changed'
 import { RefreshBox, ReplaceFileBox } from './UpdateBox'
 
@@ -72,6 +83,7 @@ export function UpdatesTab({ code, dataset }: { code: string; dataset: DatasetDe
           key={snapshot.id}
           snapshot={snapshot}
           current={current}
+          dropAlert={dataset.drop_alert_percent}
           onUse={() => ask(snapshot, 'use')}
           onDiscard={() => ask(snapshot, 'discard')}
         />
@@ -94,6 +106,7 @@ export function UpdatesTab({ code, dataset }: { code: string; dataset: DatasetDe
               <SnapshotRow
                 key={snapshot.id}
                 snapshot={snapshot}
+                fields={dataset.fields}
                 reusable={!snapshot.is_current && !held.includes(snapshot)}
                 onUse={() => ask(snapshot, 'use')}
               />
@@ -119,15 +132,39 @@ export function UpdatesTab({ code, dataset }: { code: string; dataset: DatasetDe
   )
 }
 
-/** Figures that were put aside because far fewer rows arrived than before. */
+/**
+ * Why the server held a copy back, as far as the copies tell: far fewer rows than the drop
+ * alert allows, or a column that was read in full before and now loses cells.
+ */
+function heldReasons(
+  snapshot: SnapshotDto,
+  current: SnapshotDto | null,
+  dropAlert: number,
+): { fewer: boolean; lost: LostCells[] } {
+  const change = snapshot.row_change_percent
+  const before = current?.lost_cells
+  const lost =
+    before === null || before === undefined
+      ? []
+      : (snapshot.lost_cells ?? []).filter(
+          (now) =>
+            now.cells > 0 &&
+            !before.some((old) => old.field_key === now.field_key && old.cells > 0),
+        )
+  return { fewer: change !== null && change <= -dropAlert, lost }
+}
+
+/** Figures that were put aside; the old ones stay in use until somebody decides. */
 function HeldCard({
   snapshot,
   current,
+  dropAlert,
   onUse,
   onDiscard,
 }: {
   snapshot: SnapshotDto
   current: SnapshotDto | null
+  dropAlert: number
   onUse: () => void
   onDiscard: () => void
 }) {
@@ -135,19 +172,30 @@ function HeldCard({
   const locale = useLocale()
   const rows = (value: number | null | undefined) =>
     value === null || value === undefined ? NO_VALUE : formatNumber(value, locale)
+  const { fewer, lost } = heldReasons(snapshot, current, dropAlert)
   return (
     <section className="rounded-xl border border-warning/40 bg-warning-soft p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <Hand aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warning" />
         <div className="min-w-0 flex-1 space-y-2 text-sm text-ink">
           <h2 className="text-base font-semibold">{t('data.update.heldTitle')}</h2>
-          <p>
-            {t('data.update.heldBody', {
-              percent: formatPercent(Math.abs(snapshot.row_change_percent ?? 0), locale),
-              before: rows(current?.row_count),
-              after: rows(snapshot.row_count),
-            })}
-          </p>
+          {fewer && (
+            <p>
+              {t('data.update.heldBody', {
+                percent: formatPercent(Math.abs(snapshot.row_change_percent ?? 0), locale),
+                before: rows(current?.row_count),
+                after: rows(snapshot.row_count),
+              })}
+            </p>
+          )}
+          {lost.length > 0 && (
+            <p>
+              {t('data.update.heldLost', {
+                columns: lost.map((column) => column.label).join(', '),
+              })}
+            </p>
+          )}
+          {!fewer && lost.length === 0 && <p>{t('data.update.heldOther')}</p>}
           <p className="text-ink-muted">{t('data.update.heldMeanwhile')}</p>
           <div className="flex flex-col gap-2 pt-2 sm:flex-row">
             <Button icon={Check} onClick={onUse}>
@@ -163,17 +211,31 @@ function HeldCard({
   )
 }
 
+/** At most this many examples of what could not be read, each cut short. */
+const EXAMPLES = 3
+const EXAMPLE_LENGTH = 40
+
 function SnapshotRow({
   snapshot,
+  fields,
   reusable,
   onUse,
 }: {
   snapshot: SnapshotDto
+  fields: DatasetFieldDto[]
   reusable: boolean
   onUse: () => void
 }) {
   const { t } = useTranslation()
   const locale = useLocale()
+  const lost = (snapshot.lost_cells ?? []).filter((column) => column.cells > 0)
+  // The column says what its cells should have been; one that is gone may have been either.
+  const kindOf = (key: string) => {
+    const type = fields.find((field) => field.field_key === key)?.data_type
+    return t(
+      `data.update.lostKind.${type && isNumber(type) ? 'number' : type && isDate(type) ? 'date' : 'other'}`,
+    )
+  }
   const change = snapshot.row_change_percent
   const Arrow = (change ?? 0) < 0 ? ArrowDownRight : ArrowUpRight
   const facts = [
@@ -218,6 +280,31 @@ function SnapshotRow({
               </span>
             )}
           </p>
+        )}
+        {lost.length > 0 && (
+          <ul className="space-y-1 text-sm">
+            {lost.map((column) => (
+              <li key={column.field_key} className="flex items-start gap-1.5">
+                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+                <span className="min-w-0 break-words">
+                  {t('data.update.lostCells', {
+                    count: column.cells,
+                    cells: formatNumber(column.cells, locale),
+                    column: column.label,
+                    kind: kindOf(column.field_key),
+                  })}
+                  {/* Data about people keeps no examples: they could name somebody. */}
+                  {column.examples.length > 0 &&
+                    ` ${t('data.update.lostExample', {
+                      examples: column.examples
+                        .slice(0, EXAMPLES)
+                        .map((example) => `“${example.slice(0, EXAMPLE_LENGTH)}”`)
+                        .join(', '),
+                    })}`}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
         {snapshot.error_message && (
           <p className="text-sm break-words text-danger">

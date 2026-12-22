@@ -1,5 +1,5 @@
 import type { PrepStep } from '@dashboard/shared'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Combine, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/Button'
@@ -13,6 +13,7 @@ import {
   draftOf,
   KEEP_LIMITS,
   KEEPS,
+  MERGE_LIMITS,
   moved,
   newStep,
   STEP_KINDS,
@@ -23,9 +24,14 @@ import {
 
 const PART = 'steps'
 const LAST = 60
+/** Values named in the sentence of a merge; the rest is counted. */
+const NAMED = 10
 
-/** Corrections that run on their own every time the data is read. */
-export function StepsPart(props: PartProps) {
+/**
+ * Corrections that run on their own every time the data is read. `onMerge` opens
+ * "Gabungkan Nilai", where values are picked from the data instead of typed.
+ */
+export function StepsPart({ onMerge, ...props }: PartProps & { onMerge?: () => void }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { dataset, editing, onEdit } = props
@@ -33,6 +39,10 @@ export function StepsPart(props: PartProps) {
   const labels = new Map(
     dataset.fields.map((field) => [field.field_key, inLocale(locale, field.label, field.label_en)]),
   )
+  const listed = (values: string[]) =>
+    values.length > NAMED + 1
+      ? `${values.slice(0, NAMED).join(', ')}, ${t('data.merge.more', { count: values.length - NAMED })}`
+      : values.join(', ')
   const sentence = (step: PrepStep): string => {
     const field = labels.get(step.field) ?? step.field
     switch (step.step) {
@@ -46,6 +56,8 @@ export function StepsPart(props: PartProps) {
           : t('data.steps.text.REPLACE_PART', { field, find: step.find, with: step.with })
       case 'FILL':
         return t('data.steps.text.FILL', { field, with: step.with })
+      case 'MERGE':
+        return t('data.steps.text.MERGE', { field, values: listed(step.values), into: step.into })
       case 'KEEP':
         return t(`data.steps.text.${step.op}`, { field, values: step.values.join(', ') })
     }
@@ -55,7 +67,20 @@ export function StepsPart(props: PartProps) {
       title={t('data.steps.title')}
       description={t('data.steps.hint')}
       action={
-        <EditButton editing={editing} label={t('data.steps.title')} onClick={() => onEdit(PART)} />
+        editing === null && (
+          <div className="flex flex-wrap gap-2">
+            {onMerge && (
+              <Button variant="secondary" icon={Combine} onClick={onMerge}>
+                {t('data.merge.open')}
+              </Button>
+            )}
+            <EditButton
+              editing={editing}
+              label={t('data.steps.title')}
+              onClick={() => onEdit(PART)}
+            />
+          </div>
+        )
       }
     >
       {editing === PART ? (
@@ -236,6 +261,35 @@ function StepFields({
             hint={t('data.steps.wholeHint')}
             checked={step.whole}
             onChange={(event) => onChange({ whole: event.target.checked })}
+          />
+        </>
+      )}
+      {step.step === 'MERGE' && (
+        <>
+          <TextArea
+            className="sm:col-span-2"
+            label={t('data.steps.mergeValues')}
+            hint={t('data.steps.valuesHint')}
+            required
+            rows={4}
+            value={step.values}
+            error={
+              !valuesFit(step.values, MERGE_LIMITS)
+                ? t('data.steps.tooMany', MERGE_LIMITS)
+                : step.values.trim()
+                  ? undefined
+                  : required
+            }
+            onChange={(event) => onChange({ values: event.target.value })}
+          />
+          <TextField
+            label={t('data.steps.mergeInto')}
+            hint={t('data.steps.mergeIntoHint')}
+            required
+            maxLength={300}
+            value={step.with}
+            error={step.with.trim() ? undefined : required}
+            onChange={(event) => onChange({ with: event.target.value })}
           />
         </>
       )}

@@ -11,6 +11,7 @@
   "choose": "Choose One",
   "settings": "Settings",
   "grainTitle": "Group By",
+  "grainAutoHint": "Per month when every selected date falls in one year, per year when they span more years. Filters and clicks count too.",
   "ownName": "Different Name",
   "ownNameEn": "Different Name (English)",
   "aggTitle": "Calculation",
@@ -68,6 +69,7 @@
     "CHANGE_PERCENT": "Percent Change"
   },
   "grain": {
+    "AUTO": "Automatic (Month or Year)",
     "YEAR": "Year",
     "QUARTER": "Quarter",
     "MONTH": "Month",
@@ -77,6 +79,7 @@
     "DAY_OF_WEEK": "Weekday (Monday to Sunday)"
   },
   "grainPer": {
+    "AUTO": "per month or per year",
     "YEAR": "per year",
     "QUARTER": "per quarter",
     "MONTH": "per month",
@@ -151,7 +154,10 @@
     "CURRENCY": "Rupiah",
     "decimals": "Decimals",
     "prefix": "Prefix",
-    "suffix": "Suffix"
+    "suffix": "Suffix",
+    "prefixEn": "Prefix (English)",
+    "suffixEn": "Suffix (English)",
+    "affixEnHint": "For English pages, for example \"million\". When empty, the Indonesian one is used."
   },
   "group": {
     "names": "Names and Categories",
@@ -179,7 +185,10 @@
     "filters": "Fixed Filters",
     "filtersHint": "Always apply to this chart. Filters for readers belong on the dashboard.",
     "addFilter": "Add Filter",
-    "order": "Order and Limit"
+    "order": "Order and Limit",
+    "swap": "Change Field",
+    "swapHint": "Click its name to change this field.",
+    "settings": "Settings"
   },
   "order": {
     "title": "Order",
@@ -200,6 +209,8 @@
     "hint": "Leave empty to show everything.",
     "other": "Put the Rest Together as \"Other\"",
     "otherHint": "The total stays complete.",
+    "seeAll": "Show the \"See All\" Button",
+    "seeAllHint": "Readers can open the whole list as a table, with a search box.",
     "hideEmpty": "Hide What Is Not Filled In"
   },
   "palette": {
@@ -210,13 +221,19 @@
     "TEAL": "Teal",
     "NAVY": "Navy",
     "SUNRISE": "Sunrise",
-    "GREEN": "Green"
+    "GREEN": "Green",
+    "PURPLE": "Purple"
   },
   "style": {
     "shape": "Shape",
     "round": "Circle Shape",
     "donut": "Donut",
     "pie": "Pie",
+    "mapShape": "Map Shape",
+    "mapShapes": {
+      "REGIONS": "Region Map",
+      "TILES": "Equal Squares"
+    },
     "center": "Write the Total in the Middle",
     "stackTitle": "Bar Arrangement",
     "stackHow": "With Several Colours",
@@ -228,6 +245,8 @@
     "labels": "Labels",
     "showLabels": "Write Figures on the Chart",
     "showLabelsHint": "Figures that do not fit are left out; \"View Table\" always has them all.",
+    "figureLabels": "Figures Written on the Chart",
+    "figureLabelsHint": "Choose which figures are written on the chart. \"View Table\" always has them all.",
     "legendTitle": "Legend",
     "legend": {
       "AUTO": "Automatic",
@@ -249,9 +268,50 @@
     "referenceNameEn": "Name of the Line (English)",
     "color": "Main Colour",
     "memberColors": "Colour per Category",
-    "swatch": "{{name}}: colour {{number}}",
-    "ownColor": "Own Colour for {{name}}",
-    "resetColor": "Reset the Colour of {{name}}"
+    "figureColors": "Colour per Figure",
+    "colorOf": "Colour of {{name}}: {{color}}",
+    "default": "Default",
+    "paletteColors": "Palette Colours",
+    "moreColors": "More Colours",
+    "code": "Colour Code",
+    "codeHint": "Six digits or letters A to F, for example #1F6CBC.",
+    "codeInvalid": "This colour code is not complete yet.",
+    "ownColor": "Choose Your Own Colour",
+    "resetColor": "Back to Default",
+    "weak": {
+      "light": "Hard to see on a light background: its contrast is {{ratio}}:1 and needs at least 3:1. Choose a darker colour.",
+      "dark": "Hard to see on a dark background: its contrast is {{ratio}}:1 and needs at least 3:1. Choose a lighter colour.",
+      "both": "Hard to see on light and dark backgrounds: its contrast is {{light}}:1 and {{dark}}:1 and needs at least 3:1. Choose another colour."
+    },
+    "colorName": {
+      "navy": "Navy",
+      "deep": "Deep Blue",
+      "blue": "Blue",
+      "steel": "Steel Blue",
+      "cyan": "Sky Blue",
+      "teal": "Teal",
+      "pine": "Pine Green",
+      "emerald": "Emerald",
+      "green": "Green",
+      "olive": "Olive",
+      "sand": "Sand",
+      "gold": "Gold",
+      "amber": "Amber",
+      "brown": "Brown",
+      "orange": "Orange",
+      "coral": "Burnt Orange",
+      "red": "Red",
+      "maroon": "Maroon",
+      "rose": "Rose",
+      "pink": "Pink",
+      "magenta": "Magenta",
+      "plum": "Plum",
+      "grape": "Grape",
+      "purple": "Purple",
+      "violet": "Violet",
+      "slate": "Slate",
+      "charcoal": "Charcoal"
+    }
   },
   "table": {
     "title": "Table",
@@ -276,7 +336,9 @@
     },
     "icon": "Icon",
     "iconNumber": "Icon {{number}}",
-    "noIcon": "No Icon"
+    "noIcon": "No Icon",
+    "color": "Figure Colour",
+    "colorHint": "The figure takes this colour where it stands out enough on its card."
   },
   "text": {
     "indonesian": "Indonesian",
@@ -299,7 +361,7 @@
   },
   "canvas": {
     "emptyTitle": "This Page Is Still Empty",
-    "emptyBody": "Start with a chart. Filters, text, pictures and buttons can follow from the Add panel.",
+    "emptyBody": "Start with a chart. Filters, text, pictures, buttons and tables of detail rows can follow from the Add panel.",
     "addChart": "Add Chart",
     "help": "Arrow keys move it, Shift and arrows resize it, Enter opens its settings, Delete removes it, Escape lets go.",
     "chosen": "selected",
@@ -313,7 +375,8 @@
     "lead": "Goes into the first free space and can then be moved.",
     "chartFirst": "Add a chart first. Filters use the fields of its data.",
     "text": "# Section Title\nWrite your explanation here.",
-    "reset": "Reset"
+    "reset": "Reset",
+    "chartFirstRows": "Add a chart first. A table of detail rows uses the data of the charts, so that it follows the filters and clicks of the page."
   },
   "pages": {
     "title": "Pages",
@@ -331,7 +394,8 @@
       "FILTER": "Filter",
       "TEXT": "Text",
       "IMAGE": "Picture",
-      "BUTTON": "Button"
+      "BUTTON": "Button",
+      "ROWS": "Detail Row Table"
     },
     "back": "Back to the Dashboard Settings",
     "place": "Place and Size",
@@ -349,6 +413,8 @@
     "ownTitle": "Title Here",
     "ownTitleEn": "Title Here (English)",
     "frame": "Card Background and Frame",
+    "tint": "Card Colour",
+    "tintHint": "A soft colour for this card only, for example to mark out one section.",
     "interaction": "How It Works with Others",
     "click": "A Click Filters Other Charts",
     "clickHint": "Readers click a bar or slice and the other charts follow.",
@@ -439,7 +505,15 @@
     },
     "bannerAdd": "Choose Banner Picture",
     "bannerChange": "Change Banner Picture",
-    "bannerHint": "Without a picture the banner uses the Pasker ID colours.",
+    "bannerHint": "Without a picture the banner takes the colours of the dashboard's colour set.",
+    "logos": "Kemnaker and Pasker ID Logos",
+    "logosHint": "The logos stand on white, in their own colours and shapes.",
+    "cards": "Card Colour",
+    "cardLooks": {
+      "PLAIN": "Plain",
+      "TINTED": "Soft Colour"
+    },
+    "cardsHint": "Cards take the first colour of the colour set, kept soft so their text stays easy to read.",
     "background": "Page Background",
     "backgrounds": {
       "SOFT": "Light Blue",
@@ -496,5 +570,22 @@
     "stored": "Choices Kept",
     "emptyTitle": "This Story Is Still Empty",
     "emptyBody": "Add the first dashboard or chart, then write what readers should notice."
+  },
+  "rowsItem": {
+    "data": "Data of the Table",
+    "dataHint": "Choose among the data of the charts on this dashboard, so that the table follows the filters and clicks of the page.",
+    "columns": "Columns Shown",
+    "columnsHint": "With every column ticked, new columns are shown too. Columns hidden on the data page are never shown.",
+    "allColumns": "Every Column",
+    "tooMany": "At most 60 columns. Untick another column first.",
+    "heading": "Title",
+    "visitors": "Visitors of the Public Page",
+    "public": "Show to the Public",
+    "publicHint": "Visitors of the public page see this table page by page, without a download. Phone numbers and email addresses are masked.",
+    "publicTitle": "Without a title of its own, the public page calls it \"Detail Rows\", because data names are not shown to the public.",
+    "publicPeople": "Rows about people are never shown to the public.",
+    "publicNotOpen": "Only data classified as Open can be shown to the public.",
+    "publicClosed": "The detail rows of this data are not open to every member of the workspace yet. An administrator can open them on the data page, under Access to Detail Rows.",
+    "publicOff": "Switch it off when this table need not be public."
   }
 }

@@ -10,6 +10,7 @@ import type { Context } from 'hono'
 import type { PoolConnection } from 'mysql2/promise'
 import type { z } from 'zod'
 import { requireAuth } from '../auth/middleware.js'
+import { shownFields } from '../data/detail-rows.js'
 import { asksForOne, usedFields, type DatasetMeta } from '../data/service.js'
 import { execute, insertedId, select, withTransaction } from '../db/tx.js'
 import { QueryProblem } from '../engine/select.js'
@@ -37,6 +38,11 @@ interface SaveContext {
   id: string | null
   baseVersion: number | undefined
   note?: string | null
+  /**
+   * Part of a larger change (an import): its transaction, so everything stays or goes together,
+   * and its one entry in the activity log instead of one per part.
+   */
+  within?: PoolConnection
 }
 
 /**
@@ -44,14 +50,16 @@ interface SaveContext {
  * the result as a new version.
  */
 async function save(
-  { services, c, workspace, id, baseVersion, note = null }: SaveContext,
+  { services, c, workspace, id, baseVersion, note = null, within }: SaveContext,
   kind: ContentKind,
   title: string,
   write: (conn: PoolConnection, id: string | null, userId: string) => Promise<string>,
 ): Promise<string> {
   const { pool, data } = services
   const auth = requireAuth(c)
-  return withTransaction(pool, async (conn) => {
+  const inside = (work: (conn: PoolConnection) => Promise<string>) =>
+    within ? work(within) : withTransaction(pool, work)
+  return inside(async (conn) => {
     let old: ContentRow | null = null
     if (id) {
       await execute(conn, `SELECT id FROM ${KIND[kind].table} WHERE id = ? FOR UPDATE`, [id])
@@ -77,6 +85,7 @@ async function save(
     }
     const bundle = await liveBundle(conn, data, kind, savedId)
     await addRevision(conn, kind, savedId, version, bundle, auth.userId, note)
+    if (within) return savedId
     await writeAudit(conn, c, {
       workspaceId: workspace.id,
       entityType: KIND[kind].entity,
@@ -218,6 +227,23 @@ export async function saveDashboard(ctx: SaveContext, body: DashboardBody): Prom
   const { services, workspace } = ctx
   const items = body.pages.flatMap((page) => page.items)
   for (const item of items) {
+    if (item.type === 'ROWS') {
+      const meta = item.config.dataset ? await services.data.meta(item.config.dataset) : null
+      if (!meta || meta.deleted || meta.workspace_id !== workspace.id) {
+        throw refuse('pages', `UNKNOWN_DATASET|${item.config.dataset ?? ''}`)
+      }
+      const shown = new Set(shownFields(meta).map((f) => f.id))
+      const missing = (item.config.columns ?? []).find((id) => !shown.has(id))
+      if (missing) throw refuse('pages', `UNKNOWN_FIELD|${missing}`)
+      // Rows about people are never shown to the public, whoever switches it on; other rows
+      // only when every member of the workspace may read them already.
+      if (item.config.public_rows && meta.is_people) {
+        throw refuse('pages', `PEOPLE_ROWS|${meta.name}`)
+      }
+      if (item.config.public_rows && meta.row_access !== 'MEMBERS') {
+        throw refuse('pages', `ROWS_CLOSED|${meta.name}`)
+      }
+    }
     for (const target of item.config.targets ?? []) {
       const meta = await services.data.meta(target.dataset)
       if (

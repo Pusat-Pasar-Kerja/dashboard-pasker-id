@@ -2,7 +2,7 @@ import type { ContentDetail, DashboardBundle, DashboardSaveInput } from '@dashbo
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { person, space } from '../../data/test-kit'
+import { dataset, field, person, rowsPage, space } from '../../data/test-kit'
 import { ApiClientError } from '../../services/api-client'
 import type { DataSource } from '../../services/data-source'
 import { count, dashboard } from '../../test/board'
@@ -65,6 +65,15 @@ const open = (at: string, source: Partial<DataSource> = {}, role: 'EDITOR' | 'VI
   )
 const title = () => screen.findByRole('textbox', { name: 'Judul Dashboard' })
 const save = () => screen.getByRole('button', { name: 'Simpan' })
+/** The settings of the chosen table, beside the canvas that shows the table itself. */
+const settings = () =>
+  waitFor(() => {
+    const panel = screen
+      .getAllByRole('region', { name: 'Baris Rinci Lowongan Contoh' })
+      .find((region) => within(region).queryByRole('switch', { name: 'Tampilkan ke Publik' }))
+    if (!panel) throw new Error('No settings yet')
+    return panel
+  })
 const sent = (mock: { mock: { lastCall?: unknown[] } }) =>
   mock.mock.lastCall?.at(-1) as DashboardSaveInput & { base_version?: number }
 
@@ -136,6 +145,31 @@ describe('a dashboard that exists', () => {
     expect(save()).toBeEnabled()
   })
 
+  it('puts a new filter at the top, where the arrow keys move it at once', async () => {
+    open('/ruang/CONTOH/dashboard/12/ubah')
+    const user = userEvent.setup()
+    await title()
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Filter Berdasarkan Apa?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Provinsi' }))
+
+    const card = await screen.findByRole('group', { name: /^Filter: .*, sedang dipilih$/ })
+    await waitFor(() => expect(card).toHaveFocus())
+    // It came in right below the filter that was already there, above the charts.
+    expect(
+      card.compareDocumentPosition(screen.getByRole('group', { name: /^Grafik: Jumlah/ })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    await user.keyboard('{ArrowUp}')
+    expect(await screen.findByText(/baris 1, kolom 1, lebar 3, tinggi 2$/)).toBeInTheDocument()
+    expect(card).toHaveFocus()
+    // A copy goes beside it and takes the focus as well.
+    await user.keyboard('{Control>}d{/Control}')
+    await waitFor(() => expect(card).not.toHaveFocus())
+    expect(document.activeElement).toHaveAccessibleName(/^Filter: .*, sedang dipilih$/)
+    await user.keyboard('{ArrowDown}')
+    expect(await screen.findByText(/: baris \d+, kolom 4, lebar 3, tinggi 2$/)).toBeInTheDocument()
+  })
+
   it('never overwrites a colleague without asking', async () => {
     const newer = new ApiClientError(409, 'CONFLICT', 'Newer version', null, [
       { field: 'base_version', message: 'NEWER|Budi Contoh' },
@@ -177,6 +211,78 @@ describe('a dashboard that exists', () => {
     await user.click(await screen.findByRole('button', { name: 'Pakai Versi Terbaru' }))
     await waitFor(async () => expect(await title()).toHaveValue('Judul dari Budi'))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('adds a table of the rows behind the charts, never public for data about people', async () => {
+    const saveContent = vi.fn(() =>
+      Promise.resolve(detail({ current_version: 4 })),
+    ) as unknown as DataSource['saveContent']
+    const getRows = vi.fn<DataSource['getRows']>().mockResolvedValue(rowsPage())
+    const fields = [
+      field({ id: '11', label: 'Provinsi' }),
+      field({ id: '12', label: 'Jumlah Orang' }),
+    ]
+    open('/ruang/CONTOH/dashboard/12/ubah', {
+      saveContent,
+      getRows,
+      getDataset: () => Promise.resolve(dataset({ id: '1', is_people: true, fields })),
+    })
+    const user = userEvent.setup()
+    await title()
+    await user.click(screen.getByRole('button', { name: 'Tabel Baris Rinci' }))
+    await screen.findByRole('group', {
+      name: /^Tabel Baris Rinci: Baris Rinci Lowongan Contoh, sedang dipilih$/,
+    })
+    // The editor sees the rows of the chart's data, as the page would ask for them.
+    await waitFor(() =>
+      expect(getRows).toHaveBeenCalledWith('CONTOH', '1', {
+        filters: [],
+        sort: null,
+        page: 1,
+        page_size: 10,
+        page_filters: [],
+      }),
+    )
+    const panel = await settings()
+    expect(await within(panel).findByText(/Baris data orang tidak pernah tampil/)).toBeVisible()
+    expect(within(panel).getByRole('switch', { name: 'Tampilkan ke Publik' })).toBeDisabled()
+
+    await user.click(within(panel).getByRole('checkbox', { name: 'Semua Kolom' }))
+    const columns = within(panel).getByRole('group', { name: 'Kolom yang Ditampilkan' })
+    await user.click(within(columns).getByRole('checkbox', { name: 'Jumlah Orang' }))
+    // One column always stays.
+    expect(within(columns).getByRole('checkbox', { name: 'Provinsi' })).toBeDisabled()
+    await user.click(save())
+    expect(await screen.findByText('Tersimpan.')).toBeInTheDocument()
+    const table = sent(vi.mocked(saveContent)).pages[0]?.items.find((i) => i.type === 'ROWS')
+    expect(table?.config).toMatchObject({ dataset: '1', columns: ['11'] })
+    expect(table?.config.public_rows).toBeUndefined()
+  })
+
+  it('lets a table of open rows go public', async () => {
+    const saveContent = vi.fn(() =>
+      Promise.resolve(detail({ current_version: 4 })),
+    ) as unknown as DataSource['saveContent']
+    open('/ruang/CONTOH/dashboard/12/ubah', {
+      saveContent,
+      getRows: () => Promise.resolve(rowsPage()),
+      getDataset: () =>
+        Promise.resolve(
+          dataset({ id: '1', classification_code: 'TERBUKA', row_access_code: 'MEMBERS' }),
+        ),
+    })
+    const user = userEvent.setup()
+    await title()
+    await user.click(screen.getByRole('button', { name: 'Tabel Baris Rinci' }))
+    const panel = await settings()
+    const open_ = await within(panel).findByRole('switch', { name: 'Tampilkan ke Publik' })
+    await waitFor(() => expect(open_).toBeEnabled())
+    expect(within(panel).getByText(/Nomor HP dan email disamarkan/)).toBeInTheDocument()
+    await user.click(open_)
+    await user.click(save())
+    expect(await screen.findByText('Tersimpan.')).toBeInTheDocument()
+    const table = sent(vi.mocked(saveContent)).pages[0]?.items.find((i) => i.type === 'ROWS')
+    expect(table?.config.public_rows).toBe(true)
   })
 
   it('does not open for a reader', async () => {

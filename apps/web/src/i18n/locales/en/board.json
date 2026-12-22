@@ -1,5 +1,9 @@
 {
   "pages": "Dashboard Pages",
+  "logos": {
+    "kemnaker": "Ministry of Manpower",
+    "pasker": "Pasker ID, Pusat Pasar Kerja"
+  },
   "picked": "Picked from a chart:",
   "unpick": "Clear {{name}}",
   "source": "Source: {{source}}",
@@ -19,6 +23,19 @@
     "savePicture": "Download Image (PNG)",
     "saveCsv": "Download Data (CSV)",
     "saveXlsx": "Download Data (Excel)"
+  },
+  "seeAll": {
+    "open": "See All",
+    "openFor": "See All: {{title}}",
+    "lead_one": "{{count, number}} category, ranked as in the chart.",
+    "lead_other": "{{count, number}} categories, ranked as in the chart.",
+    "found_one": "{{count, number}} category matches the search.",
+    "found_other": "{{count, number}} categories match the search.",
+    "search": "Search {{name}}",
+    "searchPlaceholder": "Type a name to search",
+    "rank": "Rank",
+    "caption": "The whole list of {{title}}",
+    "gone": "The full list is not available for this chart. Reload the page to see the latest version."
   },
   "problem": {
     "NO_DATA_YET": "The data has not been loaded yet. The chart appears after the first refresh.",
@@ -72,7 +89,7 @@
     "short": "Short Link",
     "shortHint": "For print or to read aloud. This link and its QR code never change.",
     "qr": "QR Code Leading to {{title}}",
-    "embed": "Code for Another Website",
+    "embed": "Embed Code",
     "embedHint": "Paste it into a web page. The height follows the content, the width its container."
   },
   "kind": {
@@ -194,5 +211,79 @@
     "slides": "Story Parts",
     "previous": "Previous",
     "next": "Next"
+  },
+  "transfer": {
+    "download": "Download File",
+    "downloaded": "The file was downloaded. Use Import from File in another workspace.",
+    "downloadedLeftOut_one": "The file was downloaded. {{count}} picture was left out because it is too large.",
+    "downloadedLeftOut_other": "The file was downloaded. {{count}} pictures were left out because they are too large.",
+    "import": "Import from File",
+    "intro": "Choose a file downloaded with Download File in another workspace. Its data and columns are matched with the ones here.",
+    "drop": "Drag a JSON file here.",
+    "pick": "Choose File",
+    "other": "Choose Another File",
+    "limits": "JSON files only, up to {{size}}.",
+    "reading": "Reading the file…",
+    "contents": "File Contents",
+    "refused": {
+      "type": "Choose a JSON file (.json) downloaded with Download File.",
+      "size": "This file is larger than {{limit}}.",
+      "unreadable": "This file cannot be read. Try downloading it again."
+    },
+    "kind": {
+      "DASHBOARD": "Dashboard",
+      "WORKSHEET": "Chart",
+      "STORY": "Data Story"
+    },
+    "count": {
+      "worksheets_one": "{{count}} chart",
+      "worksheets_other": "{{count}} charts",
+      "dashboards_one": "{{count}} dashboard",
+      "dashboards_other": "{{count}} dashboards",
+      "stories_one": "{{count}} data story",
+      "stories_other": "{{count}} data stories",
+      "pictures_one": "{{count}} picture",
+      "pictures_other": "{{count}} pictures"
+    },
+    "exportedAt": "File made {{time}}.",
+    "datasets": "Data Used",
+    "useDataset": "Data in This Workspace",
+    "chooseDataset": "Choose Data",
+    "state": {
+      "ok": "Matches",
+      "missing": "Columns Missing",
+      "unlinked": "Not Linked",
+      "none": "Not Chosen"
+    },
+    "how": {
+      "NAME": "Found data with the same name.",
+      "NAME_SEVERAL": "There are {{count}} datasets with this name. The one with the most columns is chosen.",
+      "TABLE": "Found data that reads the same table ({{table}}).",
+      "CHOSEN": "Chosen by hand.",
+      "NONE": "There is no data with this name yet. Choose data with the same content.",
+      "EMPTY": "This workspace has no data yet. Add it first under Data."
+    },
+    "allFields_one": "The column it uses is here ({{count}} column).",
+    "allFields_other": "All columns it uses are here ({{count}} columns).",
+    "missingIntro_one": "{{count}} column is missing. Add it to this data first, or choose other data:",
+    "missingIntro_other": "{{count}} columns are missing. Add them to this data first, or choose other data:",
+    "formulaNote": "A calculated column, with the formula: {{formula}}",
+    "unlinkedNote": "This data is not linked to {{name}} yet. Link them first in the Relations tab of this data.",
+    "sameTitleNote": "These titles already exist in this workspace: {{titles}}. The import makes new drafts, and the existing ones stay as they are.",
+    "leftOutNote": "These pictures were left out because they are too large, so their boxes are not made: {{names}}.",
+    "draftNote": "Everything is made as a draft. Publishing still goes through the usual approval.",
+    "submit": "Import",
+    "needFile": "Choose the file first.",
+    "notReady": "The import cannot go ahead yet.",
+    "imported": "“{{title}}” was imported as a draft."
+  },
+  "rows": {
+    "title": "Detail Rows of {{name}}",
+    "titlePublic": "Detail Rows",
+    "following": "Following the choices on this page: {{filters}}.",
+    "search": "Search the Table",
+    "publicDepth": "The public page shows at most the first {{rows}} rows. Narrow them down with a search to see the others.",
+    "publicNote": "Phone numbers and email addresses are masked.",
+    "draft": "Editor's preview. Every reader sees the rows their own permission allows."
   }
 }

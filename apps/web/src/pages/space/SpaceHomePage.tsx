@@ -46,7 +46,11 @@ function SpaceHome({ space }: { space: Space }) {
       <PageHeader
         title={space.name}
         subtitle={workspace.description}
-        crumbs={several ? [{ label: t('nav.allSpaces'), to: '/ruang' }, { label: space.name }] : []}
+        // With one workspace, /ruang only leads back here: the trail names the place instead.
+        crumbs={[
+          several ? { label: t('nav.allSpaces'), to: '/ruang' } : { label: t('nav.space') },
+          { label: space.name },
+        ]}
         badges={
           <>
             <span
@@ -92,13 +96,13 @@ function Attention({ code }: { code: string }) {
   const locale = useLocale()
   const [all, setAll] = useState(false)
   const datasets = useDatasets(code)
+  const charts = useContentList(code, 'WORKSHEET')
   const dashboards = useContentList(code, 'DASHBOARD')
   const stories = useContentList(code, 'STORY')
-  const charts = useContentList(code, 'WORKSHEET')
   const todos = todosOf(datasets.data ?? [], [
+    ...(charts.data ?? []),
     ...(dashboards.data ?? []),
     ...(stories.data ?? []),
-    ...(charts.data ?? []),
   ])
   if (todos.length === 0) return null
   const text = (todo: Todo): { name: string; body: string } => {

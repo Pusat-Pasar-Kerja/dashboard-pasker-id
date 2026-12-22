@@ -2,7 +2,7 @@ import { formatNumber, type ChartStyle, type Locale, type QueryResult } from '@d
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { KPI_ICONS } from './icons'
-import { kpiFigure, sparkLines } from './kpi'
+import { kpiFigure, kpiInk, sparkLines } from './kpi'
 import { dimLabel, type ChartWords, type Shape } from './shape'
 import { textWidth } from './text'
 import type { ChartTheme } from './theme'
@@ -49,6 +49,8 @@ export function KpiView({
     14,
     Math.min(width < 190 ? 28 : 40, (39 * room) / Math.max(1, widest), height * 0.5),
   )
+  // The chart's own colour, when the figure stands out in it on this card; else the usual ink.
+  const ink = kpiInk(style, theme, size)
   const good = style.kpi?.good ?? 'NONE'
   const up = (figure.change ?? 0) > 0
   const flat = figure.change === 0
@@ -82,14 +84,15 @@ export function KpiView({
             {Icon && (
               <span
                 aria-hidden="true"
-                className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"
+                className="kpi-badge inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"
+                style={ink ? { backgroundColor: ink.badge, color: ink.icon } : undefined}
               >
                 <Icon className="size-6" />
               </span>
             )}
             <p
               className="leading-tight font-extrabold tracking-tight whitespace-nowrap text-brand-800"
-              style={{ fontSize: size }}
+              style={{ fontSize: size, color: ink?.value }}
             >
               {text}
             </p>
