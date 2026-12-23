@@ -5,12 +5,13 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-22 (v0.2.0)._
+_Terakhir diperbarui / Last updated: 2026-12-23 (v0.2.0 terpasang / installed)._
 
 ## Status
 
-- **Versi / Version:** v0.1.1 terpasang di server sejak 20 Desember 2026 dan tersambung ke data lowongan; v0.2.0 menyusul
-  lewat `update.sh` / v0.1.1 runs on the server with vacancy data; v0.2.0 follows through update.sh.
+- **Versi / Version:** v0.2.0 terpasang di server sejak 23 Desember 2026. Sepuluh data, empat dashboard besar, dan 18
+  dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang / v0.2.0 runs on the server since 23 December 2026;
+  ten datasets, four dashboards and 18 small ones for the labour market page are public.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
 - **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0); nomor berikutnya `0006` / 0001 to 0005; the next is 0006.

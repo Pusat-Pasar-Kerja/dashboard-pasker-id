@@ -76,3 +76,12 @@ _What was asked, what changed and what was approved, oldest first; details are i
 - **Persetujuan / Approval:** Pemilik menyetujui daftar kerja dan keputusannya pada 22 Desember 2026 (`DECISIONS.md`), dan
   memasangnya sendiri dengan `update.sh`.
   _The owner approved the list and its decisions on 22 December 2026 and installs it with update.sh._
+- **Pemasangan / Installation, 23 Desember 2026:** Pemilik memasang v0.2.0 dengan `update.sh`, menjalankan skrip view di
+  server, lalu skrip pemasangan. Keempat dashboard besar tayang setelah angkanya dicocokkan, ke-18 dashboard kecil tayang
+  dengan kode embed-nya, dan view lama `sumber_lowongan` dihapus. Selama pemasangan, Struktur Ketenagakerjaan diubah supaya
+  menghitung pengangguran dari data, dan Jenis Isi ID Lowongan di dua data hijau dikembalikan ke Teks (`DECISIONS.md`,
+  `LESSONS.md`). Kotak di halaman Informasi Pasar Kerja diganti Pemilik sendiri; hasil pemeriksaannya belum dicatat.
+  _The owner installed v0.2.0, ran the view scripts and the setup script; the four dashboards went public after their
+  figures were checked, the 18 small ones with their embed codes, and the old view was dropped. Unemployment is now computed
+  from the data and the green vacancy ID went back to text. The owner swaps the boxes on the labour market page; the
+  check is not recorded yet._

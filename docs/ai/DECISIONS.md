@@ -142,6 +142,19 @@ _Never reverse a decision without the owner; add new ones to their section._
   _Job-seeker summaries follow the plan: long lists per year with values under ten merged into "Lainnya", the top 100
   skills, "TIDAK ADA" as empty; the plan's other open points follow its proposals._
 
+## Diputuskan Pemilik, 23 Desember 2026 / Decided by the Owner, 23 December 2026
+
+- Data Sakernas yang dimuat 22 Desember 2026 adalah Februari 2026, sesuai nama berkas Excel-nya. Angkanya (TPT 4,68
+  persen) berbeda dengan Februari 2025 (4,76 persen), yang masih tertulis di Tableau.
+  _The Sakernas data loaded on 22 December 2026 is February 2026, as its Excel file name says; its figures differ from
+  February 2025, which Tableau still shows._
+- Bila kolom Pengangguran di Excel Sakernas ditulis dalam juta atau ribu (kali ini 7,28), view Struktur Ketenagakerjaan
+  menghitungnya dari angkatan kerja dikurangi penduduk bekerja (7.243.605 orang). Hasil ini cocok dengan TPT 4,68 persen
+  dan rincian menurut umur dan pendidikan, sedangkan 7,28 juta sama dengan angka Februari 2025. Nilai di tabel sumber
+  tetap.
+  _When the Sakernas unemployment column is written in millions or thousands, the Struktur view computes it as labour
+  force minus employed; the source table keeps its value._
+
 ## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
 
 Pemilik meminta sesi ini memutuskan sendiri tanpa bertanya, lalu melaporkan alasannya.

@@ -79,6 +79,12 @@ _Technical traps found in this project, and their fixes._
   _Office workbooks are not plain tables: titles, headings on two lines, merged cells, totals and signatures; a pivot table
   names a group once and calls its total "Aceh Total". The rules live in data/headings.ts and data/report.ts; test with such
   files, not only with tidy CSVs._
+- **ID lowongan Karirhub di server bukan angka, sedangkan data karangan memakai angka.** Panduan pemasangan mengatur ID
+  Lowongan sebagai Angka Bulat, jadi di server semua isinya tidak terbaca dan salinan datanya ditahan. Uji lokal tidak
+  menangkapnya. Jenis Isi kolom ID dari sumber luar mengikuti yang ditebak aplikasi, dan data karangan meniru bentuk ID
+  aslinya (23 Desember 2026).
+  _Karirhub vacancy IDs on the server are not numbers while the sample data used numbers, so typing them as whole numbers
+  held the copy on the server only; an ID column keeps the type the app guessed, and sample IDs copy the real form._
 
 ## Server
 
@@ -102,6 +108,17 @@ _Technical traps found in this project, and their fixes._
   _Waiting migrations make deploy ask for YA and the MariaDB admin at a terminal, which GitHub lacks: the Server workflow
   answers through script, as the restore does. Workflow results come from GitHub's public API; their logs need admin
   rights, so read them on GitHub while signed in._
+
+- **Pembaruan pertama dari v0.1.1 mencadangkan seluruh database, termasuk tabel `sumber_*` sebesar 7,5 GB.** Cadangan
+  lama itu butuh 10 sampai 30 menit tanpa keluaran baru, jadi terlihat macet. Sejak v0.2.0 kedua tabel terbesar tidak ikut
+  dicadangkan (`BACKUP_SKIP_TABLES`). Jangan tekan Ctrl+C; bila terlanjur, jalankan pembaruannya lagi.
+  _The first update from v0.1.1 backs up the whole database, 7.5 GB of source tables included, and looks stuck for 10 to
+  30 minutes; since v0.2.0 the two largest tables are skipped. Do not press Ctrl+C; if pressed, run the update again._
+- **DBeaver memutus skrip view yang berjalan puluhan menit** ("getDataSource() is null"). Skrip panjang, seperti view
+  pencari kerja yang butuh 25 sampai 40 menit, dijalankan lewat MobaXterm dengan klien `mysql` di server, memakai path
+  lengkapnya bila `mysql` tidak ada di PATH.
+  _DBeaver drops view scripts that run for tens of minutes; run long ones in MobaXterm with the server's mysql client,
+  by its full path when it is not on PATH._
 
 ## Komputer Pengembang / Developer's Computer
 
