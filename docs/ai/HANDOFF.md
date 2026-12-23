@@ -72,6 +72,11 @@ _Diperbarui / Updated: 2026-12-24 · versi / version v0.4.1 · cabang / branch `
   menggambar ulang peta, karena peta digambar sebagai SVG. Gambar peta di slide bisa lebih besar.
   _The regency map now takes about 0.1 s per zoom step on the test laptop, mostly the browser repainting the SVG; map
   pictures on slides could be larger._
+- Sejak v0.4.1 kedua peta langsung pindah ke perbesaran baru. Di v0.4.0 peta bergeser halus sekitar 0,3 detik (di peta
+  kabupaten/kota sesudah jeda 0,4 sampai 1 detik). Gerak halus itu bisa dikembalikan dengan menggeser bertahap per
+  bingkai; menunggu keputusan Pemilik.
+  _Since v0.4.1 both maps jump to the new zoom; v0.4.0 glided for about 0.3 s. A frame-by-frame glide can bring it back,
+  waiting for the owner._
 - Kartu dashboard di tema gelap tetap biru tua seperti website, di atas latar yang mengikuti susunan warna, karena
   kontras grafiknya diuji pada warna kartu itu.
   _In the dark theme cards stay the site's navy, as chart contrast is tested on it._

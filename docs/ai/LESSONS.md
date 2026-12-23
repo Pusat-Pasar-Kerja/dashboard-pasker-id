@@ -86,10 +86,11 @@ _Technical traps found in this project, and their fixes._
 - **`setOption` menggambar ulang seluruh peta.** Untuk 514 kabupaten/kota itu 0,4 sampai 1 detik setiap perbesaran.
   `dispatchAction({ type: 'geoRoam', componentType: 'series', seriesId })` hanya menggeser dan mengubah ukurannya
   (`charts/map-roam.ts`). `roam` tidak bisa diganti tanpa gambar ulang, jadi peta memakai `roam: false` dan halaman
-  menggesernya sendiri lewat kejadian zrender.
+  menggesernya sendiri lewat kejadian zrender. Aksi ini tidak bergerak halus: `setOption` dengan `zoom` baru menggeser
+  peta selama `animationDurationUpdate`, sedangkan `geoRoam` langsung pindah.
   _setOption redraws the whole map, 0.4 to 1 s per zoom step for 514 regencies; a geoRoam action with componentType
   'series' only moves and scales it; roam cannot change without a redraw, so the map keeps roam off and the page drags
-  it through zrender events._
+  it through zrender events. The action does not glide: setOption with a new zoom animates the move, geoRoam jumps._
 - **ECharts menyalin opsi, termasuk `decal`.** Satu objek arsiran untuk 414 wilayah menjadi 414 salinan, dan semuanya
   dibuat ulang setiap kali peta digeser atau diperbesar. `echarts.zrUtil.setAsPrimitive()` membuat salinannya tetap
   satu objek (`shareStripes`).
