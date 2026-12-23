@@ -105,6 +105,14 @@ jobs:
             Require all granted
           </Directory>
           CONF
+          # Only on the address dashboard.test points to: the runner keeps port 443 on another
+          # loopback address (127.0.0.2) for its own outbound proxy, which blocks *:443.
+          sudo tee /etc/apache2/ports.conf >/dev/null <<'CONF'
+          Listen 127.0.0.1:80
+          <IfModule ssl_module>
+            Listen 127.0.0.1:443
+          </IfModule>
+          CONF
           sudo a2enmod -q rewrite proxy proxy_http headers ssl deflate filter
           sudo a2dissite -q 000-default
           sudo a2ensite -q dashboard
@@ -113,7 +121,7 @@ jobs:
           sudo systemctl stop apache2
           ports='( sport = :80 or sport = :443 )'
           for _ in $(seq 1 30); do
-            [ -n "$(sudo ss -Hltn "$ports")" ] || break
+            [ -n "$(sudo ss -Hltnp "$ports" | grep apache2)" ] || break
             sleep 1
           done
           if ! sudo systemctl start apache2; then
