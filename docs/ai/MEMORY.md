@@ -5,13 +5,13 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-23 (v0.2.1 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2026-12-23 (v0.2.2 dirilis / released)._
 
 ## Status
 
-- **Versi / Version:** v0.2.1 dirilis 23 Desember 2026 dan dipasang Pemilik dengan `update.sh`; server menjalankan v0.2.0
+- **Versi / Version:** v0.2.2 dirilis 23 Desember 2026 dan dipasang Pemilik dengan `update.sh`; server menjalankan v0.2.0
   sampai itu. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman Informasi Pasar Kerja sudah
-  tayang / v0.2.1 released on 23 December 2026, installed by the owner with update.sh; ten datasets, four dashboards
+  tayang / v0.2.2 released on 23 December 2026, installed by the owner with update.sh; ten datasets, four dashboards
   and 18 small ones for the labour market page are public.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
@@ -95,5 +95,6 @@ _Terakhir diperbarui / Last updated: 2026-12-23 (v0.2.1 dirilis / released)._
   _The connection key in the server's api.env must never change and is not in backups; without it the stored passwords
   are lost._
 - Cadangan malam melewati tabel di `BACKUP_SKIP_TABLES` (lowongan dan pencari kerja dari tim data), karena keduanya dimuat
-  ulang dari berkas tim data.
-  _Nightly backups skip the tables in BACKUP_SKIP_TABLES, which are reloaded from the data team's files._
+  ulang dari berkas tim data. Sejak v0.2.2 semua view juga dilewati, karena skrip pembuatnya bisa membuatnya lagi.
+  _Nightly backups skip the tables in BACKUP_SKIP_TABLES, which are reloaded from the data team's files; since v0.2.2
+  they skip every view as well, which its script can make again._

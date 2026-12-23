@@ -103,3 +103,18 @@ _What was asked, what changed and what was approved, oldest first; details are i
   footer baru terlihat publik setelah ditayangkan lagi.
   _The owner chose banner B, the two-line footer with its button, and only the four big dashboards; they are already
   public, so the version with banners and footer shows once it is published again._
+
+## v0.2.2 - 2026-12-23
+
+- **Permintaan / Request:** `./update.sh v0.2.1` di server berhenti karena backup ditolak ("SHOW VIEW command denied").
+  Pemilik minta pengaman supaya view baru atau view yang rusak tidak lagi menghentikan backup dan pembaruan.
+  _The v0.2.1 update stopped because its backup was refused; the owner asked for a safeguard so that new or broken views
+  never stop backups and updates again._
+- **Perubahan / Change:** backup melewati semua view dan mencatatnya di manifest, sedangkan pemulihan membiarkan view yang
+  ada dan menyebutnya. Uji `Server` di GitHub kini memakai view tanpa hak `SHOW VIEW` dan view yang rusak. Di luar git:
+  skrip pemberi hak `SHOW VIEW` untuk server yang masih memakai versi lama, diuji di MariaDB 10.4 lokal.
+  _Backups skip every view and list them in the manifest; a restore leaves views alone and says so. The Server workflow
+  now has a view without SHOW VIEW and a broken one. Outside git: a script granting SHOW VIEW for servers on older
+  versions, tried on a local MariaDB 10.4._
+- **Persetujuan / Approval:** Pemilik memilih "Backup Tanpa View" dan mengizinkan rilis v0.2.2 (`DECISIONS.md`).
+  _The owner chose to leave views out of backups and allowed the v0.2.2 release._

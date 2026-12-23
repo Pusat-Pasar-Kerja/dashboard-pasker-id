@@ -3,6 +3,19 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.2.2] - 2026-12-23
+
+Backup tidak lagi berhenti karena view. Pasang dengan `update.sh` seperti biasa. Backup sebelum pembaruan ini masih
+dijalankan versi lama, jadi bila `update.sh` berhenti dengan "SHOW VIEW command denied", ikuti dulu
+[panduan server](docs/deploy/vps-deploy.md) bagian 9.
+
+### Diperbaiki
+
+- Backup sebelum pembaruan dan backup malam tidak lagi gagal karena akun aplikasi tidak boleh melihat rumus sebuah view,
+  atau karena sebuah view rusak setelah tabel asalnya hilang. View kini tidak ikut di dalam backup, sama seperti dua
+  tabel besar dari tim data, karena rumusnya ada di skrip pembuatnya. Pemulihan membiarkan view yang ada seperti
+  sekarang, dan akun aplikasi tidak lagi butuh hak `SHOW VIEW`.
+
 ## [0.2.1] - 2026-12-23
 
 Spanduk berfoto yang tampil seperti spanduk di website Pasker ID, dan perbaikan saat mengunggah gambar. Pasang dengan

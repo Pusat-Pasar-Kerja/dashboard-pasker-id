@@ -167,6 +167,13 @@ _Never reverse a decision without the owner; add new ones to their section._
   panel surya (IPK Hijau). Foto pabrik dari luar negeri ditolak; logo organisasi lain di foto disamarkan.
   _The photos were chosen with the owner's leave, from free Pexels pictures needing no credit; a foreign factory photo was
   rejected, and other organisations' logos are blurred._
+- Backup tidak lagi menyalin view, sama seperti dua tabel besar dari tim data (pilihan "Backup Tanpa View", bukan izin
+  `SHOW VIEW` untuk seluruh database dan bukan sekadar peringatan). Rumus view ada di skrip pembuatnya, dan pemulihan
+  membiarkan view yang ada. Akun aplikasi tidak butuh `SHOW VIEW`, dan view yang rusak tidak menghentikan backup maupun
+  pembaruan. Dirilis sebagai v0.2.2 atas izin Pemilik.
+  _Backups no longer copy views, like the two large data-team tables ("Backup Tanpa View", rather than SHOW VIEW on the
+  whole database or a warning only): their scripts hold the definitions and a restore leaves views alone; the app account
+  needs no SHOW VIEW, and a broken view stops neither a backup nor an update. Released as v0.2.2 with the owner's leave._
 
 ## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
 

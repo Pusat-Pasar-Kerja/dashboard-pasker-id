@@ -124,6 +124,19 @@ _Technical traps found in this project, and their fixes._
   lengkapnya bila `mysql` tidak ada di PATH.
   _DBeaver drops view scripts that run for tens of minutes; run long ones in MobaXterm with the server's mysql client,
   by its full path when it is not on PATH._
+- **mysqldump butuh `SHOW VIEW` untuk setiap view dan berhenti pada view yang rusak.** Skrip view untuk v0.2.0 tidak
+  memberi hak itu ke akun aplikasi, jadi `./update.sh v0.2.1` berhenti di backup ("SHOW VIEW command denied", galat
+  1142), dan backup malam ikut gagal. View yang tabel asalnya hilang menghentikannya dengan galat 1356. Sejak v0.2.2
+  backup melewati semua view. Pembaruan ke v0.2.2 masih dicadangkan oleh kode lama, jadi hak itu dibutuhkan sekali lagi.
+  Akun aplikasi di server adalah `dashboard_app@localhost`, bukan `@127.0.0.1` seperti di contoh.
+  _mysqldump needs SHOW VIEW for every view and stops on a broken one: the v0.2.0 view scripts did not give the app
+  account that privilege, so the v0.2.1 update stopped at its backup (1142) and the nightly backup failed too; a view
+  whose table is gone stops it with 1356. Since v0.2.2 backups skip every view, but the update to v0.2.2 is still backed
+  up by the old code. The server's app account is dashboard_app@localhost, not @127.0.0.1 as in the sample._
+- **Di MariaDB 10.4, `table_comment` view yang rusak tetap 'VIEW'.** Yang menandainya: view itu tidak punya baris di
+  `information_schema.columns`, disertai peringatan 1356.
+  _In MariaDB 10.4 a broken view's table_comment still says VIEW; it shows as a view with no rows in
+  information_schema.columns, with warning 1356._
 
 ## Komputer Pengembang / Developer's Computer
 

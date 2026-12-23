@@ -184,12 +184,12 @@ bash ops/dashboard.sh restore /home/dashboard/dashboard-data/backups/NAMA-FOLDER
 ```
 
 Uji ini memulihkan backup ke database sementara `dashboard_restore_check`, mencocokkan jumlah tabel, baris, dan berkasnya,
-lalu menghapusnya lagi. Data yang dipakai tidak disentuh. Dua tabel dari tim data sengaja tidak ikut di dalam backup
-(bagian 8). Keduanya disebut di baris "Tidak disalin" pada hasil backup, dan uji ini tidak mencocokkannya.
+lalu menghapusnya lagi. Data yang dipakai tidak disentuh. Dua tabel dari tim data dan semua view sengaja tidak ikut di
+dalam backup (bagian 8). Keduanya disebut di baris "Tidak disalin" pada hasil backup, dan uji ini tidak mencocokkannya.
 
 _Restores a backup into a scratch database, compares tables, rows and files, and removes it again. Live data is not
-touched. The two tables from the data team are left out of every backup on purpose (section 8): the backup names them
-on its "Tidak disalin" line, and the test does not compare them._
+touched. The two tables from the data team and every view are left out of every backup on purpose (section 8): the
+backup names them on its "Tidak disalin" lines, and the test does not compare them._
 
 ## 4. Daftar Periksa sebelum Dibagikan
 
@@ -217,8 +217,8 @@ pernah menampilkannya lagi. Kuncinya, `CONNECTION_PASSWORD_KEY`, hanya ada di `a
 
    Sumbernya boleh database `dashboard` sendiri, jadi cukup satu database. Nama tabel atau view-nya diawali `sumber_`, dan
    akun bacanya tidak bisa melihat tabel lain di sana. Bila berupa view, pemiliknya hanya boleh membaca tabel asalnya
-   supaya data aslinya tidak bisa diubah lewat view, dan `dashboard_app` diberi hak `SHOW VIEW` karena backup
-   membutuhkannya.
+   supaya data aslinya tidak bisa diubah lewat view. View tidak ikut di dalam backup (bagian 8), jadi `dashboard_app`
+   tidak butuh hak tambahan.
 2. Di website, buka Koneksi Data, tekan Tambah Koneksi, lalu isi Server, Port, Database, Nama Pengguna, dan Kata Sandi
    akun baca itu. Tekan Simpan dan Uji.
 
@@ -231,8 +231,9 @@ website, yang diketik itulah yang dipakai. Baris `SOURCE_...` itu boleh dihapus 
 
 _The reading account only sees tables or views without personal columns; that is the real lock, the application's own
 check is the second one. The source may be the dashboard database itself: its tables or views start with sumber_, and the
-reading account sees nothing else there. The owner of such a view may only read the original table, and dashboard_app needs
-SHOW VIEW for the backup. The password of the reading account is typed in the Add Connection form and stored encrypted
+reading account sees nothing else there. The owner of such a view may only read the original table; views stay out of
+backups (section 8), so dashboard_app needs no extra privilege. The password of the reading account is typed in the Add
+Connection form and stored encrypted
 with CONNECTION_PASSWORD_KEY, which lives only in api.env, is created by ops/dashboard.sh when missing, must never change,
 and is not in any backup: keep a copy in the team's password manager. Connections that name a SOURCE_ setting in api.env
 keep working; once a password is typed on the website, it is used instead._
@@ -279,6 +280,9 @@ weeks. A rollback changes the code only; restore the pre-deploy backup when the 
 - Daftar tabel yang tidak ikut di dalam backup bisa diubah lewat baris `BACKUP_SKIP_TABLES=` di
   `/home/dashboard/dashboard-data/deploy.conf`. Tulis nama tabelnya sesudah tanda `=`, dipisah spasi. Bila baris itu
   tidak ada atau isinya kosong, yang tidak ikut adalah kedua tabel di atas.
+- View di database `dashboard` juga tidak ikut di dalam backup, karena rumusnya ada di skrip pembuatnya. Bila database
+  hilang, jalankan lagi skrip itu sesudah tabel tim data dimuat ulang. Karena itu view baru tidak butuh hak `SHOW VIEW`,
+  dan view yang rusak tidak menghentikan backup maupun pembaruan.
 - Backup disimpan 30 hari. Tiga yang terbaru tidak pernah dihapus. Jumlah harinya bisa diubah di
   `/home/dashboard/dashboard-data/deploy.conf`.
 - Backup dibatalkan bila sesudahnya disk tersisa kurang dari 1 GB, supaya server tidak penuh. `status` memberi tahu bila
@@ -296,18 +300,21 @@ Memulihkan ke database yang dipakai:
 bash ops/dashboard.sh restore /home/dashboard/dashboard-data/backups/NAMA-FOLDER-BACKUP --production
 ```
 
-Seluruh isi database dan berkas data diganti dengan isi backup, kecuali kedua tabel dari tim data: keduanya dibiarkan
-seperti sekarang. Skrip meminta Anda mengetik nama databasenya, membuat backup `before-restore` lebih dulu, lalu
-menyalakan API lagi.
+Seluruh isi database dan berkas data diganti dengan isi backup, kecuali kedua tabel dari tim data dan semua view:
+semuanya dibiarkan seperti sekarang. Backup dari versi 0.2.1 atau sebelumnya masih memuat view, jadi memulihkannya ikut
+mengembalikan rumus view yang lama. Skrip meminta Anda mengetik nama databasenya, membuat backup `before-restore` lebih
+dulu, lalu menyalakan API lagi.
 
 _Nightly at 02:45 server time and before every update, kept 30 days and never fewer than three. The two tables from the
 data team, job vacancies and job seekers, are left out: they are large, hold ID numbers and names, and are reloaded from
 the data team's files if the database is lost. BACKUP_SKIP_TABLES in deploy.conf lists the tables left out, separated
-by spaces. A backup is refused when it would leave less than 1 GB free. Copy one elsewhere regularly and keep it closed,
-because it holds account data. api.env is not included, and neither is the key of the connection passwords, which the
-database holds only in encrypted form; on another server, use the same key or type the passwords again. Restoring into
-the live database asks for its name, makes a
-backup first, and leaves the two tables from the data team as they are._
+by spaces. Views are left out too: their scripts make them again, so a new view needs no SHOW VIEW and a broken one
+stops neither a backup nor an update. A backup is refused when it would leave less than 1 GB free. Copy one elsewhere
+regularly and keep it closed, because it holds account data. api.env is not included, and neither is the key of the
+connection passwords, which the database holds only in encrypted form; on another server, use the same key or type the
+passwords again. Restoring into the live database asks for its name, makes a backup first, and leaves the two tables
+from the data team and every view as they are; backups from 0.2.1 or older still hold views and bring their old
+definitions back._
 
 ## 9. Bila Ada Masalah
 
@@ -320,6 +327,7 @@ backup first, and leaves the two tables from the data team as they are._
 | "Paket gagal dipasang" | Server tidak bisa menjangkau `registry.npmjs.org`. Versi lama tetap berjalan; ulangi setelah sambungannya pulih. |
 | "GLIBC ... not found" saat menjalankan Node.js | Sistem operasinya terlalu lama untuk Node.js 24. Kirim hasil `check` ke pengembang. |
 | "Deploy lain sedang berjalan", padahal tidak ada | Hapus folder `deploy.lock` di `/home/dashboard/dashboard-data/run`. |
+| `update.sh` berhenti dengan "SHOW VIEW command denied" (server versi 0.2.1 atau sebelumnya) | Backup versi itu masih menyalin view. Dengan akun root database, lihat daftar view lewat `SHOW FULL TABLES IN dashboard WHERE Table_type = 'VIEW';`, lalu untuk setiap view jalankan `GRANT SHOW VIEW ON dashboard.NAMA_VIEW TO 'dashboard_app'@'127.0.0.1';`, dengan akun persis seperti di pesan galatnya. Ulangi `update.sh`. Mulai versi 0.2.2 hak ini tidak dibutuhkan lagi. |
 | `git` menolak dengan "dubious ownership" | `git` dijalankan langsung sebagai `root`. Pakai `./update.sh`, yang berpindah akun sendiri. |
 | "Web Page Blocked!" saat menyimpan grafik atau SQL | Firewall di depan website menahan isinya. Minta tim jaringan mengecualikan `/dashboard/api/`. |
 | Banyak orang tidak bisa masuk, atau melihat "Terlalu banyak permintaan", pada waktu yang sama | Alamat pengunjung tidak terbaca, jadi semuanya dihitung sebagai satu orang. Ulangi Langkah 8. |
@@ -328,8 +336,9 @@ backup first, and leaves the two tables from the data team as they are._
 | Website tidak bisa dibuka dari satu kantor saja | Firewall mungkin memblokir alamat IP kantor itu. Coba dengan data seluler, lalu hubungi tim jaringan. |
 
 _What to do for the usual symptoms: .htaccess not read, proxy modules off, wrong database account, a busy port, no access
-to npm, an operating system that is too old, a leftover lock, git run as root, a firewall that blocks request bodies or
-hides the visitors, iframes on websites that are not on the list, refresh errors, and a blocked office network._
+to npm, an operating system that is too old, a leftover lock, an older version whose backup lacks SHOW VIEW, git run as
+root, a firewall that blocks request bodies or hides the visitors, iframes on websites that are not on the list, refresh
+errors, and a blocked office network._
 
 ## 10. Yang Tidak Boleh Dilakukan
 

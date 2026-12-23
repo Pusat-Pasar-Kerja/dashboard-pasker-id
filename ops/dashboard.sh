@@ -8,7 +8,7 @@
 #   bash ops/dashboard.sh start|stop|restart|status
 #   bash ops/dashboard.sh logs [lines]          last lines of the API log (default 100)
 #   bash ops/dashboard.sh backup [label]        database + data files, kept BACKUP_KEEP_DAYS days;
-#                                               the tables in BACKUP_SKIP_TABLES stay out
+#                                               views and the tables in BACKUP_SKIP_TABLES stay out
 #   bash ops/dashboard.sh restore <dir> [--production]   default: test restore into a scratch database
 #   bash ops/dashboard.sh smoke [url]           checks of the public address
 #   bash ops/dashboard.sh create-admin --email a@b --name "Nama" [--reset-password]
@@ -584,7 +584,7 @@ tidy_backups() {
 cmd_backup() {
   ensure_dirs
   need_env
-  local label="${1:-manual}" dir cnf db storage dump needed skipped table
+  local label="${1:-manual}" dir cnf db storage dump needed skipped table view listed views=()
   label="${label//[^A-Za-z0-9_-]/}"
   dir="$BACKUP_DIR/$(now +%Y%m%d-%H%M%S)-${label:-manual}"
   dump="$(mysql_tool mysqldump)" || die "mysqldump tidak ditemukan (isi MYSQL_BIN_DIR di $DEPLOY_CONF)"
@@ -607,11 +607,18 @@ cmd_backup() {
 
   # Counted before and after: visitors keep adding rows while the copy is made.
   row_counts "$cnf" "$db" "$skipped" >"$PART_DIR/rows.before" || die "Tidak bisa membaca database (cek akun database di api.env)"
+  # Views stay out as well: the data team's scripts make them and can make them again. Copying
+  # one needs SHOW VIEW, and a single broken view would stop every backup and every update.
+  listed="$(sql "$cnf" "$db" -e "SELECT table_name FROM information_schema.tables
+    WHERE table_schema = DATABASE() AND table_type = 'VIEW' ORDER BY table_name")" ||
+    die "Tidak bisa membaca database (cek akun database di api.env)"
+  [ -z "$listed" ] || mapfile -t views <<<"$listed"
   # The skipped tables stay out of the copy; a name the database does not have is no error.
   local options=(--single-transaction --quick --skip-lock-tables --no-tablespaces --skip-triggers --hex-blob
     --default-character-set=utf8mb4)
   # shellcheck disable=SC2086
   for table in $skipped; do options+=("--ignore-table=$db.$table"); done
+  for view in "${views[@]}"; do options+=("--ignore-table=$db.$view"); done
   # shellcheck disable=SC2024
   gently "$dump" --defaults-extra-file="$cnf" "${options[@]}" "$db" |
     gzip -6 >"$PART_DIR/db.sql.gz" || die "mysqldump gagal (cek akun database di api.env)"
@@ -622,6 +629,7 @@ cmd_backup() {
     die "Daftar tabel tidak terbaca atau berubah selama backup, jadi backup dibatalkan. Ulangi backup."
   ok "Database: $(du -h "$PART_DIR/db.sql.gz" | cut -f1)"
   [ -z "$skipped" ] || info "Tidak disalin karena bisa dimuat ulang dari berkas tim data: ${skipped// /, }"
+  [ "${#views[@]}" = 0 ] || info "Tidak disalin karena bisa dibuat lagi dengan skrip pembuatnya: ${#views[@]} view"
 
   # After the database: a file it names is still there, newer ones do no harm. Exit code 1
   # means that a file came or went while tar was reading, which is normal on a live system.
@@ -635,6 +643,8 @@ cmd_backup() {
     # Tells restore which tables are missing on purpose, so that it leaves them as they are.
     # shellcheck disable=SC2086
     for table in $skipped; do printf 'skip.%s=dimuat ulang dari berkas tim data\n' "$table"; done
+    # Views are left out on purpose too; restore leaves the ones in the database as they are.
+    for view in "${views[@]}"; do printf 'view.%s=dibuat lagi dengan skrip pembuatnya\n' "$view"; done
     paste "$PART_DIR/rows.before" "$PART_DIR/rows.after" |
       awk -F '\t' '{ printf "rows.%s=%s-%s\n", $1, ($2 < $4 ? $2 : $4), ($2 < $4 ? $4 : $2) }'
     printf 'storage_files=%s\n' "$(tar --force-local -tzf "$PART_DIR/storage.tar.gz" | grep -vc '/$' || true)"
@@ -648,7 +658,7 @@ cmd_backup() {
 }
 
 cmd_restore() {
-  local dir="${1:-}" mode="${2:---check}" cnf db target skipped
+  local dir="${1:-}" mode="${2:---check}" cnf db target skipped views
   [ -n "$dir" ] && [ -f "$dir/db.sql.gz" ] || die "Pakai: bash ops/dashboard.sh restore <folder-backup> [--production]"
   case "$mode" in --check | --production) ;; *) die "Pilihan tidak dikenal: $mode" ;; esac
   need_env
@@ -689,6 +699,13 @@ cmd_restore() {
     if [ "$mode" = "--production" ]; then
       info "Tidak ikut di backup ini, jadi dibiarkan seperti sekarang dan tidak dihitung: ${skipped// /, }"
     else info "Tidak ikut di backup ini, jadi tidak dihitung: ${skipped// /, }"; fi
+  fi
+  # Newer backups leave views out (cmd_backup); the ones in the database stay as they are.
+  views="$(grep -c '^view[.]' "$dir/manifest.txt" || true)"
+  if [ "$views" != 0 ]; then
+    if [ "$mode" = "--production" ]; then
+      info "View tidak ikut di backup ini, jadi dibiarkan seperti sekarang: $views view"
+    else info "View tidak ikut di backup ini, jadi tidak diuji: $views view"; fi
   fi
 
   # Tables of a newer release are not in an older backup. Left in place they would make that

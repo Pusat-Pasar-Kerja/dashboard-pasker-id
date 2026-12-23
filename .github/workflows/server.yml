@@ -134,14 +134,20 @@ jobs:
           "${client[@]}" <database/01_tabel.sql
           "${client[@]}" <database/01_tabel.sql
           sed "s/GANTI_KATA_SANDI_APLIKASI/$password/" database/03_akun_contoh.sql | "${client[@]}"
-          # One database for everything: a view on another table, which the backup has to carry.
+          # One database for everything: a view on another table, and one whose table is gone.
+          # Backups leave views out, so the app account needs no SHOW VIEW and a broken view stops
+          # neither a backup nor an update.
           "${client[@]}" -e "
             CREATE DATABASE asal; CREATE TABLE asal.lowongan AS SELECT 1 AS jumlah;
+            CREATE TABLE asal.hilang AS SELECT 1 AS jumlah;
             CREATE USER pemilik_sumber@localhost ACCOUNT LOCK;
             GRANT SELECT ON asal.lowongan TO pemilik_sumber@localhost;
+            GRANT SELECT ON asal.hilang TO pemilik_sumber@localhost;
             CREATE DEFINER = pemilik_sumber@localhost VIEW dashboard.sumber_lowongan AS
               SELECT jumlah FROM asal.lowongan;
-            GRANT SHOW VIEW ON dashboard.sumber_lowongan TO 'dashboard_app'@'127.0.0.1';"
+            CREATE DEFINER = pemilik_sumber@localhost VIEW dashboard.sumber_rusak AS
+              SELECT jumlah FROM asal.hilang;
+            DROP TABLE asal.hilang;"
           "${client[@]}" -N <database/02_periksa.sql | tee "$RUNNER_TEMP/periksa.txt"
           [ "$(grep -c 'OK$' "$RUNNER_TEMP/periksa.txt")" = "$(wc -l <"$RUNNER_TEMP/periksa.txt")" ]
 
@@ -219,7 +225,12 @@ jobs:
           for file in $(sudo find "$folder" -type f); do
             if sudo zgrep -qF -- "$key" "$file"; then echo "the key is in $file"; exit 1; fi
           done
-          sudo zgrep -q "VIEW.*sumber_lowongan" "$folder/db.sql.gz"
+          # Views stay out of every copy, and its manifest names them.
+          grep -q 'Tidak disalin karena bisa dibuat lagi dengan skrip pembuatnya: 2 view$' "$RUNNER_TEMP/backup.txt"
+          for view in sumber_lowongan sumber_rusak; do
+            if sudo zgrep -q "$view" "$folder/db.sql.gz"; then echo "$view is in db.sql.gz"; exit 1; fi
+            sudo grep -Fx "view.$view=dibuat lagi dengan skrip pembuatnya" "$folder/manifest.txt"
+          done
           found="$(sudo zgrep -c sumber_kebutuhan_tenaga_kerja "$folder/db.sql.gz" || true)"
           echo "sumber_kebutuhan_tenaga_kerja in db.sql.gz: $found lines"
           [ "$found" = 0 ]
@@ -229,6 +240,7 @@ jobs:
           if sudo grep '^rows\.sumber_kebutuhan_tenaga_kerja=' "$folder/manifest.txt"; then exit 1; fi
           sudo DASHBOARD_ADMIN_CNF=/home/dashboard/admin.cnf bash ops/dashboard.sh restore "$folder" | tee "$RUNNER_TEMP/restore.txt"
           grep -q 'jadi tidak dihitung: sumber_kebutuhan_tenaga_kerja' "$RUNNER_TEMP/restore.txt"
+          grep -q 'View tidak ikut di backup ini, jadi tidak diuji: 2 view' "$RUNNER_TEMP/restore.txt"
           rows="$("${client[@]}" -e 'SELECT COUNT(*) FROM sumber_kebutuhan_tenaga_kerja')"
           echo "sumber_kebutuhan_tenaga_kerja after the test restore: $rows rows"
           [ "$rows" = 3 ]
@@ -246,6 +258,13 @@ jobs:
             -e 'SELECT COUNT(*) FROM dashboard.sumber_kebutuhan_tenaga_kerja')"
           echo "sumber_kebutuhan_tenaga_kerja after the restore: $rows rows"
           [ "$rows" = 3 ]
+          # The views stay as they were, and the working one still answers.
+          grep -q 'View tidak ikut di backup ini, jadi dibiarkan seperti sekarang: 2 view' "$RUNNER_TEMP/restore.txt"
+          views="$(mysql --defaults-extra-file="$RUNNER_TEMP/db/root-client.cnf" -N -e "SELECT COUNT(*)
+            FROM information_schema.tables WHERE table_schema = 'dashboard' AND table_type = 'VIEW'")"
+          echo "views after the restore: $views"
+          [ "$views" = 2 ]
+          [ "$(mysql --defaults-extra-file="$RUNNER_TEMP/db/root-client.cnf" -N -e 'SELECT jumlah FROM dashboard.sumber_lowongan')" = 1 ]
           sudo grep -x 'isi berkas' "$DATA/storage/uji.txt"
           sudo bash ops/dashboard.sh status | tee "$RUNNER_TEMP/status.txt"
           grep -q 'API berjalan' "$RUNNER_TEMP/status.txt"
