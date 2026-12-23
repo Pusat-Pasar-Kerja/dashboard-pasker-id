@@ -77,12 +77,12 @@ _What was asked, what changed and what was approved, oldest first; details are i
   memasangnya sendiri dengan `update.sh`.
   _The owner approved the list and its decisions on 22 December 2026 and installs it with update.sh._
 - **Pemasangan / Installation, 23 Desember 2026:** Pemilik memasang v0.2.0 dengan `update.sh`, menjalankan skrip view di
-  server, lalu skrip pemasangan. Angka keempat dashboard besar dicocokkan Pemilik, ke-18 dashboard kecil tayang dengan kode
-  embed-nya, dan view lama `sumber_lowongan` dihapus. Selama pemasangan, Struktur Ketenagakerjaan diubah supaya
+  server, lalu skrip pemasangan. Keempat dashboard besar tayang setelah angkanya dicocokkan, ke-18 dashboard kecil tayang
+  dengan kode embed-nya, dan view lama `sumber_lowongan` dihapus. Selama pemasangan, Struktur Ketenagakerjaan diubah supaya
   menghitung pengangguran dari data, dan Jenis Isi ID Lowongan di dua data hijau dikembalikan ke Teks (`DECISIONS.md`,
   `LESSONS.md`). Kotak di halaman Informasi Pasar Kerja diganti Pemilik sendiri; hasil pemeriksaannya belum dicatat.
-  _The owner installed v0.2.0, ran the view scripts and the setup script; the owner checked the four dashboards' figures, the 18
-  small ones went public with their embed codes, and the old view was dropped. Unemployment is now computed
+  _The owner installed v0.2.0, ran the view scripts and the setup script; the four dashboards went public after their
+  figures were checked, the 18 small ones with their embed codes, and the old view was dropped. Unemployment is now computed
   from the data and the green vacancy ID went back to text. The owner swaps the boxes on the labour market page; the
   check is not recorded yet._
 
@@ -99,7 +99,7 @@ _What was asked, what changed and what was approved, oldest first; details are i
   longer breaks the editor. Outside git: four 2400 x 900 banners from free Pexels photos, other organisations' logos
   blurred. The footer is built in the editor, with no new code._
 - **Persetujuan / Approval:** Pemilik memilih spanduk versi B, footer dua baris dengan tombol Lihat Infografis SIPK, dan
-  hanya di empat dashboard besar (`DECISIONS.md`). Saat itu keempat dashboard besar ternyata belum tayang untuk publik;
-  galeri publik masih kosong, jadi penayangannya digabung dengan pemasangan spanduk dan footer.
-  _The owner chose banner B, the two-line footer with its button, and only the four big dashboards. They turned out not
-  to be public yet, so publishing them goes together with the banners and footer._
+  hanya di empat dashboard besar (`DECISIONS.md`). Keempat dashboard itu sudah tayang, jadi versi yang berisi spanduk dan
+  footer baru terlihat publik setelah ditayangkan lagi.
+  _The owner chose banner B, the two-line footer with its button, and only the four big dashboards; they are already
+  public, so the version with banners and footer shows once it is published again._

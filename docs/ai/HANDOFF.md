@@ -15,12 +15,14 @@ _Diperbarui / Updated: 2026-12-23 sore / afternoon · versi / version v0.2.1 · 
   git. Semuanya sudah dicoba di aplikasi lokal pada 1536, 1920, 768, dan 375 px, terang, gelap, dan kontras tinggi.
   _Four banner pictures and the footer text sit in internal/spanduk-dashboard, outside git, tried locally at four widths
   and three themes._
-- Ke-18 dashboard kecil sudah tayang. Keempat dashboard besar belum tayang untuk publik; galeri publik masih kosong.
-  _The 18 small dashboards are public; the four big ones are not yet, and the public gallery is empty._
+- Keempat dashboard besar dan ke-18 dashboard kecil sudah tayang; galeri publik menampilkan 4 tayangan. Spanduk dan
+  footer baru terlihat publik setelah versi barunya ditayangkan lagi.
+  _The four big and 18 small dashboards are public, four of them in the gallery; banners and footer show once the new
+  versions are published again._
 
 ## Sedang Dikerjakan / In Progress
 
-- Pemilik: `update.sh`, lalu di setiap dashboard besar pasang spanduk dan footer, **Simpan**, dan **Tayangkan ke Publik**.
+- Pemilik: `update.sh`, lalu di setiap dashboard besar pasang spanduk dan footer, **Simpan**, dan tayangkan lagi.
   Setelah itu mengganti 18 kotak Tableau di halaman Informasi Pasar Kerja dengan kode dari `kode-embed.html`.
   _The owner updates, adds banners and footers, saves and publishes the four dashboards, then swaps the 18 boxes._
 

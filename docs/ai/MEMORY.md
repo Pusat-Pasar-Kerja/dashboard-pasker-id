@@ -10,10 +10,9 @@ _Terakhir diperbarui / Last updated: 2026-12-23 (v0.2.1 dirilis / released)._
 ## Status
 
 - **Versi / Version:** v0.2.1 dirilis 23 Desember 2026 dan dipasang Pemilik dengan `update.sh`; server menjalankan v0.2.0
-  sampai itu. Sepuluh data dan 18 dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang; empat dashboard besar
-  menunggu spanduk, footer, dan **Tayangkan ke Publik** / v0.2.1 released on 23 December 2026, installed by the owner
-  with update.sh; ten datasets and the 18 small dashboards are public, the four big ones wait for their banners, footer
-  and publishing.
+  sampai itu. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman Informasi Pasar Kerja sudah
+  tayang / v0.2.1 released on 23 December 2026, installed by the owner with update.sh; ten datasets, four dashboards
+  and 18 small ones for the labour market page are public.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
 - **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0); nomor berikutnya `0006` / 0001 to 0005; the next is 0006.
