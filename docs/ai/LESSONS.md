@@ -113,6 +113,13 @@ _Technical traps found in this project, and their fixes._
   _Waiting migrations make deploy ask for YA and the MariaDB admin at a terminal, which GitHub lacks: the Server workflow
   answers through script, as the restore does. Workflow results come from GitHub's public API; their logs need admin
   rights, so read them on GitHub while signed in._
+- **Mesin uji GitHub memakai port 443 di 127.0.0.2 untuk proxy keluarnya sendiri** (terlihat sejak 23 Desember 2026).
+  `Listen 443` bawaan Apache memakai semua alamat, jadi Apache tidak bisa menyala dan alur kerja `Server` berhenti sebelum
+  uji apa pun berjalan. Di alur kerja itu Apache kini hanya mendengar di 127.0.0.1, alamat `dashboard.test`. Catatan galat
+  di halaman alur kerjanya menyebut program yang memegang port itu.
+  _GitHub's runners keep port 443 on 127.0.0.2 for their own outbound proxy (seen since 23 December 2026): Apache's
+  default Listen 443 takes every address, so it could not start and the Server workflow stopped before any test ran;
+  there Apache now listens on 127.0.0.1 only, where dashboard.test points. The run's error note names who holds the port._
 
 - **Pembaruan pertama dari v0.1.1 mencadangkan seluruh database, termasuk tabel `sumber_*` sebesar 7,5 GB.** Cadangan
   lama itu butuh 10 sampai 30 menit tanpa keluaran baru, jadi terlihat macet. Sejak v0.2.0 kedua tabel terbesar tidak ikut

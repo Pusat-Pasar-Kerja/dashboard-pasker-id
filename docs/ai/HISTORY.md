@@ -112,9 +112,11 @@ _What was asked, what changed and what was approved, oldest first; details are i
   never stop backups and updates again._
 - **Perubahan / Change:** backup melewati semua view dan mencatatnya di manifest, sedangkan pemulihan membiarkan view yang
   ada dan menyebutnya. Uji `Server` di GitHub kini memakai view tanpa hak `SHOW VIEW` dan view yang rusak. Di luar git:
-  skrip pemberi hak `SHOW VIEW` untuk server yang masih memakai versi lama, diuji di MariaDB 10.4 lokal.
+  skrip pemberi hak `SHOW VIEW` untuk server yang masih memakai versi lama, diuji di MariaDB 10.4 lokal. Apache di alur
+  kerja `Server` kini hanya mendengar di 127.0.0.1, karena mesin uji GitHub memakai port 443 untuk proxy-nya sendiri.
   _Backups skip every view and list them in the manifest; a restore leaves views alone and says so. The Server workflow
   now has a view without SHOW VIEW and a broken one. Outside git: a script granting SHOW VIEW for servers on older
-  versions, tried on a local MariaDB 10.4._
+  versions, tried on a local MariaDB 10.4. Apache in the Server workflow listens on 127.0.0.1 only, as GitHub's runners
+  now hold port 443 for their own proxy._
 - **Persetujuan / Approval:** Pemilik memilih "Backup Tanpa View" dan mengizinkan rilis v0.2.2 (`DECISIONS.md`).
   _The owner chose to leave views out of backups and allowed the v0.2.2 release._
