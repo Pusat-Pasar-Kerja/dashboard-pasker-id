@@ -3,6 +3,37 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.3.0] - 2026-12-23
+
+Jauh lebih banyak pilihan warna, dan isi dashboard kini mengikuti warnanya sendiri. Pasang dengan `update.sh` seperti
+biasa; database tidak berubah.
+
+### Baru
+
+- 16 susunan warna baru, jadi kini ada 23: Merah, Merah Marun, Merah Mawar, Merah Muda, Jingga Bata, Kuning Emas,
+  Pasir, Cokelat Sogan, Hijau Zamrud, Hijau Pinus, Hijau Zaitun, Biru Baja, Lembayung, Magenta, Kelabu Elegan, dan Arang.
+  Pilihannya dikelompokkan menurut warna. Setiap susunan tetap berisi delapan warna yang bisa dibedakan pembaca buta
+  warna, dan punya spanduk sendiri.
+- **Warna Tombol**: tombol bisa memakai warna dashboard, warna palet, belasan warna lain, atau kode warna sendiri.
+  Warna hurufnya berubah sendiri menjadi putih atau gelap, mana yang lebih mudah dibaca.
+- Teks berlatar **Pekat** (dulu "Biru") bisa diberi warna dengan cara yang sama di **Warna Latar Teks**.
+- **Latar Halaman** kini bisa **Otomatis** (warna lembut dari susunan warna), salah satu dari 12 warna lembut, kode warna
+  sendiri, atau **Tanpa Latar**. Warna yang terlalu gelap dibuat lebih muda dengan sendirinya supaya tulisan tetap
+  terbaca.
+- Sakelar **Tampilkan Sumber Data** di tab Tampilan untuk menyembunyikan baris sumber di bawah dashboard. Unduhan tetap
+  memuat sumbernya.
+
+### Berubah
+
+- Isi dashboard mengikuti susunan warnanya: tombol, tab halaman, pilihan filter, judul kartu, teks pekat, dan latar
+  halaman. Bingkai website tetap biru, dan tema kontras tinggi tetap memakai biru yang tegas. Dashboard yang sudah ada ikut
+  berubah; latar biru muda bisa dipilih lagi lewat **Latar Halaman**, **Pilih Warna**, **Biru Muda**.
+- **Warna Kartu** kini menawarkan semua warna dan kode warna sendiri, dan memberi tahu bila sebuah warna membuat tulisan
+  sulit dibaca.
+- Data dengan sumber dan "Data per" yang sama kini tampil dalam satu baris sumber, dengan waktu pembaruan paling akhir.
+- Tombol **Riwayat Versi** di penyusun kini tampil dengan namanya di layar lebar.
+- Gambar dan PDF unduhan dashboard ikut memakai susunan warnanya, tetap dalam warna terang.
+
 ## [0.2.2] - 2026-12-23
 
 Backup tidak lagi berhenti karena view. Pasang dengan `update.sh` seperti biasa. Backup sebelum pembaruan ini masih

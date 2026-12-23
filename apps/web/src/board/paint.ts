@@ -30,6 +30,7 @@ import {
 import { axisFigure, clip, fittingFigure, provinceNameSize, textWidth } from '../charts/text'
 import { chartTheme, type ChartTheme } from '../charts/theme'
 import { onTint, tintColors } from '../charts/tint'
+import { boardSteps } from './board-look'
 
 /**
  * Draws dashboards on a canvas for PNG and PDF files. Always in the light colours, because
@@ -249,13 +250,15 @@ export interface CardPaint {
 }
 
 /** The card on paper as on the light screen: the same mixes as .card-tinted in styles.css. */
-export function cardPaint(tint: string | null): CardPaint {
+/** A card on paper; an untinted one takes the titles and soft fills of its palette, as on screen. */
+export function cardPaint(tint: string | null, palette: PaletteName = 'PASKER'): CardPaint {
   if (!tint) {
+    const steps = boardSteps(palette, false)?.fill
     return {
       fill: PAPER.theme.surface,
       edge: PAPER.line,
-      title: PAPER.navy,
-      soft: PAPER.soft,
+      title: steps?.[800] ?? PAPER.navy,
+      soft: steps?.[50] ?? PAPER.soft,
       theme: PAPER.theme,
     }
   }
@@ -270,7 +273,7 @@ export function paintChart(
   framed = true,
   tint: string | null = null,
 ) {
-  const card = cardPaint(framed ? tint : null)
+  const card = cardPaint(framed ? tint : null, sheet.tools.palette)
   // Everything inside the card is drawn on its ground: rims of labels, borders of slices.
   const paper = new Paper(sheet.ctx, sheet.tools, sheet.scale, card.theme)
   const { tools, theme } = paper

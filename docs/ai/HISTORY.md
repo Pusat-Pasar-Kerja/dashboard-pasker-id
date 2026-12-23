@@ -120,3 +120,23 @@ _What was asked, what changed and what was approved, oldest first; details are i
   now hold port 443 for their own proxy._
 - **Persetujuan / Approval:** Pemilik memilih "Backup Tanpa View" dan mengizinkan rilis v0.2.2 (`DECISIONS.md`).
   _The owner chose to leave views out of backups and allowed the v0.2.2 release._
+
+## v0.3.0 - 2026-12-23
+
+- **Permintaan / Request:** tujuh masukan Pemilik setelah memasang spanduk dan footer: tombol tanpa pilihan warna dan
+  birunya bertabrakan dengan dashboard; lebih banyak susunan warna dan warna latar halaman; isi dashboard jangan serba
+  biru; asal baris sumber dan apakah bisa dihapus; riwayat versi; filter tahun dengan beberapa pilihan.
+  _Seven notes from the owner: buttons had no colour choice and their blue clashed; more colour sets and page grounds;
+  less blue inside dashboards; where the source lines come from and whether they can go; version history; multi-year
+  filters._
+- **Perubahan / Change:** 16 susunan warna baru (23 semuanya) dengan spanduknya; isi dashboard mengikuti susunan
+  warnanya lewat `board/board-look.ts`; Warna Tombol, warna teks pekat, Warna Kartu dengan semua warna dan kode warna;
+  Latar Halaman Otomatis, 12 warna lembut, kode warna, atau Tanpa Latar; baris sumber digabung dan bisa disembunyikan;
+  Riwayat Versi bertuliskan namanya; gambar unduhan mengikuti warna layar. Riwayat versi dan filter banyak pilihan sudah
+  ada sebelumnya, jadi hanya dijelaskan caranya.
+  _16 new colour sets (23 in all) with banners; dashboard insides follow their colour set; button, solid text and card
+  colours; page grounds; merged and hideable source lines; a named history button; downloads in the screen's colours.
+  Version history and multi-select filters already existed and were explained._
+- **Persetujuan / Approval:** Pemilik memilih keempat jawaban yang disarankan, ditambah "Ringkas dan Bisa Disembunyikan"
+  untuk baris sumber (`DECISIONS.md`), lalu mengizinkan rilis v0.3.0.
+  _The owner chose the four suggested answers, plus hideable source lines, and allowed the v0.3.0 release._

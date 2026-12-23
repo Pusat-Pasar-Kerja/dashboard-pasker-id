@@ -5,14 +5,14 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-23 (v0.2.2 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2026-12-23 malam / evening (v0.3.0 dirilis / released)._
 
 ## Status
 
-- **Versi / Version:** v0.2.2 dirilis 23 Desember 2026 dan dipasang Pemilik dengan `update.sh`; server menjalankan v0.2.0
-  sampai itu. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman Informasi Pasar Kerja sudah
-  tayang / v0.2.2 released on 23 December 2026, installed by the owner with update.sh; ten datasets, four dashboards
-  and 18 small ones for the labour market page are public.
+- **Versi / Version:** v0.3.0 (warna) dirilis 23 Desember 2026. Server menjalankan v0.2.2, dengan spanduk dan footer,
+  sampai Pemilik menjalankan `update.sh`. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman
+  Informasi Pasar Kerja sudah tayang / v0.3.0 (colours) is out; the server runs v0.2.2 with banners and footers until
+  the owner runs update.sh; ten datasets, four dashboards and 18 small ones are public.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
 - **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0); nomor berikutnya `0006` / 0001 to 0005; the next is 0006.
@@ -44,6 +44,7 @@ _Terakhir diperbarui / Last updated: 2026-12-23 (v0.2.2 dirilis / released)._
 | Kata sandi koneksi / connection passwords | `apps/api/src/data/connection-password.ts` |
 | Bingkai halaman dan ukuran kontrol / page frame and control sizes | `apps/web/src/layout/frame.ts`, `components/ui/control.ts` |
 | Spanduk, logo, dan warna kartu / banner, logos and card colours | `apps/web/src/board/{banner.ts,logos.ts,LogoPlate.tsx,card-look.ts}`, `charts/tint.ts`, `public/brand/` |
+| Warna isi dashboard, latar halaman, warna tombol / colours inside a dashboard, page grounds, button fills | `apps/web/src/board/board-look.ts`, `editor/dashboard/{GroundField,CardTintField}.tsx`, susunan warna / colour sets `charts/palette.ts` |
 | Tinggi kartu di HP dan tablet / card heights on narrow screens | `apps/web/src/board/place.ts` (`growToFit`, `withRows`), `packages/shared/src/layout.ts` |
 | Migrasi / migrations | `database/migrations/` |
 

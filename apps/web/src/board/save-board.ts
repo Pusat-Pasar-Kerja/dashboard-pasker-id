@@ -10,6 +10,7 @@ import {
   type CanvasItem,
   type CanvasPage,
   type DashboardBundle,
+  type DashboardTheme,
   type Locale,
   type TabularSheet,
 } from '@dashboard/shared'
@@ -27,6 +28,7 @@ import { inLocale } from '../i18n/use-locale'
 import { saveFile } from '../lib/download'
 import { BANNERS } from './banner'
 import { figuresQuery, type Board } from './board-context'
+import { boardSteps, fillLook, groundOf } from './board-look'
 import { cardTint } from './card-look'
 import { choicesInWords, downloadedAt, fileName, sheetOf, sourcesInWords } from './files'
 import { LOGOS, PLATE, plateSize } from './logos'
@@ -263,7 +265,8 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
 
   const { canvas, ctx, scale } = paperSize(WIDTH, total)
   const paper = new Paper(ctx, tools, scale)
-  ctx.fillStyle = bundle.theme.background === 'PLAIN' ? '#ffffff' : PAPER.canvas
+  // The ground of the dashboard as a light screen shows it: its palette's, its own, or white.
+  ctx.fillStyle = groundOf(bundle.theme, false)
   ctx.fillRect(0, 0, WIDTH, total)
 
   // The banner in the colours of the palette, as on screen (board/banner.ts).
@@ -298,8 +301,9 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
     const tint = cardTint(item, bundle.theme)
     if (chart) paintChart(paper, rect, chart, item.config.frame !== false, tint)
     else if (item.type === 'FILTER') paintFilter(paper, rect, item, board, page, tint)
-    else if (item.type === 'TEXT') paintText(paper, rect, item, textOf(item, board, locale), tint)
-    else if (item.type === 'IMAGE') paintImage(paper, rect, item, pictures.get(item.config.key))
+    else if (item.type === 'TEXT') {
+      paintText(paper, rect, item, textOf(item, board, locale), tint, bundle.theme)
+    } else if (item.type === 'IMAGE') paintImage(paper, rect, item, pictures.get(item.config.key))
   }
   paper.lines(foot, EDGE, EDGE + band + 14 + body + 18, {
     size: 12,
@@ -320,18 +324,33 @@ const textHeight = (text: string, width: number, item: CanvasItem) =>
     2 * padOf(item),
   )
 
-function paintText(paper: Paper, rect: Rect, item: CanvasItem, text: string, tint: string | null) {
+function paintText(
+  paper: Paper,
+  rect: Rect,
+  item: CanvasItem,
+  text: string,
+  tint: string | null,
+  theme: DashboardTheme,
+) {
   const { tone = 'PLAIN', align = 'LEFT' } = item.config
   const pad = padOf(item)
+  const palette = theme.palette ?? 'PASKER'
   // Only a soft text is a card, so only a soft text can be tinted (card-look.ts).
-  const card = cardPaint(tint)
+  const card = cardPaint(tint, palette)
   if (tone === 'SOFT') {
     paper.box(
       rect,
-      tint ? { fill: card.fill, stroke: card.edge } : { fill: PAPER.soft, stroke: PAPER.line },
+      tint ? { fill: card.fill, stroke: card.edge } : { fill: card.soft, stroke: PAPER.line },
     )
   }
-  if (tone === 'BRAND') paper.box(rect, { fill: PAPER.brand })
+  // A solid text in its own colour or the palette's, with letters that read on it.
+  const solid =
+    tone === 'BRAND'
+      ? item.config.color
+        ? fillLook(item.config.color, false, groundOf(theme, false))
+        : { fill: boardSteps(palette, false)?.fill[700] ?? PAPER.brand, ink: '#ffffff' }
+      : null
+  if (solid) paper.box(rect, { fill: solid.fill })
   const lines = textLines(text, rect.w - 2 * pad)
   let y = rect.y + Math.max(pad, (rect.h - textHeight(text, rect.w, item)) / 2 + pad)
   const x =
@@ -342,7 +361,7 @@ function paintText(paper: Paper, rect: Rect, item: CanvasItem, text: string, tin
         : rect.x + pad
   for (const line of lines) {
     y += line.gap
-    const color = tone === 'BRAND' ? '#ffffff' : line.weight > 400 ? card.title : PAPER.theme.ink
+    const color = solid ? solid.ink : line.weight > 400 ? card.title : PAPER.theme.ink
     const list = line.indent > 0
     if (line.bullet) paper.text('•', rect.x + pad + 3, y + line.size * 1.05, { size: 14, color })
     paper.text(line.text, list ? rect.x + pad + line.indent : x, y + line.size * 1.05, {
@@ -380,7 +399,7 @@ function paintFilter(
     words,
   )
   const value = line ? line.slice(title.length + 2) : t('board.filter.all')
-  const card = cardPaint(tint)
+  const card = cardPaint(tint, board.palette)
   paper.box(rect, { fill: card.fill, stroke: card.edge })
   const middle = rect.y + rect.h / 2
   paper.text(title, rect.x + 14, middle - 5, {

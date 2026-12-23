@@ -12,6 +12,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { BoardContext } from '../../board/board-context'
+import { useBoardStyle } from '../../board/board-look'
 import { BoardView, ItemView } from '../../board/BoardView'
 import { useBoardValue } from '../../board/use-board-value'
 import { firstLine } from '../../board/rich-text'
@@ -120,6 +121,8 @@ function DashboardEditor({
   const item = page?.items.find((i) => i.config.key === selected) ?? null
 
   const bundle = useMemo(() => toBundle(draft, parts), [draft, parts])
+  // The canvas shows the dashboard's own colours and ground, as its readers will see them.
+  const look = useBoardStyle(bundle.theme)
   const datasets = useDatasets(code)
   const stamps = useMemo(
     () => Object.fromEntries((datasets.data ?? []).map((data) => [data.id, data.stamp])),
@@ -216,34 +219,36 @@ function DashboardEditor({
   const missing = missingInDashboard(draft)
   const canvas = (
     <BoardContext value={board}>
-      <EditCanvas
-        key={page.key}
-        items={page.items}
-        selected={selected}
-        nameOf={(it) => `${t(`editor.item.kind.${it.type}`)}: ${nameOf(it)}`}
-        onSelect={setSelected}
-        onPlace={(boxes) => change((now) => placeItems(now, page.key, boxes))}
-        onCopy={(key) => {
-          const { draft: next, keys } = copyItem(draft, page.key, key)
-          change(() => next)
-          setSelected(keys[0] ?? null)
-          showNew(keys[0] ?? null, true)
-        }}
-        onRemove={(key) => {
-          setSelected(null)
-          change((now) => removeItem(now, key))
-        }}
-        empty={
-          <div className="max-w-sm text-center">
-            <LayoutDashboard aria-hidden="true" className="mx-auto size-10 text-brand-300" />
-            <p className="mt-2 font-semibold">{t('editor.canvas.emptyTitle')}</p>
-            <p className="mt-1 mb-4 text-sm text-ink-muted">{t('editor.canvas.emptyBody')}</p>
-            <Button onClick={() => setDialog('WORKSHEET')}>{t('editor.canvas.addChart')}</Button>
-          </div>
-        }
-      >
-        {(it) => <ItemView item={it} />}
-      </EditCanvas>
+      <div className="rounded-2xl bg-canvas px-2 pb-1" style={look}>
+        <EditCanvas
+          key={page.key}
+          items={page.items}
+          selected={selected}
+          nameOf={(it) => `${t(`editor.item.kind.${it.type}`)}: ${nameOf(it)}`}
+          onSelect={setSelected}
+          onPlace={(boxes) => change((now) => placeItems(now, page.key, boxes))}
+          onCopy={(key) => {
+            const { draft: next, keys } = copyItem(draft, page.key, key)
+            change(() => next)
+            setSelected(keys[0] ?? null)
+            showNew(keys[0] ?? null, true)
+          }}
+          onRemove={(key) => {
+            setSelected(null)
+            change((now) => removeItem(now, key))
+          }}
+          empty={
+            <div className="max-w-sm text-center">
+              <LayoutDashboard aria-hidden="true" className="mx-auto size-10 text-brand-300" />
+              <p className="mt-2 font-semibold">{t('editor.canvas.emptyTitle')}</p>
+              <p className="mt-1 mb-4 text-sm text-ink-muted">{t('editor.canvas.emptyBody')}</p>
+              <Button onClick={() => setDialog('WORKSHEET')}>{t('editor.canvas.addChart')}</Button>
+            </div>
+          }
+        >
+          {(it) => <ItemView item={it} />}
+        </EditCanvas>
+      </div>
     </BoardContext>
   )
 
@@ -343,7 +348,7 @@ function DashboardEditor({
           ) : (
             <div
               className="mx-auto overflow-hidden rounded-2xl border border-line-strong bg-canvas p-3 shadow-sm"
-              style={{ maxWidth: WIDTHS[view] }}
+              style={{ maxWidth: WIDTHS[view], ...look }}
             >
               <TryOut bundle={bundle} source={source} stamps={stamps} page={page.key} />
             </div>

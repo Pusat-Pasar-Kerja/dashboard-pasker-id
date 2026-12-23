@@ -21,15 +21,17 @@ const HUES = {
   /*
    * The plum of the Tableau vacancy dashboard (owner, 22 Dec 2026). Its dark step is lighter
    * than violet's, because a step as light as violet's would sit too close to it for readers
-   * with red-green colour blindness. Only PURPLE uses it, so it is not in CHOICE_ORDER.
+   * with red-green colour blindness. Only palettes use it (PURPLE, PINK), so it is not in
+   * CHOICE_ORDER.
    */
   grape: ['#8a3387', '#ed98ca'],
 } as const
 type Hue = keyof typeof HUES
 
 /**
- * More colours an editor may choose; no palette uses them on its own. Each has its own dark
- * step as well, and both steps keep 3:1 against their chart background (palette.test.ts).
+ * More colours an editor may choose; the palettes of 23 December 2026 start with one of them.
+ * Each has its own dark step as well, and both steps keep 3:1 against their chart background
+ * (palette.test.ts).
  */
 const MORE_HUES = {
   navy: ['#1e3a8a', '#8fb0f0'],
@@ -86,7 +88,12 @@ const STEPS: Record<Hue | MoreHue, readonly [string, string]> = { ...HUES, ...MO
 export const moreColors = (palette: readonly string[]): string[] =>
   CHOICE_ORDER.map((hue) => STEPS[hue][0]).filter((color) => !palette.includes(color))
 
-export const PALETTE_HUES: Record<PaletteName, readonly Hue[]> = {
+/**
+ * The first colour names the family: it tints the banner, the buttons, the cards and the
+ * ground. The orders after it were searched, not picked by feel, so that every pair of
+ * neighbours passes the distances above on light and on dark backgrounds.
+ */
+export const PALETTE_HUES: Record<PaletteName, readonly (Hue | MoreHue)[]> = {
   PASKER: ['blue', 'teal', 'orange', 'violet', 'green', 'pink', 'amber', 'red'],
   OCEAN: ['cyan', 'orange', 'teal', 'amber', 'pink', 'green', 'violet', 'red'],
   TEAL: ['teal', 'orange', 'blue', 'amber', 'pink', 'green', 'violet', 'red'],
@@ -94,13 +101,39 @@ export const PALETTE_HUES: Record<PaletteName, readonly Hue[]> = {
   SUNRISE: ['orange', 'teal', 'violet', 'green', 'pink', 'amber', 'blue', 'red'],
   GREEN: ['green', 'blue', 'orange', 'teal', 'red', 'violet', 'amber', 'pink'],
   PURPLE: ['grape', 'violet', 'teal', 'amber', 'pink', 'green', 'blue', 'red'],
+  MAROON: ['maroon', 'gold', 'teal', 'deep', 'orange', 'pink', 'green', 'violet'],
+  BRICK: ['coral', 'teal', 'deep', 'amber', 'violet', 'green', 'pink', 'cyan'],
+  GOLD: ['gold', 'deep', 'teal', 'red', 'violet', 'green', 'pink', 'orange'],
+  SOGAN: ['brown', 'deep', 'amber', 'teal', 'olive', 'violet', 'maroon', 'steel'],
+  OLIVE: ['olive', 'teal', 'amber', 'violet', 'brown', 'deep', 'red', 'steel'],
+  EMERALD: ['emerald', 'deep', 'gold', 'violet', 'orange', 'pink', 'amber', 'red'],
+  PINK: ['pink', 'amber', 'teal', 'violet', 'green', 'blue', 'orange', 'grape'],
+  VIOLET: ['violet', 'teal', 'amber', 'pink', 'orange', 'blue', 'green', 'cyan'],
+  MAGENTA: ['magenta', 'teal', 'amber', 'blue', 'orange', 'pink', 'green', 'violet'],
+  SLATE: ['slate', 'orange', 'blue', 'teal', 'red', 'violet', 'amber', 'pink'],
+  STEEL: ['steel', 'orange', 'teal', 'amber', 'pink', 'green', 'violet', 'red'],
+  CHARCOAL: ['charcoal', 'amber', 'teal', 'blue', 'red', 'violet', 'green', 'pink'],
+  RED: ['red', 'deep', 'amber', 'teal', 'violet', 'green', 'pink', 'orange'],
+  ROSE: ['rose', 'deep', 'teal', 'gold', 'violet', 'green', 'pink', 'orange'],
+  PINE: ['pine', 'amber', 'violet', 'coral', 'pink', 'gold', 'blue', 'red'],
+  SAND: ['sand', 'teal', 'deep', 'coral', 'violet', 'green', 'pink', 'cyan'],
 }
+
+/** The families as the builder shows them, so 23 choices stay easy to scan. */
+export const PALETTE_GROUPS = [
+  { key: 'blue', palettes: ['PASKER', 'OCEAN', 'NAVY', 'STEEL'] },
+  { key: 'green', palettes: ['TEAL', 'GREEN', 'EMERALD', 'PINE', 'OLIVE'] },
+  { key: 'warm', palettes: ['SUNRISE', 'BRICK', 'GOLD', 'SAND', 'SOGAN'] },
+  { key: 'red', palettes: ['RED', 'MAROON', 'ROSE', 'PINK'] },
+  { key: 'purple', palettes: ['PURPLE', 'VIOLET', 'MAGENTA'] },
+  { key: 'grey', palettes: ['SLATE', 'CHARCOAL'] },
+] as const satisfies readonly { key: string; palettes: readonly PaletteName[] }[]
 
 /** A ninth colour is never invented: what does not fit becomes "Lainnya", in grey. */
 export const MAX_COLORS = 8
 
 export const paletteColors = (name: PaletteName, dark: boolean): string[] =>
-  PALETTE_HUES[name].map((hue) => HUES[hue][dark ? 1 : 0])
+  PALETTE_HUES[name].map((hue) => STEPS[hue][dark ? 1 : 0])
 
 export const otherColor = (dark: boolean) => (dark ? '#7d8a9c' : '#8b97a8')
 
@@ -225,12 +258,46 @@ export function mixOklab(a: string, b: string, amount: number): string {
   return `#${rgb.map((v) => toByte(v).toString(16).padStart(2, '0')).join('')}`
 }
 
+/** Lightness (0..1), chroma and hue (radians) of a colour in OKLab, as CSS oklch() reads it. */
+export function lchOf(hex: string): [number, number, number] {
+  const [l, a, b] = oklab(hex) as [number, number, number]
+  return [l, Math.hypot(a, b), Math.atan2(b, a)]
+}
+
+/**
+ * The colour of this lightness and hue with as much of `chroma` as a screen can show. Only the
+ * chroma gives way, so the lightness, which every contrast here hangs on, stays as asked.
+ */
+export function fromLch(lightness: number, chroma: number, hue: number): string {
+  let c = chroma
+  let rgb: number[] = []
+  for (let i = 0; i < 120; i += 1) {
+    rgb = times(
+      FROM_LMS,
+      times(FROM_LAB, [lightness, c * Math.cos(hue), c * Math.sin(hue)]).map((v) => v ** 3),
+    )
+    if (rgb.every((v) => v >= -0.0005 && v <= 1.0005)) break
+    c *= 0.96
+  }
+  return `#${rgb.map((v) => toByte(v).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** Arang's own grey is too dark to grow darker, so its shades grow from slate and end near it. */
+const RAMP_HUE: Partial<Record<PaletteName, Hue | MoreHue>> = { CHARCOAL: 'slate' }
+/** The strongest shade stays this far from the colour itself, so the last map classes differ. */
+const RAMP_END = 1.5
+
 /** One hue from faint to strong, for figures that only differ in size (map, heatmap). */
 export function rampColors(name: PaletteName, dark: boolean, surface: string): string[] {
-  const hue = HUES[PALETTE_HUES[name][0] as Hue][dark ? 1 : 0]
+  const hue = STEPS[RAMP_HUE[name] ?? (PALETTE_HUES[name][0] as Hue | MoreHue)][dark ? 1 : 0]
+  // A light colour on a dark page (gold, olive) has little room above it: its end goes further.
+  const toward = dark ? '#ffffff' : '#04162b'
+  let amount = dark ? 0.48 : 0.42
+  while (amount < 0.84 && contrast(hue, mix(hue, toward, amount)) < RAMP_END) amount += 0.02
+  const end = mix(hue, toward, amount)
   return dark
-    ? [mix(surface, hue, 0.24), mix(surface, hue, 0.62), hue, mix(hue, '#ffffff', 0.48)]
-    : [mix(surface, hue, 0.14), mix(surface, hue, 0.5), hue, mix(hue, '#04162b', 0.42)]
+    ? [mix(surface, hue, 0.24), mix(surface, hue, 0.62), hue, end]
+    : [mix(surface, hue, 0.14), mix(surface, hue, 0.5), hue, end]
 }
 
 export function rampAt(ramp: string[], share: number): string {

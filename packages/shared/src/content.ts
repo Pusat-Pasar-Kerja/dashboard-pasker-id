@@ -14,8 +14,36 @@ import type { NumberFormat } from './format.js'
 import type { FormulaNode } from './formula.js'
 import { idString, memberSchema, type ChartQuery } from './query.js'
 
-/** Colour families. Every one is checked for contrast on light and dark backgrounds. */
-export const PALETTES = ['PASKER', 'OCEAN', 'TEAL', 'NAVY', 'SUNRISE', 'GREEN', 'PURPLE'] as const
+/**
+ * Colour families. Every one is checked for contrast on light and dark backgrounds. The first
+ * seven are the first release's; the rest came on 23 December 2026, when the owner asked for
+ * many more than blue and teal. New names go at the end: saved dashboards keep their name.
+ */
+export const PALETTES = [
+  'PASKER',
+  'OCEAN',
+  'TEAL',
+  'NAVY',
+  'SUNRISE',
+  'GREEN',
+  'PURPLE',
+  'MAROON',
+  'BRICK',
+  'GOLD',
+  'SOGAN',
+  'OLIVE',
+  'EMERALD',
+  'PINK',
+  'VIOLET',
+  'MAGENTA',
+  'SLATE',
+  'STEEL',
+  'CHARCOAL',
+  'RED',
+  'ROSE',
+  'PINE',
+  'SAND',
+] as const
 export type PaletteName = (typeof PALETTES)[number]
 
 /** Cards of a dashboard: white, or softly tinted with the first colour of the palette. */
@@ -166,6 +194,11 @@ export const itemConfigSchema = z
      * can form sections. Null or left out follows the dashboard ("Warna Kartu").
      */
     tint: hex.nullable().optional(),
+    /**
+     * Button and solid text: the colour of its fill. Null or left out follows the dashboard's
+     * colours; its letters turn white or dark by themselves, whichever reads better.
+     */
+    color: hex.nullable().optional(),
     /** Picture. */
     alt: text(300).optional(),
     alt_en: text(300).optional(),
@@ -223,7 +256,18 @@ export const dashboardThemeSchema = z
   .object({
     palette: z.enum(PALETTES).optional(),
     header: z.enum(['BANNER', 'PLAIN', 'NONE']).optional(),
+    /**
+     * SOFT: a soft ground in the palette's colour, or in `background_color` when one is
+     * chosen. PLAIN: no ground of its own (white, and see-through in an embed).
+     */
     background: z.enum(['SOFT', 'PLAIN']).optional(),
+    /** A soft ground chosen by hand; null or left out follows the palette. */
+    background_color: hex.nullable().optional(),
+    /**
+     * The sources under the dashboard. Left out = shown. Hidden only by choice (owner, 23
+     * December 2026); downloaded files and "Lihat Semua" keep their sources regardless.
+     */
+    sources: z.boolean().optional(),
     /** The Kemnaker and Pasker ID logos on a white plate in the banner. Left out = off. */
     logos: z.boolean().optional(),
     /** Left out = PLAIN: dashboards saved before the choice keep their white cards. */

@@ -8,6 +8,7 @@ import { useExitRef } from '../components/ui/exit'
 import { inLocale, useLocale } from '../i18n/use-locale'
 import { bannerStyle } from './banner'
 import { BoardContext, useBoard } from './board-context'
+import { useBoardStyle } from './board-look'
 import { Canvas } from './Canvas'
 import { cardFrame, useBarTint } from './card-look'
 import { ChartItem } from './ChartItem'
@@ -59,6 +60,7 @@ export function BoardView({
   const board = useBoardValue(parts)
   const [full, setFull] = useState(false)
   const pageRef = useExitRef<HTMLDivElement>({ overlay: true })
+  const look = useBoardStyle(board?.bundle.theme ?? {})
   if (!board) return null
   const { bundle, page } = board
   const others = filtersFor(bundle, page).filter((item) => !page.items.includes(item))
@@ -67,6 +69,7 @@ export function BoardView({
       <div
         data-board=""
         className={full ? 'fixed inset-0 z-40 overflow-y-auto bg-canvas p-3 sm:p-5' : 'relative'}
+        style={look}
       >
         <div className="relative space-y-3">
           {!compact && <BoardHeader heading={heading} bannerUrl={bannerUrl} />}
@@ -246,12 +249,16 @@ function ClickChips() {
   )
 }
 
-/** Where the figures come from and how old they are: always in sight. */
+/**
+ * Where the figures come from and how old they are, in sight unless the dashboard hides them
+ * ("Tampilkan Sumber Data", owner, 23 December 2026). Downloads keep them regardless.
+ */
 export function Sources() {
   const { t } = useTranslation()
   const locale = useLocale()
-  const lines = sourceLines(useBoard(), locale, t, { withTime: true })
-  if (lines.length === 0) return null
+  const board = useBoard()
+  const lines = sourceLines(board, locale, t, { withTime: true })
+  if (lines.length === 0 || board.bundle.theme.sources === false) return null
   return (
     <footer className="rounded-2xl border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
       <ul className="space-y-1">

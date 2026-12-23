@@ -222,7 +222,31 @@
     "NAVY": "Biru Tua",
     "SUNRISE": "Fajar",
     "GREEN": "Hijau",
-    "PURPLE": "Ungu"
+    "PURPLE": "Ungu",
+    "MAROON": "Merah Marun",
+    "BRICK": "Jingga Bata",
+    "GOLD": "Kuning Emas",
+    "SOGAN": "Cokelat Sogan",
+    "OLIVE": "Hijau Zaitun",
+    "EMERALD": "Hijau Zamrud",
+    "PINK": "Merah Muda",
+    "VIOLET": "Lembayung",
+    "MAGENTA": "Magenta",
+    "SLATE": "Kelabu Elegan",
+    "STEEL": "Biru Baja",
+    "CHARCOAL": "Arang",
+    "RED": "Merah",
+    "ROSE": "Merah Mawar",
+    "PINE": "Hijau Pinus",
+    "SAND": "Pasir",
+    "groups": {
+      "blue": "Biru",
+      "green": "Hijau dan Toska",
+      "warm": "Jingga, Kuning, dan Cokelat",
+      "red": "Merah dan Merah Muda",
+      "purple": "Ungu",
+      "grey": "Kelabu"
+    }
   },
   "style": {
     "shape": "Bentuk",
@@ -422,7 +446,13 @@
     "otherData": "Datanya tidak punya kolom ini.",
     "editChart": "Ubah Grafiknya",
     "editChartHint": "Terbuka di tab baru. Setelah disimpan, dashboard ini ikut berubah.",
-    "swapChart": "Ganti Grafik"
+    "swapChart": "Ganti Grafik",
+    "tintWeak": "Warna ini membuat tulisan sulit dibaca, jadi kartunya tetap putih. Pilih warna yang lebih muda.",
+    "fill": {
+      "BUTTON": "Warna Tombol",
+      "TEXT": "Warna Latar Teks"
+    },
+    "fillHint": "Warna huruf berubah sendiri menjadi putih atau gelap, mana yang lebih mudah dibaca."
   },
   "filterItem": {
     "how": "Cara Memilih",
@@ -492,7 +522,7 @@
     "tones": {
       "PLAIN": "Tanpa",
       "SOFT": "Lembut",
-      "BRAND": "Biru"
+      "BRAND": "Pekat"
     }
   },
   "look": {
@@ -516,9 +546,32 @@
     "cardsHint": "Kartu memakai warna pertama susunan warna, dibuat lembut supaya tulisannya tetap mudah dibaca.",
     "background": "Latar Halaman",
     "backgrounds": {
-      "SOFT": "Biru Muda",
+      "SOFT": "Otomatis",
+      "COLOR": "Pilih Warna",
       "PLAIN": "Tanpa Latar"
-    }
+    },
+    "backgroundHints": {
+      "SOFT": "Warna lembut dari susunan warna, ikut berganti bila susunannya diganti.",
+      "PLAIN": "Tanpa warna di belakang kartu; tembus pandang bila dashboard dipasang di website lain."
+    },
+    "groundColors": "Warna Latar",
+    "grounds": {
+      "blue": "Biru Muda",
+      "sky": "Biru Langit",
+      "teal": "Toska Muda",
+      "green": "Hijau Muda",
+      "ivory": "Kuning Gading",
+      "cream": "Krem",
+      "peach": "Persik",
+      "pink": "Merah Muda",
+      "lilac": "Lila",
+      "lavender": "Ungu Muda",
+      "grey": "Kelabu Muda",
+      "offwhite": "Putih Tulang"
+    },
+    "groundSoftened": "Di dashboard, warna ini dibuat sedikit lebih muda supaya tulisannya tetap mudah dibaca.",
+    "sources": "Tampilkan Sumber Data",
+    "sourcesHint": "Baris sumber, Data per, dan waktu pembaruan di bawah dashboard. Unduhan tetap memuat sumbernya."
   },
   "play": {
     "title": "Putar Otomatis",

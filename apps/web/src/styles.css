@@ -546,6 +546,19 @@ input[type='date']::-webkit-calendar-picker-indicator {
   color: var(--text-color-brand-800);
 }
 
+/*
+ * A fill chosen by hand for a button or a solid text (board/board-look.ts): its letters are
+ * white or dark, whichever reads at 4.5:1, and a button turns a step stronger under the pointer.
+ */
+.fill-chosen {
+  background-color: var(--fill);
+  color: var(--fill-ink);
+}
+a.fill-chosen:hover,
+button.fill-chosen:hover {
+  background-color: var(--fill-hover);
+}
+
 /* Dots on the canvas of the editor, so columns and rows can be seen while placing things. */
 .canvas-grid {
   background-image: radial-gradient(circle, var(--color-line-strong) 1px, transparent 1.2px);

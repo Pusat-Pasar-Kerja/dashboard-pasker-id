@@ -82,6 +82,33 @@ export const BANNERS: Record<PaletteName, BannerLook> = {
     shade: [44, 18, 56],
     shadeAlpha: SHADE_ALPHA,
   },
+  /*
+   * The families of 23 December 2026: three stops in the hue of the first colour, darkened to
+   * a set lightness, with the second colour as the glow. Neighbouring hues (brick and sunrise,
+   * emerald and teal) were given other lightnesses, so no two banners look alike.
+   */
+  MAROON: banner('#3a0108', '#5b0413', '#791823', [161, 98, 7, 0.45]),
+  BRICK: banner('#5c1f09', '#882e0c', '#b34218', [16, 164, 147, 0.45]),
+  GOLD: banner('#442600', '#673c00', '#8c5402', [23, 86, 154, 0.45]),
+  SOGAN: banner('#341600', '#4f2601', '#6e3702', [23, 86, 154, 0.45]),
+  OLIVE: banner('#272c03', '#3d4502', '#515c07', [16, 164, 147, 0.45]),
+  EMERALD: banner('#0a3f2e', '#0f5e45', '#1b7b5b', [23, 86, 154, 0.45]),
+  PINK: banner('#4c1833', '#742750', '#9b3a6e', [198, 135, 10, 0.45]),
+  VIOLET: banner('#271b5a', '#3d2a8a', '#5443ab', [16, 164, 147, 0.45]),
+  MAGENTA: banner('#4c0453', '#6e1b77', '#8d3b96', [16, 164, 147, 0.45]),
+  SLATE: banner('#29313d', '#3d4859', '#536177', [234, 112, 44, 0.45]),
+  STEEL: banner('#143a4c', '#1d5671', '#2a7193', [234, 112, 44, 0.45]),
+  CHARCOAL: banner('#13161b', '#22272e', '#323842', [198, 135, 10, 0.45]),
+  RED: banner('#5c0c15', '#891624', '#af333b', [23, 86, 154, 0.45]),
+  ROSE: banner('#4d0022', '#740037', '#961c4e', [23, 86, 154, 0.45]),
+  PINE: banner('#002320', '#003935', '#00504c', [198, 135, 10, 0.45]),
+  SAND: banner('#3d3516', '#5b4f23', '#776831', [16, 164, 147, 0.4]),
+}
+
+/** A banner whose shade over a picture is its own darkest stop, as for the first seven. */
+function banner(from: string, middle: string, to: string, glow: BannerLook['glow']): BannerLook {
+  const shade = [1, 3, 5].map((i) => parseInt(from.slice(i, i + 2), 16)) as [number, number, number]
+  return { from, middle, to, glow, shade, shadeAlpha: SHADE_ALPHA }
 }
 
 /** The banner's colours for the stylesheet (.board-banner, .board-banner-shade). */

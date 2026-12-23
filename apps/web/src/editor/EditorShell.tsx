@@ -96,12 +96,16 @@ export function EditorShell<Draft>({
               onClick={editor.redo}
             />
             {detail && (
-              <IconButton
-                icon={History}
-                label={t('editor.versions.title')}
-                className="size-11"
+              // Named in words on a wide screen: an icon alone was easy to miss (23 Dec 2026).
+              <button
+                type="button"
+                title={t('editor.versions.title')}
                 onClick={() => setVersions(true)}
-              />
+                className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-ink-muted hover:bg-brand-50 hover:text-brand-700"
+              >
+                <History aria-hidden="true" className="size-4 shrink-0" />
+                <span className="sr-only lg:not-sr-only">{t('editor.versions.title')}</span>
+              </button>
             )}
             {view && (
               <Link

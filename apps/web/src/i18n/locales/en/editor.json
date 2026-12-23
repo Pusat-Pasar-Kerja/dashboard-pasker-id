@@ -222,7 +222,31 @@
     "NAVY": "Navy",
     "SUNRISE": "Sunrise",
     "GREEN": "Green",
-    "PURPLE": "Purple"
+    "PURPLE": "Purple",
+    "MAROON": "Maroon",
+    "BRICK": "Brick",
+    "GOLD": "Gold",
+    "SOGAN": "Sogan Brown",
+    "OLIVE": "Olive",
+    "EMERALD": "Emerald",
+    "PINK": "Pink",
+    "VIOLET": "Violet",
+    "MAGENTA": "Magenta",
+    "SLATE": "Slate",
+    "STEEL": "Steel Blue",
+    "CHARCOAL": "Charcoal",
+    "RED": "Red",
+    "ROSE": "Rose",
+    "PINE": "Pine",
+    "SAND": "Sand",
+    "groups": {
+      "blue": "Blue",
+      "green": "Green and Teal",
+      "warm": "Orange, Yellow and Brown",
+      "red": "Red and Pink",
+      "purple": "Purple",
+      "grey": "Grey"
+    }
   },
   "style": {
     "shape": "Shape",
@@ -422,7 +446,13 @@
     "otherData": "Its data does not have this field.",
     "editChart": "Edit Chart",
     "editChartHint": "Opens in a new tab. Once saved, this dashboard follows.",
-    "swapChart": "Swap Chart"
+    "swapChart": "Swap Chart",
+    "tintWeak": "This colour would make the text hard to read, so the card stays white. Choose a lighter colour.",
+    "fill": {
+      "BUTTON": "Button Colour",
+      "TEXT": "Text Background Colour"
+    },
+    "fillHint": "The letters turn white or dark by themselves, whichever reads better."
   },
   "filterItem": {
     "how": "How to Choose",
@@ -492,7 +522,7 @@
     "tones": {
       "PLAIN": "None",
       "SOFT": "Soft",
-      "BRAND": "Blue"
+      "BRAND": "Solid"
     }
   },
   "look": {
@@ -516,9 +546,32 @@
     "cardsHint": "Cards take the first colour of the colour set, kept soft so their text stays easy to read.",
     "background": "Page Background",
     "backgrounds": {
-      "SOFT": "Light Blue",
+      "SOFT": "Automatic",
+      "COLOR": "Choose a Colour",
       "PLAIN": "No Background"
-    }
+    },
+    "backgroundHints": {
+      "SOFT": "A soft wash of the colour set, which changes along with it.",
+      "PLAIN": "No colour behind the cards; see-through when the dashboard is embedded in another website."
+    },
+    "groundColors": "Background Colours",
+    "grounds": {
+      "blue": "Light Blue",
+      "sky": "Sky Blue",
+      "teal": "Light Teal",
+      "green": "Light Green",
+      "ivory": "Ivory",
+      "cream": "Cream",
+      "peach": "Peach",
+      "pink": "Light Pink",
+      "lilac": "Lilac",
+      "lavender": "Lavender",
+      "grey": "Light Grey",
+      "offwhite": "Off-White"
+    },
+    "groundSoftened": "The dashboard shows this colour a little lighter, so its text stays easy to read.",
+    "sources": "Show Data Sources",
+    "sourcesHint": "The lines with the source, the data date and the update time below the dashboard. Downloads always keep the sources."
   },
   "play": {
     "title": "Play",

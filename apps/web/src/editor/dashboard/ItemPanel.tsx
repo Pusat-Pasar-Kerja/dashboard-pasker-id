@@ -9,7 +9,7 @@ import { siteBase } from '../../lib/download'
 import { useDataSource } from '../../services/use-data-source'
 import { ContentPicker } from '../ContentPicker'
 import { Check, Group, Segments, Select, TextBox } from '../controls'
-import { CardTintField } from './CardTintField'
+import { CardTintField, FillColorField } from './CardTintField'
 import { FilterPanel } from './FilterPanel'
 import { FollowsFilters } from './FollowsFilters'
 import { RowsSettings } from './RowsSettings'
@@ -106,6 +106,7 @@ export function ItemPanel({
           onDraft={onDraft}
         />
       )}
+      <FillColorField bundle={bundle} item={item} set={set} />
       <CardTintField bundle={bundle} item={item} set={set} />
 
       <Group title={t('editor.item.place')}>

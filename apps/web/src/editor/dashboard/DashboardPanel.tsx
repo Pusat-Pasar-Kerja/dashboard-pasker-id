@@ -19,6 +19,7 @@ import { useDataSource } from '../../services/use-data-source'
 import { Check, Entry, Group, LongText, NumberBox, Segments, Select, TextBox } from '../controls'
 import { moved } from '../moved'
 import { PaletteField } from '../PaletteField'
+import { GroundField } from './GroundField'
 import { ImagePicker } from './ImagePicker'
 import type { Change } from './ItemPanel'
 import { addPage, changePage, removePage, type DashboardDraft } from './model'
@@ -276,15 +277,7 @@ function Look({
           />
           <p className="text-xs leading-snug text-ink-muted">{t('editor.look.cardsHint')}</p>
         </div>
-        <Segments
-          label={t('editor.look.background')}
-          value={theme.background ?? 'SOFT'}
-          options={(['SOFT', 'PLAIN'] as const).map((value) => ({
-            value,
-            label: t(`editor.look.backgrounds.${value}`),
-          }))}
-          onValue={(background) => setTheme({ background })}
-        />
+        <GroundField theme={theme} setTheme={setTheme} />
       </Group>
       <Group title={t('editor.play.title')} hint={t('editor.play.lead')}>
         <Select

@@ -127,7 +127,9 @@ describe('chart colours', () => {
 describe('colours a chart maker may choose', () => {
   const LIGHT = '#ffffff'
   const DARK = '#122136'
-  const more = moreColors(PALETTES.flatMap((name) => paletteColors(name, false)))
+  // The first seven palettes hold the base colours; the sixteen on top came for the chart maker.
+  const FIRST = ['PASKER', 'OCEAN', 'TEAL', 'NAVY', 'SUNRISE', 'GREEN', 'PURPLE'] as const
+  const more = moreColors(FIRST.flatMap((name) => paletteColors(name, false)))
 
   it('offer sixteen more, each with a step of its own for dark, all seen on both', () => {
     expect(more).toHaveLength(16)

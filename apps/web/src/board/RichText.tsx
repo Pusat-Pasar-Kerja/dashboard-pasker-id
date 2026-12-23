@@ -27,10 +27,14 @@ function inline(text: string): ReactNode[] {
   })
 }
 
-export function RichText({ text, onBrand = false }: { text: string; onBrand?: boolean }) {
-  const heading = onBrand ? 'text-white' : 'text-brand-800'
+/**
+ * `onFill`: the text stands on a solid fill ("Pekat"), so titles and links take the letters'
+ * colour of that fill, white or dark, instead of the palette's.
+ */
+export function RichText({ text, onFill = false }: { text: string; onFill?: boolean }) {
+  const heading = onFill ? 'text-inherit' : 'text-brand-800'
   return (
-    <div className={`space-y-2 break-words ${onBrand ? '[&_a]:text-white' : ''}`}>
+    <div className={`space-y-2 break-words ${onFill ? '[&_a]:text-inherit' : ''}`}>
       {blocksOf(text).map((block, i) =>
         block.kind === 'list' ? (
           <ul key={i} className="list-disc space-y-0.5 pl-5 text-left">

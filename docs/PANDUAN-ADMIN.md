@@ -64,6 +64,7 @@ dilihat umum, lalu ubah tandanya di bagian **Perlindungan Data**.
 | Tidak tampil di galeri, tetapi tautannya tetap bisa dibuka | **Tayangan Publik**, **Atur**, tab **Akses**, matikan **Tampil di Galeri** |
 | Berhenti sendiri pada tanggal tertentu | **Atur**, tab **Akses**, isi **Tanggal Berakhir** |
 | Menyembunyikan tombol, misalnya Unduh | **Atur**, tab **Tampilan**, bagian **Tombol di Atas Tayangan** |
+| Menyembunyikan baris sumber di bawah dashboard | Penyusun dashboard, tab **Tampilan**, matikan **Tampilkan Sumber Data**, lalu tayangkan versi barunya. Unduhan tetap memuat sumbernya |
 | Mengganti alamat halaman | **Atur**, tab **Akses**, **Alamat Halaman**. Tautan dan kode embed lama berhenti bekerja; tautan pendek dan kode QR tetap |
 
 Jumlah dilihat dan diunduh dihitung per hari, tanpa menyimpan data pengunjung.

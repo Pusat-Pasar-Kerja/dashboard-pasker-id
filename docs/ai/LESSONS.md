@@ -37,6 +37,10 @@ _Technical traps found in this project, and their fixes._
   ditampilkan setelah **Unggah dan Pakai**. Kolom berkas dilewati.
   _A closing copy must not fill a file field: browsers refuse a file name written into it, which broke the editor after
   an upload; file fields are skipped._
+- **Mengganti `--color-brand-*` di satu elemen tidak mengganti `--text-color-brand-*`.** Token teks dihitung di `:root`
+  dari `var(--color-brand-*)`, jadi turunannya tetap biru. `board/board-look.ts` mengisi keduanya di elemen dashboard.
+  _Overriding --color-brand-* on an element leaves --text-color-brand-* blue, because :root resolved them; board-look.ts
+  sets both on the dashboard's element._
 
 ## Grafik / Charts
 
@@ -50,6 +54,14 @@ _Technical traps found in this project, and their fixes._
 - **`hideOverlap` tidak menjaga nama di tepi,** jadi nama periode terakhir bisa terpotong. Jarak nama periode dipilih sendiri
   di `periodNames()`.
   _hideOverlap does not protect names at the edge; periodNames() chooses their distance._
+- **Warna kunci yang sudah sangat gelap (Arang, terang) atau sangat terang (Kuning Emas, gelap) membuat dua kelas peta
+  terakhir hampir sama.** `rampColors()` mendorong ujungnya sampai 1,5:1 dari warna kuncinya, dan Arang tumbuh dari
+  kelabu batu. `map-colors.test.ts` menjaga jarak setiap kelas.
+  _A key colour near the far end leaves the last map classes alike; rampColors() pushes the end to 1.5:1 and Arang grows
+  from slate._
+- **`forTheme()` menukar warna yang dikenal dengan langkah temanya.** Kuning emas gelap `#eab308` menjadi `#a16207` di
+  tema terang, jadi tes untuk kode warna buatan sendiri memakai warna di luar daftar.
+  _forTheme() swaps a known colour for its step in the theme, so tests of typed codes use colours outside the list._
 
 ## Data dan API / Data and API
 
@@ -173,3 +185,7 @@ _Technical traps found in this project, and their fixes._
   untuk server selalu memakai nomor yang baru.
   _Restart npm run dev after version:set: web and API read the version only at start, so locally the footer and health
   check keep the old number; server builds always use the new one._
+- **`pathlib.write_text()` di Windows menulis akhir baris CRLF.** Skrip penyunting kode memakai `write_bytes()`, atau
+  jalankan Prettier sesudahnya; periksa dengan menghitung `\r` lewat Python, karena `grep` di dalam perulangan Git Bash
+  bisa salah hitung.
+  _pathlib.write_text() writes CRLF on Windows; write bytes or run Prettier, and count carriage returns with Python._

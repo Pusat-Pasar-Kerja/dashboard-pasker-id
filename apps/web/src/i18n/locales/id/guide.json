@@ -66,7 +66,7 @@
     },
     "numbers": {
       "title": "Membaca Angkanya",
-      "intro": "Sumber dan tanggal datanya tertulis di bagian bawah dashboard.",
+      "intro": "Sumber dan tanggal datanya ada di setiap unduhan, dan biasanya juga tertulis di bawah dashboard.",
       "facts": [
         "**Data per** adalah tanggal terakhir yang dicakup datanya. **Diperbarui** adalah waktu datanya diambil.",
         "**$t(chart.noValue)** bukan berarti nol. Angkanya memang belum ada.",
@@ -160,7 +160,8 @@
       ],
       "facts": [
         "Taruh angka terpenting di bagian atas.",
-        "Warna spanduk mengikuti **$t(editor.palette.title)**. Nyalakan **$t(editor.look.logos)** untuk menampilkan logo di spanduk, dan pilih **$t(editor.look.cardLooks.TINTED)** di **$t(editor.look.cards)** supaya kartu ikut berwarna. Satu kartu bisa diberi warnanya sendiri di **$t(editor.item.tint)**.",
+        "Warna spanduk, tombol, tab halaman, dan latar halaman mengikuti **$t(editor.palette.title)**. Nyalakan **$t(editor.look.logos)** untuk menampilkan logo di spanduk, dan pilih **$t(editor.look.cardLooks.TINTED)** di **$t(editor.look.cards)** supaya kartu ikut berwarna. Satu kartu bisa diberi warnanya sendiri di **$t(editor.item.tint)**, dan satu tombol di **$t(editor.item.fill.BUTTON)**.",
+        "**$t(editor.look.background)** bisa **$t(editor.look.backgrounds.SOFT)**, salah satu dari 12 warna lembut, kode warna sendiri, atau **$t(editor.look.backgrounds.PLAIN)**. Baris sumber di bawah dashboard bisa disembunyikan dengan **$t(editor.look.sources)**, dan unduhan tetap memuatnya.",
         "**$t(editor.item.kind.ROWS)** mengikuti filter dan klik pada grafik. Setiap orang melihatnya sesuai izinnya, dan pengunjung halaman publik hanya bila **$t(editor.rowsItem.public)** dinyalakan.",
         "Untuk membawa grafik, dashboard, atau cerita data ke ruang kerja lain, pilih **$t(board.transfer.download)** di menunya pada daftar, lalu tekan **$t(board.transfer.import)** di daftar ruang kerja tujuan.",
         "Setiap kali disimpan terbentuk versi baru. Versi lama bisa dikembalikan lewat **$t(editor.versions.title)**.",

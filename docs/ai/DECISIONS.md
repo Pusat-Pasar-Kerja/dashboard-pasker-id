@@ -174,6 +174,33 @@ _Never reverse a decision without the owner; add new ones to their section._
   _Backups no longer copy views, like the two large data-team tables ("Backup Tanpa View", rather than SHOW VIEW on the
   whole database or a warning only): their scripts hold the definitions and a restore leaves views alone; the app account
   needs no SHOW VIEW, and a broken view stops neither a backup nor an update. Released as v0.2.2 with the owner's leave._
+- **Warna isi dashboard** mengikuti susunan warnanya ("Ikuti Susunan Warna"): tombol, teks pekat, tab halaman, pilihan
+  filter, judul kartu, dan latar halaman, termasuk di empat dashboard besar. Bingkai website tetap biru Kemnaker. Setiap
+  tombol dan teks pekat boleh memilih warnanya sendiri dari semua warna atau kode warna; hurufnya putih atau gelap
+  dengan sendirinya. Tema kontras tinggi tetap memakai biru yang tegas.
+  _Dashboard insides follow their colour set; the website frame stays Kemnaker blue; buttons and solid texts may take any
+  colour, with letters that turn white or dark by themselves; high contrast keeps its strong blue._
+- **Susunan warna** ditambah sebanyak mungkin ("A lot of variations would be great"), dari keempat kelompok yang
+  ditawarkan: hangat, Nusantara, lembut, dan netral. Hasilnya 16 susunan baru, jadi 23, dikelompokkan menurut warna di
+  panel. Setiap susunan tetap delapan warna yang lolos uji buta warna, dan "Warna Kartu" menawarkan semua warna serta
+  kode warna sendiri.
+  _As many colour sets as possible, from all four offered groups: 16 new ones, 23 in all, grouped by colour; each keeps
+  eight colour-blind-safe colours; card colours offer every colour and a code of one's own._
+- **Latar halaman** bawaannya warna lembut dari susunan warna ("Ikuti Susunan Warna"); dashboard yang sudah ada ikut
+  berubah dan bisa kembali ke Biru Muda kapan saja. Ada 12 warna lembut lain dan kode warna sendiri; warna yang terlalu
+  gelap dibuat lebih muda supaya tulisan tetap 4,5:1.
+  _The page ground follows the colour set by default, existing dashboards too, with Light Blue a click away; twelve other
+  soft colours and a code of one's own, softened until text reads at 4.5:1._
+- **Baris sumber** digabung ("Ringkas Jadi Satu Baris") dan boleh disembunyikan ("Ringkas dan Bisa Disembunyikan").
+  Data dengan sumber, "Data per", dan catatan penyamaran yang sama tampil dalam satu baris dengan waktu pembaruan paling
+  akhir. Sakelar "Tampilkan Sumber Data" di Tampilan dashboard; bawaannya menyala, dan unduhan serta "Lihat Semua" tetap
+  memuat sumbernya. Ini melonggarkan aturan "Sumber dan Data per selalu terlihat" (AGENTS.md bagian 3).
+  _Source lines merge, and may be hidden by a switch that is on by default; downloads keep them. This loosens the rule
+  that source and date are always visible._
+- **Riwayat versi** dan **filter banyak pilihan** sudah ada; Riwayat Versi kini tampil dengan namanya, dan filter tahun
+  tetap satu pilihan sampai penyusun mencentang "Boleh Memilih Beberapa".
+  _Version history and multi-select filters already exist; the history button now shows its name, and year filters stay
+  single until an editor ticks the box._
 
 ## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
 

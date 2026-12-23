@@ -66,7 +66,7 @@
     },
     "numbers": {
       "title": "Reading the Figures",
-      "intro": "The source and the date of the data stand at the bottom of the dashboard.",
+      "intro": "The source and the date of the data are in every download, and usually also below the dashboard.",
       "facts": [
         "**Data as of** is the last date the data covers. **Refreshed** is when the data was fetched.",
         "**$t(chart.noValue)** does not mean zero. There is no figure yet.",
@@ -160,7 +160,8 @@
       ],
       "facts": [
         "Put the most important figures at the top.",
-        "The banner takes the colours of the **$t(editor.palette.title)**. Turn on **$t(editor.look.logos)** to show the logos on the banner, and choose **$t(editor.look.cardLooks.TINTED)** under **$t(editor.look.cards)** to colour the cards. One card can get a colour of its own under **$t(editor.item.tint)**.",
+        "The banner, buttons, page tabs and page background take the colours of the **$t(editor.palette.title)**. Turn on **$t(editor.look.logos)** to show the logos on the banner, and choose **$t(editor.look.cardLooks.TINTED)** under **$t(editor.look.cards)** to colour the cards. One card can get a colour of its own under **$t(editor.item.tint)**, and one button under **$t(editor.item.fill.BUTTON)**.",
+        "The **$t(editor.look.background)** can be **$t(editor.look.backgrounds.SOFT)**, one of 12 soft colours, a colour code of your own, or **$t(editor.look.backgrounds.PLAIN)**. The source lines below a dashboard can be hidden with **$t(editor.look.sources)**; downloads keep them.",
         "A **$t(editor.item.kind.ROWS)** follows the filters and the clicks on charts. Everybody sees it as far as their permission goes, and visitors of the public page only when **$t(editor.rowsItem.public)** is on.",
         "To take a chart, dashboard or data story to another workspace, choose **$t(board.transfer.download)** in its menu in the list, then press **$t(board.transfer.import)** in the list of the other workspace.",
         "Every save makes a new version. Older versions can be restored in the **$t(editor.versions.title)**.",

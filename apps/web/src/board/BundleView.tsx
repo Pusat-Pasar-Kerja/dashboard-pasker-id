@@ -8,6 +8,7 @@ import {
 } from '@dashboard/shared'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
+import { usePageGround } from './board-look'
 import { BoardView } from './BoardView'
 import type { BoardSource } from './source'
 import { hasChoices, readState, writeState } from './state-url'
@@ -35,6 +36,8 @@ export interface BundleViewProps {
 /** Anything that can be opened: a dashboard, a single chart, or a story. */
 export function BundleView(props: BundleViewProps) {
   const { bundle } = props
+  // The page around it takes the ground of the dashboard or story; a single chart has none.
+  usePageGround(bundle.kind === 'WORKSHEET' ? null : bundle.theme)
   const dashboard = useMemo(
     () =>
       bundle.kind === 'DASHBOARD'

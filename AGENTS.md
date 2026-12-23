@@ -57,6 +57,11 @@ _Working rules for anyone who changes this project, with or without an AI. Every
   mengikuti nama, satu sumbu, dan selalu punya tabel. "Tidak Ada Data" bukan nol. Sumber dan "Data per" selalu terlihat.
   _Charts: eight colours in a fixed order are the default and the maker may choose others; colour follows the name, one
   axis, always a table; no data is not zero; source and date always visible._
+- **Dilonggarkan Pemilik pada 23 Desember 2026 (baris sumber):** baris sumber di bawah dashboard boleh disembunyikan
+  dengan sakelar "Tampilkan Sumber Data", yang bawaannya menyala. Unduhan dan "Lihat Semua" tetap memuat sumber dan
+  "Data per", dan data dengan sumber serta tanggal yang sama digabung dalam satu baris.
+  _Loosened by the owner on 23 December 2026 (source lines): the source lines below a dashboard may be hidden by a switch
+  that is on by default; downloads and "Lihat Semua" keep source and date, and data sharing both share one line._
 
 ## 4. Teks / Texts
 

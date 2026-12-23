@@ -362,10 +362,22 @@ export function Swatches({
 }
 
 /** A colour by its code, for the colours of an office style guide. */
-function ColorCode({ value, onValue }: { value: string | null; onValue: (color: string) => void }) {
+export function ColorCode({
+  value,
+  onValue,
+}: {
+  value: string | null
+  onValue: (color: string) => void
+}) {
   const { t } = useTranslation()
   const id = useId()
   const [text, setText] = useState(value ?? '')
+  // A colour picked beside the field (a swatch, Ikuti Dashboard) shows here too.
+  const [shown, setShown] = useState(value)
+  if (value !== shown) {
+    setShown(value)
+    setText(value ?? '')
+  }
   const typed = text.trim()
   // Six digits are a colour at once; three wait until the field is left ("#16b").
   const problem = typed !== '' && !hexColor(typed)
