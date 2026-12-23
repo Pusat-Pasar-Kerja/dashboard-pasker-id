@@ -6,7 +6,7 @@ import {
   type PaletteName,
 } from '@dashboard/shared'
 import { rampAt, rampColors } from './palette'
-import { figure, provinceFigures, type Shape } from './shape'
+import { figure, provinceFigures, regionFigures, type Shape } from './shape'
 import { isPercent, shortFigure } from './text'
 import type { ChartTheme } from './theme'
 
@@ -155,27 +155,33 @@ export function classLegend(
   return labels.map((label, i) => ({ color: colors[i] as string, label }))
 }
 
+/** The figures of the regions, one per region, without the ones that have none. */
+export const figureValues = (figures: ReadonlyMap<string, { value: number | null }>): number[] =>
+  [...figures.values()].flatMap((found) => (found.value === null ? [] : [found.value]))
+
 /** The figures of the provinces, one per province, without the names that are none. */
 export const provinceValues = (shape: Shape): number[] =>
-  [...provinceFigures(shape).figures.values()].flatMap((found) =>
-    found.value === null ? [] : [found.value],
-  )
+  figureValues(provinceFigures(shape).figures)
+
+/** The province a name means, by its code: how a province map finds its regions. */
+export const provinceCode = (text: string): string | null => findProvince(text)?.code ?? null
 
 /**
  * The colour of every member on the real map, for the table under it. A name that is no
- * province, or a province without a figure, has none.
+ * region, or a region without a figure, has none. `codeOf` finds regencies on their map.
  */
 export function regionColors(
   shape: Shape,
   palette: PaletteName,
   theme: Pick<ChartTheme, 'dark' | 'surface'>,
+  codeOf: (text: string) => string | null = provinceCode,
 ): Map<string | null, string | null> {
-  const { figures } = provinceFigures(shape)
-  const scale = mapScale(provinceValues(shape), classColors(palette, theme))
+  const { figures } = regionFigures(shape, codeOf)
+  const scale = mapScale(figureValues(figures), classColors(palette, theme))
   return new Map(
     shape.members.map((member) => {
-      const province = member.key === null ? null : findProvince(member.key)
-      const value = province ? (figures.get(province.code)?.value ?? null) : null
+      const code = member.key === null ? null : codeOf(member.key)
+      const value = code ? (figures.get(code)?.value ?? null) : null
       return [member.key, value === null ? null : scale.colorOf(value)]
     }),
   )

@@ -1,3 +1,4 @@
+import { figureWorksheets } from '@dashboard/shared'
 import { useEffect, useRef } from 'react'
 import { useContentList } from '../../hooks/queries'
 import { useDataSource } from '../../services/use-data-source'
@@ -23,7 +24,10 @@ export function useFreshCharts(
   }, [refetch])
   useEffect(() => {
     if (!data) return
-    const used = new Set(draft.pages.flatMap((page) => page.items.map((item) => item.worksheet_id)))
+    const used = new Set([
+      ...draft.pages.flatMap((page) => page.items.map((item) => item.worksheet_id)),
+      ...figureWorksheets(draft.pages),
+    ])
     for (const item of data) {
       if (!used.has(item.id)) continue
       const before = seen.current.get(item.id)

@@ -58,10 +58,10 @@
         "**$t(board.toolbar.UNDO)** dan **$t(board.toolbar.REDO)**: mundur atau maju satu pilihan.",
         "**$t(board.toolbar.PLAY)**: menjalankan filter waktu selangkah demi selangkah.",
         "**$t(board.toolbar.REFRESH)**: mengambil angka terbaru.",
-        "**$t(board.toolbar.DOWNLOAD)**: menyimpan halaman sebagai gambar atau PDF, atau datanya sebagai Excel.",
+        "**$t(board.toolbar.DOWNLOAD)**: menyimpan halaman sebagai gambar atau PDF, datanya sebagai Excel, atau seluruh dashboard sebagai slide PowerPoint yang grafiknya masih bisa diubah.",
         "**$t(board.toolbar.FULLSCREEN)**: untuk layar rapat.",
         "**$t(board.toolbar.SHARE)**: tautan, kode QR, dan kode untuk website lain.",
-        "Menu di sudut setiap grafik berisi **$t(board.card.asTable)**, **$t(board.card.enlarge)**, serta unduhan gambar dan datanya."
+        "Menu di sudut setiap grafik berisi **$t(board.card.asTable)**, **$t(board.card.enlarge)**, serta unduhan gambar, data, dan slide-nya."
       ]
     },
     "numbers": {
@@ -96,6 +96,22 @@
         "**$t(codes.role.EDITOR)** menyiapkan data dan menyusun dashboard. **$t(codes.role.VIEWER)** melihat dashboard internal tanpa bisa mengubahnya.",
         "Lupa kata sandi atau email? Pakai tautan di bawah formulir masuk. Admin akan menghubungi Anda.",
         "Di komputer bersama, jangan mencentang “$t(pages.login.remember)”."
+      ]
+    },
+    "twoFactor": {
+      "title": "Verifikasi Dua Langkah",
+      "intro": "Setelah kata sandi, website meminta kode 6 angka dari aplikasi autentikator di ponsel. Wajib untuk Admin, dan disarankan untuk $t(codes.role.EDITOR).",
+      "steps": [
+        "Pasang aplikasi autentikator yang gratis di ponsel, misalnya Google Authenticator atau Microsoft Authenticator.",
+        "Buka **$t(nav.profile)**, lalu tekan **$t(twoFactor.setUp)**.",
+        "Pindai kode QR dengan aplikasi itu, lalu ketik 6 angka yang tampil di aplikasi.",
+        "Simpan 10 kode cadangan: salin, unduh, atau cetak. Kode ini hanya tampil sekali."
+      ],
+      "facts": [
+        "Setiap kali masuk, ketik kata sandi lalu kode dari aplikasi. Kodenya berganti setiap 30 detik dan hanya bisa dipakai sekali.",
+        "Ponsel hilang? Tekan **$t(twoFactor.signIn.useBackup)** saat masuk. Setiap kode cadangan hanya bisa dipakai sekali.",
+        "Ganti ponsel atau kode cadangan tinggal sedikit? Pakai **$t(twoFactor.move)** atau **$t(twoFactor.newCodes)** di **$t(nav.profile)**.",
+        "Bila ponsel dan kode cadangan sama-sama hilang, minta Admin menekan **$t(twoFactor.admin.reset)** di **$t(nav.users)** setelah memastikan identitas Anda. Akun Admin di-reset oleh $t(codes.systemRole.SUPER_ADMIN)."
       ]
     },
     "data": {
@@ -142,7 +158,7 @@
       ],
       "facts": [
         "Warna bawaannya delapan, dengan urutan tetap, dan satu nama selalu berwarna sama di semua grafik dalam satu halaman. Warna lain bisa dipilih di tab **$t(editor.tab.look)**, bagian **$t(editor.style.colors)**.",
-        "**$t(chart.types.MAP)** menggambar 38 provinsi dan bisa diperbesar. Sumber batas wilayahnya tertulis di bawah peta. Di **$t(editor.style.mapShape)**, peta bisa diganti menjadi **$t(editor.style.mapShapes.TILES)**.",
+        "**$t(chart.types.MAP)** menggambar 38 provinsi, atau 514 kabupaten/kota bila namanya seperti \"Kab. Bogor\", \"Kota Bandung\", atau kode \"32.01\", dan bisa diperbesar. Tingkatnya bisa dipilih sendiri di **$t(editor.style.mapLevel)**. Sumber batas wilayahnya tertulis di bawah peta. Di **$t(editor.style.mapShape)**, peta provinsi bisa diganti menjadi **$t(editor.style.mapShapes.TILES)**.",
         "Grafik yang memakai **$t(editor.limit.count)** punya tombol **$t(board.seeAll.open)** untuk membuka daftar lengkapnya, lengkap dengan pencarian. Data yang menyamarkan kelompok kecil tidak punya daftar ini.",
         "Untuk kolom tanggal, pilihan **$t(editor.grain.AUTO)** di **$t(editor.grainTitle)** membuat grafik per bulan bila semua tanggal yang terpilih ada dalam satu tahun, dan per tahun bila lebih.",
         "Pada grafik dengan beberapa angka, **$t(editor.style.figureLabels)** menentukan angka mana yang ditulis di grafik.",
@@ -155,11 +171,13 @@
       "steps": [
         "Buka **$t(nav.dashboards)**, lalu tekan **$t(board.list.create.DASHBOARD)**.",
         "Pilih isinya di panel **$t(editor.add.title)**: grafik, filter, teks, gambar, tombol, atau tabel baris rinci.",
-        "Geser isinya untuk mengatur letak dan ukurannya, atau pilih **$t(editor.item.width)** dan **$t(editor.item.height)** di **$t(editor.item.place)**. Isi yang bersebelahan sama tinggi bila jumlah barisnya sama, dan tombol mengisi seluruh tempatnya.",
+        "Geser isinya untuk mengatur letak dan ukurannya, atau pilih **$t(editor.item.width)** dan **$t(editor.item.height)** di **$t(editor.item.place)**. Isi yang bersebelahan sama tinggi bila jumlah barisnya sama, dan **$t(editor.item.sameHeight)** menyamakannya sekali tekan. Tombol mengisi seluruh tempatnya.",
         "Periksa tampilan **$t(editor.screen.lg)**, **$t(editor.screen.md)**, dan **$t(editor.screen.sm)**, lalu simpan."
       ],
       "facts": [
         "Taruh angka terpenting di bagian atas.",
+        "Di teks, **$t(editor.textItem.figure)** menaruh angka dari sebuah grafik, misalnya {angka-1}. Angkanya ikut filter halaman dan disamarkan seperti grafiknya, dan tertulis **$t(chart.noValue)** bila datanya kosong.",
+        "Di HP, kartu angka setinggi isinya, heatmap yang panjang diputar sehingga daftarnya turun ke bawah, dan tabel yang terlalu lebar menjadi satu kartu per baris.",
         "Warna spanduk, tombol, tab halaman, dan latar halaman mengikuti **$t(editor.palette.title)**. Nyalakan **$t(editor.look.logos)** untuk menampilkan logo di spanduk, dan pilih **$t(editor.look.cardLooks.TINTED)** di **$t(editor.look.cards)** supaya kartu ikut berwarna. Satu kartu bisa diberi warnanya sendiri di **$t(editor.item.tint)**, dan satu tombol di **$t(editor.item.fill.BUTTON)**.",
         "**$t(editor.look.background)** bisa **$t(editor.look.backgrounds.SOFT)**, salah satu dari 12 warna lembut, kode warna sendiri, atau **$t(editor.look.backgrounds.PLAIN)**. Baris sumber di bawah dashboard bisa disembunyikan dengan **$t(editor.look.sources)**, dan unduhan tetap memuatnya.",
         "**$t(editor.item.kind.ROWS)** mengikuti filter dan klik pada grafik. Setiap orang melihatnya sesuai izinnya, dan pengunjung halaman publik hanya bila **$t(editor.rowsItem.public)** dinyalakan.",
@@ -240,6 +258,17 @@
     "connection": {
       "title": "Menghubungkan Database",
       "intro": "Diperlukan bila data harus diperbarui otomatis. Letaknya di **$t(nav.connections)**."
+    },
+    "health": {
+      "title": "Memeriksa Kesehatan Sistem",
+      "intro": "Buka **$t(nav.health)** untuk melihat lima hal sekaligus. Setiap hal bertanda OK atau PERLU, dan halaman ini hanya membaca, tidak mengubah apa pun.",
+      "facts": [
+        "**$t(admin.health.version.title)**: versi aplikasi di server. Sesudah server diperbarui, nomornya ikut berganti.",
+        "**$t(admin.health.backup.title)**: PERLU bila belum ada, atau yang terakhir sudah 2 hari atau lebih. Minta tim server membuat backup baru.",
+        "**$t(admin.health.disk.title)**: PERLU bila kurang dari 5 GB. Minta tim server melonggarkan ruang, misalnya dengan memindahkan backup lama.",
+        "**$t(admin.health.database.title)**: data dan indeks database aplikasi ini saja, untuk memantau pertumbuhannya.",
+        "**$t(admin.health.datasets.title)**: data yang gagal diperbarui, menunggu keputusan, atau terlambat dari jadwalnya tampil paling atas. Buka datanya untuk membereskannya."
+      ]
     },
     "iframe": {
       "title": "Memasang di Website Lain",

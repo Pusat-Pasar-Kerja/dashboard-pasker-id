@@ -99,6 +99,7 @@ const account = (id: string, display_name: string, email: string): AdminUserDto 
   last_seen_at: null,
   workspaces: [],
   reset_link: null,
+  two_factor: null,
 })
 
 describe('Anggota', () => {

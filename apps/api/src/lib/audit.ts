@@ -36,6 +36,13 @@ export type AuditAction =
   | 'LOGOUT'
   | 'PASSWORD_CHANGE'
   | 'PASSWORD_RESET'
+  // Two-step verification: on, off by the account itself, reset by an administrator or on the
+  // server, new backup codes, moved to another phone.
+  | 'TWO_FACTOR_ON'
+  | 'TWO_FACTOR_OFF'
+  | 'TWO_FACTOR_RESET'
+  | 'TWO_FACTOR_BACKUP_CODES'
+  | 'TWO_FACTOR_MOVE'
 
 const SECRET_KEYS = /password|token|secret(?!_name)|cookie|hash/i
 

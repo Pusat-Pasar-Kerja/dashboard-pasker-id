@@ -7,6 +7,7 @@ import type {
   DashboardState,
   FilterValue,
   StoryBundle,
+  TextFigure,
   WorksheetBundle,
 } from './content.js'
 import type { DateGrain } from './enums.js'
@@ -194,6 +195,53 @@ export function chartQueryFor(
   })
   return {
     worksheet,
+    dataset_id: worksheet.dataset_id,
+    query: { ...worksheet.query, filters: [...worksheet.query.filters, ...extra] },
+  }
+}
+
+/** How one figure of a text is asked for: the text's key and the figure's id. */
+export const figureKey = (itemKey: string, id: number) => `${itemKey}~${id}`
+
+export function readFigureKey(key: string): { item: string; id: number } | null {
+  const found = /^([a-z0-9-]{1,40})~([1-9][0-9]?)$/.exec(key)
+  return found ? { item: found[1] as string, id: Number(found[2]) } : null
+}
+
+/** Charts the figures in the texts of these pages come from. */
+export const figureWorksheets = (pages: readonly CanvasPage[]): string[] => [
+  ...new Set(
+    pages.flatMap((page) =>
+      page.items.flatMap((item) =>
+        item.type === 'TEXT' ? (item.config.figures ?? []).map((f) => f.worksheet_id) : [],
+      ),
+    ),
+  ),
+]
+
+/**
+ * The full question of one figure in a text: its chart's own, with the filters and clicks
+ * that reach the text. A filter that leaves the text out leaves its figures out too.
+ */
+export function figureQueryFor(
+  bundle: DashboardBundle,
+  key: string,
+  state: DashboardState,
+): (BoundQuery & { worksheet: BundleWorksheet; figure: TextFigure }) | null {
+  const asked = readFigureKey(key)
+  const page = asked ? pageOf(bundle, asked.item) : undefined
+  const item = page?.items.find((i) => i.config.key === asked?.item)
+  const figure =
+    item?.type === 'TEXT' ? item.config.figures?.find((f) => f.id === asked?.id) : undefined
+  const worksheet = figure ? bundle.worksheets[figure.worksheet_id] : undefined
+  if (!page || !item || !figure || !worksheet) return null
+  const extra = stateFilters(bundle, page, worksheet.dataset_id, state, {
+    key: item.config.key,
+    isFilter: false,
+  })
+  return {
+    worksheet,
+    figure,
     dataset_id: worksheet.dataset_id,
     query: { ...worksheet.query, filters: [...worksheet.query.filters, ...extra] },
   }

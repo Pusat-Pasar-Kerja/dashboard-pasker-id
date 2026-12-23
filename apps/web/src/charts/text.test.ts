@@ -20,6 +20,16 @@ describe('figures on a chart', () => {
   const tight = 62
   const exact = { decimals: 2, suffix: ' juta', suffix_en: ' million' }
 
+  it('round a single figure further where even the short one does not fit', () => {
+    // "1.204.862" is 60 px wide, "1,2 jt" 40 px and "1 jt" 27 px.
+    expect(fittingFigure(1_204_862, {}, 'id', 42, 12, 'sans-serif')).toBe('1,2 jt')
+    expect(fittingFigure(1_204_862, {}, 'id', 30, 12, 'sans-serif')).toBe('1 jt')
+    // "172.800" is 47 px wide and "172,8 rb" wider still; "173 rb" is 40 px.
+    expect(fittingFigure(172_800, {}, 'id', 42, 12, 'sans-serif')).toBe('173 rb')
+    // A shorter figure that reads zero is untrue: the full one stays, too wide or not.
+    expect(fittingFigure(0.45, exact, 'en', tight, 12, 'sans-serif')).toBe('0.45 million')
+  })
+
   it('round a figure to fit, but never into a zero that is not one', () => {
     const fit = (values: (number | null)[]) =>
       figuresThatFit(values, exact, 'en', tight, 12, 'sans-serif')

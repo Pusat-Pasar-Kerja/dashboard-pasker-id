@@ -1,6 +1,6 @@
 import type { Box, CanvasItem } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { dropEmptyRows, growToFit, mapRows, rowsKey, withRows } from './place'
+import { dropEmptyRows, fitKpiRows, growToFit, mapRows, rowsKey, withRows } from './place'
 import { blocksOf, firstLine, plainText } from './rich-text'
 
 const item = (key: string, box: Box) => ({
@@ -42,6 +42,69 @@ describe('growToFit in a row of cards', () => {
       ['provinsi', 0, 3],
       ['grafik', 3, 6],
     ])
+  })
+})
+
+describe('fitKpiRows', () => {
+  const kpis = new Set(['jumlah', 'lowongan', 'tunggal'])
+  const isKpi = (thing: CanvasItem) => kpis.has(thing.config.key)
+  // On a phone: two figures side by side, as tall as on the laptop (5 rows), then a chart.
+  const placed = [
+    item('jumlah', { x: 0, y: 0, w: 2, h: 5 }),
+    item('lowongan', { x: 2, y: 0, w: 2, h: 5 }),
+    item('grafik', { x: 0, y: 5, w: 4, h: 8 }),
+    item('tunggal', { x: 0, y: 13, w: 4, h: 5 }),
+  ]
+  const rows = (next: typeof placed) => next.map((p) => [p.item.config.key, p.box.y, p.box.h])
+
+  it('makes a row of figures as tall as its tallest content, and moves the rest up', () => {
+    // 100 px fit in 3 rows of 32 with 2 gaps (120 px); 130 px need 4 (164 px).
+    expect(
+      rows(fitKpiRows(placed, { jumlah: 100, lowongan: 130, tunggal: 70 }, 32, isKpi)),
+    ).toEqual([
+      ['jumlah', 0, 4],
+      ['lowongan', 0, 4],
+      ['grafik', 4, 8],
+      ['tunggal', 12, 2],
+    ])
+  })
+
+  it('gives a figure more rows when its content needs them', () => {
+    // 260 px need 7 rows: 6 make only 252 px.
+    expect(rows(fitKpiRows(placed, { jumlah: 260, lowongan: 90 }, 32, isKpi)).slice(0, 3)).toEqual([
+      ['jumlah', 0, 7],
+      ['lowongan', 0, 7],
+      ['grafik', 7, 8],
+    ])
+  })
+
+  it('keeps a row as it is until each of its cards has told what it needs', () => {
+    expect(rows(fitKpiRows(placed, { jumlah: 100 }, 32, isKpi))).toEqual(rows(placed))
+  })
+
+  it('keeps rows of figures that a tall chart stands beside, so nothing overlaps', () => {
+    // A chart of 10 rows on the left, two figures above each other on the right, then more.
+    const beside = [
+      item('grafik', { x: 0, y: 0, w: 2, h: 10 }),
+      item('jumlah', { x: 2, y: 0, w: 2, h: 5 }),
+      item('lowongan', { x: 2, y: 5, w: 2, h: 5 }),
+      item('tunggal', { x: 0, y: 10, w: 4, h: 5 }),
+    ]
+    const fitted = fitKpiRows(beside, { jumlah: 60, lowongan: 60, tunggal: 60 }, 32, isKpi)
+    // Only the figure that has its rows to itself gets shorter.
+    expect(rows(fitted)).toEqual([
+      ['grafik', 0, 10],
+      ['jumlah', 0, 5],
+      ['lowongan', 5, 5],
+      ['tunggal', 10, 2],
+    ])
+    // A figure that starts beside a taller one keeps its row as well.
+    const offset = [
+      item('jumlah', { x: 0, y: 0, w: 2, h: 5 }),
+      item('lowongan', { x: 2, y: 2, w: 2, h: 5 }),
+      item('grafik', { x: 0, y: 7, w: 4, h: 8 }),
+    ]
+    expect(rows(fitKpiRows(offset, { jumlah: 60, lowongan: 60 }, 32, isKpi))).toEqual(rows(offset))
   })
 })
 

@@ -119,6 +119,10 @@ const admin: RouteObject[] = [
     ...page(async () => (await import('./pages/admin/AdminSettingsPage')).AdminSettingsPage),
   },
   { path: 'audit', ...page(async () => (await import('./pages/admin/AuditPage')).AuditPage) },
+  {
+    path: 'kesehatan',
+    ...page(async () => (await import('./pages/admin/HealthPage')).HealthPage),
+  },
 ]
 
 const pages: RouteObject[] = [

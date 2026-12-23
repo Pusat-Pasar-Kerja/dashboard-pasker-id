@@ -21,6 +21,8 @@ export interface RetentionReport {
   exports_removed: number
   sessions_removed: number
   login_attempts_removed: number
+  /** Sign-ins that waited for a two-step code and were never finished. */
+  two_factor_challenges_removed: number
   recovery_requests_removed: number
   reset_links_removed: number
   query_runs_removed: number
@@ -54,6 +56,7 @@ export async function runRetention(
     exports_removed: 0,
     sessions_removed: 0,
     login_attempts_removed: 0,
+    two_factor_challenges_removed: 0,
     recovery_requests_removed: 0,
     reset_links_removed: 0,
     query_runs_removed: 0,
@@ -144,6 +147,11 @@ export async function runRetention(
   report.login_attempts_removed = await remove('auth_login_attempts WHERE attempted_at < ?', [
     before(KEEP.loginAttempts),
   ])
+  // Each waits five minutes; past that it opens nothing and only takes room.
+  report.two_factor_challenges_removed = await remove(
+    'two_factor_challenges WHERE expires_at < ?',
+    [before(0)],
+  )
   report.reset_links_removed = await remove('password_reset_links WHERE expires_at < ?', [
     before(KEEP.resetLinks),
   ])

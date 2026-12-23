@@ -34,6 +34,7 @@ import {
 import { createApp } from '../src/app.js'
 import { hashPassword } from '../src/auth/passwords.js'
 import { revokeUserSessions } from '../src/auth/sessions.js'
+import { turnOffTwoFactor } from '../src/auth/two-factor.js'
 import { loadConfig, type AppConfig } from '../src/config/env.js'
 import { loadEnvironment } from '../src/config/load-env.js'
 import { createPool } from '../src/db/pool.js'
@@ -125,19 +126,25 @@ async function firstAccount(db: Db, password: string): Promise<void> {
   await usePassword(db, id, hash)
 }
 
-/** Running the script again makes the known password work again. */
+/**
+ * Running the script again makes the known password work again, without a second step: the
+ * sample accounts have no phone with an authenticator app.
+ */
 async function usePassword(db: Db, userId: string, hash: string): Promise<void> {
   await execute(db, 'UPDATE users SET password_hash = ?, is_active = 1 WHERE id = ?', [
     hash,
     userId,
   ])
+  await turnOffTwoFactor(db, userId)
   await revokeUserSessions(db, userId)
 }
 
 // ------------------------------------------------------------------ start
 
 loadEnvironment()
-const config = loadConfig(process.env)
+// Administrators need two-step verification once the server key is set. The script signs in
+// as the sample administrators without a phone, so here, and only here, it is not asked for.
+const config: AppConfig = { ...loadConfig(process.env), requireAdminTwoFactor: false }
 const pool = createPool(localOnly(config))
 const services = createServices(config, pool, createSettingsService(pool, config), (error) =>
   console.error(error),

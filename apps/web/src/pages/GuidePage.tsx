@@ -32,6 +32,7 @@ const PARTS = [
     tone: 'mint',
     topics: [
       ['masuk', 'signIn'],
+      ['verifikasi', 'twoFactor'],
       ['data', 'data'],
       ['baris-rinci', 'rows'],
       ['grafik', 'chart'],
@@ -51,6 +52,7 @@ const PARTS = [
       ['data-pribadi', 'privacy'],
       ['akun', 'accounts'],
       ['koneksi', 'connection'],
+      ['kesehatan', 'health'],
     ],
   },
   {

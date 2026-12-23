@@ -1,4 +1,5 @@
 import {
+  MAP_LEVELS,
   MAP_SHAPES,
   type BundleField,
   type ChartStyle,
@@ -6,7 +7,7 @@ import {
   type QueryResult,
 } from '@dashboard/shared'
 import { useTranslation } from 'react-i18next'
-import { drawsRegions, mapShapeOf } from '../../charts/geo'
+import { drawsRegions, mapLevelOf, mapNames as namesOf, mapShapeOf } from '../../charts/geo'
 import { figureLabelsByDefault, labelsPerFigure, showsLabels } from '../../charts/shape'
 import { useLocale } from '../../i18n/use-locale'
 import { Check, Group, NumberBox, Segments, Select, TextBox } from '../controls'
@@ -48,6 +49,8 @@ export function StylePanel({
     )
   const several = Boolean(query.series) || query.measures.length > 1
   const hasPeriod = Boolean(query.dims[0] && fields.get(query.dims[0].field))
+  // The names of a map tell provinces from regencies while its level is left open.
+  const mapNames = type === 'MAP' && result ? namesOf(result) : null
   return (
     <>
       {type === 'KPI' && <KpiStyle style={style} set={set} hasPeriod={hasPeriod} />}
@@ -74,15 +77,42 @@ export function StylePanel({
       )}
       {type === 'MAP' && (
         <Group title={t('editor.style.shape')}>
-          <Segments
-            label={t('editor.style.mapShape')}
-            value={mapShapeOf(style)}
-            options={MAP_SHAPES.map((shape) => ({
-              value: shape,
-              label: t(`editor.style.mapShapes.${shape}`),
-            }))}
-            onValue={(shape) => set({ map_shape: shape })}
-          />
+          <div className="space-y-1">
+            <Segments
+              label={t('editor.style.mapLevel')}
+              value={style.map_level ?? 'AUTO'}
+              options={(['AUTO', ...MAP_LEVELS] as const).map((level) => ({
+                value: level,
+                label: t(`editor.style.mapLevels.${level}`),
+              }))}
+              // Left out, the names in the data decide, as for charts saved before the choice.
+              onValue={(level) => set({ map_level: level === 'AUTO' ? undefined : level })}
+            />
+            {!style.map_level && mapNames && (
+              <p className="text-xs leading-snug text-ink-muted">
+                {t('editor.style.mapLevelRead', {
+                  level: t(`editor.style.mapLevels.${mapLevelOf(style, mapNames)}`),
+                })}
+              </p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <Segments
+              label={t('editor.style.mapShape')}
+              value={mapShapeOf(style)}
+              options={MAP_SHAPES.map((shape) => ({
+                value: shape,
+                label: t(`editor.style.mapShapes.${shape}`),
+              }))}
+              onValue={(shape) => set({ map_shape: shape })}
+            />
+            {/* The squares stand for the 38 provinces; regencies always get their borders. */}
+            {mapShapeOf(style) === 'TILES' && mapLevelOf(style, mapNames) === 'REGENCY' && (
+              <p className="text-xs leading-snug text-ink-muted">
+                {t('editor.style.mapTilesProvinces')}
+              </p>
+            )}
+          </div>
         </Group>
       )}
       {FILLED.includes(type) && several && (
@@ -99,7 +129,7 @@ export function StylePanel({
         </Group>
       )}
       {/* The real map writes no names or figures on itself: its table and tooltip do. */}
-      {type !== 'KPI' && type !== 'TABLE' && !drawsRegions(type, style) && (
+      {type !== 'KPI' && type !== 'TABLE' && !drawsRegions(type, style, mapNames) && (
         <Group title={t('editor.style.labels')}>
           <Check
             label={t('editor.style.showLabels')}

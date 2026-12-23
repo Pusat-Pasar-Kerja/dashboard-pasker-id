@@ -470,6 +470,18 @@ function vacancies(find: FindField): ChartDefinition[] {
       dims: [{ field: field('provinsi') }],
     }),
     chart(
+      'lowongan-peta-kabupaten',
+      'MAP',
+      ['Peta Lowongan Berdasarkan Kabupaten/Kota', 'Map of Vacancies by Regency/City'],
+      { dims: [{ field: field('kabupaten_kota') }] },
+      {
+        note: 'Data contoh hanya memuat beberapa kabupaten/kota dari setiap provinsi.',
+        note_en: 'The sample holds only a few regencies and cities of every province.',
+        // Chosen rather than read from the names, so every download knows it before asking.
+        style: { map_level: 'REGENCY' },
+      },
+    ),
+    chart(
       'lowongan-tahun',
       'BAR',
       ['Lowongan per Tahun', 'Vacancies per Year'],

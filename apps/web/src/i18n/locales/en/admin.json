@@ -310,6 +310,81 @@
     "offBody_one": "The gallery, {{count}} public page and all embeds show nothing until switched on again.",
     "offBody_other": "The gallery, {{count}} public pages and all embeds show nothing until switched on again."
   },
+  "health": {
+    "subtitle": "A quick check of the server and the data. This page only reads and changes nothing.",
+    "check": "Check Again",
+    "checkedAt": "Checked {{time}}",
+    "results": "Check Results",
+    "state": {
+      "OK": "OK",
+      "PERLU": "ATTENTION"
+    },
+    "allOk": "All five are in good order.",
+    "needs_one": "{{count}} of 5 needs a look: {{names}}.",
+    "needs_other": "{{count}} of 5 need a look: {{names}}.",
+    "command": "The command on the server:",
+    "version": {
+      "title": "Running Version",
+      "note": "The version of the application now running on the server.",
+      "rule": "ATTENTION when the version number cannot be read.",
+      "unknown": "Unreadable",
+      "problem": {
+        "UNKNOWN": "The version number cannot be read. Ask the server team to check the installation."
+      }
+    },
+    "backup": {
+      "title": "Last Backup",
+      "rule": "ATTENTION when there is none, or the last one is 2 days old or more.",
+      "value": {
+        "NOT_SET": "Not Set",
+        "MISSING": "No Folder",
+        "UNREADABLE": "Unreadable",
+        "NONE": "None Yet"
+      },
+      "problem": {
+        "NOT_SET": "The application does not know where the backup folder is. Ask the server team to restart it.",
+        "MISSING": "The backup folder does not exist yet. Ask the server team to make the first backup.",
+        "UNREADABLE": "The application cannot read the backup folder. Ask the server team to check the owner and permissions of that folder.",
+        "NONE": "No backup has finished yet. Ask the server team to make a backup now.",
+        "OLD": "The daily backup seems to have stopped. Ask the server team to check the backup log, then make a backup now."
+      }
+    },
+    "disk": {
+      "title": "Free Disk Space",
+      "of": "Of {{total}} on the disk that holds the data.",
+      "rule": "ATTENTION when less than 5 GB is free.",
+      "unknown": "Unreadable",
+      "problem": {
+        "UNREADABLE": "The disk space cannot be read. Ask the server team to check the data folder in the server settings.",
+        "LOW": "Backups and data updates can stop when the disk is full. Ask the server team to free some space, for example by moving old backups elsewhere."
+      }
+    },
+    "database": {
+      "title": "Database Size",
+      "note": "Data and indexes of this application's own database only.",
+      "rule": "ATTENTION when the size cannot be read.",
+      "unknown": "Unreadable",
+      "problem": {
+        "UNREADABLE": "The size cannot be read. Ask the server team to check the application log."
+      }
+    },
+    "datasets": {
+      "title": "Data Updates",
+      "intro": "What needs a look comes first. Scheduled data counts as late when it has not been updated for its schedule plus half of it, at least 1 hour and at most 1 day.",
+      "caption": "Updates of every dataset in the active workspaces.",
+      "workspace": "Workspace",
+      "lastSuccess": "Last Success",
+      "schedule": "Schedule",
+      "lastResult": "Last Result",
+      "never": "Never",
+      "problem": {
+        "HELD": "New data is held and waits for a decision. Open the data, then use or discard it.",
+        "LATE": "Not updated on schedule. Open the data, then press $t(data.update.refresh). If it happens again, ask the server team to check the application log."
+      },
+      "emptyTitle": "No Data Yet",
+      "empty": "Data in the active workspaces will appear here."
+    }
+  },
   "audit": {
     "subtitle": "Who did what and when. Times are in Jakarta time (WIB).",
     "person": "Person",
@@ -322,6 +397,7 @@
     "more_other": "Show {{count}} more details",
     "visitor": "A Visitor",
     "accountOwner": "The Account Owner",
+    "serverTeam": "The Server Team",
     "someone": "someone",
     "unknownThing": "something",
     "pair": "{{left}} and {{right}}",
@@ -332,6 +408,10 @@
       "SET": "Saved",
       "REPLACED": "Changed",
       "CLEARED": "Removed"
+    },
+    "secondStep": {
+      "APP_CODE": "Code from the App",
+      "BACKUP_CODE": "Backup Code"
     },
     "action": {
       "label": "Action",
@@ -366,7 +446,12 @@
       "LOGIN": "Sign In",
       "LOGOUT": "Sign Out",
       "PASSWORD_CHANGE": "Change Password",
-      "PASSWORD_RESET": "Reset Password"
+      "PASSWORD_RESET": "Reset Password",
+      "TWO_FACTOR_ON": "Set Up Two-Step Verification",
+      "TWO_FACTOR_OFF": "Switch Off Two-Step Verification",
+      "TWO_FACTOR_RESET": "Reset Two-Step Verification",
+      "TWO_FACTOR_BACKUP_CODES": "Make New Backup Codes",
+      "TWO_FACTOR_MOVE": "Change the Verification Phone"
     },
     "entity": {
       "label": "Type",
@@ -456,10 +541,17 @@
       "REVOKE_RULE": "removed a row limit on {{thing}}.",
       "STATUS_CHANGE": "changed the status of {{thing}}.",
       "LOGIN": "signed in.",
+      "LOGIN_APP_CODE": "signed in with the password and a code from the app.",
+      "LOGIN_BACKUP_CODE": "signed in with the password and a backup code.",
       "LOGOUT": "signed out.",
       "LOGOUT_OTHERS": "signed out of all other devices.",
       "PASSWORD_CHANGE": "changed the password.",
       "PASSWORD_RESET": "set a new password for {{thing}} through a password reset link.",
+      "TWO_FACTOR_ON": "set up two-step verification.",
+      "TWO_FACTOR_OFF": "switched off two-step verification.",
+      "TWO_FACTOR_RESET": "reset two-step verification for {{thing}}, so all its backup codes stopped working.",
+      "TWO_FACTOR_BACKUP_CODES": "made new backup codes; the old ones stopped working.",
+      "TWO_FACTOR_MOVE": "moved two-step verification to a new phone.",
       "OWN_PROFILE": "changed their own profile.",
       "ARCHIVE": "archived {{thing}}.",
       "UNARCHIVE": "made {{thing}} active again.",
@@ -528,6 +620,7 @@
       "sites": "Websites That May Embed It",
       "color": "Theme",
       "remembered": "Keep Me Signed In",
+      "secondStep": "Checked With",
       "level": "Permission Level",
       "realIdentity": "Real NIK and Names",
       "requester": "Requester",

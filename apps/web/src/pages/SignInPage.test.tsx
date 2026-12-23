@@ -74,6 +74,96 @@ describe('sign-in page', () => {
     expect(passwordField()).toHaveAttribute('type', 'text')
   })
 
+  describe('with two-step verification', () => {
+    const CHALLENGE = {
+      challenge: 'tanda-masuk-contoh-0123456789',
+      expires_at: new Date(Date.now() + 300_000).toISOString(),
+    }
+    const wrong = (field: string, message: string) =>
+      new ApiClientError(401, 'UNAUTHENTICATED', '', null, [{ field, message }])
+
+    /** The password was right; the page now asks for the code. */
+    async function atCode(source: Partial<DataSource>) {
+      const user = userEvent.setup()
+      const login = vi.fn<DataSource['login']>().mockResolvedValue(CHALLENGE)
+      const view = signIn({ login, ...source }, '/login?next=%2Fprofile')
+      await user.type(await emailField(), EMAIL)
+      await user.type(passwordField(), PASSWORD)
+      await user.click(submit())
+      return { user, login, ...view }
+    }
+
+    it('asks for the code from the app after the password, then opens the page', async () => {
+      const verifyLoginCode = vi
+        .fn<DataSource['verifyLoginCode']>()
+        .mockResolvedValue({ user: person(), backup_codes_left: null })
+      const { user, address } = await atCode({ verifyLoginCode })
+      const code = await screen.findByLabelText(/^Kode dari Aplikasi/)
+      expect(code).toHaveFocus()
+      expect(code).toHaveAttribute('autocomplete', 'one-time-code')
+      // The password is gone from the page, the e-mail waits for a new start.
+      expect(passwordField()).not.toBeVisible()
+      expect(passwordField()).toHaveValue('')
+      await user.type(code, '123 456')
+      await user.click(screen.getByRole('button', { name: 'Verifikasi' }))
+      await screen.findByText('Halaman tujuan')
+      expect(verifyLoginCode).toHaveBeenCalledExactlyOnceWith(CHALLENGE.challenge, '123 456')
+      expect(address()).toBe('/profile')
+    })
+
+    it('takes a backup code without the phone and says how many are left', async () => {
+      const verifyLoginCode = vi
+        .fn<DataSource['verifyLoginCode']>()
+        .mockResolvedValue({ user: person(), backup_codes_left: 2 })
+      const { user } = await atCode({ verifyLoginCode })
+      await user.click(await screen.findByRole('button', { name: 'Pakai Kode Cadangan' }))
+      const code = screen.getByLabelText(/^Kode Cadangan/)
+      expect(code).toHaveFocus()
+      await user.type(code, 'k7q2m-x9dpa')
+      await user.click(screen.getByRole('button', { name: 'Verifikasi' }))
+      expect(await screen.findByText(/Sisa kode cadangan: 2\. Buat kode baru/)).toBeVisible()
+      expect(verifyLoginCode).toHaveBeenCalledWith(CHALLENGE.challenge, 'k7q2m-x9dpa')
+    })
+
+    it('checks the code before it is sent', async () => {
+      const verifyLoginCode = vi.fn<DataSource['verifyLoginCode']>()
+      const { user } = await atCode({ verifyLoginCode })
+      await user.type(await screen.findByLabelText(/^Kode dari Aplikasi/), '12a')
+      await user.click(screen.getByRole('button', { name: 'Verifikasi' }))
+      expect(await screen.findByText('Ketik 6 angka dari aplikasi.')).toBeVisible()
+      expect(verifyLoginCode).not.toHaveBeenCalled()
+    })
+
+    it('lets a wrong code be typed again, and starts again once the sign-in has ended', async () => {
+      const verifyLoginCode = vi
+        .fn<DataSource['verifyLoginCode']>()
+        .mockRejectedValueOnce(wrong('code', 'WRONG_CODE'))
+        .mockRejectedValueOnce(wrong('challenge', 'CODE_TRIES_USED'))
+      const { user } = await atCode({ verifyLoginCode })
+      const code = await screen.findByLabelText(/^Kode dari Aplikasi/)
+      await user.type(code, '111111')
+      await user.click(screen.getByRole('button', { name: 'Verifikasi' }))
+      expect(await screen.findByText(/^Kodenya belum benar/)).toBeVisible()
+      expect(code).toHaveValue('')
+      expect(code).toHaveFocus()
+
+      await user.type(code, '222222')
+      await user.click(screen.getByRole('button', { name: 'Verifikasi' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Kode salah 5 kali')
+      expect(await emailField()).toHaveValue(EMAIL)
+      expect(passwordField()).toBeVisible()
+      expect(screen.queryByLabelText(/^Kode dari Aplikasi/)).not.toBeInTheDocument()
+    })
+
+    it('goes back to the password on request', async () => {
+      const { user, login } = await atCode({})
+      await user.click(await screen.findByRole('button', { name: 'Kembali' }))
+      expect(passwordField()).toBeVisible()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(login).toHaveBeenCalledOnce()
+    })
+  })
+
   it('offers to stay signed in only while the site allows it', async () => {
     const user = userEvent.setup()
     const login = vi.fn<DataSource['login']>().mockResolvedValue(person())

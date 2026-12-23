@@ -1,5 +1,5 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../src/config/env.js'
@@ -36,11 +36,13 @@ describe('loadConfig', () => {
       sessionIdleMinutes: 120,
       rememberDays: 30,
       storageDir: expect.stringMatching(/\.private-storage$/),
+      backupDir: null,
       siteUrl: 'http://127.0.0.1:5183/dashboard/',
       proxyHops: 1,
       webDist: expect.stringMatching(/apps[\\/]web[\\/]dist$/),
       dataCacheBytes: 512 * 1024 * 1024,
       jobsEnabled: true,
+      requireAdminTwoFactor: true,
       sourceSecret: expect.any(Function),
       connectionKey: expect.any(Function),
     })
@@ -153,6 +155,23 @@ describe('loadConfig', () => {
       'https://contoh.id/dashboard/',
     )
     expect(() => loadConfig({ SITE_URL: 'bukan alamat' })).toThrow(/SITE_URL/)
+  })
+
+  it('finds the backups by BACKUP_DIR, or beside the folder of the settings file', () => {
+    expect(loadConfig({ BACKUP_DIR: join('contoh', 'cadangan') }).backupDir).toBe(
+      resolve('contoh', 'cadangan'),
+    )
+    // The script of an older release passes only the settings file.
+    const envFile = join('contoh-data', 'config', 'api.env')
+    expect(loadConfig({ DASHBOARD_ENV_FILE: envFile }).backupDir).toBe(
+      resolve('contoh-data', 'backups'),
+    )
+    expect(
+      loadConfig({ BACKUP_DIR: join('lain', 'backups'), DASHBOARD_ENV_FILE: envFile }).backupDir,
+    ).toBe(resolve('lain', 'backups'))
+    // An empty line in the settings file counts as not set, and never stops the start.
+    expect(loadConfig({ BACKUP_DIR: '', DASHBOARD_ENV_FILE: ' ' }).backupDir).toBeNull()
+    expect(loadConfig({ ...PROD }).backupDir).toBeNull()
   })
 })
 

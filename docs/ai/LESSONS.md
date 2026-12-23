@@ -66,6 +66,24 @@ _Technical traps found in this project, and their fixes._
 - **`forTheme()` menukar warna yang dikenal dengan langkah temanya.** Kuning emas gelap `#eab308` menjadi `#a16207` di
   tema terang, jadi tes untuk kode warna buatan sendiri memakai warna di luar daftar.
   _forTheme() swaps a known colour for its step in the theme, so tests of typed codes use colours outside the list._
+- **Bentuk singkat angka bisa lebih lebar dari bentuk lengkapnya** ("172,8 rb" lawan "172.800"), dan bisa berbunyi
+  "0 jt" untuk 0,45 juta. `fittingFigure()` mengukur keduanya dan tidak pernah memilih bentuk yang terbaca nol.
+  _A short figure can be wider than the full one and can read "0 jt" for 0.45 million; fittingFigure() measures both and
+  never picks one that reads zero._
+- **Batang geser mengambil tempat dari kotaknya.** Grafik yang lebih lebar dari kartunya digambar setinggi kartu, jadi
+  batang geser di bawah menutupi nama sumbu. `besideScrollBar()` mengurangi tebal batang geser, yang nol di HP karena
+  batangnya melayang.
+  _A scroll bar takes room from its box and covered the axis names; besideScrollBar() subtracts its thickness, which is
+  zero on phones._
+- **Format angka grafik PowerPoint mengikuti pengaturan Windows.** Kode `#,##0` ditulis "5,382" di Windows berbahasa
+  Inggris. Label slide ditulis sebagai teks per titik (`<c:dLbl>`), dan sumbunya memakai titik sebagai tanda tetap
+  (`[>=1000]#"."##0`).
+  _PowerPoint chart number formats follow Windows settings; slide labels are written as text per point and the axis uses
+  a literal dot._
+- **Periksa slide dengan PowerPoint sungguhan,** bukan hanya tes: ekspor setiap slide ke PNG lalu lihat. Angka tabel yang
+  terpotong ("161....") dan label yang menempel ke ujung batang hanya terlihat di gambar.
+  _Check slides in PowerPoint itself by exporting each to PNG; cut table figures and labels touching bar ends only show
+  in the pictures._
 
 ## Data dan API / Data and API
 
@@ -179,6 +197,19 @@ _Technical traps found in this project, and their fixes._
 - **Tes web dijalankan dari `apps/web`.** Dari akar repo, Vitest tidak memakai lingkungan jsdom milik web dan setiap
   tes komponen gagal dengan "HTMLElement is not defined".
   _Run web tests from apps/web; from the repo root they miss jsdom and fail with "HTMLElement is not defined"._
+- **Pemeriksaan tipe web memakai `apps/web/tsconfig.json`;** tidak ada `tsconfig.app.json`.
+  _The web type check uses apps/web/tsconfig.json; there is no tsconfig.app.json._
+- **`format:check` juga memeriksa berkas lokal yang tidak masuk git,** misalnya pengaturan pratinjau di komputer
+  pengembang. Bila ia gagal pada berkas seperti itu, rapikan berkasnya dengan Prettier.
+  _format:check also reads local files git ignores, such as preview settings; format such a file when it fails there._
+- **Jalankan `npm run db:migrate` sesudah menambah migrasi.** Database di komputer tidak ikut berubah sendiri, dan API
+  gagal karena tabelnya belum ada.
+  _Run db:migrate after adding a migration; the local database does not change by itself._
+- **Verifikasi dua langkah di komputer butuh kunci server** (`CONNECTION_PASSWORD_KEY`) buatan sendiri yang hanya hidup
+  di proses API. Tanpa kunci itu layar menyebut "Server belum siap untuk verifikasi dua langkah". Sesudah mencoba,
+  jalankan `npm run db:seed` supaya akun contoh kembali tanpa verifikasi.
+  _Trying two-step verification locally needs a made-up server key that lives only in the API process; afterwards
+  db:seed turns it off for the sample accounts._
 - **Ukur kontras di tab yang terlihat, atau matikan transisi dulu.** Di tab browser yang tersembunyi, perubahan warna
   bertahap tidak selesai, sehingga pengukuran sesudah ganti tema bisa gagal palsu (12 kali di tema gelap pada 375
   piksel, 22 Desember 2026).

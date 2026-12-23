@@ -54,6 +54,11 @@ export const AUDIT_ACTIONS = [
   'LOGOUT',
   'PASSWORD_CHANGE',
   'PASSWORD_RESET',
+  'TWO_FACTOR_ON',
+  'TWO_FACTOR_OFF',
+  'TWO_FACTOR_RESET',
+  'TWO_FACTOR_BACKUP_CODES',
+  'TWO_FACTOR_MOVE',
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
@@ -101,6 +106,11 @@ export function sentenceKey(entry: AuditLogEntry) {
   }
   if (action === 'DELETE' && isEntity(type) && TRASHED.includes(type)) return 'TRASH'
   if (action === 'LOGOUT' && has(entry, 'scope')) return 'LOGOUT_OTHERS'
+  if (action === 'LOGIN') {
+    const step = valueAt(entry, 'second_step')
+    if (step === 'APP_CODE') return 'LOGIN_APP_CODE'
+    if (step === 'BACKUP_CODE') return 'LOGIN_BACKUP_CODE'
+  }
   if (action === 'PUBLISH') {
     return valueAt(entry, 'visibility') === 'PRIVATE' ? 'UNPUBLISH' : 'PUBLISH'
   }
@@ -148,6 +158,8 @@ function thingOf(t: TFunction, entry: AuditLogEntry): string {
 /** Who did it; entries without an account come from the website itself or from a visitor. */
 export function actorOf(t: TFunction, entry: AuditLogEntry): string {
   if (entry.actor) return entry.actor.display_name
+  // A command on the server (create-admin, protect-admin): someone with access to the server.
+  if (entry.request_id?.startsWith('cli:')) return t('admin.audit.serverTeam')
   if (['REFRESH', 'PURGE', 'EXPORT'].includes(entry.action_code)) return t('admin.system')
   if (entry.action_code === 'PASSWORD_RESET') return t('admin.audit.accountOwner')
   if (entry.entity_type === 'recovery_request') return t('admin.audit.visitor')
@@ -229,6 +241,7 @@ const FIELD_TEXT = {
   allowed_origins: 'sites',
   color_mode: 'color',
   remember_device: 'remembered',
+  second_step: 'secondStep',
   level: 'level',
   real_identity: 'realIdentity',
   requester: 'requester',
@@ -255,6 +268,8 @@ const TOLD: Partial<Record<ReturnType<typeof sentenceKey>, string[]>> = {
   REFRESH_AUTO: ['status'],
   REFRESH_HELD: ['status'],
   MEMBER_ADD: ['role_code'],
+  LOGIN_APP_CODE: ['second_step'],
+  LOGIN_BACKUP_CODE: ['second_step'],
 }
 /** Things that are gone: the sentence says which, the old values say nothing new. */
 const GONE = ['DELETE', 'TRASH', 'PURGE', 'MEMBER_REMOVE', 'REVOKE', 'REVOKE_ROWS', 'REVOKE_RULE']
@@ -274,6 +289,8 @@ interface Reading {
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 /** What the server writes down when the password of a connection is typed or removed. */
 const CREDENTIAL_CHANGES = ['SET', 'REPLACED', 'CLEARED'] as const
+/** How the code of two-step verification was given. */
+const SECOND_STEPS = ['APP_CODE', 'BACKUP_CODE'] as const
 
 /** A recorded value in words. */
 function wordOf({ t, locale, people }: Reading, field: string, value: unknown): string {
@@ -322,6 +339,9 @@ function wordOf({ t, locale, people }: Reading, field: string, value: unknown): 
   }
   if (field === 'credential' && isOneOf(CREDENTIAL_CHANGES)(value)) {
     return t(`admin.audit.credential.${value}`)
+  }
+  if (field === 'second_step' && isOneOf(SECOND_STEPS)(value)) {
+    return t(`admin.audit.secondStep.${value}`)
   }
   if (/locale$/.test(field) && isOneOf(LOCALES)(value)) return t(`language.${value}`)
   return value

@@ -56,6 +56,8 @@
   "truncated_other": "Hanya {{count}} baris pertama yang ditampilkan.",
   "unknownProvinces_one": "{{count}} nama tidak dikenali sebagai provinsi: {{names}}.",
   "unknownProvinces_other": "{{count}} nama tidak dikenali sebagai provinsi: {{names}}.",
+  "unknownRegencies_one": "{{count}} nama tidak dikenali sebagai kabupaten/kota: {{names}}.",
+  "unknownRegencies_other": "{{count}} nama tidak dikenali sebagai kabupaten/kota: {{names}}.",
   "seriesLeft_one": "{{count}} kelompok lain hanya ada di tabel.",
   "seriesLeft_other": "{{count}} kelompok lain hanya ada di tabel.",
   "describe": "{{count}} kategori. Tertinggi {{top}} ({{topValue}}), terendah {{low}} ({{lowValue}})",
@@ -63,16 +65,27 @@
   "describeTable": "Semua angkanya tersedia lewat Lihat Tabel.",
   "tablePages": "Halaman Tabel",
   "tablePage": "Halaman {{page}} dari {{pages}}",
+  "sortBy": "Urutkan",
+  "sortDefault": "Urutan Bawaan",
+  "sortAz": "{{name}}: A–Z",
+  "sortZa": "{{name}}: Z–A",
+  "sortLarge": "{{name}}: Terbesar Dulu",
+  "sortSmall": "{{name}}: Terkecil Dulu",
+  "sortOld": "{{name}}: Terlama Dulu",
+  "sortNew": "{{name}}: Terbaru Dulu",
   "broken": "Gambarnya Gagal Dibuat",
   "brokenBody": "Angkanya tetap bisa dibaca lewat Lihat Tabel.",
   "map": {
     "source": "Batas provinsi: denyherianto, Indonesia GeoJSON & TopoJSON Maps (38 Provinces), CC BY 4.0, disederhanakan.",
+    "regencyKind": "Peta Kabupaten/Kota",
+    "regencySource": "Batas kabupaten/kota: Badan Informasi Geospasial, Juni 2026, disederhanakan. Batas indikatif, bukan rujukan hukum.",
     "neighbourSource": "Negara tetangga: Natural Earth.",
     "loading": "Memuat peta…",
     "failed": "Peta belum bisa dimuat.",
     "zoom": "Perbesaran Peta",
     "zoomIn": "Perbesar Peta",
     "zoomOut": "Perkecil Peta",
-    "zoomReset": "Tampilkan Seluruh Indonesia"
+    "zoomReset": "Tampilkan Seluruh Indonesia",
+    "zoomHome": "Kembali ke Tampilan Awal"
   }
 }

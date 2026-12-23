@@ -196,6 +196,7 @@
     "connections": "Koneksi Data",
     "settings": "Pengaturan Situs",
     "audit": "Riwayat Aktivitas",
+    "health": "Kesehatan Sistem",
     "siteAdmin": "Pengelolaan Situs",
     "publishing": "Penayangan",
     "people": "Orang",
@@ -226,6 +227,7 @@
     "VALIDATION_ERROR": "Ada isian yang belum benar. Periksa lagi lalu coba simpan.",
     "UNAUTHENTICATED": "Silakan masuk terlebih dahulu.",
     "FORBIDDEN": "Peran Anda tidak mencakup tindakan ini.",
+    "TWO_FACTOR_REQUIRED": "Pasang verifikasi dua langkah dulu, lalu coba lagi.",
     "NOT_FOUND": "Data tidak ditemukan, atau Anda tidak punya akses ke data ini.",
     "CONFLICT": "Perubahan belum bisa disimpan karena datanya baru saja berubah. Muat ulang halaman, lalu coba lagi.",
     "PAYLOAD_TOO_LARGE": "Ukuran data atau file terlalu besar.",
@@ -545,6 +547,102 @@
       "title": "Selamat Datang",
       "body": "Di sini tim Pusat Pasar Kerja menyiapkan data, menyusun grafik dan dashboard, lalu menayangkannya kepada masyarakat setelah disetujui Admin.",
       "guide": "Baca Panduan"
+    }
+  },
+  "twoFactor": {
+    "title": "Verifikasi Dua Langkah",
+    "intro": "Setelah kata sandi, website meminta kode 6 angka dari aplikasi autentikator di ponsel Anda. Akun tetap aman walaupun kata sandinya diketahui orang lain.",
+    "on": "Aktif",
+    "off": "Belum Aktif",
+    "sinceNote": "Aktif sejak {{date}}.",
+    "codesLeftNote": "Kode cadangan yang belum dipakai: {{count}} dari 10.",
+    "codesLowNote": "Kode cadangan tinggal sedikit. Buat kode baru agar Anda tetap bisa masuk bila ponsel hilang.",
+    "requiredNote": "Admin wajib memakai verifikasi dua langkah, jadi verifikasi ini tidak bisa dimatikan.",
+    "unavailableNote": "Verifikasi dua langkah belum bisa dipasang karena server belum siap. Minta tim server memeriksa kunci server.",
+    "setUp": "Pasang Verifikasi Dua Langkah",
+    "newCodes": "Buat Kode Cadangan Baru",
+    "move": "Ganti Ponsel",
+    "turnOff": "Matikan Verifikasi Dua Langkah",
+    "turnedOn": "Verifikasi dua langkah sudah aktif.",
+    "turnedOff": "Verifikasi dua langkah sudah dimatikan.",
+    "moved": "Ponsel baru sudah dipakai. Kode dari ponsel lama tidak berlaku lagi.",
+    "codesMade": "Kode cadangan baru sudah dibuat. Kode lama tidak berlaku lagi.",
+    "setup": {
+      "scanTitle": "Pindai Kode QR",
+      "scanBody": "Buka aplikasi autentikator di ponsel, misalnya Google Authenticator atau Microsoft Authenticator, lalu pindai kode QR ini.",
+      "moveTitle": "Pindai dengan Ponsel Baru",
+      "moveBody": "Pindai kode QR ini dengan aplikasi autentikator di ponsel baru. Selama kode dari ponsel baru belum diketik, ponsel lama tetap berlaku.",
+      "qr": "Kode QR untuk Aplikasi Autentikator",
+      "keyIntro": "Tidak bisa memindai? Ketik kunci ini di aplikasi:",
+      "key": "Kunci Pengaturan",
+      "codeTitle": "Ketik Kode dari Aplikasi",
+      "codeBody": "Aplikasi menampilkan 6 angka untuk Dashboard Pasker ID. Ketik angkanya untuk memastikan pemindaian berhasil.",
+      "turnOn": "Aktifkan",
+      "useNewPhone": "Pakai Ponsel Baru"
+    },
+    "code": {
+      "app": "Kode dari Aplikasi",
+      "appHint": "6 angka, berganti setiap 30 detik.",
+      "backup": "Kode Cadangan",
+      "backupHint": "Contoh: K7Q2M-X9DPA. Setiap kode hanya bisa dipakai sekali.",
+      "either": "Kode dari Aplikasi atau Kode Cadangan",
+      "eitherHint": "6 angka dari aplikasi, atau satu kode cadangan yang belum dipakai.",
+      "appInvalid": "Ketik 6 angka dari aplikasi.",
+      "eitherInvalid": "Ketik 6 angka dari aplikasi atau satu kode cadangan."
+    },
+    "codes": {
+      "title": "Simpan Kode Cadangan",
+      "intro": "Bila ponsel hilang atau aplikasinya terhapus, masuk dengan salah satu kode ini. Setiap kode hanya bisa dipakai sekali, dan kode ini hanya tampil sekarang.",
+      "list": "Kode Cadangan",
+      "copied": "Kode cadangan tersalin.",
+      "copyError": "Kode belum tersalin. Pilih kodenya, lalu salin sendiri.",
+      "download": "Unduh",
+      "print": "Cetak",
+      "saved": "Saya Sudah Menyimpan Kode Ini",
+      "savedHint": "Tombol Selesai bisa ditekan setelah kotak ini dicentang.",
+      "leaveTitle": "Tinggalkan kode cadangan?",
+      "leaveBody": "Kode ini tidak akan tampil lagi. Simpan dulu, lalu centang Saya Sudah Menyimpan Kode Ini.",
+      "fileName": "Kode Cadangan Dashboard Pasker ID",
+      "fileTitle": "Kode Cadangan Verifikasi Dua Langkah",
+      "fileAccountNote": "Akun: {{email}}",
+      "fileMadeNote": "Dibuat: {{date}}",
+      "fileRuleNote": "Setiap kode hanya bisa dipakai sekali. Simpan di tempat yang aman."
+    },
+    "check": {
+      "newCodesBody": "Kode cadangan lama tidak berlaku lagi setelah kode baru dibuat. Ketik kata sandi, lalu kode dari aplikasi atau satu kode cadangan.",
+      "newCodesSubmit": "Buat Kode Baru",
+      "moveBody": "Ketik kata sandi, lalu kode dari ponsel lama. Bila ponsel lama hilang, pakai satu kode cadangan.",
+      "moveSubmit": "Lanjutkan",
+      "offBody": "Setelah dimatikan, akun hanya dilindungi kata sandi dan semua kode cadangan tidak berlaku lagi.",
+      "offSubmit": "Matikan"
+    },
+    "required": {
+      "intro": "Admin wajib memakai verifikasi dua langkah untuk melindungi data dan akun lain. Pasang sekarang, lalu Anda kembali ke halaman yang tadi dibuka."
+    },
+    "reminder": {
+      "body": "Lindungi akun Anda dengan verifikasi dua langkah: setelah kata sandi, website meminta kode dari aplikasi di ponsel.",
+      "action": "Pasang Sekarang",
+      "close": "Tutup Pengingat"
+    },
+    "signIn": {
+      "intro": "Akun ini memakai verifikasi dua langkah. Buka aplikasi autentikator di ponsel, lalu ketik 6 angka untuk Dashboard Pasker ID.",
+      "backupIntro": "Ketik satu kode cadangan yang Anda simpan. Setiap kode hanya bisa dipakai sekali.",
+      "submit": "Verifikasi",
+      "useBackup": "Pakai Kode Cadangan",
+      "useApp": "Pakai Kode dari Aplikasi",
+      "codesLeftMessage": "Anda masuk dengan kode cadangan. Sisa kode cadangan: {{count}}.",
+      "codesLowMessage": "Anda masuk dengan kode cadangan. Sisa kode cadangan: {{count}}. Buat kode baru di halaman Profil."
+    },
+    "admin": {
+      "status": "Verifikasi Dua Langkah",
+      "on": "Aktif",
+      "off": "Belum",
+      "reset": "Reset Verifikasi Dua Langkah",
+      "resetTitle": "Reset verifikasi dua langkah {{name}}?",
+      "resetBody": "Verifikasi dua langkah akun ini dimatikan, semua kode cadangannya tidak berlaku lagi, dan akun ini keluar dari semua perangkat. Pemiliknya masuk lagi dengan kata sandi, lalu memasang verifikasi baru. Lakukan hanya setelah memastikan identitas pemilik akun.",
+      "resetDone": "Verifikasi dua langkah {{name}} sudah di-reset.",
+      "ownNote": "Akun sendiri diatur dari halaman Profil.",
+      "ownerNote": "Akun pemilik hanya bisa di-reset dari server."
     }
   },
   "bulk": {

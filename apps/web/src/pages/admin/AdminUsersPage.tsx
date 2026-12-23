@@ -10,6 +10,7 @@ import {
   LockKeyhole,
   Pencil,
   ShieldCheck,
+  ShieldOff,
   Trash2,
   UserPlus,
 } from 'lucide-react'
@@ -57,8 +58,20 @@ function AccountRow({ account, me }: { account: AdminUserDto; me: CurrentUser })
   const ds = useDataSource()
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [dialog, setDialog] = useState<'edit' | 'link' | 'off' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<'edit' | 'link' | 'off' | 'delete' | 'twoFactor' | null>(
+    null,
+  )
   const close = () => setDialog(null)
+
+  const resetTwoFactor = useMutation({
+    mutationFn: () => ds.resetUserTwoFactor(account.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin-users'] })
+      toast.show(t('twoFactor.admin.resetDone', { name: account.display_name }))
+    },
+    onError: (error) => toast.show(apiErrorText(t, error), 'error'),
+    onSettled: close,
+  })
 
   const setActive = useMutation({
     mutationFn: (is_active: boolean) => ds.updateUser(account.id, { is_active }),
@@ -77,6 +90,22 @@ function AccountRow({ account, me }: { account: AdminUserDto; me: CurrentUser })
   const allowed = me.is_super_admin || account.system_role === null
   const fixed = own || account.is_permanent
   const actions: MenuAction[] = [
+    // The owner's verification is reset on the server only, one's own from the profile.
+    ...(account.two_factor
+      ? [
+          {
+            label: t('twoFactor.admin.reset'),
+            icon: ShieldOff,
+            onSelect: () => setDialog('twoFactor'),
+            disabled: fixed,
+            note: account.is_permanent
+              ? t('twoFactor.admin.ownerNote')
+              : own
+                ? t('twoFactor.admin.ownNote')
+                : undefined,
+          },
+        ]
+      : []),
     ...(account.is_active && !fixed
       ? [
           {
@@ -178,6 +207,19 @@ function AccountRow({ account, me }: { account: AdminUserDto; me: CurrentUser })
           ) : (
             t('pages.adminUsers.never')
           )}
+          {' · '}
+          {t('twoFactor.admin.status')}:{' '}
+          {account.two_factor ? (
+            <span
+              title={t('twoFactor.sinceNote', {
+                date: formatDateTime(account.two_factor.enabled_at, locale),
+              })}
+            >
+              {t('twoFactor.admin.on')}
+            </span>
+          ) : (
+            t('twoFactor.admin.off')
+          )}
         </p>
       </div>
       {allowed ? (
@@ -238,6 +280,15 @@ function AccountRow({ account, me }: { account: AdminUserDto; me: CurrentUser })
         onCancel={close}
       />
       <AccountDeleteDialog account={account} open={dialog === 'delete'} onClose={close} />
+      <ConfirmDialog
+        open={dialog === 'twoFactor'}
+        title={t('twoFactor.admin.resetTitle', { name: account.display_name })}
+        body={t('twoFactor.admin.resetBody')}
+        confirmLabel={t('twoFactor.admin.reset')}
+        busy={resetTwoFactor.isPending}
+        onConfirm={() => resetTwoFactor.mutate()}
+        onCancel={close}
+      />
     </li>
   )
 }

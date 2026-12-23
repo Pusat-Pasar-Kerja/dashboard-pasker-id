@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation, useMatches, useParams } from 'react-router'
 import { AccessibilityMenu } from '../components/a11y/AccessibilityMenu'
 import { AnnouncementBanner } from '../components/AnnouncementBanner'
+import { TwoFactorReminder } from '../components/two-factor/TwoFactorReminder'
 import { useExitRef } from '../components/ui/exit'
 import { useAdminSummary, useCurrentUser, usePublicSettings } from '../hooks/queries'
 import { homeOf } from '../lib/home'
@@ -113,6 +114,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         account={<UserMenu />}
       />
       <AnnouncementBanner />
+      <TwoFactorReminder />
 
       <div
         className={`flex flex-1 flex-col ${

@@ -10,6 +10,7 @@ import {
   Minimize,
   Pause,
   Play,
+  Presentation,
   Redo2,
   RefreshCw,
   RotateCcw,
@@ -239,10 +240,18 @@ function DownloadMenu() {
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
   const save = useCallback(
-    (how: 'png' | 'pdf' | 'xlsx') => {
+    (how: 'png' | 'pdf' | 'xlsx' | 'pptx') => {
       setBusy(true)
-      void import('./save-board')
-        .then(({ saveBoard }) => saveBoard({ how, board, queryClient, locale, words, t }))
+      // The slides' library is large, so it is fetched only when someone asks for slides.
+      const job =
+        how === 'pptx'
+          ? import('./save-slides').then(({ saveSlides }) =>
+              saveSlides({ board, queryClient, locale, words, t }),
+            )
+          : import('./save-board').then(({ saveBoard }) =>
+              saveBoard({ how, board, queryClient, locale, words, t }),
+            )
+      void job
         .then(() => board.onDownload?.())
         .catch(() => show(t('board.download.failed'), 'error'))
         .finally(() => setBusy(false))
@@ -258,6 +267,7 @@ function DownloadMenu() {
         { label: t('board.download.png'), icon: ImageIcon, onSelect: () => save('png') },
         { label: t('board.download.pdf'), icon: FileText, onSelect: () => save('pdf') },
         { label: t('board.download.xlsx'), icon: FileSpreadsheet, onSelect: () => save('xlsx') },
+        { label: t('board.download.pptx'), icon: Presentation, onSelect: () => save('pptx') },
       ]}
       trigger={(props) => (
         <button

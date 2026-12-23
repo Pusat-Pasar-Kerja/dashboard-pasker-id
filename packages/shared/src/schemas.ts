@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  askKeySchema,
   canvasPageSchema,
   chartStyleSchema,
   dashboardInteractionSchema,
@@ -544,7 +545,7 @@ export const previewQuerySchema = z.object({ dataset_id: idString, query: queryS
 /** The same for a page that is still being composed: every chart sends its own question. */
 export const batchQuerySchema = z.object({
   questions: z
-    .array(z.object({ key: keySchema, dataset_id: idString, query: querySchema }))
+    .array(z.object({ key: askKeySchema, dataset_id: idString, query: querySchema }))
     .min(1)
     .max(80),
 })
@@ -552,7 +553,7 @@ export type BatchQueryInput = z.input<typeof batchQuerySchema>
 
 /** Everything one page shows, asked in one go so all its figures belong together. */
 export const itemsQuerySchema = z.object({
-  items: z.array(keySchema).min(1).max(80),
+  items: z.array(askKeySchema).min(1).max(80),
   /** Story: which slide. */
   slide: keySchema.optional(),
   state: dashboardStateSchema.default({ filters: {}, clicks: {} }),

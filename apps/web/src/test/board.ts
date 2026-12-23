@@ -1,5 +1,6 @@
 import {
   chartQueryFor,
+  figureQueryFor,
   optionsQueryFor,
   type BundleDataset,
   type BundleWorksheet,
@@ -151,7 +152,10 @@ export function count(bundle: DashboardBundle, { items, state }: ItemsQueryInput
   const results: ItemsAnswer['results'] = {}
   for (const key of items) {
     const choices = { filters: {}, clicks: {}, ...state }
-    const bound = chartQueryFor(bundle, key, choices) ?? optionsQueryFor(bundle, key, choices)
+    const bound =
+      chartQueryFor(bundle, key, choices) ??
+      optionsQueryFor(bundle, key, choices) ??
+      figureQueryFor(bundle, key, choices)
     if (!bound) continue
     const { dims, filters } = bound.query
     const rows = ROWS.filter(([name]) =>

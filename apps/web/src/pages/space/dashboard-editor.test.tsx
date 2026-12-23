@@ -1,4 +1,4 @@
-import type { ContentDetail, DashboardBundle, DashboardSaveInput } from '@dashboard/shared'
+import type { ContentDetail, DashboardBundle, DashboardSaveInput, Locale } from '@dashboard/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -38,7 +38,12 @@ const detail = (
   ...more,
 })
 
-const open = (at: string, source: Partial<DataSource> = {}, role: 'EDITOR' | 'VIEWER' = 'EDITOR') =>
+const open = (
+  at: string,
+  source: Partial<DataSource> = {},
+  role: 'EDITOR' | 'VIEWER' = 'EDITOR',
+  locale: Locale = 'id',
+) =>
   renderPages(
     [
       { path: '/ruang/:code/dashboard/baru', element: <DashboardEditorPage /> },
@@ -46,6 +51,7 @@ const open = (at: string, source: Partial<DataSource> = {}, role: 'EDITOR' | 'VI
     ],
     {
       at,
+      locale,
       source: {
         getCurrentUser: () => Promise.resolve(person(false, [space({ role_code: role })])),
         getWorkspace: () => Promise.resolve(space({ role_code: role })),
@@ -96,7 +102,7 @@ describe('a new dashboard', () => {
     expect(input.pages).toHaveLength(1)
     expect(input.pages[0]).toMatchObject({ key: 'halaman-1', title: 'Halaman 1' })
     expect(input.pages[0]?.items.map((i) => i.config)).toEqual([
-      { key: 'tombol-1', title: 'Atur Ulang', action: 'RESET' },
+      { key: 'tombol-1', title: 'Atur Ulang', title_en: 'Reset', action: 'RESET' },
     ])
     expect(input.base_version).toBeUndefined()
     // The work goes along to the new address, with the steps that can be undone.
@@ -197,10 +203,42 @@ describe('a dashboard that exists', () => {
     expect(height).toHaveTextContent('1 baris')
     expect(lower).toBeDisabled()
 
+    // Nothing stands beside the new button, so there is no height to match.
+    const same = screen.getByRole('button', { name: 'Samakan Tinggi' })
+    expect(same).toBeDisabled()
+    expect(same).toHaveAccessibleDescription('Tidak ada isi lain yang sebaris dengan ini.')
+
     await user.click(save())
     expect(await screen.findByText('Tersimpan.')).toBeInTheDocument()
     const saved = sent(vi.mocked(saveContent)).pages[0]?.items.find((i) => i.type === 'BUTTON')
     expect(saved?.layout.lg.h).toBe(1)
+    expect(saved?.config).toMatchObject({ title: 'Atur Ulang', title_en: 'Reset' })
+  })
+
+  it('names a new button and text in each language, also when the editor works in English', async () => {
+    const saveContent = vi.fn(() =>
+      Promise.resolve(detail({ current_version: 4 })),
+    ) as unknown as DataSource['saveContent']
+    open('/ruang/CONTOH/dashboard/12/ubah', { saveContent }, 'EDITOR', 'en')
+    const user = userEvent.setup()
+    await screen.findByRole('textbox', { name: 'Dashboard Title' })
+    await user.click(screen.getByRole('button', { name: 'Button' }))
+    await screen.findByRole('group', { name: /^Button: .*, selected$/ })
+    await user.click(screen.getByRole('button', { name: 'Back to the Dashboard Settings' }))
+    await user.click(await screen.findByRole('button', { name: 'Text' }))
+    await screen.findByRole('group', { name: /^Text: .*, selected$/ })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved.')
+    const items = sent(vi.mocked(saveContent)).pages[0]?.items ?? []
+    expect(items.find((i) => i.type === 'BUTTON')?.config).toMatchObject({
+      title: 'Atur Ulang',
+      title_en: 'Reset',
+      action: 'RESET',
+    })
+    expect(items.find((i) => i.type === 'TEXT')?.config).toMatchObject({
+      text: '# Judul Bagian\nTulis penjelasannya di sini.',
+      text_en: expect.stringMatching(/^# /),
+    })
   })
 
   it('never overwrites a colleague without asking', async () => {

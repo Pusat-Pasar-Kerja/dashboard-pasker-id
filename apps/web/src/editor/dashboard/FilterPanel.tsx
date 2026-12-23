@@ -6,6 +6,7 @@ import {
   type FilterControl,
 } from '@dashboard/shared'
 import { useTranslation } from 'react-i18next'
+import { firstLine } from '../../board/rich-text'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { Check, Group, Select, TextBox } from '../controls'
 import { isTotalField } from '../fields'
@@ -65,10 +66,16 @@ export function FilterPanel({
         ...(id ? [{ dataset, field: id, ...(main.grain && { grain: main.grain }) }] : []),
       ],
     })
+  // Charts, and texts with figures of charts: a filter reaches both the same way.
   const charts = bundle.pages
     .filter((page) => page.key === pageKey || config.all_pages)
     .flatMap((page) => page.items)
-    .filter((other) => other.type === 'WORKSHEET')
+    .filter(
+      (other) =>
+        other.type === 'WORKSHEET' ||
+        (other.type === 'TEXT' && (other.config.figures?.length ?? 0) > 0),
+    )
+  const withTexts = charts.some((other) => other.type === 'TEXT')
   return (
     <>
       <Group
@@ -190,23 +197,41 @@ export function FilterPanel({
         })}
         {charts.length > 0 && (
           <fieldset className="min-w-0 space-y-2">
-            <legend className="mb-1 text-xs font-semibold">{t('editor.filterItem.charts')}</legend>
+            <legend className="mb-1 text-xs font-semibold">
+              {t(withTexts ? 'editor.filterItem.chartsAndTexts' : 'editor.filterItem.charts')}
+            </legend>
             {charts.map((chart) => {
-              const worksheet = chart.worksheet_id
-                ? bundle.worksheets[chart.worksheet_id]
-                : undefined
+              const worksheets = (
+                chart.type === 'TEXT'
+                  ? (chart.config.figures ?? []).map((figure) => figure.worksheet_id)
+                  : [chart.worksheet_id]
+              ).flatMap((id) => (id && bundle.worksheets[id] ? [bundle.worksheets[id]] : []))
+              const [worksheet] = worksheets
               if (!worksheet) return null
               const { key } = chart.config
-              const reached = targets.some((target) => target.dataset === worksheet.dataset_id)
+              const reached = targets.some((target) =>
+                worksheets.some((w) => w.dataset_id === target.dataset),
+              )
               const excluded = config.exclude?.includes(key) ?? false
+              const words = firstLine(
+                inLocale(locale, chart.config.text ?? '', chart.config.text_en),
+              )
               return (
                 <Check
                   key={key}
-                  label={inLocale(
-                    locale,
-                    chart.config.title ?? worksheet.title,
-                    chart.config.title ? chart.config.title_en : worksheet.title_en,
-                  )}
+                  label={
+                    chart.type === 'TEXT'
+                      ? words
+                        ? t('editor.filterItem.text', {
+                            name: words.length > 60 ? `${words.slice(0, 59)}…` : words,
+                          })
+                        : t('editor.item.kind.TEXT')
+                      : inLocale(
+                          locale,
+                          chart.config.title ?? worksheet.title,
+                          chart.config.title ? chart.config.title_en : worksheet.title_en,
+                        )
+                  }
                   hint={reached ? undefined : t('editor.item.otherData')}
                   disabled={!reached}
                   checked={reached && !excluded}

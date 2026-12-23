@@ -33,6 +33,7 @@ import type {
   ItemsQueryInput,
   ListAnswer,
   Locale,
+  LoginAnswer,
   Paginated,
   PublicShareDto,
   PublicSiteSettings,
@@ -53,6 +54,7 @@ import type {
   RowsPage,
   RuleDto,
   SavedQueryDto,
+  SecondStepAnswer,
   SessionDeviceDto,
   ShareLinkDto,
   SiteSettingsDto,
@@ -61,8 +63,12 @@ import type {
   SourceTable,
   SqlResult,
   StorySaveInput,
+  SystemHealthDto,
   SystemRole,
   TrashItem,
+  TwoFactorChallenge,
+  TwoFactorCodes,
+  TwoFactorSetup,
   UploadPreview,
   WorkspaceDto,
   WorkspaceMemberDto,
@@ -126,8 +132,18 @@ export function createDataSource(api: ApiClient) {
       }
     },
     getPublicSettings: () => api.get<PublicSiteSettings>('/settings/public'),
-    login: async (email: string, password: string, remember: boolean) =>
-      (await api.post<{ user: CurrentUser }>('/auth/login', { email, password, remember })).user,
+    /** Signed in, or the account asks for a code first (two-step verification). */
+    login: async (
+      email: string,
+      password: string,
+      remember: boolean,
+    ): Promise<CurrentUser | TwoFactorChallenge> => {
+      const answer = await api.post<LoginAnswer>('/auth/login', { email, password, remember })
+      return 'user' in answer ? answer.user : answer.two_factor
+    },
+    /** The second step of a sign-in: a code from the app or one backup code. */
+    verifyLoginCode: (challenge: string, code: string) =>
+      api.post<SecondStepAnswer>('/auth/login/verify', { challenge, code }),
     logout: () => api.post<void>('/auth/logout'),
     updateProfile: (input: { display_name?: string; preferred_locale?: Locale }) =>
       api.patch<CurrentUser>('/profile', input),
@@ -135,6 +151,18 @@ export function createDataSource(api: ApiClient) {
       api.post<void>('/profile/change-password', { current_password, new_password }),
     listMySessions: () => api.get<SessionDeviceDto[]>('/profile/sessions'),
     revokeOtherSessions: () => api.post<void>('/profile/sessions/revoke-others'),
+    /** A key to scan; the same one again until it is confirmed (a reload keeps the QR code). */
+    startTwoFactor: () => api.post<TwoFactorSetup>('/profile/two-factor/setup'),
+    /** The first code of the scanned key: it is on (or moved), with ten new backup codes. */
+    confirmTwoFactor: (code: string) =>
+      api.post<TwoFactorCodes>('/profile/two-factor/confirm', { code }),
+    newBackupCodes: (password: string, code: string) =>
+      api.post<TwoFactorCodes>('/profile/two-factor/backup-codes', { password, code }),
+    /** Another phone: a new key to scan, while the old one keeps working until it is confirmed. */
+    moveTwoFactor: (password: string, code: string) =>
+      api.post<TwoFactorSetup>('/profile/two-factor/move', { password, code }),
+    turnOffTwoFactor: (password: string, code: string) =>
+      api.post<CurrentUser>('/profile/two-factor/disable', { password, code }),
     /** The files of detail rows this person asked for. */
     listMyRowRequests: () => api.get<RowRequestDto[]>('/row-requests'),
     cancelRowRequest: (id: string) => api.post<RowRequestDto>(`/row-requests/${id}/cancel`),
@@ -168,12 +196,15 @@ export function createDataSource(api: ApiClient) {
     issueResetLink: (userId: string, input: ResetLinkIssueInput) =>
       api.post<IssuedResetLink>(`/admin/users/${userId}/reset-link`, input),
     revokeResetLink: (userId: string) => api.delete<void>(`/admin/users/${userId}/reset-link`),
+    resetUserTwoFactor: (userId: string) =>
+      api.post<void>(`/admin/users/${userId}/two-factor/reset`),
 
     getSiteSettings: () => api.get<SiteSettingsDto>('/admin/settings'),
     updateSiteSettings: (input: SiteSettingsUpdate) =>
       api.put<SiteSettingsDto>('/admin/settings', input),
     listAuditLogs: (filter: Record<string, string | number | undefined>) =>
       api.get<Paginated<AuditLogEntry>>(`/admin/audit-logs${query(filter)}`),
+    getSystemHealth: () => api.get<SystemHealthDto>('/admin/system-health'),
 
     listRequests: (done: boolean) =>
       api.get<PublishRequestDto[]>(`/admin/requests${query({ status: done ? 'DONE' : '' })}`),

@@ -1,9 +1,11 @@
 import {
   chartQueryFor,
   cleanState,
+  figureQueryFor,
   findItem,
   offersWholeList,
   optionsQueryFor,
+  readFigureKey,
   rowsFiltersFor,
   slideDashboard,
   worksheetAsDashboard,
@@ -118,8 +120,10 @@ export async function answerItems(
   const rules = new Map<string, NonNullable<AskOptions['rules']>>()
   for (const key of new Set(body.items)) {
     const item = findItem(dashboard, key)
-    const bound =
-      item?.type === 'FILTER'
+    // A figure in a text is asked like a chart: the same engine, rules and masking.
+    const bound = readFigureKey(key)
+      ? figureQueryFor(dashboard, key, state)
+      : item?.type === 'FILTER'
         ? optionsQueryFor(dashboard, key, state)
         : item?.type === 'WORKSHEET'
           ? chartQueryFor(dashboard, key, state)

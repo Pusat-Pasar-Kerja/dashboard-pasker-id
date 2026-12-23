@@ -1,3 +1,4 @@
+import { figureWorksheets } from '@dashboard/shared'
 import type {
   ChartQuery,
   ContentBundle,
@@ -257,11 +258,15 @@ export async function saveDashboard(ctx: SaveContext, body: DashboardBody): Prom
     }
   }
   return save(ctx, 'DASHBOARD', body.title, async (conn, id, userId) => {
+    // The charts behind figures in texts belong to this workspace, like the charts themselves.
     await checkIds(
       conn,
       'worksheets',
       workspace.id,
-      items.flatMap((item) => (item.worksheet_id ? [item.worksheet_id] : [])),
+      [
+        ...items.flatMap((item) => (item.worksheet_id ? [item.worksheet_id] : [])),
+        ...figureWorksheets(body.pages),
+      ],
       'pages',
     )
     await checkIds(

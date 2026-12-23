@@ -56,6 +56,8 @@
   "truncated_other": "Only the first {{count}} rows are shown.",
   "unknownProvinces_one": "{{count}} name is not a known province: {{names}}.",
   "unknownProvinces_other": "{{count}} names are not known provinces: {{names}}.",
+  "unknownRegencies_one": "{{count}} name is not a known regency or city: {{names}}.",
+  "unknownRegencies_other": "{{count}} names are not known regencies or cities: {{names}}.",
   "seriesLeft_one": "{{count}} more group is only in the table.",
   "seriesLeft_other": "{{count}} more groups are only in the table.",
   "describe": "{{count}} categories. Highest {{top}} ({{topValue}}), lowest {{low}} ({{lowValue}})",
@@ -63,16 +65,27 @@
   "describeTable": "Every figure is available through View Table.",
   "tablePages": "Table Pages",
   "tablePage": "Page {{page}} of {{pages}}",
+  "sortBy": "Sort By",
+  "sortDefault": "Default Order",
+  "sortAz": "{{name}}: A to Z",
+  "sortZa": "{{name}}: Z to A",
+  "sortLarge": "{{name}}: Largest First",
+  "sortSmall": "{{name}}: Smallest First",
+  "sortOld": "{{name}}: Oldest First",
+  "sortNew": "{{name}}: Newest First",
   "broken": "The Drawing Failed",
   "brokenBody": "The figures can still be read through View Table.",
   "map": {
     "source": "Province borders: denyherianto, Indonesia GeoJSON & TopoJSON Maps (38 Provinces), CC BY 4.0, simplified.",
+    "regencyKind": "Regency and City Map",
+    "regencySource": "Regency and city borders: Badan Informasi Geospasial, June 2026, simplified. Indicative borders, not a legal reference.",
     "neighbourSource": "Neighbouring countries: Natural Earth.",
     "loading": "Loading the map…",
     "failed": "The map could not be loaded.",
     "zoom": "Map Zoom",
     "zoomIn": "Zoom In",
     "zoomOut": "Zoom Out",
-    "zoomReset": "Show All of Indonesia"
+    "zoomReset": "Show All of Indonesia",
+    "zoomHome": "Back to the Starting View"
   }
 }

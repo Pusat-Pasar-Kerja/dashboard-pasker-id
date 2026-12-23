@@ -38,6 +38,7 @@ import {
   partsOf,
   placeItems,
   removeItem,
+  sameHeight,
   startSize,
   targetsFor,
   toBundle,
@@ -207,10 +208,20 @@ function DashboardEditor({
       {
         type,
         size: startSize(type),
+        // Each language field gets its own language, whatever language the editor works in.
+        // A text keeps English empty, so English readers see the Indonesian one until it is
+        // written; only an editor working in English gets the English example as well.
         config:
           type === 'TEXT'
-            ? { text: t('editor.add.text') }
-            : { title: t('editor.add.reset'), action: 'RESET' },
+            ? {
+                text: t('editor.add.text', { lng: 'id' }),
+                ...(locale === 'en' && { text_en: t('editor.add.text', { lng: 'en' }) }),
+              }
+            : {
+                title: t('editor.add.reset', { lng: 'id' }),
+                title_en: t('editor.add.reset', { lng: 'en' }),
+                action: 'RESET',
+              },
       },
     ])
   }
@@ -296,6 +307,7 @@ function DashboardEditor({
                   return placeItems(now, page.key, moveBox(boxes, key, { ...box, h }))
                 })
               }
+              onSameHeight={(key) => change((now) => sameHeight(now, page.key, key))}
             />
           ) : (
             <DashboardPanel

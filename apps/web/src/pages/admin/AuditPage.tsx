@@ -22,6 +22,9 @@ import {
   RefreshCw,
   RotateCcw,
   Send,
+  ShieldCheck,
+  ShieldOff,
+  Smartphone,
   Trash2,
   Undo2,
   type LucideIcon,
@@ -87,6 +90,11 @@ const ICON: Record<AuditAction, LucideIcon> = {
   LOGOUT: LogOut,
   PASSWORD_CHANGE: KeyRound,
   PASSWORD_RESET: KeyRound,
+  TWO_FACTOR_ON: ShieldCheck,
+  TWO_FACTOR_OFF: ShieldOff,
+  TWO_FACTOR_RESET: RotateCcw,
+  TWO_FACTOR_BACKUP_CODES: ListChecks,
+  TWO_FACTOR_MOVE: Smartphone,
 }
 
 const longDay = (iso: string, locale: Locale) =>

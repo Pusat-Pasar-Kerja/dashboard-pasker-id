@@ -20,6 +20,7 @@ import type { DataService } from '../data/service.js'
 import { AppError } from '../lib/errors.js'
 import type { WorkspaceAccess } from '../types.js'
 import { liveBundle, showsTheSame } from './bundle.js'
+import { figureUses } from './in-use.js'
 
 /** Table and foreign key of each kind. Only these constants ever reach an SQL text. */
 export const KIND = {
@@ -151,7 +152,7 @@ export async function listContent(
       (SELECT COUNT(DISTINCT p.dashboard_id) FROM dashboard_items i
          JOIN dashboard_pages p ON p.id = i.page_id
          JOIN dashboards b ON b.id = p.dashboard_id AND b.deleted_at IS NULL
-        WHERE i.worksheet_id = t.id) AS parts`,
+        WHERE i.worksheet_id = t.id OR ${figureUses('i', 't.id')}) AS parts`,
     DASHBOARD: `t.description, NULL AS chart_type, NULL AS dataset_id, NULL AS dataset_name,
       (SELECT COUNT(*) FROM dashboard_pages p WHERE p.dashboard_id = t.id) AS parts`,
     STORY: `t.description, NULL AS chart_type, NULL AS dataset_id, NULL AS dataset_name,

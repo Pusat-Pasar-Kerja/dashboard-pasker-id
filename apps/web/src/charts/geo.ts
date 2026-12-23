@@ -1,11 +1,25 @@
-import { findProvince, type ChartStyle, type ChartType, type MapShape } from '@dashboard/shared'
+import {
+  findProvince,
+  guessMapLevel,
+  regencyFinder,
+  type ChartStyle,
+  type ChartType,
+  type MapLevel,
+  type MapShape,
+  type QueryResult,
+  type Regency,
+  type RegencyFinder,
+} from '@dashboard/shared'
+import { readRegencyFile } from './regency-file'
 
 /**
- * Borders for the province map. The provinces come with the site. A file of the neighbouring
- * countries may be put beside it; the map works without it.
+ * Borders for the maps. The provinces, and the regencies and cities, come with the site. A file
+ * of the neighbouring countries may be put beside them; the maps work without it.
  */
 export const PROVINCE_FILE = 'geo/indonesia-provinces.geojson'
 export const NEIGHBOUR_FILE = 'geo/negara-tetangga.json'
+/** The regencies and cities: loaded only when a map draws them. */
+export const REGENCY_FILE = 'geo/indonesia-kabupaten-kota.json'
 
 /** Neighbours are named apart from the provinces, so no name can ever mean both. */
 export const NEIGHBOUR_MARK = '~'
@@ -44,11 +58,44 @@ export interface MapShapes {
   bounds: Bounds
 }
 
+export interface RegencyShapes {
+  /** One collection for ECharts: the neighbours first, so the regencies lie on top. */
+  collection: GeoCollection
+  /** The regencies and cities in the file, in its order; their shapes are named by code. */
+  regencies: Regency[]
+  /** Names the neighbours are drawn under. */
+  neighbours: string[]
+  /** Around all regencies: Indonesia. */
+  bounds: Bounds
+  /** Around the regencies of each province, by the province's code. */
+  provinceBounds: ReadonlyMap<string, Bounds>
+  /** The unit a value in the data means. */
+  find: RegencyFinder
+}
+
 /** Left out = the real map: charts saved before the choice existed get it too. */
 export const mapShapeOf = (style: ChartStyle): MapShape => style.map_shape ?? 'REGIONS'
 
-export const drawsRegions = (type: ChartType, style: ChartStyle) =>
-  type === 'MAP' && mapShapeOf(style) === 'REGIONS'
+/**
+ * What a map colours: the choice in the editor, or else what the names in its data are.
+ * Without the names (a layout that has no answer yet) an open choice counts as provinces.
+ */
+export const mapLevelOf = (style: ChartStyle, names?: Iterable<string | null> | null): MapLevel =>
+  style.map_level ?? (names ? guessMapLevel(names) : 'PROVINCE')
+
+/** The names a map colours: the first column of its answer, without "Lainnya". */
+export const mapNames = (result: QueryResult): (string | null)[] =>
+  result.rows.flatMap((row) => (row.o ? [] : [row.d[0] ?? null]))
+
+/**
+ * The real borders: chosen, or for regencies and cities, which have no squares of their own.
+ * `names` are those of the answer; without them an open level counts as provinces.
+ */
+export const drawsRegions = (
+  type: ChartType,
+  style: ChartStyle,
+  names?: Iterable<string | null> | null,
+) => type === 'MAP' && (mapShapeOf(style) === 'REGIONS' || mapLevelOf(style, names) === 'REGENCY')
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -180,6 +227,26 @@ export function joinShapes(provinceFile: unknown, neighbourFile: unknown): MapSh
   }
 }
 
+export function joinRegencies(regencyFile: unknown, neighbourFile: unknown): RegencyShapes {
+  const { regencies, features } = readRegencyFile(regencyFile)
+  const neighbours = readNeighbours(neighbourFile)
+  const byProvince = new Map<string, GeoFeature[]>()
+  regencies.forEach((regency, at) => {
+    const feature = features[at] as GeoFeature
+    byProvince.set(regency.province, [...(byProvince.get(regency.province) ?? []), feature])
+  })
+  return {
+    collection: { type: 'FeatureCollection', features: [...neighbours, ...features] },
+    regencies,
+    neighbours: [...new Set(neighbours.map((feature) => feature.properties.name))],
+    bounds: boundsOf(features),
+    provinceBounds: new Map(
+      [...byProvince].map(([province, list]) => [province, boundsOf(list)] as const),
+    ),
+    find: regencyFinder(regencies),
+  }
+}
+
 /** Reads a file that comes with the site; null when it is not there. */
 export type ReadFile = (path: string) => Promise<unknown>
 
@@ -194,15 +261,22 @@ export async function readSiteFile(path: string): Promise<unknown> {
   return response.json()
 }
 
-/** Loads the borders once. A failed load is forgotten, so "Coba Lagi" can ask again. */
-export function mapLoader(read: ReadFile = readSiteFile) {
-  let loading: Promise<MapShapes> | null = null
-  let ready: MapShapes | null = null
+/**
+ * Loads a border file and the neighbours once. A failed load is forgotten, so "Coba Lagi" can
+ * ask again.
+ */
+function shapesLoader<T>(
+  file: string,
+  join: (main: unknown, neighbours: unknown) => T,
+  read: ReadFile,
+) {
+  let loading: Promise<T> | null = null
+  let ready: T | null = null
   return {
-    load(): Promise<MapShapes> {
-      loading ??= Promise.all([read(PROVINCE_FILE), read(NEIGHBOUR_FILE).catch(() => null)])
-        .then(([provinces, neighbours]) => {
-          ready = joinShapes(provinces, neighbours)
+    load(): Promise<T> {
+      loading ??= Promise.all([read(file), read(NEIGHBOUR_FILE).catch(() => null)])
+        .then(([main, neighbours]) => {
+          ready = join(main, neighbours)
           return ready
         })
         .catch((error: unknown) => {
@@ -212,19 +286,44 @@ export function mapLoader(read: ReadFile = readSiteFile) {
       return loading
     },
     /** The borders once they are loaded; null before. */
-    now: (): MapShapes | null => ready,
+    now: (): T | null => ready,
   }
 }
+
+/** Loads the borders of the provinces once. */
+export const mapLoader = (read: ReadFile = readSiteFile) =>
+  shapesLoader(PROVINCE_FILE, joinShapes, read)
+
+/** Loads the borders of the regencies and cities once, when a map first needs them. */
+export const regencyLoader = (read: ReadFile = readSiteFile) =>
+  shapesLoader(REGENCY_FILE, joinRegencies, read)
 
 const site = mapLoader()
 export const loadMapShapes = site.load
 export const mapShapesNow = site.now
 
-/** Pictures and documents wait for the borders when one of their charts draws them. */
+const regencySite = regencyLoader()
+export const loadRegencyShapes = regencySite.load
+export const regencyShapesNow = regencySite.now
+
+/**
+ * Pictures and documents wait for the borders when one of their charts draws them. Give each
+ * chart its answer: without it, a map that decides its level by its names waits for provinces.
+ */
 export async function mapsReadyFor(
-  charts: readonly { chart_type: ChartType; style: ChartStyle }[],
+  charts: readonly { chart_type: ChartType; style: ChartStyle; result?: QueryResult | null }[],
 ): Promise<void> {
-  if (!charts.some((chart) => drawsRegions(chart.chart_type, chart.style))) return
-  // Without borders the file shows the squares instead; that is no reason to fail.
-  await loadMapShapes().catch(() => undefined)
+  let provinces = false
+  let regencies = false
+  for (const chart of charts) {
+    const names = chart.result ? mapNames(chart.result) : null
+    if (!drawsRegions(chart.chart_type, chart.style, names)) continue
+    if (mapLevelOf(chart.style, names) === 'REGENCY') regencies = true
+    else provinces = true
+  }
+  // Without borders the file shows the squares or a note instead; that is no reason to fail.
+  await Promise.all([
+    provinces ? loadMapShapes().catch(() => undefined) : undefined,
+    regencies ? loadRegencyShapes().catch(() => undefined) : undefined,
+  ])
 }

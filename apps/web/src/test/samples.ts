@@ -110,6 +110,7 @@ export const account = (parts: Partial<AdminUserDto> = {}): AdminUserDto => ({
   last_seen_at: '2026-12-01T03:00:00.000Z',
   workspaces: [{ workspace_code: 'PASAR-KERJA', role_code: 'EDITOR' }],
   reset_link: null,
+  two_factor: null,
   ...parts,
 })
 

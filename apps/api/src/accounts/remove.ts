@@ -20,7 +20,9 @@ export async function accountHistory(db: Db, userId: string): Promise<AccountHis
               + (SELECT COUNT(*) FROM file_objects WHERE uploaded_by = ?)
               + (SELECT COUNT(*) FROM query_runs WHERE user_id = ?)
               + (SELECT COUNT(*) FROM audit_logs WHERE actor_id = ?
-                  AND action_code NOT IN ('LOGIN', 'LOGOUT', 'PASSWORD_CHANGE', 'PASSWORD_RESET'))
+                  AND action_code NOT IN ('LOGIN', 'LOGOUT', 'PASSWORD_CHANGE', 'PASSWORD_RESET',
+                                          'TWO_FACTOR_ON', 'TWO_FACTOR_OFF',
+                                          'TWO_FACTOR_BACKUP_CODES', 'TWO_FACTOR_MOVE'))
               AS other`,
     Array.from({ length: 14 }, () => userId),
   )
@@ -71,6 +73,9 @@ export async function removeAccount(
     await revokeUserSessions(conn, userId)
     for (const table of [
       'password_reset_links',
+      // An account that can never sign in again keeps no keys or codes either.
+      'user_backup_codes',
+      'user_two_factor',
       'user_system_roles',
       'workspace_members',
       'content_permissions',

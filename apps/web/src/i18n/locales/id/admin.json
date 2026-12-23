@@ -310,6 +310,81 @@
     "offBody_one": "Galeri, {{count}} tayangan, dan semua tampilannya di website lain berhenti menampilkan isi sampai dinyalakan lagi.",
     "offBody_other": "Galeri, {{count}} tayangan, dan semua tampilannya di website lain berhenti menampilkan isi sampai dinyalakan lagi."
   },
+  "health": {
+    "subtitle": "Pemeriksaan singkat server dan data. Halaman ini hanya membaca dan tidak mengubah apa pun.",
+    "check": "Periksa Lagi",
+    "checkedAt": "Diperiksa {{time}}",
+    "results": "Hasil Pemeriksaan",
+    "state": {
+      "OK": "OK",
+      "PERLU": "PERLU"
+    },
+    "allOk": "Kelima hal dalam keadaan baik.",
+    "needs_one": "{{count}} dari 5 hal perlu dilihat: {{names}}.",
+    "needs_other": "{{count}} dari 5 hal perlu dilihat: {{names}}.",
+    "command": "Perintahnya di server:",
+    "version": {
+      "title": "Versi yang Berjalan",
+      "note": "Versi aplikasi yang sedang berjalan di server.",
+      "rule": "PERLU bila nomor versinya tidak terbaca.",
+      "unknown": "Tidak Terbaca",
+      "problem": {
+        "UNKNOWN": "Nomor versinya tidak terbaca. Minta tim server memeriksa pemasangannya."
+      }
+    },
+    "backup": {
+      "title": "Backup Terakhir",
+      "rule": "PERLU bila belum ada, atau yang terakhir sudah 2 hari atau lebih.",
+      "value": {
+        "NOT_SET": "Belum Diatur",
+        "MISSING": "Folder Tidak Ada",
+        "UNREADABLE": "Tidak Terbaca",
+        "NONE": "Belum Ada"
+      },
+      "problem": {
+        "NOT_SET": "Aplikasi belum tahu letak folder backup. Minta tim server menjalankan ulang aplikasinya.",
+        "MISSING": "Folder backup belum ada. Minta tim server membuat backup pertama.",
+        "UNREADABLE": "Aplikasi tidak bisa membaca folder backup. Minta tim server memeriksa pemilik dan izin folder itu.",
+        "NONE": "Belum ada backup yang selesai. Minta tim server membuat backup sekarang.",
+        "OLD": "Backup harian tampaknya berhenti. Minta tim server memeriksa log backup, lalu membuat backup sekarang."
+      }
+    },
+    "disk": {
+      "title": "Ruang Disk Kosong",
+      "of": "Dari {{total}} di disk tempat data disimpan.",
+      "rule": "PERLU bila kurang dari 5 GB.",
+      "unknown": "Tidak Terbaca",
+      "problem": {
+        "UNREADABLE": "Ruang disk tidak terbaca. Minta tim server memeriksa folder data di pengaturan server.",
+        "LOW": "Backup dan pembaruan data bisa berhenti bila disk penuh. Minta tim server melonggarkan ruang, misalnya dengan memindahkan backup lama ke tempat lain."
+      }
+    },
+    "database": {
+      "title": "Ukuran Database",
+      "note": "Data dan indeks database aplikasi ini saja.",
+      "rule": "PERLU bila ukurannya tidak terbaca.",
+      "unknown": "Tidak Terbaca",
+      "problem": {
+        "UNREADABLE": "Ukurannya tidak terbaca. Minta tim server memeriksa log aplikasi."
+      }
+    },
+    "datasets": {
+      "title": "Pembaruan Data",
+      "intro": "Yang perlu dilihat tampil paling atas. Data berjadwal disebut terlambat bila belum berhasil diperbarui selama jadwalnya ditambah setengah jadwal, paling sedikit 1 jam dan paling lama 1 hari.",
+      "caption": "Pembaruan setiap data di ruang kerja yang aktif.",
+      "workspace": "Ruang Kerja",
+      "lastSuccess": "Berhasil Terakhir",
+      "schedule": "Jadwal",
+      "lastResult": "Hasil Terakhir",
+      "never": "Belum Pernah",
+      "problem": {
+        "HELD": "Data baru ditahan dan menunggu keputusan. Buka datanya, lalu pakai atau buang data itu.",
+        "LATE": "Belum diperbarui sesuai jadwal. Buka datanya, lalu tekan $t(data.update.refresh). Bila terulang, minta tim server memeriksa log aplikasi."
+      },
+      "emptyTitle": "Belum Ada Data",
+      "empty": "Data di ruang kerja yang aktif akan tampil di sini."
+    }
+  },
   "audit": {
     "subtitle": "Siapa melakukan apa dan kapan. Waktunya memakai WIB.",
     "person": "Orang",
@@ -322,6 +397,7 @@
     "more_other": "Tampilkan {{count}} rincian lain",
     "visitor": "Pengunjung",
     "accountOwner": "Pemilik Akun",
+    "serverTeam": "Tim Server",
     "someone": "seseorang",
     "unknownThing": "sesuatu",
     "pair": "{{left}} dan {{right}}",
@@ -332,6 +408,10 @@
       "SET": "Disimpan",
       "REPLACED": "Diganti",
       "CLEARED": "Dihapus"
+    },
+    "secondStep": {
+      "APP_CODE": "Kode dari Aplikasi",
+      "BACKUP_CODE": "Kode Cadangan"
     },
     "action": {
       "label": "Tindakan",
@@ -366,7 +446,12 @@
       "LOGIN": "Masuk",
       "LOGOUT": "Keluar",
       "PASSWORD_CHANGE": "Mengganti Kata Sandi",
-      "PASSWORD_RESET": "Mengatur Ulang Kata Sandi"
+      "PASSWORD_RESET": "Mengatur Ulang Kata Sandi",
+      "TWO_FACTOR_ON": "Memasang Verifikasi Dua Langkah",
+      "TWO_FACTOR_OFF": "Mematikan Verifikasi Dua Langkah",
+      "TWO_FACTOR_RESET": "Mengatur Ulang Verifikasi Dua Langkah",
+      "TWO_FACTOR_BACKUP_CODES": "Membuat Kode Cadangan Baru",
+      "TWO_FACTOR_MOVE": "Mengganti Ponsel Verifikasi"
     },
     "entity": {
       "label": "Jenis",
@@ -456,10 +541,17 @@
       "REVOKE_RULE": "menghapus batas baris di {{thing}}.",
       "STATUS_CHANGE": "mengubah status {{thing}}.",
       "LOGIN": "masuk.",
+      "LOGIN_APP_CODE": "masuk dengan kata sandi dan kode dari aplikasi.",
+      "LOGIN_BACKUP_CODE": "masuk dengan kata sandi dan kode cadangan.",
       "LOGOUT": "keluar.",
       "LOGOUT_OTHERS": "keluar dari semua perangkat lain.",
       "PASSWORD_CHANGE": "mengganti kata sandinya.",
       "PASSWORD_RESET": "membuat kata sandi baru untuk {{thing}} lewat tautan reset kata sandi.",
+      "TWO_FACTOR_ON": "memasang verifikasi dua langkah.",
+      "TWO_FACTOR_OFF": "mematikan verifikasi dua langkah.",
+      "TWO_FACTOR_RESET": "mengatur ulang verifikasi dua langkah {{thing}}, sehingga semua kode cadangannya tidak berlaku lagi.",
+      "TWO_FACTOR_BACKUP_CODES": "membuat kode cadangan baru; kode lama tidak berlaku lagi.",
+      "TWO_FACTOR_MOVE": "memindahkan verifikasi dua langkah ke ponsel baru.",
       "OWN_PROFILE": "mengubah profilnya.",
       "ARCHIVE": "mengarsipkan {{thing}}.",
       "UNARCHIVE": "mengaktifkan lagi {{thing}}.",
@@ -528,6 +620,7 @@
       "sites": "Website yang Boleh Memasang",
       "color": "Tema",
       "remembered": "Tetap Masuk di Perangkat Ini",
+      "secondStep": "Diperiksa dengan",
       "level": "Tingkat Izin",
       "realIdentity": "NIK dan Nama Asli",
       "requester": "Pengaju",

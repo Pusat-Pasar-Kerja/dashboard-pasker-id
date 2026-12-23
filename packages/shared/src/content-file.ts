@@ -234,6 +234,11 @@ export function mapItemConfigIds<T>(config: T, ids: ContentIds): T {
     // ROWS (table of detail rows): the dataset and the columns it shows.
     dataset: (dataset) => named(dataset, ids.dataset),
     columns: (columns) => each(columns, (inner) => column(inner, rows, ids)),
+    // TEXT: the charts its figures come from.
+    figures: (figures) =>
+      each(figures, (figure) =>
+        edit(figure, { worksheet_id: (value) => named(value, ids.worksheet) }),
+      ),
   }) as T
 }
 

@@ -135,6 +135,8 @@ export interface MenuAction {
   onSelect: () => void
   danger?: boolean
   disabled?: boolean
+  /** Why it cannot be chosen, under it; written at full strength, unlike the dimmed action. */
+  note?: string
   /** A thin line above, to group actions. */
   separated?: boolean
 }
@@ -155,6 +157,7 @@ export function ActionMenu({
   className?: string
   rootClass?: string
 }) {
+  const noteId = useId()
   return (
     <Popover
       label={label}
@@ -176,24 +179,37 @@ export function ActionMenu({
             items[(at + step + items.length) % items.length]?.focus()
           }}
         >
-          {actions.map(({ label: text, icon: Icon, onSelect, danger, disabled, separated }) => (
-            <li key={text} className={separated ? 'mt-1 border-t border-line pt-1' : ''}>
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => {
-                  close()
-                  onSelect()
-                }}
-                className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm disabled:opacity-45 ${
-                  danger ? 'text-danger hover:bg-danger-soft' : 'text-ink hover:bg-brand-50'
-                }`}
-              >
-                {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
-                <span className="min-w-0 break-words">{text}</span>
-              </button>
-            </li>
-          ))}
+          {actions.map(
+            ({ label: text, icon: Icon, onSelect, danger, disabled, note, separated }, index) => (
+              <li key={text} className={separated ? 'mt-1 border-t border-line pt-1' : ''}>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-describedby={note ? `${noteId}-${index}` : undefined}
+                  onClick={() => {
+                    close()
+                    onSelect()
+                  }}
+                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm disabled:opacity-45 ${
+                    danger ? 'text-danger hover:bg-danger-soft' : 'text-ink hover:bg-brand-50'
+                  }`}
+                >
+                  {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
+                  <span className="min-w-0 break-words">{text}</span>
+                </button>
+                {note && (
+                  <p
+                    id={`${noteId}-${index}`}
+                    className={`-mt-1.5 pr-3 pb-2 text-xs break-words text-ink-muted ${
+                      Icon ? 'pl-[2.375rem]' : 'pl-3'
+                    }`}
+                  >
+                    {note}
+                  </p>
+                )}
+              </li>
+            ),
+          )}
         </ul>
       )}
     </Popover>

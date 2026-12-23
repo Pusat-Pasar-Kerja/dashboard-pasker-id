@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
   ListOrdered,
   Maximize2,
+  Presentation,
   Table2,
   TriangleAlert,
 } from 'lucide-react'
@@ -24,7 +25,7 @@ import { inLocale, useLocale } from '../i18n/use-locale'
 import { apiErrorText } from '../lib/api-errors'
 import { useBoard, useChartAnswer } from './board-context'
 import { cardFrame, useCardTint } from './card-look'
-import { NeedsContext } from './measure'
+import { CanvasSizeContext, NeedsContext } from './measure'
 import { Overlay } from './Overlay'
 import { SeeAll } from './SeeAll'
 import { rowsKey } from './place'
@@ -53,6 +54,7 @@ export function ChartItem({ item }: { item: CanvasItem }) {
   )
   // What the card puts around a figure (its title, its edges) comes on top of the figure's own.
   const tell = useContext(NeedsContext)
+  const phone = useContext(CanvasSizeContext) === 'sm'
   const card = useRef<HTMLElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const onNeed = useCallback(
@@ -99,24 +101,35 @@ export function ChartItem({ item }: { item: CanvasItem }) {
     !((result.stamp.people?.min ?? 0) > 0),
   )
 
-  const save = (how: 'png' | 'csv' | 'xlsx') => {
+  const save = (how: 'png' | 'csv' | 'xlsx' | 'pptx') => {
     if (!result) return
-    void import('./save-chart')
-      .then(({ saveChart }) =>
-        saveChart({
-          how,
-          title,
-          subtitle,
-          worksheet,
-          result,
-          board,
-          locale,
-          words,
-          t,
-        }),
-      )
-      .then(() => board.onDownload?.())
-      .catch(() => show(t('board.download.failed'), 'error'))
+    // The slides' library is large, so it is fetched only when someone asks for a slide.
+    const job =
+      how === 'pptx'
+        ? import('./save-slides').then(({ saveChartSlides }) =>
+            saveChartSlides({
+              item,
+              chart: { title, subtitle, worksheet, result },
+              board,
+              locale,
+              words,
+              t,
+            }),
+          )
+        : import('./save-chart').then(({ saveChart }) =>
+            saveChart({
+              how,
+              title,
+              subtitle,
+              worksheet,
+              result,
+              board,
+              locale,
+              words,
+              t,
+            }),
+          )
+    void job.then(() => board.onDownload?.()).catch(() => show(t('board.download.failed'), 'error'))
   }
   const actions: MenuAction[] = [
     ...(isKpi || isTable
@@ -148,6 +161,12 @@ export function ChartItem({ item }: { item: CanvasItem }) {
             label: t('board.card.saveXlsx'),
             icon: FileSpreadsheet,
             onSelect: () => save('xlsx'),
+            disabled: !result,
+          },
+          {
+            label: t('board.card.savePptx'),
+            icon: Presentation,
+            onSelect: () => save('pptx'),
             disabled: !result,
           },
         ]
@@ -195,6 +214,7 @@ export function ChartItem({ item }: { item: CanvasItem }) {
         busy={answer.isPlaceholderData}
         onNeed={inCard ? onNeed : undefined}
         onRows={inCard ? onRows : undefined}
+        natural={inCard && phone}
       />
     ) : (
       <ChartSkeleton />

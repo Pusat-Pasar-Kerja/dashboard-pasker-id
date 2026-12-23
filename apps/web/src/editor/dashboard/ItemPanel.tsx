@@ -1,5 +1,5 @@
 import { CANVAS, type CanvasItem, type DashboardBundle, type ItemConfig } from '@dashboard/shared'
-import { ArrowLeft, Copy, ExternalLink, Trash2 } from 'lucide-react'
+import { ArrowLeft, Copy, ExternalLink, StretchHorizontal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/Button'
@@ -20,6 +20,7 @@ import {
   copyItem,
   partsOf,
   removeItem,
+  rowOf,
   withParts,
   type DashboardDraft,
   type Parts,
@@ -42,6 +43,7 @@ export function ItemPanel({
   onSelect,
   onPlaceWidth,
   onPlaceHeight,
+  onSameHeight,
 }: {
   bundle: DashboardBundle
   item: CanvasItem
@@ -53,9 +55,15 @@ export function ItemPanel({
   onSelect: (key: string | null) => void
   onPlaceWidth: (key: string, w: number) => void
   onPlaceHeight: (key: string, h: number) => void
+  onSameHeight: (key: string) => void
 }) {
   const { t } = useTranslation()
   const { key } = item.config
+  // "Samakan Tinggi" reaches what starts at the same height on a laptop.
+  const row = rowOf(bundle.pages.find((page) => page.key === pageKey)?.items ?? [], key)
+  const tallest = Math.max(0, ...row.map((thing) => thing.layout.lg.h))
+  const others = row.length - 1
+  const even = row.every((thing) => thing.layout.lg.h === tallest)
   const set: SetConfig = (change, step) =>
     onDraft((now) => changeConfig(now, key, change), step && `${key}-${step}`)
   return (
@@ -95,7 +103,9 @@ export function ItemPanel({
           set={set}
         />
       )}
-      {item.type === 'TEXT' && <TextPanel key={key} item={item} set={set} />}
+      {item.type === 'TEXT' && (
+        <TextPanel key={key} bundle={bundle} item={item} set={set} onParts={onParts} />
+      )}
       {item.type === 'IMAGE' && <ImageSettings item={item} set={set} onDraft={onDraft} />}
       {item.type === 'BUTTON' && <ButtonSettings bundle={bundle} item={item} set={set} />}
       {item.type === 'ROWS' && (
@@ -132,6 +142,27 @@ export function ItemPanel({
           raise={t('editor.item.raise')}
           onValue={(h) => onPlaceHeight(key, h)}
         />
+        <div className="space-y-1">
+          <Button
+            variant="secondary"
+            icon={StretchHorizontal}
+            disabled={others === 0 || even}
+            aria-describedby={`${key}-same-height`}
+            onClick={() => onSameHeight(key)}
+          >
+            {t('editor.item.sameHeight')}
+          </Button>
+          <p id={`${key}-same-height`} aria-live="polite" className="text-xs text-ink-muted">
+            {others === 0
+              ? t('editor.item.sameHeightAlone')
+              : even
+                ? t('editor.item.sameHeightDone')
+                : t('editor.item.sameHeightHint', {
+                    count: others,
+                    rows: t('editor.item.rows', { count: tallest }),
+                  })}
+          </p>
+        </div>
         <p className="text-xs text-ink-muted">
           {t('editor.item.placeHint', { columns: CANVAS.lg.columns })}
         </p>

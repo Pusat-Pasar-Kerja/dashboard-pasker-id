@@ -3,14 +3,22 @@ import {
   loginSchema,
   profileUpdateSchema,
   type CurrentUser,
+  type LoginAnswer,
   type SessionDeviceDto,
   type WorkspaceRole,
 } from '@dashboard/shared'
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import type { Pool } from 'mysql2/promise'
 import { loginSucceeded, startLoginAttempt } from '../auth/login-attempts.js'
-import { requireAuth } from '../auth/middleware.js'
+import { requireAuth, requireSession } from '../auth/middleware.js'
 import { dummyPasswordHash, hashPassword, verifyPassword } from '../auth/passwords.js'
+import {
+  isTwoFactorOn,
+  openChallenge,
+  serverKeys,
+  twoFactorStatus,
+  type SecondStep,
+} from '../auth/two-factor.js'
 import {
   clearSessionCookies,
   clientIp,
@@ -27,7 +35,11 @@ import { parseBody } from '../lib/validation.js'
 import type { SettingsService } from '../settings/service.js'
 import type { AppEnv } from '../types.js'
 
-export async function currentUserDto(db: Db, userId: string): Promise<CurrentUser> {
+export async function currentUserDto(
+  db: Db,
+  userId: string,
+  config: AppConfig,
+): Promise<CurrentUser> {
   const user = await selectOne<{
     id: string
     display_name: string
@@ -70,10 +82,50 @@ export async function currentUserDto(db: Db, userId: string): Promise<CurrentUse
     is_admin: systemRole !== null,
     is_super_admin: systemRole === 'SUPER_ADMIN',
     workspaces: workspaces.map((row) => ({ ...row, id: String(row.id) })),
+    two_factor: await twoFactorStatus(db, config, String(user.id), {
+      isAdmin: systemRole !== null,
+      isEditor: workspaces.some((row) => row.role_code === 'EDITOR'),
+    }),
   }
 }
 
 const INVALID_LOGIN = 'Invalid email or password.'
+
+interface SignInContext {
+  pool: Pool
+  c: Context<AppEnv>
+  config: AppConfig
+  settings: SettingsService
+}
+
+/**
+ * The sign-in is complete (password, and the code where verification is on): a session, and
+ * a line in the activity log that says how the second step was done.
+ */
+export async function signIn(
+  { pool, c, config, settings }: SignInContext,
+  userId: string,
+  options: { remember: boolean; secondStep?: SecondStep },
+): Promise<CurrentUser> {
+  const sessionConfig = await settings.sessionConfig(config)
+  await withTransaction(pool, async (conn) => {
+    const session = await createSession(conn, c, sessionConfig, userId, {
+      remember: options.remember,
+    })
+    await writeAudit(conn, c, {
+      workspaceId: null,
+      actorId: userId,
+      entityType: 'user',
+      entityId: userId,
+      action: 'LOGIN',
+      newValues: {
+        remember_device: session.remembered,
+        ...(options.secondStep ? { second_step: options.secondStep } : {}),
+      },
+    })
+  })
+  return currentUserDto(pool, userId, config)
+}
 
 export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsService) {
   const routes = new Hono<AppEnv>()
@@ -101,21 +153,19 @@ export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsServ
     await loginSucceeded(pool, attempt)
 
     const userId = String(user.id)
-    const sessionConfig = await settings.sessionConfig(config)
-    await withTransaction(pool, async (conn) => {
-      const session = await createSession(conn, c, sessionConfig, userId, {
-        remember: input.remember,
-      })
-      await writeAudit(conn, c, {
-        workspaceId: null,
-        actorId: userId,
-        entityType: 'user',
-        entityId: userId,
-        action: 'LOGIN',
-        newValues: { remember_device: session.remembered },
-      })
-    })
-    return c.json({ user: await currentUserDto(pool, userId) })
+    if (await isTwoFactorOn(pool, userId)) {
+      // No session yet: the code comes first. Without the server key no code can be checked,
+      // and the account stays shut rather than open with the password alone.
+      serverKeys(config)
+      const answer: LoginAnswer = {
+        two_factor: await openChallenge(pool, userId, input.remember),
+      }
+      return c.json(answer)
+    }
+    const answer: LoginAnswer = {
+      user: await signIn({ pool, c, config, settings }, userId, { remember: input.remember }),
+    }
+    return c.json(answer)
   })
 
   routes.post('/auth/logout', async (c) => {
@@ -136,9 +186,11 @@ export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsServ
   })
 
   routes.get('/auth/me', async (c) => {
-    const auth = requireAuth(c)
+    // Also for an administrator who still has to set up two-step verification: the page
+    // learns from here that the set-up comes first.
+    const auth = requireSession(c)
     c.header('Cache-Control', 'no-store')
-    return c.json(await currentUserDto(pool, auth.userId))
+    return c.json(await currentUserDto(pool, auth.userId, config))
   })
 
   routes.patch('/profile', async (c) => {
@@ -160,7 +212,7 @@ export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsServ
         newValues: input,
       })
     })
-    return c.json(await currentUserDto(pool, auth.userId))
+    return c.json(await currentUserDto(pool, auth.userId, config))
   })
 
   // "Perangkat yang sedang masuk": own sessions only, never the token or its hash.

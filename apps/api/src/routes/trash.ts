@@ -2,6 +2,7 @@ import { isOneOf } from '@dashboard/shared'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { requireAdmin } from '../auth/middleware.js'
+import { figureUses } from '../content/in-use.js'
 import { listTrash, purge, PURGE_ORDER, type TrashKind } from '../content/trash.js'
 import { KIND } from '../content/repository.js'
 import { execute, selectOne, withTransaction } from '../db/tx.js'
@@ -84,7 +85,9 @@ export function trashRoutes(services: Services) {
       kind === 'DASHBOARD'
         ? `SELECT GROUP_CONCAT(DISTINCT w.title SEPARATOR ', ') AS names
              FROM dashboard_pages p JOIN dashboard_items i ON i.page_id = p.id
-             JOIN worksheets w ON w.id = i.worksheet_id AND w.deleted_at IS NOT NULL
+             JOIN worksheets w
+               ON (w.id = i.worksheet_id OR ${figureUses('i', 'w.id')})
+              AND w.deleted_at IS NOT NULL
             WHERE p.dashboard_id = ?`
         : `SELECT GROUP_CONCAT(DISTINCT COALESCE(w.title, d.title) SEPARATOR ', ') AS names
              FROM story_slides s

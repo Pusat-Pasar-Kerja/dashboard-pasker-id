@@ -1,4 +1,4 @@
-import { isAbsolute, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { KEY_BYTES } from '../data/connection-password.js'
@@ -28,6 +28,10 @@ const EnvSchema = z.object({
   SESSION_REMEMBER_DAYS: z.coerce.number().int().min(0).max(90).default(30),
   /** Uploads and data snapshots, outside any web root. */
   STORAGE_DIR: z.string().min(1).optional(),
+  /** Where `ops/dashboard.sh backup` writes; the health page only reads it. Empty = not set. */
+  BACKUP_DIR: z.string().trim().optional(),
+  /** The settings file the server starts with (see load-env.ts); backups sit beside its folder. */
+  DASHBOARD_ENV_FILE: z.string().trim().optional(),
   /** Public address of the website, base path included (link previews, short links). */
   SITE_URL: z
     .url()
@@ -78,11 +82,18 @@ export interface AppConfig {
   /** Days a "remember this device" session lasts; 0 = the option is hidden. */
   rememberDays: number
   storageDir: string
+  /** The folder of the server's backups, or null when this machine has none set. */
+  backupDir: string | null
   siteUrl: string
   proxyHops: number
   webDist: string
   dataCacheBytes: number
   jobsEnabled: boolean
+  /**
+   * Administrators work only after they set up two-step verification. Always on; only tests
+   * that are not about it switch it off.
+   */
+  requireAdminTwoFactor: boolean
   /** Passwords of source databases, by the name a connection refers to. Never sent out. */
   sourceSecret(name: string): string | null
   /** The key for typed connection passwords, or null when the server has none yet. */
@@ -101,6 +112,17 @@ function isInside(child: string, parent: string) {
 }
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost'])
+
+/**
+ * BACKUP_DIR, or else `backups` in the data folder that holds the settings file
+ * (<data folder>/config/api.env). The script of an older release starts the API without
+ * BACKUP_DIR during the first update, and the page still finds the backups then.
+ */
+function backupDirOf(backupDir?: string, envFile?: string): string | null {
+  if (backupDir) return resolve(backupDir)
+  if (envFile) return resolve(dirname(resolve(envFile)), '..', 'backups')
+  return null
+}
 
 /**
  * Parse and validate process environment. Fails fast with a readable message
@@ -180,11 +202,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     sessionIdleMinutes: values.SESSION_IDLE_MINUTES,
     rememberDays: values.SESSION_REMEMBER_DAYS,
     storageDir,
+    backupDir: backupDirOf(values.BACKUP_DIR, values.DASHBOARD_ENV_FILE),
     siteUrl: values.SITE_URL,
     proxyHops: values.PROXY_HOPS,
     webDist: resolve(values.WEB_DIST ?? resolve(REPO_ROOT, 'apps/web/dist')),
     dataCacheBytes: values.DATA_CACHE_MB * 1024 * 1024,
     jobsEnabled: values.JOBS_ENABLED ?? values.NODE_ENV !== 'test',
+    // Not a setting: no server can let its administrators work without it.
+    requireAdminTwoFactor: true,
     // Only names that start with SOURCE_: a connection can never point at DB_PASSWORD.
     sourceSecret: (name) =>
       /^SOURCE_[A-Z0-9_]{2,50}$/.test(name) && env[name] ? (env[name] as string) : null,

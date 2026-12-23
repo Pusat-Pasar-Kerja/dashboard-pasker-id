@@ -22,11 +22,14 @@ import { Segments } from './controls'
 export function ContentPicker({
   kinds,
   several = true,
+  lead,
   onClose,
   onPick,
 }: {
   kinds: readonly [ContentKind, ...ContentKind[]]
   several?: boolean
+  /** What the choice is for, when it is not a replacement or an addition. */
+  lead?: string
   onClose: () => void
   onPick: (picked: { id: string; bundle: ContentBundle }[]) => void
 }) {
@@ -57,7 +60,7 @@ export function ContentPicker({
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">{t('editor.pickChart.title')}</h2>
           <p className="text-sm text-ink-muted">
-            {several ? t('editor.pickChart.lead') : t('editor.pickChart.leadOne')}
+            {lead ?? (several ? t('editor.pickChart.lead') : t('editor.pickChart.leadOne'))}
           </p>
         </div>
         <CloseButton onClick={onClose} first={false} />

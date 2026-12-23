@@ -1,5 +1,7 @@
 import {
   chartQueryFor,
+  figureKey,
+  figureQueryFor,
   optionsQueryFor,
   type BoundQuery,
   type CanvasPage,
@@ -69,6 +71,14 @@ function useAnswer(key: string, bound: BoundQuery | null) {
 export function useChartAnswer(key: string) {
   const { bundle, state } = useBoard()
   const bound = useMemo(() => chartQueryFor(bundle, key, state), [bundle, key, state])
+  return { bound, answer: useAnswer(key, bound) }
+}
+
+/** The question of one figure in a text under the present choices, and its answer. */
+export function useFigureAnswer(textKey: string, id: number) {
+  const { bundle, state } = useBoard()
+  const key = figureKey(textKey, id)
+  const bound = useMemo(() => figureQueryFor(bundle, key, state), [bundle, key, state])
   return { bound, answer: useAnswer(key, bound) }
 }
 

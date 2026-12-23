@@ -71,9 +71,15 @@ export default defineConfig(({ mode }) => {
         output: {
           // Long-lived vendor chunks cache across app releases.
           manualChunks(id) {
+            // Vite's helper for parts that load later would otherwise move into the first
+            // library chunk that loads something later itself (the slides' library), and
+            // every page would then fetch that chunk.
+            if (id.includes('vite/preload-helper')) return 'vendor'
             if (!id.includes('node_modules')) return undefined
             if (/[\\/](echarts|zrender)[\\/]/.test(id)) return 'vendor-charts'
             if (/[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(id)) return 'vendor-react'
+            // The slides' library loads only when someone downloads slides, so it stays apart.
+            if (/[\\/](pptxgenjs|jszip)[\\/]/.test(id)) return 'vendor-slides'
             return 'vendor'
           },
         },

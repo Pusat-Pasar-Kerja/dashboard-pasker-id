@@ -33,7 +33,9 @@ import { publicRoutes } from './routes/public.js'
 import { rowRequestRoutes } from './routes/row-requests.js'
 import { recoveryAdminRoutes, recoveryPublicRoutes } from './routes/recovery.js'
 import { sqlLabRoutes } from './routes/sql-lab.js'
+import { systemHealthRoutes } from './routes/system-health.js'
 import { trashRoutes } from './routes/trash.js'
+import { twoFactorAdminRoutes, twoFactorRoutes } from './routes/two-factor.js'
 import { listWorkspaces, memberRoutes, workspaceAdminRoutes } from './routes/workspaces.js'
 import type { Services } from './services.js'
 import type { AppEnv } from './types.js'
@@ -107,6 +109,7 @@ export function createApp({
 
     api.get('/settings/public', async (c) => c.json(publicSettings(await settings.get())))
     api.route('/', authRoutes(pool, config, settings))
+    api.route('/', twoFactorRoutes(pool, config, settings))
     api.route('/', recoveryPublicRoutes(pool))
     api.route('/public', publicRoutes(services, shares))
 
@@ -126,7 +129,9 @@ export function createApp({
     api.route('/', rowRequestRoutes(services))
     api.route('/admin', adminRoutes(services, shares))
     api.route('/admin', recoveryAdminRoutes(pool, settings))
+    api.route('/admin', twoFactorAdminRoutes(pool))
     api.route('/admin/workspaces', workspaceAdminRoutes(services, shares))
+    api.route('/admin/system-health', systemHealthRoutes(services, version))
 
     app.route('/page', pageRoutes(services, shares))
   } else {

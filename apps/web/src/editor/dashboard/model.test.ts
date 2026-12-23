@@ -15,6 +15,8 @@ import {
   placeItems,
   removeItem,
   removePage,
+  rowOf,
+  sameHeight,
   startSize,
   targetsFor,
   toDashboardInput,
@@ -191,6 +193,85 @@ describe('putting a dashboard together', () => {
     const named = changeConfig(start(), 'grafik-1', { title: 'Judul', click: false })
     const back = changeConfig(named, 'grafik-1', { title: '', click: undefined })
     expect(itemOf(back, 'grafik-1')?.config).toEqual({ key: 'grafik-1' })
+  })
+})
+
+describe('Samakan Tinggi', () => {
+  // Three cards side by side at different heights, a chart below them, a filter beside it.
+  const laid = (): DashboardDraft => {
+    const draft = start()
+    const first = draft.pages[0]
+    if (!first) throw new Error('empty')
+    const at: Record<string, { x: number; y: number; w: number; h: number }> = {
+      'grafik-1': { x: 0, y: 0, w: 4, h: 4 },
+      'grafik-2': { x: 4, y: 0, w: 4, h: 7 },
+      'saringan-1': { x: 8, y: 0, w: 4, h: 2 },
+    }
+    const below = {
+      ...first.items[0]!,
+      config: { key: 'grafik-3' },
+      layout: { lg: { x: 0, y: 7, w: 12, h: 6 } },
+    }
+    return {
+      ...draft,
+      pages: [
+        {
+          ...first,
+          items: [
+            ...first.items.map((item) => ({ ...item, layout: { lg: at[item.config.key]! } })),
+            below,
+          ],
+        },
+      ],
+    }
+  }
+  const boxes = (draft: DashboardDraft) =>
+    Object.fromEntries(
+      (draft.pages[0]?.items ?? []).map((item) => [item.config.key, item.layout.lg]),
+    )
+
+  it('finds the row of a thing: what starts at the same height', () => {
+    const items = laid().pages[0]?.items ?? []
+    expect(
+      rowOf(items, 'grafik-1')
+        .map((item) => item.config.key)
+        .sort(),
+    ).toEqual(['grafik-1', 'grafik-2', 'saringan-1'])
+    expect(rowOf(items, 'grafik-3').map((item) => item.config.key)).toEqual(['grafik-3'])
+    expect(rowOf(items, 'tidak-ada')).toEqual([])
+  })
+
+  it('makes the row as tall as its tallest, and moves what is below down', () => {
+    const next = boxes(sameHeight(laid(), 'halaman-1', 'saringan-1'))
+    expect(next['grafik-1']).toEqual({ x: 0, y: 0, w: 4, h: 7 })
+    expect(next['grafik-2']).toEqual({ x: 4, y: 0, w: 4, h: 7 })
+    expect(next['saringan-1']).toEqual({ x: 8, y: 0, w: 4, h: 7 })
+    expect(next['grafik-3']).toEqual({ x: 0, y: 7, w: 12, h: 6 })
+    // Nothing overlaps afterwards.
+    const all = Object.values(next)
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)))
+  })
+
+  it('pushes the next row down when the tallest reaches into it', () => {
+    const draft = laid()
+    const tall = placeItems(
+      draft,
+      'halaman-1',
+      new Map(
+        (draft.pages[0]?.items ?? []).map((item) => [
+          item.config.key,
+          item.config.key === 'grafik-2' ? { x: 4, y: 0, w: 4, h: 10 } : item.layout.lg,
+        ]),
+      ),
+    )
+    const next = boxes(sameHeight(tall, 'halaman-1', 'grafik-1'))
+    expect(next['grafik-1']?.h).toBe(10)
+    expect(next['grafik-3']?.y).toBe(10)
+  })
+
+  it('leaves a thing alone that has nothing beside it', () => {
+    const draft = laid()
+    expect(sameHeight(draft, 'halaman-1', 'grafik-3')).toBe(draft)
   })
 })
 

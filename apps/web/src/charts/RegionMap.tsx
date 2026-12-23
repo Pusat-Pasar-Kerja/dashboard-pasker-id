@@ -1,16 +1,30 @@
-import type { Locale, PaletteName, QueryResult, ResultDim } from '@dashboard/shared'
+import type { Locale, MapLevel, PaletteName, QueryResult, ResultDim } from '@dashboard/shared'
 import { Map as MapIcon, Minus, Plus, RotateCcw, type LucideIcon } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CardMessage } from './CardMessage'
 import { echarts, type EChartsType } from './echarts'
-import { loadMapShapes, mapShapesNow, type MapShapes } from './geo'
-import { classColors, classLegend, mapLook, mapScale, provinceValues } from './map-colors'
-import { registerShapes } from './map-echarts'
+import {
+  loadMapShapes,
+  loadRegencyShapes,
+  mapShapesNow,
+  regencyShapesNow,
+  type MapShapes,
+  type RegencyShapes,
+} from './geo'
+import { classColors, classLegend, figureValues, mapLook, mapScale } from './map-colors'
+import { registerRegencies, registerShapes } from './map-echarts'
 import { MapSkeleton } from './MapSkeleton'
-import { mapBox, regionMapOption, ZOOM, zoomStep } from './region-map'
+import {
+  isRegencyLayer,
+  mapBox,
+  mapFrame,
+  regionMapOption,
+  regionsOf,
+  zoomStep,
+} from './region-map'
 import { missingFigure } from './remarks'
-import type { ChartWords, Member, Shape } from './shape'
+import { regionFigures, type ChartWords, type Member, type Shape } from './shape'
 import type { ChartTheme } from './theme'
 
 export interface RegionMapProps {
@@ -26,38 +40,59 @@ export interface RegionMapProps {
   label: string
   onPick?: (member: Member, dim: ResultDim) => void
   selected?: ReadonlySet<string | null> | null
+  /** Provinces, or regencies and cities; left out = provinces. */
+  level?: MapLevel
 }
 
 /** From this width the buttons stand on the sea south of Sumatra; on a phone above the map. */
 const BUTTONS_ON_MAP = 640
-/** The licence of the borders asks for a link to its text wherever a link can be given. */
+/** The licence of the province borders asks for a link to its text wherever one can be given. */
 const LICENCE = 'CC BY 4.0'
 const LICENCE_URL = 'https://creativecommons.org/licenses/by/4.0/'
+/** The regency borders have no such licence; their maker is named, with a link to its portal. */
+const BIG = 'Badan Informasi Geospasial'
+const BIG_URL = 'https://tanahair.indonesia.go.id/'
 const BUTTON_ROW = 44 + 8
 const GAP = 8
 
-/** The real map of the provinces; loads the borders first. */
-export default function RegionMap(props: RegionMapProps) {
-  const { t } = useTranslation()
-  const [shapes, setShapes] = useState<MapShapes | null>(mapShapesNow)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
+type Shapes = MapShapes | RegencyShapes
+
+/** The borders of the level, loaded when they are not yet. */
+function useShapes(level: MapLevel, attempt: number) {
+  const regencies = level === 'REGENCY'
+  const now = regencies ? regencyShapesNow : mapShapesNow
+  const [loaded, setLoaded] = useState<{ level: MapLevel; shapes: Shapes } | null>(null)
+  const [failed, setFailed] = useState<{ level: MapLevel; attempt: number } | null>(null)
+  const ready = now() ?? (loaded?.level === level ? loaded.shapes : null)
 
   useEffect(() => {
-    if (shapes) return
+    if (ready) return
     let live = true
-    loadMapShapes().then(
-      (loaded) => {
-        if (live) setShapes(loaded)
+    const load: () => Promise<Shapes> = regencies ? loadRegencyShapes : loadMapShapes
+    load().then(
+      (shapes) => {
+        if (live) setLoaded({ level, shapes })
       },
       () => {
-        if (live) setFailed(true)
+        if (live) setFailed({ level, attempt })
       },
     )
     return () => {
       live = false
     }
-  }, [shapes, attempt])
+  }, [ready, regencies, level, attempt])
+
+  return {
+    shapes: ready,
+    failed: !ready && failed?.level === level && failed.attempt === attempt,
+  }
+}
+
+/** The real map of the provinces, or of the regencies and cities; loads the borders first. */
+export default function RegionMap(props: RegionMapProps) {
+  const { t } = useTranslation()
+  const [attempt, setAttempt] = useState(0)
+  const { shapes, failed } = useShapes(props.level ?? 'PROVINCE', attempt)
 
   if (failed) {
     return (
@@ -68,10 +103,7 @@ export default function RegionMap(props: RegionMapProps) {
         action={
           <button
             type="button"
-            onClick={() => {
-              setFailed(false)
-              setAttempt((count) => count + 1)
-            }}
+            onClick={() => setAttempt((count) => count + 1)}
             className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-brand-700 hover:bg-brand-50 pointer-coarse:min-h-11"
           >
             {t('actions.retry')}
@@ -84,22 +116,22 @@ export default function RegionMap(props: RegionMapProps) {
   return <MapDrawing {...props} shapes={shapes} />
 }
 
-/** The credit of the borders, with the name of the licence as a link to it. */
-function SourceLine({ text }: { text: string }) {
-  const at = text.indexOf(LICENCE)
+/** The credit of the borders, with the name of the licence, or of the maker, as a link. */
+function SourceLine({ text, link, url }: { text: string; link: string; url: string }) {
+  const at = text.indexOf(link)
   if (at < 0) return text
   return (
     <>
       {text.slice(0, at)}
       <a
-        href={LICENCE_URL}
+        href={url}
         target="_blank"
         rel="noopener noreferrer"
         className="underline underline-offset-2"
       >
-        {LICENCE}
+        {link}
       </a>
-      {text.slice(at + LICENCE.length)}
+      {text.slice(at + link.length)}
     </>
   )
 }
@@ -158,27 +190,37 @@ function MapDrawing({
   onPick,
   selected,
   shapes,
-}: RegionMapProps & { shapes: MapShapes }) {
+}: RegionMapProps & { shapes: Shapes }) {
   const { t } = useTranslation()
   const holder = useRef<HTMLDivElement>(null)
   const chart = useRef<EChartsType | null>(null)
   const picks = useRef<(Member | null)[]>([])
   /** Where the reader dragged the map to. Kept out of state: a drag must not redraw it. */
   const center = useRef<number[] | undefined>(undefined)
-  const [zoom, setZoom] = useState<number>(ZOOM.least)
   const { ref: footer, height: footerHeight } = useHeight<HTMLDivElement>()
   const none = missingFigure(result, t)
   const look = mapLook(theme)
+  const regencies = isRegencyLayer(shapes)
 
   const room = Math.max(0, height - footerHeight - GAP)
   const wide = mapBox(width, room).width >= BUTTONS_ON_MAP
   const box = wide ? mapBox(width, room) : mapBox(width, room - BUTTON_ROW)
 
+  const frame = useMemo(
+    () => mapFrame(shapes, shape, box.width, box.height),
+    [shapes, shape, box.width, box.height],
+  )
+  const { limits } = frame
+  // A map that opens somewhere else (other figures, another filter) starts there again.
+  const home = `${frame.home.west},${frame.home.south},${frame.home.east},${frame.home.north}`
+  const [view, setView] = useState({ home, zoom: limits.least })
+  const zoom = view.home === home ? Math.min(view.zoom, limits.most) : limits.least
+
   const legend = useMemo(() => {
-    const values = provinceValues(shape)
+    const values = figureValues(regionFigures(shape, regionsOf(shapes).codeOf).figures)
     const scale = mapScale(values, classColors(palette, theme))
     return classLegend(scale, values, result.measures[0]?.format ?? {}, locale)
-  }, [shape, palette, theme, result, locale])
+  }, [shape, shapes, palette, theme, result, locale])
 
   useEffect(() => {
     if (!holder.current) return
@@ -207,7 +249,7 @@ function MapDrawing({
       words,
       none,
       shapes,
-      mapName: registerShapes(shapes),
+      mapName: isRegencyLayer(shapes) ? registerRegencies(shapes) : registerShapes(shapes),
       width: box.width,
       height: box.height,
       selected: selected ?? null,
@@ -249,28 +291,30 @@ function MapDrawing({
   }, [onPick, dim])
 
   const zoomTo = (next: number) => {
-    if (next === ZOOM.least) center.current = undefined
-    setZoom(next)
+    // A drag on a map that has since opened somewhere else no longer counts either.
+    if (next === limits.least || view.home !== home) center.current = undefined
+    setView({ home, zoom: next })
   }
   const buttons = (
     <div role="group" aria-label={t('chart.map.zoom')} className="flex gap-1">
       <ZoomButton
         icon={Plus}
         label={t('chart.map.zoomIn')}
-        onClick={() => zoomTo(zoomStep(zoom, 1))}
-        disabled={zoom >= ZOOM.most}
+        onClick={() => zoomTo(zoomStep(zoom, 1, limits))}
+        disabled={zoom >= limits.most}
       />
       <ZoomButton
         icon={Minus}
         label={t('chart.map.zoomOut')}
-        onClick={() => zoomTo(zoomStep(zoom, -1))}
-        disabled={zoom <= ZOOM.least}
+        onClick={() => zoomTo(zoomStep(zoom, -1, limits))}
+        disabled={zoom <= limits.least}
       />
       <ZoomButton
         icon={RotateCcw}
-        label={t('chart.map.zoomReset')}
-        onClick={() => zoomTo(ZOOM.least)}
-        disabled={zoom <= ZOOM.least}
+        // Opened around a few provinces, the map goes back there, not to all of Indonesia.
+        label={frame.fitted ? t('chart.map.zoomHome') : t('chart.map.zoomReset')}
+        onClick={() => zoomTo(limits.least)}
+        disabled={zoom <= limits.least}
       />
     </div>
   )
@@ -289,7 +333,9 @@ function MapDrawing({
             ref={holder}
             aria-hidden="true"
             // Its own layer: the tooltip inside never rises above a dialog or a menu.
-            className={zoom > ZOOM.least ? 'isolate cursor-grab active:cursor-grabbing' : 'isolate'}
+            className={
+              zoom > limits.least ? 'isolate cursor-grab active:cursor-grabbing' : 'isolate'
+            }
             style={{ width: box.width, height: box.height }}
           />
         </div>
@@ -313,7 +359,11 @@ function MapDrawing({
           </span>
         </div>
         <p className="mt-1 text-[0.6875rem] leading-snug text-ink-muted">
-          <SourceLine text={t('chart.map.source')} />
+          {regencies ? (
+            <SourceLine text={t('chart.map.regencySource')} link={BIG} url={BIG_URL} />
+          ) : (
+            <SourceLine text={t('chart.map.source')} link={LICENCE} url={LICENCE_URL} />
+          )}
           {/* Natural Earth asks for no credit, but every shape on the map says where it is from. */}
           {shapes.neighbours.length > 0 && ` ${t('chart.map.neighbourSource')}`}
         </p>

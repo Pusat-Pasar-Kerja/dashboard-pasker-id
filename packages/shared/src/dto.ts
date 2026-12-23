@@ -30,6 +30,7 @@ import type {
 import type { NumberFormat } from './format.js'
 import type { ChartList, DataStamp, QueryFilter, QueryResult } from './query.js'
 import type { DatasetSource, LiveRows, MariadbConfig, PrepStep } from './schemas.js'
+import type { AccountTwoFactor, TwoFactorStatus } from './two-factor.js'
 
 export interface UserRef {
   id: IdString
@@ -44,6 +45,7 @@ export interface CurrentUser extends UserRef {
   is_admin: boolean
   is_super_admin: boolean
   workspaces: { id: IdString; workspace_code: string; name: string; role_code: WorkspaceRole }[]
+  two_factor: TwoFactorStatus
 }
 
 export interface SessionDeviceDto {
@@ -72,6 +74,8 @@ export interface AdminUserDto extends UserRef {
   workspaces: { workspace_code: string; role_code: WorkspaceRole }[]
   /** Active password reset link; the link itself is never shown again. */
   reset_link: { issued_at: string; expires_at: string } | null
+  /** Two-step verification; null while it is off. */
+  two_factor: AccountTwoFactor | null
 }
 
 /** What an account has done, shown before it is deleted. */

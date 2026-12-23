@@ -53,7 +53,7 @@ export async function saveChart({
   }
 
   await document.fonts?.ready
-  await mapsReadyFor([worksheet])
+  await mapsReadyFor([{ ...worksheet, result }])
   const type = worksheet.chart_type
   const tools = {
     locale,

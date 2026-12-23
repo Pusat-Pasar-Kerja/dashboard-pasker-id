@@ -5,18 +5,20 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-23 sore / afternoon (v0.3.1 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2026-12-23 malam / evening (v0.4.0 dirilis / released)._
 
 ## Status
 
-- **Versi / Version:** v0.3.1 (tombol mengisi tempatnya dan Tinggi di Letak dan Ukuran) dirilis 23 Desember 2026.
-  Server menjalankan v0.3.0 (warna) sampai Pemilik menjalankan `update.sh`. Sepuluh data, empat dashboard besar, dan 18
-  dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang / v0.3.1 (buttons fill their place, a Height
-  setting) is out; the server runs v0.3.0 (colours) until the owner runs update.sh; ten datasets, four dashboards and 18
-  small ones are public.
+- **Versi / Version:** v0.4.0 (slide PowerPoint, angka di teks, tampilan HP, peta kabupaten/kota, verifikasi dua
+  langkah, Kesehatan Sistem, Samakan Tinggi) dirilis 23 Desember 2026. Server menjalankan versi lama sampai Pemilik
+  menjalankan `update.sh v0.4.0`, yang meminta YA dan akun admin MariaDB untuk migrasi `0006`. Sepuluh data, empat
+  dashboard besar, dan 18 dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang / v0.4.0 is out; the server
+  runs the older version until the owner runs update.sh v0.4.0, which asks for YA and the MariaDB admin for migration
+  0006; ten datasets, four dashboards and 18 small ones are public.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
-- **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0); nomor berikutnya `0006` / 0001 to 0005; the next is 0006.
+- **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0) dan `0006` (v0.4.0, verifikasi dua langkah); nomor
+  berikutnya `0007` / 0001 to 0005, and 0006 for two-step verification; the next is 0007.
 
 ## Peta Proyek / Project Map
 
@@ -47,6 +49,12 @@ _Terakhir diperbarui / Last updated: 2026-12-23 sore / afternoon (v0.3.1 dirilis
 | Spanduk, logo, dan warna kartu / banner, logos and card colours | `apps/web/src/board/{banner.ts,logos.ts,LogoPlate.tsx,card-look.ts}`, `charts/tint.ts`, `public/brand/` |
 | Warna isi dashboard, latar halaman, warna tombol / colours inside a dashboard, page grounds, button fills | `apps/web/src/board/board-look.ts`, `editor/dashboard/{GroundField,CardTintField}.tsx`, susunan warna / colour sets `charts/palette.ts` |
 | Tinggi kartu di HP dan tablet / card heights on narrow screens | `apps/web/src/board/place.ts` (`growToFit`, `withRows`), `packages/shared/src/layout.ts` |
+| Slide PowerPoint / PowerPoint slides | `apps/web/src/board/{save-slides,slide-chart,slide-plan,slide-xml}.ts` |
+| Angka di teks / figures in text | `packages/shared/src/text-figures.ts`, `apps/web/src/board/text-figures.ts`, `editor/dashboard/{TextFigures,TextPanel}.tsx` |
+| Peta kabupaten/kota / regency map | `packages/shared/src/regencies.ts`, `apps/web/src/charts/{regency-file,use-regencies}.ts`, `public/geo/indonesia-kabupaten-kota.json`, `scripts/make-regency-map.mjs` |
+| Verifikasi dua langkah / two-step verification | `apps/api/src/auth/{totp,two-factor,two-factor-keys}.ts`, `routes/two-factor.ts`, `packages/shared/src/two-factor.ts`, `apps/web/src/components/two-factor/`, `pages/TwoFactorRequiredPage.tsx` |
+| Kesehatan Sistem / system health | `apps/api/src/system/health.ts`, `routes/system-health.ts`, `packages/shared/src/health.ts`, `apps/web/src/pages/admin/HealthPage.tsx` |
+| Tabel dan heatmap di layar sempit / tables and heatmaps on narrow screens | `apps/web/src/charts/{use-too-wide.ts,SortChoice.tsx,option.ts}` |
 | Migrasi / migrations | `database/migrations/` |
 
 ## Cara Kerjanya / How It Works
@@ -85,6 +93,9 @@ _Terakhir diperbarui / Last updated: 2026-12-23 sore / afternoon (v0.3.1 dirilis
 - `node scripts/make-neighbour-map.mjs <berkas>` membuat ulang `public/geo/negara-tetangga.json` dari
   `ne_50m_admin_0_countries.geojson` Natural Earth (domain publik), yang tidak disimpan di repo.
   _Rebuilds the neighbouring countries from Natural Earth's 1:50M countries, which stay out of the repo._
+- `node scripts/make-regency-map.mjs` membuat ulang peta kabupaten/kota dari batas wilayah BIG; cara memakainya tertulis
+  di kepala skripnya.
+  _Rebuilds the regency map from BIG's borders; its header says how._
 
 ## Perlu Diperhatikan / Watch Items
 
@@ -93,9 +104,10 @@ _Terakhir diperbarui / Last updated: 2026-12-23 sore / afternoon (v0.3.1 dirilis
 - Kecepatan baru diukur dengan 2,4 juta baris karangan di komputer pengembang, belum di server.
   _Speed was measured with 2.4 million made-up rows on a developer's computer, not on the server._
 - `CONNECTION_PASSWORD_KEY` di `api.env` server tidak boleh diganti dan tidak ikut cadangan; tanpa kunci itu kata sandi
-  koneksi yang tersimpan tidak bisa dibuka lagi.
+  koneksi yang tersimpan tidak bisa dibuka lagi, dan akun yang memakai verifikasi dua langkah tidak bisa masuk. Akun itu
+  dipulihkan dengan `bash ops/dashboard.sh create-admin --email <email> --reset-two-factor`.
   _The connection key in the server's api.env must never change and is not in backups; without it the stored passwords
-  are lost._
+  are lost and accounts with two-step verification cannot sign in; the server command resets them._
 - Cadangan malam melewati tabel di `BACKUP_SKIP_TABLES` (lowongan dan pencari kerja dari tim data), karena keduanya dimuat
   ulang dari berkas tim data. Sejak v0.2.2 semua view juga dilewati, karena skrip pembuatnya bisa membuatnya lagi.
   _Nightly backups skip the tables in BACKUP_SKIP_TABLES, which are reloaded from the data team's files; since v0.2.2

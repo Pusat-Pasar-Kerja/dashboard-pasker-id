@@ -55,9 +55,22 @@ export function csrfMiddleware(config: AppConfig): MiddlewareHandler<AppEnv> {
   }
 }
 
-export function requireAuth(c: Context<AppEnv>): AuthContext {
+/**
+ * Signed in, also as an administrator who still has to set up two-step verification. Only for
+ * the own account (/auth/me) and the set-up itself.
+ */
+export function requireSession(c: Context<AppEnv>): AuthContext {
   const auth = c.get('auth')
   if (!auth) throw new AppError(401, 'UNAUTHENTICATED', 'Authentication is required.')
+  return auth
+}
+
+/** Signed in and allowed to work: every other signed-in route goes through here. */
+export function requireAuth(c: Context<AppEnv>): AuthContext {
+  const auth = requireSession(c)
+  if (auth.twoFactorMissing) {
+    throw new AppError(403, 'TWO_FACTOR_REQUIRED', 'Set up two-step verification first.')
+  }
   return auth
 }
 

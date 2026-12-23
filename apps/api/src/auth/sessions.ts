@@ -114,6 +114,7 @@ interface SessionRow {
   preferred_locale: string
   is_super_admin: number
   is_admin: number
+  two_factor_on: number
 }
 
 /** Resolve the session cookie to an active user, enforcing absolute and idle expiry. */
@@ -131,7 +132,9 @@ export async function loadSession(
             EXISTS (SELECT 1 FROM user_system_roles r
                      WHERE r.user_id = u.id AND r.role_code = 'SUPER_ADMIN') AS is_super_admin,
             EXISTS (SELECT 1 FROM user_system_roles r
-                     WHERE r.user_id = u.id AND r.role_code IN ('SUPER_ADMIN', 'ADMIN')) AS is_admin
+                     WHERE r.user_id = u.id AND r.role_code IN ('SUPER_ADMIN', 'ADMIN')) AS is_admin,
+            EXISTS (SELECT 1 FROM user_two_factor t
+                     WHERE t.user_id = u.id AND t.enabled_at IS NOT NULL) AS two_factor_on
        FROM user_sessions s
        JOIN users u ON u.id = s.user_id
       WHERE s.id = ?
@@ -149,15 +152,23 @@ export async function loadSession(
       row.id,
     ])
   }
+  const isAdmin = Boolean(Number(row.is_admin))
   return {
     userId: String(row.user_id),
     email: row.email,
     displayName: row.display_name,
     preferredLocale: row.preferred_locale === 'en' ? 'en' : 'id',
     isSuperAdmin: Boolean(Number(row.is_super_admin)),
-    isAdmin: Boolean(Number(row.is_admin)),
+    isAdmin,
     sessionId: row.id,
     csrfTokenHash: row.csrf_token_hash,
+    // Read on every request, so sessions that were open before the rule came are held too.
+    // Without the server key nothing can be set up, and nobody is locked out by that.
+    twoFactorMissing:
+      isAdmin &&
+      !Number(row.two_factor_on) &&
+      config.requireAdminTwoFactor &&
+      config.connectionKey() !== null,
   }
 }
 
@@ -177,6 +188,8 @@ export async function revokeUserSessions(db: Db, userId: string, keepSessionId?:
       WHERE user_id = ? AND revoked_at IS NULL AND id <> ?`,
     [userId, keepSessionId ?? ''],
   )
+  // A sign-in that waits for its code is a session to come: it ends with the others.
+  await execute(db, 'DELETE FROM two_factor_challenges WHERE user_id = ?', [userId])
 }
 
 export interface SessionDevice {

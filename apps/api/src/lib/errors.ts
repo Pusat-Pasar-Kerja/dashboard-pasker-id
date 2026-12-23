@@ -41,6 +41,7 @@ const DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
   VALIDATION_ERROR: 'The submitted data is invalid.',
   UNAUTHENTICATED: 'Authentication is required.',
   FORBIDDEN: 'You do not have permission to perform this action.',
+  TWO_FACTOR_REQUIRED: 'Set up two-step verification first.',
   NOT_FOUND: 'The requested resource was not found.',
   CONFLICT: 'The request conflicts with the current state of the resource.',
   PAYLOAD_TOO_LARGE: 'The request payload is too large.',

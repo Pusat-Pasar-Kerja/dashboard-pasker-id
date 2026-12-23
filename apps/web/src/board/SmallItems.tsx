@@ -1,15 +1,17 @@
-import { type CanvasItem } from '@dashboard/shared'
+import { type CanvasItem, type TextFigure } from '@dashboard/shared'
 import { ArrowRight, Download, ExternalLink, RotateCcw } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { inLocale, useLocale } from '../i18n/use-locale'
 import { useChartTheme } from '../charts/theme'
-import { useBoard } from './board-context'
+import { useChartWords } from '../charts/words'
+import { useBoard, useFigureAnswer } from './board-context'
 import { fillLook, fillStyle, groundOf, type FillLook } from './board-look'
 import { cardFrame, useCardTint } from './card-look'
 import { useNeededHeight } from './measure'
-import { RichText } from './RichText'
+import { RichText, type FigureOf } from './RichText'
 import { fillDates } from './rich-text'
+import { figureWords } from './text-figures'
 
 const ALIGN = { LEFT: 'text-left', CENTER: 'text-center', RIGHT: 'text-right' } as const
 // brand-* inside a dashboard are the steps of its palette (board-look.ts).
@@ -33,10 +35,40 @@ function useChosenFill(color: string | null | undefined): FillLook | null {
 /** The edge of a chosen fill that sits close to the page, so it stays in sight. */
 const edgeOf = (look: FillLook) => (look.edge ? 'ring-1 ring-line-strong ring-inset' : '')
 
+/**
+ * One figure in a sentence. It keeps showing the figure before while a new one is asked, as a
+ * chart keeps its bars, so the sentence does not jump at every filter.
+ */
+function TextFigureValue({ textKey, figure }: { textKey: string; figure: TextFigure }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const words = useChartWords()
+  const { bound, answer } = useFigureAnswer(textKey, figure.id)
+  const text = figureWords(figure, bound?.worksheet, answer, locale, words, t)
+  return (
+    <span
+      data-figure={figure.id}
+      aria-busy={answer.isFetching || undefined}
+      className={`tabular-nums transition-opacity duration-200 motion-reduce:transition-none ${
+        answer.isPlaceholderData ? 'opacity-60' : ''
+      }`}
+    >
+      {text}
+    </span>
+  )
+}
+
 export function TextItem({ item }: { item: CanvasItem }) {
   const locale = useLocale()
   const { stamps } = useBoard()
-  const { text = '', text_en, align = 'LEFT', tone = 'PLAIN' } = item.config
+  const { text = '', text_en, align = 'LEFT', tone = 'PLAIN', figures = [] } = item.config
+  const figureOf: FigureOf | undefined =
+    figures.length > 0
+      ? (id) => {
+          const figure = figures.find((f) => f.id === id)
+          return figure ? <TextFigureValue textKey={item.config.key} figure={figure} /> : null
+        }
+      : undefined
   const body = useRef<HTMLDivElement>(null)
   useNeededHeight(item.config.key, body)
   // A soft text is a card too: it takes the tint of the cards when there is one.
@@ -57,6 +89,7 @@ export function TextItem({ item }: { item: CanvasItem }) {
         <RichText
           text={fillDates(inLocale(locale, text, text_en), stamps, locale)}
           onFill={tone === 'BRAND'}
+          figure={figureOf}
         />
       </div>
     </div>

@@ -15,12 +15,13 @@ import {
   boxStyle,
   canvasHeight,
   dropEmptyRows,
+  fitKpiRows,
   growToFit,
   mapRows,
   rowHeightFor,
   withRows,
 } from './place'
-import { isKpiIn, LEAVE_OUT, NeedsContext, useNeeds, useWidth } from './measure'
+import { CanvasSizeContext, isKpiIn, LEAVE_OUT, NeedsContext, useNeeds, useWidth } from './measure'
 
 /** The page, laid out for the width of its container (a phone, a laptop, or an iframe). */
 export function Canvas({
@@ -52,21 +53,33 @@ export function Canvas({
     // A table of detail rows this reader may not open is left out, and the rows it stood in close.
     const shown = items.filter((item) => needs[item.config.key] !== LEAVE_OUT)
     const laid = layoutFor(shown, size, rules)
-    const base = shown.length < items.length ? dropEmptyRows(laid) : laid
+    const kept = shown.length < items.length ? dropEmptyRows(laid) : laid
+    // A phone shows key figures as tall as their content, not as tall as on a laptop.
+    const base = size === 'sm' ? fitKpiRows(kept, needs, row, rules.isKpi) : kept
     return growToFit(base, size === 'lg' ? needs : withRows(base, needs, row), row)
   }, [items, size, width, room, bundle, needs, row])
   const rows = canvasRows(placed.map((p) => p.box))
 
   return (
     <NeedsContext value={report}>
-      <div ref={ref} className="relative" style={{ height: canvasHeight(rows, row) || undefined }}>
-        {width > 0 &&
-          placed.map(({ item, box }) => (
-            <div key={item.config.key} className="absolute" style={boxStyle(box, columnWidth, row)}>
-              {children(item, size)}
-            </div>
-          ))}
-      </div>
+      <CanvasSizeContext value={size}>
+        <div
+          ref={ref}
+          className="relative"
+          style={{ height: canvasHeight(rows, row) || undefined }}
+        >
+          {width > 0 &&
+            placed.map(({ item, box }) => (
+              <div
+                key={item.config.key}
+                className="absolute"
+                style={boxStyle(box, columnWidth, row)}
+              >
+                {children(item, size)}
+              </div>
+            ))}
+        </div>
+      </CanvasSizeContext>
     </NeedsContext>
   )
 }

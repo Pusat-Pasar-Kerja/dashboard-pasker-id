@@ -192,6 +192,25 @@ email di dalamnya disamarkan. Data pencari kerja tidak pernah tampil ke publik.
 
 Satu akun untuk satu orang. Kata sandi tidak pernah diminta oleh siapa pun, termasuk Admin.
 
+**Memasang verifikasi dua langkah.** Pasang dulu aplikasi autentikator yang gratis di ponsel. Buka **Profil Saya**, lalu
+tekan **Pasang Verifikasi Dua Langkah**. Pindai kode QR dengan aplikasi itu, lalu ketik 6 angka yang tampil di
+aplikasi. Setelah itu tampil 10 kode cadangan. Salin, unduh, atau cetak kodenya, centang **Saya Sudah Menyimpan Kode
+Ini**, lalu tekan **Selesai**. Kode cadangan hanya tampil sekali, dan setiap kode hanya bisa dipakai sekali.
+
+**Wajib untuk Admin.** Akun Admin dan Admin Utama yang belum memasangnya hanya melihat layar pemasangan sampai
+verifikasinya aktif, dan Admin tidak bisa mematikannya. Bila kode cadangan tinggal sedikit, tekan **Buat Kode Cadangan
+Baru**. Bila ganti ponsel, tekan **Ganti Ponsel**; ponsel lama tetap berlaku sampai ponsel baru dipastikan dengan
+kodenya.
+
+**Reset oleh Admin.** Bila seseorang kehilangan ponsel dan kode cadangannya, pastikan dulu orangnya lewat kontak yang
+sudah Anda kenal. Lalu buka **Pengguna**, menu akunnya, **Reset Verifikasi Dua Langkah**. Verifikasinya mati, kode
+cadangannya tidak berlaku, dan orangnya keluar dari semua perangkat. Akun Admin hanya bisa di-reset oleh Admin Utama,
+dan akun sendiri diatur dari **Profil Saya**.
+
+**Lewat server.** Akun Admin Utama pemilik hanya bisa di-reset di server oleh tim teknis dengan
+`bash ops/dashboard.sh create-admin --email <email> --reset-two-factor`. Perintah ini hanya mematikan verifikasinya dan
+tidak mengubah yang lain. Di **Riwayat Aktivitas** pelakunya tertulis **Tim Server**.
+
 ## 9. Menghubungkan Database
 
 1. Minta tim database membuat akun yang hanya bisa membaca tabel yang dibutuhkan. Contoh skripnya ada di
@@ -218,9 +237,26 @@ bisa melihat tabel lain di sana ditolak.
 | Kapan | Yang diperiksa |
 |---|---|
 | Setiap hari kerja | Angka di **Pengajuan Tayang**, **Pengajuan Unduhan**, dan **Pemulihan Akun** |
-| Setiap minggu | Data yang bertanda **Menunggu Keputusan** atau **Gagal Diperbarui** |
+| Setiap minggu | **Kesehatan Sistem**: kelima hal bertanda OK. Data yang bertanda **Menunggu Keputusan** atau **Gagal Diperbarui** ikut tampil di sana |
 | Setiap bulan | **Tayangan Publik**: matikan yang sudah tidak berlaku. **Pengguna**: nonaktifkan yang sudah pindah atau berhenti |
 | Setiap tiga bulan | Minta tim server menguji cadangannya dan menyimpan satu salinan di tempat lain |
+
+**Kesehatan Sistem** ada di menu Administrasi dan hanya bisa dibuka Admin dan Admin Utama. Halaman ini hanya membaca dan
+tidak mengubah apa pun. Tekan **Periksa Lagi** untuk memeriksa ulang. Setiap baris bertanda OK atau PERLU, beserta
+langkah berikutnya dan perintah untuk tim server bila perlu:
+
+- **Versi yang Berjalan**: versi aplikasi di server. Sesudah pembaruan, pastikan nomornya sudah yang baru.
+- **Backup Terakhir**: waktu (WIB), nama, dan ukuran backup terakhir yang selesai. PERLU bila belum ada, atau yang
+  terakhir sudah 2 hari atau lebih. **Tidak Terbaca** berarti tim server perlu memeriksa pemilik dan izin folder backup.
+- **Ruang Disk Kosong**: ruang kosong di disk tempat data disimpan. PERLU bila kurang dari 5 GB, karena backup dan
+  pembaruan data bisa berhenti bila disk penuh. Minta tim server melonggarkan ruang, misalnya dengan memindahkan backup
+  lama ke tempat lain. Jangan menghapus folder data.
+- **Ukuran Database**: data dan indeks database aplikasi ini saja, untuk memantau pertumbuhannya. PERLU hanya bila
+  ukurannya tidak terbaca.
+- **Pembaruan Data**: setiap data di ruang kerja yang aktif, dan yang PERLU tampil paling atas. Yang gagal: baca
+  alasannya, perbaiki, lalu perbarui lagi. Yang **Menunggu Keputusan**: buka datanya, lalu pakai atau buang data
+  barunya. Yang terlambat, yaitu belum berhasil diperbarui selama jadwalnya ditambah setengah jadwal (paling sedikit 1
+  jam dan paling lama 1 hari): buka datanya, lalu tekan **Perbarui Sekarang**.
 
 ## 11. Bila Ada Masalah
 
@@ -231,9 +267,13 @@ bisa melihat tabel lain di sana ditolak.
 | Tulisan "Angkanya Disamarkan", atau catatan tentang kelompok kecil | Orangnya terlalu sedikit untuk ditampilkan. Kurangi filternya, atau pakai kelompok yang lebih besar, misalnya provinsi dan bukan kabupaten |
 | Angka di halaman publik sedikit berbeda dengan di ruang kerja | Wajar untuk data tentang orang, karena untuk publik dibulatkan ke kelipatan 5 |
 | Tulisan "Terlalu banyak permintaan" | Satu jaringan meminta terlalu banyak hitungan baru dalam satu menit. Tunggu sebentar. Bila sering muncul, minta tim server mengulang Langkah 8 di panduan server |
+| Di bawah peta tertulis "nama tidak dikenali sebagai kabupaten/kota" | Nama itu tidak berwarna di peta. Tulis namanya seperti "Kab. Bogor" atau "Kota Bandung", atau pakai kode Kemendagri seperti "32.01". Bila peta memilih tingkat yang salah, pilih sendiri di **Tingkat Wilayah**, tab **Tampilan** |
+| Angka grafik di slide PowerPoint tidak ikut berubah setelah datanya diubah di PowerPoint | Angkanya ditulis seperti di dashboard. Ubah juga label angkanya, atau unduh ulang slidenya dari dashboard |
 | Angkanya tidak berubah padahal datanya baru | Buka datanya, tab **Pembaruan**. Mungkin ditahan atau gagal diambil |
 | **Gagal Tersambung** di Koneksi Data | Tekan **Uji Koneksi** dan baca keterangannya. Biasanya kata sandinya salah atau belum diisi, atau servernya menolak sambungan. Ketik ulang kata sandinya lewat **Ubah** |
 | "Server belum siap menyimpan kata sandi" | Kunci penyimpan kata sandi belum ada di server. Minta tim server menjalankan pembaruan |
+| "Server belum siap untuk verifikasi dua langkah" | Kunci server untuk verifikasi dua langkah tidak ada atau berganti. Minta tim server memeriksanya |
+| Admin hanya melihat layar **Pasang Verifikasi Dua Langkah** | Wajar untuk Admin yang belum memasangnya. Ikuti langkahnya di bagian 8 |
 | Perubahan Penyunting belum terlihat publik | Versi barunya belum diajukan atau belum disetujui |
 | Dashboard atau grafik terhapus | **Tempat Sampah** di ruang kerjanya. Bisa dipulihkan selama 30 hari |
 | Ingin kembali ke susunan sebelumnya | Buka penyusunnya, lalu **Riwayat Versi** |

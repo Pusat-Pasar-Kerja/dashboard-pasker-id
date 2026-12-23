@@ -73,6 +73,7 @@ async function listUsers(db: Db, userId?: string, q?: string): Promise<AdminUser
     places: string | null
     link_issued_at: Date | null
     link_expires_at: Date | null
+    two_factor_at: Date | null
   }>(
     db,
     `SELECT u.id, u.display_name, u.email, u.preferred_locale, u.is_active, u.created_at,
@@ -85,10 +86,12 @@ async function listUsers(db: Db, userId?: string, q?: string): Promise<AdminUser
             (SELECT GROUP_CONCAT(w.workspace_code, ':', m.role_code ORDER BY w.workspace_code)
                FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
               WHERE m.user_id = u.id) AS places,
-            l.issued_at AS link_issued_at, l.expires_at AS link_expires_at
+            l.issued_at AS link_issued_at, l.expires_at AS link_expires_at,
+            t.enabled_at AS two_factor_at
        FROM users u
        LEFT JOIN password_reset_links l
          ON l.active_user_id = u.id AND l.expires_at > UTC_TIMESTAMP(3)
+       LEFT JOIN user_two_factor t ON t.user_id = u.id
       WHERE u.deleted_at IS NULL AND (? IS NULL OR u.id = ?)
         AND (? IS NULL OR u.email LIKE ? OR u.display_name LIKE ?)
       ORDER BY u.display_name LIMIT 500`,
@@ -120,6 +123,7 @@ async function listUsers(db: Db, userId?: string, q?: string): Promise<AdminUser
             expires_at: iso(row.link_expires_at) as string,
           }
         : null,
+    two_factor: row.two_factor_at ? { enabled_at: iso(row.two_factor_at) as string } : null,
   }))
 }
 

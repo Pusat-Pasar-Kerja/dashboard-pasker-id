@@ -18,9 +18,11 @@ import { ConfirmDialog } from '../components/ui/Dialog'
 import { FormAlert, SelectField, TextField } from '../components/ui/Form'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Section } from '../components/ui/Section'
+import { TwoFactorSection } from '../components/two-factor/TwoFactorSection'
 import { ErrorState, LoadingState } from '../components/ui/States'
 import { useToast } from '../components/ui/toast-context'
 import { useCurrentUser } from '../hooks/queries'
+import { useHashScroll } from '../hooks/use-hash-scroll'
 import { storeLocale } from '../i18n'
 import { useLocale } from '../i18n/use-locale'
 import { apiErrorText, apiFieldErrors, serverText } from '../lib/api-errors'
@@ -259,7 +261,7 @@ function DevicesSection() {
                     {device.ip_address && (
                       <>
                         {' · '}
-                        <span className="break-all">
+                        <span className="break-words">
                           {t('pages.profile.devices.address', { address: device.ip_address })}
                         </span>
                       </>
@@ -294,6 +296,8 @@ function DevicesSection() {
 export function ProfilePage() {
   const { t } = useTranslation()
   const me = useCurrentUser()
+  // The reminder for two-step verification opens this page at its section.
+  useHashScroll()
   if (!me.data) return <LoadingState rows={4} />
   return (
     <>
@@ -315,6 +319,7 @@ export function ProfilePage() {
         <Section title={t('pages.profile.passwordTitle')} className="h-full">
           <PasswordForm />
         </Section>
+        <TwoFactorSection user={me.data} />
         <SpacesSection user={me.data} />
         <DevicesSection />
       </div>

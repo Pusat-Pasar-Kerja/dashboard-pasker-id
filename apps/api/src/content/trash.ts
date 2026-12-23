@@ -2,6 +2,7 @@ import type { ContentKind, TrashItem } from '@dashboard/shared'
 import type { Pool } from 'mysql2/promise'
 import { execute, iso, select, withTransaction } from '../db/tx.js'
 import type { PrivateStorage } from '../files/storage.js'
+import { figureUses } from './in-use.js'
 import { KIND } from './repository.js'
 
 export type TrashKind = ContentKind | 'DATASET'
@@ -56,6 +57,15 @@ export async function purge(
   const files: string[] = []
   try {
     const gone = await withTransaction(pool, async (conn) => {
+      // A text's figures hold on to their chart as a chart on the canvas does with its key.
+      if (kind === 'WORKSHEET') {
+        const needed = await select<{ id: string }>(
+          conn,
+          `SELECT i.id FROM dashboard_items i WHERE ${figureUses('i', '?')} LIMIT 1`,
+          [id],
+        )
+        if (needed.length > 0) return false
+      }
       if (kind === 'DATASET') {
         const snapshots = await select<{ file_path: string }>(
           conn,

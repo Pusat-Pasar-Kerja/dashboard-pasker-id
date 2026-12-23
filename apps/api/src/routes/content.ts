@@ -26,6 +26,7 @@ import { Hono } from 'hono'
 import { requireAdmin, requireAuth } from '../auth/middleware.js'
 import { answerItems, listItem, rowsPageFilters } from '../content/answer.js'
 import { bundleDatasets, liveBundle, withoutFormulas } from '../content/bundle.js'
+import { figureUses } from '../content/in-use.js'
 import {
   cancelRequest,
   publishDirect,
@@ -455,12 +456,12 @@ export async function usedBy(
       ? `SELECT DISTINCT d.title FROM dashboard_items i
            JOIN dashboard_pages p ON p.id = i.page_id
            JOIN dashboards d ON d.id = p.dashboard_id AND d.deleted_at IS NULL
-          WHERE i.worksheet_id = ?
+          WHERE i.worksheet_id = ? OR ${figureUses('i', '?')}
          UNION SELECT DISTINCT s.title FROM story_slides x
            JOIN stories s ON s.id = x.story_id AND s.deleted_at IS NULL WHERE x.worksheet_id = ?`
       : `SELECT DISTINCT s.title FROM story_slides x
            JOIN stories s ON s.id = x.story_id AND s.deleted_at IS NULL WHERE x.dashboard_id = ?`,
-    kind === 'WORKSHEET' ? [id, id] : [id],
+    kind === 'WORKSHEET' ? [id, id, id] : [id],
   )
   return rows.map((row) => row.title)
 }

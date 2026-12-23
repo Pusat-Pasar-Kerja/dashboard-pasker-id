@@ -1,4 +1,4 @@
-import type { DashboardBundle, CanvasItem } from '@dashboard/shared'
+import type { DashboardBundle, CanvasItem, CanvasSize } from '@dashboard/shared'
 import {
   createContext,
   type RefObject,
@@ -13,6 +13,8 @@ import {
 export const LEAVE_OUT = -1
 /** Texts and rows of buttons need more height on a narrow screen; they say how much. */
 export const NeedsContext = createContext<(key: string, height: number) => void>(() => undefined)
+/** The size the canvas is laid out for; outside a canvas, a laptop's. */
+export const CanvasSizeContext = createContext<CanvasSize>('lg')
 /** Reports the height the content of `ref` really needs. */
 export function useNeededHeight(key: string, ref: RefObject<HTMLElement | null>) {
   const tell = useContext(NeedsContext)

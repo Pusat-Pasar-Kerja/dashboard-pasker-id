@@ -50,6 +50,7 @@ import { boxStyle, canvasHeight, dropEmptyRows, growToFit, type PlacedItem } fro
 import { blocksOf, plainText } from './rich-text'
 import { fillDates } from './rich-text'
 import { hasFigures } from './source'
+import { fillFigures, textFiguresNow } from './text-figures'
 
 const WIDTH = 1440
 const EDGE = 28
@@ -64,7 +65,10 @@ interface Job {
 }
 
 /** Figures of every chart on a page, from what is on screen already or freshly asked. */
-async function answersFor(job: Job, page: CanvasPage): Promise<Map<string, ChartPicture>> {
+export async function answersFor(
+  job: Pick<Job, 'board' | 'queryClient' | 'locale' | 't'>,
+  page: CanvasPage,
+): Promise<Map<string, ChartPicture>> {
   const { board, queryClient, locale, t } = job
   const out = new Map<string, ChartPicture>()
   await Promise.all(
@@ -212,8 +216,26 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
     fieldName: board.fieldName,
   }
   const answers = await answersFor(job, page)
-  await mapsReadyFor([...answers.values()].map((chart) => chart.worksheet))
+  // With its answer, a map whose names are regencies waits for the regency borders.
+  await mapsReadyFor(
+    [...answers.values()].map((chart) => ({ ...chart.worksheet, result: chart.result })),
+  )
   const items = page.items.filter(isPrinted)
+  // Texts with their dates and figures filled in, as the page shows them.
+  const texts = new Map(
+    await Promise.all(
+      items
+        .filter((item) => item.type === 'TEXT')
+        .map(
+          async (item) =>
+            [
+              item.config.key,
+              fillFigures(textOf(item, board, locale), await textFiguresNow(job, item)),
+            ] as const,
+        ),
+    ),
+  )
+  const textFor = (item: CanvasItem) => texts.get(item.config.key) ?? ''
   const pictures = new Map(
     await Promise.all(
       items
@@ -236,9 +258,7 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
     const { width } = boxStyle(box, column, ROW_HEIGHT)
     const chart = answers.get(item.config.key)
     if (chart) needs[item.config.key] = chartHeight(tools, chart, width)
-    if (item.type === 'TEXT') {
-      needs[item.config.key] = textHeight(textOf(item, board, locale), width, item)
-    }
+    if (item.type === 'TEXT') needs[item.config.key] = textHeight(textFor(item), width, item)
   }
   const placed = dropEmptyRows(growToFit(start, needs, ROW_HEIGHT))
   const body = canvasHeight(canvasRows(placed.map((p) => p.box)), ROW_HEIGHT)
@@ -301,9 +321,8 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
     const tint = cardTint(item, bundle.theme)
     if (chart) paintChart(paper, rect, chart, item.config.frame !== false, tint)
     else if (item.type === 'FILTER') paintFilter(paper, rect, item, board, page, tint)
-    else if (item.type === 'TEXT') {
-      paintText(paper, rect, item, textOf(item, board, locale), tint, bundle.theme)
-    } else if (item.type === 'IMAGE') paintImage(paper, rect, item, pictures.get(item.config.key))
+    else if (item.type === 'TEXT') paintText(paper, rect, item, textFor(item), tint, bundle.theme)
+    else if (item.type === 'IMAGE') paintImage(paper, rect, item, pictures.get(item.config.key))
   }
   paper.lines(foot, EDGE, EDGE + band + 14 + body + 18, {
     size: 12,
@@ -470,13 +489,13 @@ function paintBrand(paper: Paper, right: number, middle: number) {
   ctx.restore()
 }
 
-interface LogoPictures {
+export interface LogoPictures {
   kemnaker: HTMLImageElement
   pasker: HTMLImageElement
 }
 
 /** The logos for the head of a file; when they cannot be read the file goes without them. */
-async function logoPictures(): Promise<LogoPictures | null> {
+export async function logoPictures(): Promise<LogoPictures | null> {
   const load = async (src: string) => {
     const image = new Image()
     image.src = src
@@ -492,7 +511,7 @@ async function logoPictures(): Promise<LogoPictures | null> {
 }
 
 /** The logos on their white plate, as on screen (LogoPlate.tsx), never stretched. */
-function paintPlate(paper: Paper, logos: LogoPictures, x: number, y: number) {
+export function paintPlate(paper: Paper, logos: LogoPictures, x: number, y: number) {
   const { ctx } = paper
   const { width, height } = plateSize()
   paper.box({ x, y, w: width, h: height }, { fill: '#ffffff', radius: PLATE.radius })

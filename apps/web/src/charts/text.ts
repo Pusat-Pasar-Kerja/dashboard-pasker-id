@@ -67,7 +67,10 @@ export function shortFigure(
   return `${prefix}${sign}${unit}${text}${suffix}`
 }
 
-/** The full figure where it fits, the short one ("1,2 jt") where it does not. */
+/**
+ * The full figure where it fits, the short one ("1,2 jt") where it does not, and a rounder one
+ * ("1 jt") where that does not fit either; never a zero for a figure that is not zero.
+ */
 export function fittingFigure(
   value: number,
   format: NumberFormat,
@@ -76,8 +79,16 @@ export function fittingFigure(
   size: number,
   font: string,
 ): string {
+  const fits = (text: string) => textWidth(text, size, font, 600) <= room
   const full = formatNumber(value, format, locale)
-  return textWidth(full, size, font, 600) <= room ? full : shortFigure(value, format, locale)
+  if (fits(full)) return full
+  // "0 jt" for 0,45 jt says something untrue. Words that carry digits do not count.
+  const bare = { ...format, prefix: '', suffix: '', prefix_en: '', suffix_en: '' }
+  const shown = (decimals?: number) =>
+    value === 0 || /[1-9]/.test(shortFigure(value, bare, locale, decimals))
+  if (!shown()) return full
+  const short = shortFigure(value, format, locale)
+  return fits(short) || !shown(0) ? short : shortFigure(value, format, locale, 0)
 }
 
 /** The longest spelling that fits for every bar, so all of them read the same; or none. */

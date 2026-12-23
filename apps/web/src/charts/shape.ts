@@ -356,6 +356,41 @@ export function provinceFigures(shape: Shape): {
   return { figures, unknown }
 }
 
+export interface RegionFigure {
+  /** Code of the province or regency on the map. */
+  code: string
+  key: string
+  value: number | null
+}
+
+/**
+ * Figures per region of a map, by its code: `codeOf` finds the region a name means. Names
+ * that are one region add up; `unknown` lists the names that are no region on the map.
+ */
+export function regionFigures(
+  shape: Shape,
+  codeOf: (text: string) => string | null,
+): { figures: Map<string, RegionFigure>; unknown: string[] } {
+  const figures = new Map<string, RegionFigure>()
+  const unknown: string[] = []
+  const values = shape.series[0]?.values ?? []
+  shape.members.forEach((member, i) => {
+    const code = member.key === null ? null : codeOf(member.key)
+    if (!code) {
+      if (member.key !== null) unknown.push(member.label)
+      return
+    }
+    const known = figures.get(code)
+    const value = values[i] ?? null
+    figures.set(code, {
+      code,
+      key: member.key as string,
+      value: known && known.value !== null ? known.value + (value ?? 0) : value,
+    })
+  })
+  return { figures, unknown }
+}
+
 /** Every column of the answer as plain text or figures: the table view and the files. */
 export function tableOf(result: QueryResult, locale: Locale, words: ChartWords) {
   const header = [

@@ -22,7 +22,8 @@
     "enlarge": "Perbesar",
     "savePicture": "Unduh Gambar (PNG)",
     "saveCsv": "Unduh Data (CSV)",
-    "saveXlsx": "Unduh Data (Excel)"
+    "saveXlsx": "Unduh Data (Excel)",
+    "savePptx": "Unduh Slide (PowerPoint)"
   },
   "seeAll": {
     "open": "Lihat Semua",
@@ -41,6 +42,13 @@
     "NO_DATA_YET": "Datanya belum pernah dimuat. Grafik muncul setelah pembaruan data pertama selesai.",
     "NOT_ALLOWED": "Anda tidak memiliki akses ke data grafik ini.",
     "BROKEN": "Grafik ini memakai kolom yang sudah tidak ada. Penyusunnya perlu memperbaikinya."
+  },
+  "figure": {
+    "loading": "…",
+    "unavailable": "Tidak Tersedia",
+    "up": "naik {{amount}}",
+    "down": "turun {{amount}}",
+    "same": "tetap"
   },
   "filter": {
     "all": "Semua",
@@ -74,6 +82,7 @@
     "png": "Gambar (PNG)",
     "pdf": "Dokumen (PDF)",
     "xlsx": "Data Semua Grafik (Excel)",
+    "pptx": "Slide (PowerPoint)",
     "busy": "Menyiapkan berkas…",
     "failed": "Berkasnya gagal dibuat. Coba lagi sebentar lagi.",
     "picked": "Filter: {{list}}",
@@ -81,6 +90,13 @@
     "moreRows_one": "{{count}} baris lain ada di berkas Excel.",
     "moreRows_other": "{{count}} baris lain ada di berkas Excel.",
     "from": "Diunduh {{time}} dari {{site}}"
+  },
+  "slides": {
+    "kpi": "Angka Utama",
+    "part": "{{title}} ({{part}}/{{count}})",
+    "reference": "Garis Acuan",
+    "referenceNamed": "Garis acuan {{name}}: {{value}}.",
+    "referenceValue": "Garis acuan: {{value}}."
   },
   "share": {
     "title": "Bagikan Dashboard",

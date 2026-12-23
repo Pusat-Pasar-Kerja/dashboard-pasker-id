@@ -255,6 +255,7 @@ export function dashboards(
             'Map and Comparison',
             stack(
               [12, chart(7, 'lowongan-peta'), chart(5, 'lowongan-tahun')],
+              [14, chart(12, 'lowongan-peta-kabupaten')],
               [9, chart(12, 'lowongan-pola')],
               [12, chart(6, 'lowongan-pendidikan-gaji'), chart(6, 'lowongan-usaha-jabatan')],
             ),

@@ -178,6 +178,77 @@ describe('charts and dashboards', () => {
     expect(list.json[0].sketch.length).toBe(2)
   })
 
+  it('writes figures of charts into a text, under the filters of its page', async () => {
+    const chart = await made(editor, 'worksheets', worksheet('Lowongan di Teks'))
+    const only = await made(editor, 'worksheets', worksheet('Hanya untuk Teks'))
+    const text = (figures: unknown[]) => ({
+      type: 'TEXT',
+      config: { key: 't1', text: 'Ada {angka-1} lowongan, terbanyak di {angka-2}.', figures },
+      layout: place(0, 10, 12, 2),
+    })
+    const withText = (figures: unknown[]) => {
+      const body = dashboard(chart.id)
+      return {
+        ...body,
+        pages: [{ ...body.pages[0], items: [...body.pages[0]!.items, text(figures)] }],
+      }
+    }
+    const page = await made(
+      editor,
+      'dashboards',
+      withText([
+        { id: 1, worksheet_id: chart.id, show: 'VALUE' },
+        { id: 2, worksheet_id: only.id, show: 'TOP_NAME' },
+      ]),
+    )
+    const ask = (state: unknown) =>
+      editor.post(`${ws}/dashboards/${page.id}/query`, { items: ['t1~1', 't1~2', 't1~7'], state })
+    const all = await ask({ filters: {}, clicks: {} })
+    expect(all.status, JSON.stringify(all.json)).toBe(200)
+    expect(all.json.results['t1~1'].totals).toEqual([330])
+    expect(all.json.results['t1~2'].rows[0].d).toEqual(['Jawa Barat'])
+    // A figure that is not in the text gets no answer.
+    expect(all.json.results['t1~7']).toBeUndefined()
+    const services = await ask({ filters: { f1: { values: ['Jasa'] } }, clicks: {} })
+    expect(services.json.results['t1~1'].totals).toEqual([185])
+    // A click on the chart of the page reaches the text too.
+    const bali = await ask({
+      filters: {},
+      clicks: { c1: { field: field.provinsi, values: ['Bali'] } },
+    })
+    expect(bali.json.results['t1~1'].totals).toEqual([55])
+
+    // The chart behind a figure travels with the dashboard, also into a content file.
+    const detail = await editor.get(`${ws}/dashboards/${page.id}`)
+    expect(Object.keys(detail.json.bundle.worksheets).sort()).toEqual([chart.id, only.id].sort())
+    const file = await editor.get(`${ws}/dashboards/${page.id}/export`)
+    expect(file.status, JSON.stringify(file.json)).toBe(200)
+    const titles = Object.values(file.json.worksheets as Record<string, { title: string }>)
+    expect(titles.map((w) => w.title).sort()).toEqual(['Hanya untuk Teks', 'Lowongan di Teks'])
+
+    // A chart that only a text uses still holds: it does not go to the trash.
+    const gone = await editor.delete(`${ws}/worksheets/${only.id}`)
+    expect(gone.status).toBe(409)
+    expect(gone.json.error.details[0].message).toMatch(/^IN_USE\|/)
+    const charts = await editor.get(`${ws}/worksheets`)
+    const parts = charts.json.find((c: { id: string }) => c.id === only.id)?.parts
+    expect(Number(parts)).toBe(1)
+
+    // A figure never brings in a chart from somewhere else.
+    const foreign = await editor.put(`${ws}/dashboards/${page.id}`, {
+      ...withText([{ id: 1, worksheet_id: '999999999', show: 'VALUE' }]),
+    })
+    expect(foreign.status).toBe(422)
+    expect(JSON.stringify(foreign.json)).toContain('UNKNOWN|999999999')
+    const twice = await editor.put(`${ws}/dashboards/${page.id}`, {
+      ...withText([
+        { id: 1, worksheet_id: chart.id, show: 'VALUE' },
+        { id: 1, worksheet_id: chart.id, show: 'CHANGE' },
+      ]),
+    })
+    expect(twice.status).toBe(422)
+  })
+
   it('draws a trend per month within one year, and its clicks filter the neighbours', async () => {
     const chart = await made(editor, 'worksheets', worksheet())
     const trend = await made(

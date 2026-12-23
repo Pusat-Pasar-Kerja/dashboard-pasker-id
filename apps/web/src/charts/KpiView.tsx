@@ -1,5 +1,6 @@
 import { formatNumber, type ChartStyle, type Locale, type QueryResult } from '@dashboard/shared'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KPI_ICONS } from './icons'
 import { kpiFigure, kpiInk, sparkLines } from './kpi'
@@ -23,6 +24,7 @@ export function KpiView({
   width,
   height,
   onNeed,
+  natural = false,
 }: {
   result: QueryResult
   shape: Shape
@@ -35,10 +37,18 @@ export function KpiView({
   height: number
   /** Told how much height the texts take, for a card that can grow. */
   onNeed?: (height: number) => void
+  /**
+   * The card is as tall as its content (a phone, board/place.ts fitKpiRows): the figure is
+   * not fitted to the height, and the line under it is part of what the card needs.
+   */
+  natural?: boolean
 }) {
   const { t } = useTranslation()
-  const { ref: texts, used } = useTextHeight(onNeed)
   const figure = kpiFigure(result, shape, style)
+  const trend = figure.trend.length > 0
+  const spark = natural && trend ? SPARK.gap + SPARK.most : 0
+  const tell = useCallback((texts: number) => onNeed?.(texts + spark), [onNeed, spark])
+  const { ref: texts, used } = useTextHeight(onNeed ? tell : undefined)
   // In a narrow card the figure itself gets all the room.
   const Icon = style.kpi?.icon && width >= 210 ? KPI_ICONS[style.kpi.icon] : undefined
   const text = formatNumber(figure.value, figure.format, locale)
@@ -47,7 +57,11 @@ export function KpiView({
   const widest = textWidth(text, 40, theme.font, 800)
   const size = Math.max(
     14,
-    Math.min(width < 190 ? 28 : 40, (39 * room) / Math.max(1, widest), height * 0.5),
+    Math.min(
+      width < 190 ? 28 : 40,
+      (39 * room) / Math.max(1, widest),
+      natural ? Infinity : height * 0.5,
+    ),
   )
   // The chart's own colour, when the figure stands out in it on this card; else the usual ink.
   const ink = kpiInk(style, theme, size)
@@ -65,7 +79,6 @@ export function KpiView({
     label: dimLabel(measure, locale) || words.rows,
     value: formatNumber(result.totals[i + 1], measure.format, locale),
   }))
-  const trend = figure.trend.length > 0
   // Cards stand side by side: with the figure at the top and the line at the bottom they are
   // level. On its own, over the whole screen, the two stay together.
   const block = onNeed ? height : Math.min(height, used + SPARK.gap + SPARK.most)

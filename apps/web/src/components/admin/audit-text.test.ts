@@ -155,6 +155,34 @@ describe('activity log in sentences', () => {
     ])
   })
 
+  it('tells how a sign-in was checked, and who reset a verification on the server', () => {
+    const say = (...args: Parameters<typeof logEntry>) =>
+      `${actorOf(t, logEntry(...args))} ${sentenceOf(t, logEntry(...args))}`
+    const own = { entity_type: 'user', entity_id: '7', entity_label: 'Sari Contoh' }
+    const login = (step: string) => ({
+      ...own,
+      action_code: 'LOGIN',
+      changes: [change('second_step', step)],
+    })
+    expect(say(login('APP_CODE'))).toBe(
+      'Sari Contoh masuk dengan kata sandi dan kode dari aplikasi.',
+    )
+    expect(say(login('BACKUP_CODE'))).toBe('Sari Contoh masuk dengan kata sandi dan kode cadangan.')
+    expect(details(login('BACKUP_CODE'))).toEqual([])
+    expect(
+      details({
+        ...own,
+        action_code: 'TWO_FACTOR_OFF',
+        changes: [change('second_step', 'BACKUP_CODE')],
+      }),
+    ).toEqual([`${t('admin.audit.field.secondStep')}: ${t('admin.audit.secondStep.BACKUP_CODE')}`])
+    const reset = { ...own, action_code: 'TWO_FACTOR_RESET', actor: null }
+    expect(say({ ...reset, request_id: 'cli:create-super-admin' })).toMatch(
+      /^Tim Server mengatur ulang/,
+    )
+    expect(actorOf(t, logEntry(reset))).toBe(t('admin.deletedAccount'))
+  })
+
   it('keeps technical values and what the sentence already says out of sight', () => {
     expect(
       details({ changes: [change('storage_key', 'abc'), change('title', 'Lowongan 2026')] }),

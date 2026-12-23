@@ -10,18 +10,26 @@ import {
 } from '@dashboard/shared'
 import type { TFunction } from 'i18next'
 import { echarts } from '../charts/echarts'
-import { drawsRegions, mapShapesNow, type MapShapes } from '../charts/geo'
+import {
+  drawsRegions,
+  mapLevelOf,
+  mapShapesNow,
+  regencyShapesNow,
+  type MapShapes,
+  type RegencyShapes,
+} from '../charts/geo'
 import { kpiFigure, kpiInk, sparkLines } from '../charts/kpi'
-import { classColors, classLegend, mapLook, mapScale, provinceValues } from '../charts/map-colors'
-import { registerShapes } from '../charts/map-echarts'
+import { classColors, classLegend, figureValues, mapLook, mapScale } from '../charts/map-colors'
+import { registerRegencies, registerShapes } from '../charts/map-echarts'
 import { drawChart, innerSize } from '../charts/option'
 import { inkOn, mainColor, rampAt, rampColors, themed, type MemberColors } from '../charts/palette'
-import { mapBox, regionMapOption } from '../charts/region-map'
+import { isRegencyLayer, mapBox, regionMapOption, regionsOf } from '../charts/region-map'
 import { missingFigure, noFigures, noRows, withheldNotes } from '../charts/remarks'
 import {
   dimLabel,
   figure,
   provinceFigures,
+  regionFigures,
   shapeOf,
   tableOf,
   type ChartWords,
@@ -322,8 +330,16 @@ export function paintChart(
     return paintTable(paper, inner, result, Boolean(style.table?.totals), card)
   }
   if (type === 'MAP') {
+    const names = shape.members.map((member) => member.key)
+    if (mapLevelOf(style, names) === 'REGENCY') {
+      // Regencies have no squares to fall back on: without their borders the file says so.
+      const regencies = regencyShapesNow()
+      return regencies
+        ? paintRegions(paper, inner, shape, result, palette, regencies)
+        : centred(paper, inner, tools.t('chart.map.failed'))
+    }
     // Borders that are not loaded yet leave the squares, which need no file.
-    const shapes = drawsRegions(type, style) ? mapShapesNow() : null
+    const shapes = drawsRegions(type, style, names) ? mapShapesNow() : null
     return shapes
       ? paintRegions(paper, inner, shape, result, palette, shapes)
       : paintMap(paper, inner, shape, result, palette)
@@ -643,12 +659,12 @@ function paintRegions(
   shape: Shape,
   result: QueryResult,
   palette: PaletteName,
-  shapes: MapShapes,
+  shapes: MapShapes | RegencyShapes,
 ) {
   const { tools, theme, ctx } = paper
   const { locale, t, words } = tools
   const none = missingFigure(result, t)
-  const values = provinceValues(shape)
+  const values = figureValues(regionFigures(shape, regionsOf(shapes).codeOf).figures)
   const scale = mapScale(values, classColors(palette, theme))
   const key = keyLines(
     [
@@ -658,9 +674,8 @@ function paintRegions(
     rect.w,
   )
   // The same credit as under the map on screen, the neighbouring countries included once drawn.
-  const credit = shapes.neighbours.length
-    ? `${t('chart.map.source')} ${t('chart.map.neighbourSource')}`
-    : t('chart.map.source')
+  const borders = isRegencyLayer(shapes) ? t('chart.map.regencySource') : t('chart.map.source')
+  const credit = shapes.neighbours.length ? `${borders} ${t('chart.map.neighbourSource')}` : borders
   const source = wrap(credit, rect.w, 10, 400, 4)
   const under = 8 + key.length * KEY_LINE + 4 + source.length * 13
   const box = mapBox(rect.w, rect.h - under)
@@ -681,7 +696,7 @@ function paintRegions(
     words,
     none,
     shapes,
-    mapName: registerShapes(shapes),
+    mapName: isRegencyLayer(shapes) ? registerRegencies(shapes) : registerShapes(shapes),
     width: box.width,
     height: box.height,
     selected: null,

@@ -1,6 +1,6 @@
 import type { ChartStyle, ChartType, QueryResult, ResultDim } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { colorKey, drawChart, innerSize, type ChartInput } from './option'
+import { besideScrollBar, colorKey, drawChart, innerSize, type ChartInput } from './option'
 import { contrast, MemberColors } from './palette'
 import { shapeOf, type ChartWords } from './shape'
 import { chartTheme } from './theme'
@@ -364,6 +364,144 @@ describe('drawing charts', () => {
     )
     const { option } = draw('HEATMAP', answer)
     expect(option.visualMap).toMatchObject({ show: false, min: 0, max: 120 })
+  })
+
+  it('turns a heat map on its side on a narrow card, so its long list runs down', () => {
+    const names = Array.from({ length: 12 }, (_, i) => `Provinsi ${String(i + 1).padStart(2, '0')}`)
+    const answer = result(
+      [dim('provinsi'), dim('jenis')],
+      names.flatMap((name, i): [(string | null)[], number][] => [
+        [[name, 'Laki-laki'], 10 + i],
+        [[name, 'Perempuan'], 50 + i],
+      ]),
+      { has_series: true },
+    )
+    const axis = (drawn: ReturnType<typeof draw>, which: 'xAxis' | 'yAxis') =>
+      (drawn.option[which] as unknown as { data: string[] }).data
+    const cells = (drawn: ReturnType<typeof draw>) =>
+      drawn.option.series[0]?.data as unknown as { value: number[]; member: number; row: number }[]
+
+    // A laptop has the room for twelve columns.
+    const wide = draw('HEATMAP', answer, { width: 900, height: 320 })
+    expect(wide.input.turned).toBeUndefined()
+    expect(wide.pick).toBe('x')
+    expect(axis(wide, 'xAxis')).toEqual(names)
+
+    // A phone gets the provinces downwards and keeps its width.
+    const phone = draw('HEATMAP', answer, { width: 330, height: 200 })
+    expect(phone.input).toMatchObject({ turned: true, width: 330, height: 12 * 22 + 44 })
+    expect(phone.pick).toBe('y')
+    expect(axis(phone, 'xAxis')).toEqual(['Laki-laki', 'Perempuan'])
+    expect(axis(phone, 'yAxis')).toEqual(names)
+    // Every cell keeps its own figure, and a click still finds its province.
+    const third = cells(phone).find((cell) => cell.member === 2 && cell.row === 1)
+    expect(third?.value).toEqual([1, 2, 52])
+    expect(phone.members[2]?.key).toBe('Provinsi 03')
+    const tip = (
+      phone.option as unknown as { tooltip: { formatter: (p: unknown) => HTMLElement } }
+    ).tooltip.formatter({ data: third })
+    expect(tip.textContent).toContain('Provinsi 03')
+    expect(tip.textContent).toContain('Perempuan')
+
+    // A short list stays as it is, also on a phone.
+    const few = result(
+      [dim('provinsi'), dim('jenis')],
+      [
+        [['Bali', 'Laki-laki'], 10],
+        [['Bali', 'Perempuan'], 20],
+        [['Riau', 'Laki-laki'], 30],
+      ],
+      { has_series: true },
+    )
+    expect(draw('HEATMAP', few, { width: 330, height: 320 }).input.turned).toBeUndefined()
+  })
+
+  it('draws a heat map a little tighter on a phone rather than scroll it sideways', () => {
+    // Ten age groups down and six schools across, on a phone card of 313 px.
+    const ages = [
+      '15–19',
+      '20–24',
+      '25–29',
+      '30–34',
+      '35–39',
+      '40–44',
+      '45–49',
+      '50–54',
+      '55–59',
+      '60+',
+    ]
+    const schools = ['SD', 'SMP', 'SMA', 'SMK', 'Diploma', 'Sarjana']
+    const answer = result(
+      [dim('sekolah'), dim('umur')],
+      schools.flatMap((school, i): [(string | null)[], number][] =>
+        ages.map((age, j) => [[school, age], 1000 * (i + 1) + j]),
+      ),
+      { has_series: true },
+    )
+    const phone = draw('HEATMAP', answer, { width: 313, height: 400 })
+    expect(phone.input).toMatchObject({ width: 313 })
+    expect(phone.input.turned).toBeUndefined()
+    // Twelve months across fifteen provinces cannot be squeezed into a phone, and still scroll.
+    const months = Array.from({ length: 12 }, (_, i) => `Bulan ${i + 1}`)
+    const provinces = Array.from({ length: 15 }, (_, i) => `Provinsi ${i + 1}`)
+    const year = result(
+      [dim('bulan'), dim('provinsi')],
+      months.flatMap((month, i): [(string | null)[], number][] =>
+        provinces.map((province, j) => [[month, province], 100 * (i + 1) + j]),
+      ),
+      { has_series: true },
+    )
+    const wide = draw('HEATMAP', year, { width: 313, height: 400 }).input
+    expect(wide.turned).toBeUndefined()
+    expect(wide.width).toBe(12 * 30 + 140)
+  })
+
+  it('keeps the names along the edge of a scrolling chart clear of its scroll bar', () => {
+    const box = { width: 280, height: 200 }
+    // Sideways only: the bar sits along the bottom, so the chart is drawn that much lower.
+    expect(besideScrollBar({ width: 350, height: 200 }, box, 15)).toEqual({
+      width: 350,
+      height: 185,
+    })
+    // Downwards only: the bar takes its room at the side.
+    expect(besideScrollBar({ width: 280, height: 500 }, box, 15)).toEqual({
+      width: 265,
+      height: 500,
+    })
+    // Both ways, or neither, nothing is hidden behind a bar.
+    expect(besideScrollBar({ width: 350, height: 500 }, box, 15)).toEqual({
+      width: 350,
+      height: 500,
+    })
+    expect(besideScrollBar(box, box, 15)).toEqual(box)
+    // A phone draws its bars over the content.
+    expect(besideScrollBar({ width: 350, height: 200 }, box, 0)).toEqual({
+      width: 350,
+      height: 200,
+    })
+  })
+
+  it('never lets a figure of a heat map run into the next box', () => {
+    const ages = ['15–19', '20–24', '25–29']
+    const schools = ['SD', 'SMP', 'SMA', 'SMK', 'Diploma', 'Sarjana']
+    const answer = result(
+      [dim('sekolah'), dim('umur')],
+      schools.flatMap((school, i): [(string | null)[], number][] =>
+        ages.map((age, j) => [[school, age], i === 2 ? 172_800 + j : 9_420 + j]),
+      ),
+      { has_series: true },
+    )
+    const labels = (width: number) =>
+      (
+        draw('HEATMAP', answer, { width, height: 400 }).option.series[0]?.data as unknown as {
+          label: { formatter: string }
+        }[]
+      ).map((cell) => cell.label.formatter)
+    const phone = labels(313)
+    expect(phone).toContain('9.420')
+    // Six digits have no room on a phone, not even rounded; the tooltip and table have them.
+    expect(phone.filter((text) => text === '')).toHaveLength(3)
+    expect(labels(900)).toContain('172.800')
   })
 
   it('tells which member a box of a nested treemap belongs to', () => {

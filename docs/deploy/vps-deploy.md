@@ -226,6 +226,15 @@ Kunci `CONNECTION_PASSWORD_KEY` dibuat sendiri oleh `ops/dashboard.sh` saat pema
 Jangan mengganti atau menghapusnya, karena semua kata sandi yang tersimpan harus diketik ulang. Kunci ini tidak ikut di
 dalam backup, jadi simpan salinannya di pengelola kata sandi tim.
 
+Sejak v0.4.0 kunci yang sama juga mengunci verifikasi dua langkah. Bila kuncinya hilang atau berganti, akun yang sudah
+memasang verifikasi tidak bisa masuk sampai verifikasinya di-reset di server:
+
+```bash
+bash ops/dashboard.sh create-admin --email <email> --reset-two-factor
+```
+
+Perintah itu hanya mematikan verifikasi akun tersebut. Orangnya lalu memasangnya lagi dari **Profil Saya**.
+
 Koneksi lama yang memakai baris `SOURCE_...` di `api.env` tetap berjalan tanpa diubah. Begitu kata sandinya diketik di
 website, yang diketik itulah yang dipakai. Baris `SOURCE_...` itu boleh dihapus setelah koneksinya berhasil diuji.
 
@@ -235,8 +244,10 @@ reading account sees nothing else there. The owner of such a view may only read 
 backups (section 8), so dashboard_app needs no extra privilege. The password of the reading account is typed in the Add
 Connection form and stored encrypted
 with CONNECTION_PASSWORD_KEY, which lives only in api.env, is created by ops/dashboard.sh when missing, must never change,
-and is not in any backup: keep a copy in the team's password manager. Connections that name a SOURCE_ setting in api.env
-keep working; once a password is typed on the website, it is used instead._
+and is not in any backup: keep a copy in the team's password manager. Since v0.4.0 the same key also seals two-step
+verification; if it is lost or changed, accounts that use it cannot sign in until the command above resets them.
+Connections that name a SOURCE_ setting in api.env keep working; once a password is typed on the website, it is used
+instead._
 
 ## 6. Perintah Sehari-hari
 

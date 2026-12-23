@@ -12,6 +12,7 @@
 #   bash ops/dashboard.sh restore <dir> [--production]   default: test restore into a scratch database
 #   bash ops/dashboard.sh smoke [url]           checks of the public address
 #   bash ops/dashboard.sh create-admin --email a@b --name "Nama" [--reset-password]
+#   bash ops/dashboard.sh create-admin --email a@b --reset-two-factor
 #   bash ops/dashboard.sh protect-admin --email a@b [--release]   permanent Super Admin (server only)
 #   bash ops/dashboard.sh maintenance [--dry-run]   clean-up now (the API also runs it daily)
 #   bash ops/dashboard.sh cron                  (re)install the cron jobs: watchdog, nightly backup, start at boot
@@ -494,9 +495,10 @@ cmd_start() {
   # stop together with the terminal window it was started from.
   local apart=(nohup)
   if command -v setsid >/dev/null 2>&1; then apart=(setsid nohup); fi
+  # BACKUP_DIR: the System Health page reads the newest backup there; it never writes to it.
   (
     cd "$APP_DIR/apps/api"
-    DASHBOARD_ENV_FILE="$ENV_FILE" "${apart[@]}" node dist/index.js </dev/null >>"$LOG_DIR/api.log" 2>&1 &
+    DASHBOARD_ENV_FILE="$ENV_FILE" BACKUP_DIR="$BACKUP_DIR" "${apart[@]}" node dist/index.js </dev/null >>"$LOG_DIR/api.log" 2>&1 &
     echo $! >"$PID_FILE"
   )
   if wait_healthy; then ok "API berjalan (pid $(cat "$PID_FILE")), sehat"; else

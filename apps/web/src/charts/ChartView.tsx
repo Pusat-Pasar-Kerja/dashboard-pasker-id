@@ -14,15 +14,16 @@ import { useLocale } from '../i18n/use-locale'
 import { CardMessage } from './CardMessage'
 import { DataTable } from './DataTable'
 import { describeChart } from './describe'
-import { drawsRegions } from './geo'
+import { drawsRegions, mapLevelOf } from './geo'
 import { KpiView } from './KpiView'
 import { MapSkeleton } from './MapSkeleton'
-import { colorKey, innerSize, type ChartInput } from './option'
+import { besideScrollBar, colorKey, innerSize, scrollBarThickness, type ChartInput } from './option'
 import { mainColor, MAX_COLORS, MemberColors, themed } from './palette'
 import { noFigures, noRows, withheldNotes } from './remarks'
-import { isTime, provinceFigures, shapeOf, type Member } from './shape'
+import { isTime, provinceFigures, regionFigures, shapeOf, type Member } from './shape'
 import { useCardTheme } from './theme'
 import { TileMap } from './TileMap'
+import { useRegencyShapes } from './use-regencies'
 import { useChartWords } from './words'
 
 const EChart = lazy(() => import('./EChart'))
@@ -48,6 +49,8 @@ export interface ChartViewProps {
   onNeed?: (height: number) => void
   /** What a table needs to show every row (board/place.ts withRows decides). */
   onRows?: (height: number) => void
+  /** A key figure as tall as its content, on a phone. */
+  natural?: boolean
 }
 
 const sameName = (id: string) => id
@@ -94,6 +97,17 @@ export function ChartView(props: ChartViewProps) {
     [result, locale, words, timed],
   )
   const main = themed(mainColor(style, palette), theme)
+  // A map colours provinces, or regencies and cities: chosen, or told by the names in the data.
+  const mapNames = useMemo(
+    () => (type === 'MAP' ? shape.members.map((member) => member.key) : null),
+    [type, shape],
+  )
+  const regencyMap = type === 'MAP' && mapLevelOf(style, mapNames) === 'REGENCY'
+  const regencies = useRegencyShapes(regencyMap)
+  const regencyCode = useMemo(
+    () => (regencies ? (text: string) => regencies.find(text)?.code ?? null : null),
+    [regencies],
+  )
 
   const plain = asTable || type === 'TABLE'
   const figureColors = result.measures.map((_, i) => {
@@ -115,9 +129,23 @@ export function ChartView(props: ChartViewProps) {
             locale,
             colors: colors as MemberColors,
             fieldName,
+            regencyCode,
           })
         : null,
-    [asTable, type, result, shape, style, palette, theme, words, locale, colors, fieldName],
+    [
+      asTable,
+      type,
+      result,
+      shape,
+      style,
+      palette,
+      theme,
+      words,
+      locale,
+      colors,
+      fieldName,
+      regencyCode,
+    ],
   )
   // A table still has its names, and a key figure writes a dash of its own.
   const hasSomething = type === 'KPI' || (plain && result.rows.length > 0)
@@ -127,6 +155,7 @@ export function ChartView(props: ChartViewProps) {
   const input = useMemo((): ChartInput | null => {
     if (!drawn || size.width === 0 || size.height === 0) return null
     const inner = innerSize({ type, shape, style, theme }, size.width, size.height)
+    const room = besideScrollBar(inner, size, scrollBarThickness())
     return {
       type,
       result,
@@ -137,8 +166,9 @@ export function ChartView(props: ChartViewProps) {
       theme,
       locale,
       words,
-      width: inner.width,
-      height: inner.height,
+      width: room.width,
+      height: room.height,
+      turned: inner.turned,
       colors: colors as MemberColors,
       fieldName,
       selected: selected ?? null,
@@ -169,11 +199,19 @@ export function ChartView(props: ChartViewProps) {
 
   const notes = withheldNotes(result, t)
   if (result.truncated) notes.push(t('chart.truncated', { count: result.rows.length }))
-  if (!plain && type === 'MAP') {
+  if (!plain && type === 'MAP' && !regencyMap) {
     const { unknown } = provinceFigures(shape)
     if (unknown.length > 0) {
       const names = unknown.slice(0, 3).join(', ')
       notes.push(t('chart.unknownProvinces', { count: unknown.length, names }))
+    }
+  }
+  // Known once the list of regencies and cities has come with their borders.
+  if (!plain && regencyMap && regencyCode) {
+    const { unknown } = regionFigures(shape, regencyCode)
+    if (unknown.length > 0) {
+      const names = unknown.slice(0, 3).join(', ')
+      notes.push(t('chart.unknownRegencies', { count: unknown.length, names }))
     }
   }
   const additive = result.measures[0]?.additive ?? false
@@ -220,8 +258,9 @@ export function ChartView(props: ChartViewProps) {
             width={size.width}
             height={size.height}
             onNeed={props.onNeed}
+            natural={props.natural}
           />
-        ) : type === 'MAP' && drawsRegions(type, style) ? (
+        ) : type === 'MAP' && drawsRegions(type, style, mapNames) ? (
           <ErrorBoundary
             retryOn={result}
             fallback={
@@ -244,9 +283,18 @@ export function ChartView(props: ChartViewProps) {
                 words={words}
                 width={size.width}
                 height={size.height}
-                label={describeChart({ t, title, type, result, shape, locale })}
+                label={describeChart({
+                  t,
+                  title,
+                  type,
+                  result,
+                  shape,
+                  locale,
+                  kind: regencyMap ? t('chart.map.regencyKind') : undefined,
+                })}
                 onPick={onPick}
                 selected={selected}
+                level={regencyMap ? 'REGENCY' : 'PROVINCE'}
               />
             </Suspense>
           </ErrorBoundary>

@@ -3,6 +3,69 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.4.0] - 2026-12-23
+
+Slide PowerPoint, angka otomatis di teks, peta kabupaten/kota, verifikasi dua langkah, dan halaman Kesehatan Sistem.
+Pasang dengan `update.sh`. Pembaruan ini menambah tiga tabel untuk verifikasi dua langkah, jadi skripnya meminta `YA`
+lalu akun admin MySQL. Sesudahnya setiap Admin diminta memasang verifikasi dua langkah sebelum bisa bekerja, jadi
+siapkan aplikasi autentikator di ponsel.
+
+### Baru
+
+- **Slide PowerPoint**: pilihan **Slide (PowerPoint)** di menu **Unduh** dashboard, dan **Unduh Slide (PowerPoint)** di
+  menu setiap grafik untuk satu grafik saja. Berkasnya layar lebar 16:9. Slide pertama adalah sampul berisi judul,
+  keterangan, filter yang dipilih, sumber, "Data per", waktu unduh (WIB), dan logo Kemnaker serta Pasker ID. Sesudahnya
+  kartu angka tiap halaman dikumpulkan dalam satu slide, lalu satu grafik per slide dengan judul, sumber, "Data per",
+  logo, dan warna dashboard. Grafik batang, garis, area, donat, serta batang dan garis tetap grafik PowerPoint yang
+  datanya bisa diubah lewat **Edit Data**. Angkanya ditulis persis seperti di dashboard, jadi bila datanya diubah di
+  PowerPoint, label angkanya perlu ditulis ulang. Peta, heatmap, treemap, dan grafik sebar masuk sebagai gambar. Tabel
+  tetap tabel, dan tabel yang terlalu panjang menyebut berapa baris lainnya. Daftar yang terlalu panjang dibagi ke
+  beberapa slide, dan setiap slide punya catatan pembicara. Teks, filter, gambar, dan tombol tidak dibuatkan slide.
+  Pustakanya hanya dimuat saat tombol ini ditekan.
+- **Peta Kabupaten/Kota.** Grafik peta kini bisa mewarnai 514 kabupaten/kota, tidak hanya 38 provinsi. Tingkatnya dibaca
+  otomatis dari nama di data, misalnya "Kab. Bogor", "Kota Bandung", atau kode "32.01", dan bisa dipilih sendiri lewat
+  **Tingkat Wilayah**. Warna, keterangan, arsiran "Tidak Ada Data", tabel, dan klik untuk menyaring sama dengan peta
+  provinsi. Batas wilayahnya dari Badan Informasi Geospasial edisi Juni 2026, disederhanakan menjadi berkas 387 KB yang
+  hanya dimuat bila peta kabupaten/kota ditampilkan. Di bawah peta tertulis sumbernya dan keterangan bahwa batasnya
+  indikatif, bukan rujukan hukum. Dashboard contoh "Kebutuhan Tenaga Kerja" mendapat satu peta kabupaten/kota.
+- **Verifikasi Dua Langkah** dengan aplikasi autentikator di ponsel. Wajib untuk Admin dan Admin Utama. Penyunting dan
+  Pembaca boleh memasangnya di **Profil Saya**, dan Penyunting yang belum memasangnya melihat pengingat. Setelah kata
+  sandi, website meminta kode 6 angka dari aplikasi. Saat memasang, Anda mendapat 10 kode cadangan sekali pakai untuk
+  saat ponsel tidak ada. Admin bisa me-reset verifikasi akun lain di **Pengguna**, dan setiap langkahnya tercatat di
+  **Riwayat Aktivitas**.
+- **Sisipkan Angka** di teks dashboard. Pilih grafiknya, lalu jenis angkanya: **Angka Utama**, **Perubahan dari Periode
+  Sebelumnya**, **Nama Tertinggi**, atau **Nilai Tertinggi**. Penandanya, misalnya `{angka-1}`, tampil sebagai angka
+  yang ikut filter halaman dan klik pada grafik, disamarkan persis seperti grafiknya, dan bertuliskan "Tidak Ada Data"
+  bila datanya kosong. Angkanya ikut di gambar dan PDF unduhan. Grafik yang dipakai sebuah angka tidak bisa dihapus
+  selama teksnya masih memakainya.
+- **Kesehatan Sistem** untuk Admin di menu Administrasi. Halaman ini menampilkan versi yang berjalan, backup terakhir
+  (waktu WIB, nama, dan ukuran), ruang disk kosong, ukuran database, dan pembaruan setiap data. Setiap baris bertanda OK
+  atau PERLU, beserta langkah berikutnya. Halaman ini hanya membaca. `ops/dashboard.sh` kini memberi tahu aplikasi
+  letak folder backup; sebelum aplikasi dijalankan ulang dengan skrip baru, letaknya dibaca dari letak berkas
+  pengaturan.
+- **Samakan Tinggi** di **Letak dan Ukuran**: semua isi yang sebaris dengan isi yang dipilih menjadi setinggi yang paling
+  tinggi, dan yang di bawahnya bergeser turun.
+
+### Berubah
+
+- Di HP, kartu angka kini setinggi isinya, tidak lagi setinggi versi laptop. Garis tren di bawah angkanya tetap mendapat
+  tempat. Embed yang tingginya **Mengikuti Isi** ikut lebih pendek di HP.
+- Di layar sempit, heatmap yang daftarnya panjang diputar, sehingga daftarnya turun ke bawah dan kotaknya terbaca tanpa
+  digeser ke samping.
+- Di layar sempit, tabel yang lebih lebar dari kartunya menjadi satu kartu per baris, dengan pilihan **Urutkan** sebagai
+  ganti judul kolom. Tabel baris rinci juga begitu.
+- Angka di kotak heatmap yang sempit dibulatkan, misalnya "173 rb", dan tidak ditulis bila tetap tidak muat, supaya
+  tidak menabrak kotak di sebelahnya. Angka lengkapnya tetap ada saat kotak ditunjuk dan di tabel.
+
+### Diperbaiki
+
+- Tombol baru yang ditambahkan saat tampilan berbahasa Inggris tidak lagi berjudul "Reset" dalam bahasa Indonesia.
+  Judulnya kini "Atur Ulang" dalam bahasa Indonesia dan "Reset" dalam bahasa Inggris. Teks baru juga mendapat contoh
+  dalam bahasanya sendiri.
+- Petunjuk teks berbahasa Inggris kini menyebut tombol **Data Date** dengan namanya yang benar.
+- Grafik yang digeser ke samping di dalam kartunya tidak lagi menutupi nama di sumbu bawah dengan batang gesernya.
+- Angka yang tidak muat di labelnya tidak lagi ditulis "0 jt" bila angkanya bukan nol, misalnya 0,45 juta.
+
 ## [0.3.1] - 2026-12-23
 
 Tombol dan teks di sebelahnya kini bisa dibuat sama tinggi. Pasang dengan `update.sh` seperti biasa; database tidak

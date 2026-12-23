@@ -22,7 +22,8 @@
     "enlarge": "Enlarge",
     "savePicture": "Download Image (PNG)",
     "saveCsv": "Download Data (CSV)",
-    "saveXlsx": "Download Data (Excel)"
+    "saveXlsx": "Download Data (Excel)",
+    "savePptx": "Download Slide (PowerPoint)"
   },
   "seeAll": {
     "open": "See All",
@@ -41,6 +42,13 @@
     "NO_DATA_YET": "The data has not been loaded yet. The chart appears after the first refresh.",
     "NOT_ALLOWED": "You do not have access to the data of this chart.",
     "BROKEN": "This chart uses a field that no longer exists. Its editor needs to repair it."
+  },
+  "figure": {
+    "loading": "…",
+    "unavailable": "Not Available",
+    "up": "up {{amount}}",
+    "down": "down {{amount}}",
+    "same": "unchanged"
   },
   "filter": {
     "all": "All",
@@ -74,6 +82,7 @@
     "png": "Image (PNG)",
     "pdf": "Document (PDF)",
     "xlsx": "Data of All Charts (Excel)",
+    "pptx": "Slides (PowerPoint)",
     "busy": "Preparing the file…",
     "failed": "The file could not be made. Try again shortly.",
     "picked": "Filters: {{list}}",
@@ -81,6 +90,13 @@
     "moreRows_one": "{{count}} more row is in the Excel file.",
     "moreRows_other": "{{count}} more rows are in the Excel file.",
     "from": "Downloaded {{time}} from {{site}}"
+  },
+  "slides": {
+    "kpi": "Key Figures",
+    "part": "{{title}} ({{part}}/{{count}})",
+    "reference": "Reference Line",
+    "referenceNamed": "Reference line {{name}}: {{value}}.",
+    "referenceValue": "Reference line: {{value}}."
   },
   "share": {
     "title": "Share Dashboard",

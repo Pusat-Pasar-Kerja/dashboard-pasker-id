@@ -258,6 +258,14 @@
       "REGIONS": "Region Map",
       "TILES": "Equal Squares"
     },
+    "mapLevel": "Region Level",
+    "mapLevels": {
+      "AUTO": "Automatic",
+      "PROVINCE": "Province",
+      "REGENCY": "Regency/City"
+    },
+    "mapLevelRead": "Read from the data: {{level}}.",
+    "mapTilesProvinces": "Equal Squares exist for provinces only, so regencies and cities are drawn as a Region Map.",
     "center": "Write the Total in the Middle",
     "stackTitle": "Bar Arrangement",
     "stackHow": "With Several Colours",
@@ -429,6 +437,11 @@
     "rows_other": "{{count}} rows",
     "lower": "Decrease Height",
     "raise": "Increase Height",
+    "sameHeight": "Match Heights",
+    "sameHeightHint_one": "Makes {{count}} other thing in this row as tall as the tallest, {{rows}}.",
+    "sameHeightHint_other": "Makes {{count}} other things in this row as tall as the tallest, {{rows}}.",
+    "sameHeightDone": "Everything in this row is already equally tall.",
+    "sameHeightAlone": "Nothing else stands in this row.",
     "widths": {
       "3": "1/4",
       "4": "1/3",
@@ -479,7 +492,9 @@
     "allPages": "Applies to All Pages",
     "inData": "In the Data {{name}}",
     "notFiltered": "Not Filtered",
-    "charts": "Charts That Follow"
+    "charts": "Charts That Follow",
+    "chartsAndTexts": "Charts and Texts That Follow",
+    "text": "Text: {{name}}"
   },
   "image": {
     "change": "Change Picture",
@@ -516,7 +531,15 @@
     "link": "Link",
     "asOf": "Data Date",
     "refreshed": "Time Updated",
-    "hint": "\"Data as of\" and \"Time Updated\" fill in the dates of the data by themselves.",
+    "hint": "\"Data Date\" and \"Time Updated\" fill in the dates of the data by themselves.",
+    "figure": "Insert Figure",
+    "figureHint": "\"Insert Figure\" puts a figure from a chart inside the sentence. It changes with the filters and is masked like its chart.",
+    "figureFull": "One text holds at most {{count}} figures.",
+    "figures": "Figures in This Text",
+    "figureLost": "Its chart was not found.",
+    "figureUnplaced": "Not yet in the text of this language.",
+    "figurePlace": "Place {{mark}} at the Cursor",
+    "figureRemove": "Remove {{mark}}",
     "align": "Alignment",
     "aligns": {
       "LEFT": "Left",
@@ -585,10 +608,32 @@
     "none": "Not Used",
     "seconds": "Seconds per Step"
   },
+  "figureKind": {
+    "title": "Choose the Kind of Figure",
+    "lead": "From the chart {{chart}}.",
+    "back": "Choose Another Chart",
+    "shows": {
+      "VALUE": "Main Figure",
+      "CHANGE": "Change from the Previous Period",
+      "TOP_NAME": "Top Name",
+      "TOP_VALUE": "Top Value"
+    },
+    "hints": {
+      "VALUE": "As on a key figure card: the total, or the newest period when the card is set that way.",
+      "CHANGE": "The last period against the one before, for example \"up 4.2%\".",
+      "TOP_NAME": "The name with the largest figure, for example a province.",
+      "TOP_VALUE": "That largest figure itself."
+    },
+    "problems": {
+      "TIME": "Needs a chart by period, without a colour field.",
+      "NAMES": "Needs a chart with one category, without a colour field."
+    }
+  },
   "pickChart": {
     "title": "Choose from the Workspace",
     "lead": "You may choose several at once.",
     "leadOne": "Choose the one to put in its place.",
+    "leadFigure": "Choose the chart whose figure goes in the text.",
     "kind": "Kind",
     "none": "Make one in a new tab, then come back here.",
     "add_zero": "Add",

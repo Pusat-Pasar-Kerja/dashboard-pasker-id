@@ -58,10 +58,10 @@
         "**$t(board.toolbar.UNDO)** and **$t(board.toolbar.REDO)**: one choice back or forward.",
         "**$t(board.toolbar.PLAY)**: runs the time filter step by step.",
         "**$t(board.toolbar.REFRESH)**: fetches the newest figures.",
-        "**$t(board.toolbar.DOWNLOAD)**: saves the page as an image or PDF, or its data as Excel.",
+        "**$t(board.toolbar.DOWNLOAD)**: saves the page as an image or PDF, its data as Excel, or the whole dashboard as PowerPoint slides whose charts can still be edited.",
         "**$t(board.toolbar.FULLSCREEN)**: for a meeting room screen.",
         "**$t(board.toolbar.SHARE)**: the link, the QR code and the code for another website.",
-        "The menu in the corner of each chart has **$t(board.card.asTable)**, **$t(board.card.enlarge)**, and downloads of its image and data."
+        "The menu in the corner of each chart has **$t(board.card.asTable)**, **$t(board.card.enlarge)**, and downloads of its image, data and slide."
       ]
     },
     "numbers": {
@@ -96,6 +96,22 @@
         "An **$t(codes.role.EDITOR)** prepares data and builds dashboards. A **$t(codes.role.VIEWER)** sees internal dashboards but cannot change them.",
         "Forgot your password or email? Use the links below the sign-in form. An administrator will contact you.",
         "On a shared computer, do not tick “$t(pages.login.remember)”."
+      ]
+    },
+    "twoFactor": {
+      "title": "Two-Step Verification",
+      "intro": "After the password, the website asks for a 6-digit code from an authenticator app on your phone. Administrators must use it, and it is recommended for an $t(codes.role.EDITOR).",
+      "steps": [
+        "Install a free authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.",
+        "Open **$t(nav.profile)** and press **$t(twoFactor.setUp)**.",
+        "Scan the QR code with that app, then type the 6 digits the app shows.",
+        "Save the 10 backup codes: copy, download or print them. They are shown only once."
+      ],
+      "facts": [
+        "Each time you sign in, type the password and then the code from the app. The code changes every 30 seconds and works only once.",
+        "Lost your phone? Press **$t(twoFactor.signIn.useBackup)** when signing in. Each backup code works only once.",
+        "New phone, or only a few backup codes left? Use **$t(twoFactor.move)** or **$t(twoFactor.newCodes)** in **$t(nav.profile)**.",
+        "If both the phone and the backup codes are lost, ask an administrator to press **$t(twoFactor.admin.reset)** in **$t(nav.users)** after confirming who you are. An administrator's account is reset by the $t(codes.systemRole.SUPER_ADMIN)."
       ]
     },
     "data": {
@@ -142,7 +158,7 @@
       ],
       "facts": [
         "There are eight default colours in a fixed order, and a name keeps the same colour in every chart of a page. Other colours can be chosen on the tab **$t(editor.tab.look)**, part **$t(editor.style.colors)**.",
-        "A **$t(chart.types.MAP)** draws the 38 provinces and can be zoomed. The source of the boundaries is written below the map. In **$t(editor.style.mapShape)**, the map can become **$t(editor.style.mapShapes.TILES)**.",
+        "A **$t(chart.types.MAP)** draws the 38 provinces, or the 514 regencies and cities when the names read like \"Kab. Bogor\", \"Kota Bandung\" or the code \"32.01\", and can be zoomed. The level can also be chosen in **$t(editor.style.mapLevel)**. The source of the boundaries is written below the map. In **$t(editor.style.mapShape)**, a province map can become **$t(editor.style.mapShapes.TILES)**.",
         "A chart that uses **$t(editor.limit.count)** has a **$t(board.seeAll.open)** button that opens the whole list, with a search box. Data that hides small groups has no such list.",
         "For a date column, the choice **$t(editor.grain.AUTO)** under **$t(editor.grainTitle)** draws the chart per month when all selected dates fall in one year, and per year when they span more.",
         "On a chart with several figures, **$t(editor.style.figureLabels)** sets which figures are written on the chart.",
@@ -155,11 +171,13 @@
       "steps": [
         "Open **$t(nav.dashboards)** and press **$t(board.list.create.DASHBOARD)**.",
         "Choose the content in the panel **$t(editor.add.title)**: charts, filters, text, images, buttons or a table of detail rows.",
-        "Drag each part to set its position and size, or choose **$t(editor.item.width)** and **$t(editor.item.height)** under **$t(editor.item.place)**. Parts side by side are equally tall when they have the same number of rows, and a button fills all of its place.",
+        "Drag each part to set its position and size, or choose **$t(editor.item.width)** and **$t(editor.item.height)** under **$t(editor.item.place)**. Parts side by side are equally tall when they have the same number of rows, and **$t(editor.item.sameHeight)** evens them out in one press. A button fills all of its place.",
         "Check the **$t(editor.screen.lg)**, **$t(editor.screen.md)** and **$t(editor.screen.sm)** views, then save."
       ],
       "facts": [
         "Put the most important figures at the top.",
+        "In a text, **$t(editor.textItem.figure)** places a figure from a chart, such as {angka-1}. It follows the filters of the page, is masked like its chart, and says **$t(chart.noValue)** when there is no data.",
+        "On a phone, key figure cards are as tall as their content, a long heat map turns so that its list runs downwards, and a table that is too wide becomes one card per row.",
         "The banner, buttons, page tabs and page background take the colours of the **$t(editor.palette.title)**. Turn on **$t(editor.look.logos)** to show the logos on the banner, and choose **$t(editor.look.cardLooks.TINTED)** under **$t(editor.look.cards)** to colour the cards. One card can get a colour of its own under **$t(editor.item.tint)**, and one button under **$t(editor.item.fill.BUTTON)**.",
         "The **$t(editor.look.background)** can be **$t(editor.look.backgrounds.SOFT)**, one of 12 soft colours, a colour code of your own, or **$t(editor.look.backgrounds.PLAIN)**. The source lines below a dashboard can be hidden with **$t(editor.look.sources)**; downloads keep them.",
         "A **$t(editor.item.kind.ROWS)** follows the filters and the clicks on charts. Everybody sees it as far as their permission goes, and visitors of the public page only when **$t(editor.rowsItem.public)** is on.",
@@ -240,6 +258,17 @@
     "connection": {
       "title": "Connecting a Database",
       "intro": "Needed when data must be refreshed automatically. You find it in **$t(nav.connections)**."
+    },
+    "health": {
+      "title": "Checking the System Health",
+      "intro": "Open **$t(nav.health)** to see five things at once. Each one says OK or ATTENTION, and the page only reads, it changes nothing.",
+      "facts": [
+        "**$t(admin.health.version.title)**: the version of the application on the server. After the server is updated, the number changes with it.",
+        "**$t(admin.health.backup.title)**: ATTENTION when there is none, or the last one is 2 days old or more. Ask the server team to make a new backup.",
+        "**$t(admin.health.disk.title)**: ATTENTION when less than 5 GB is free. Ask the server team to free some space, for example by moving old backups.",
+        "**$t(admin.health.database.title)**: data and indexes of this application's own database only, to follow how it grows.",
+        "**$t(admin.health.datasets.title)**: data that failed to update, waits for a decision or is late for its schedule comes first. Open the data to put it right."
+      ]
     },
     "iframe": {
       "title": "Adding It to Another Website",

@@ -8,6 +8,7 @@ import {
   FolderKanban,
   GalleryVerticalEnd,
   Globe,
+  HeartPulse,
   History,
   Inbox,
   KeyRound,
@@ -278,6 +279,7 @@ function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
         <Item to="/admin/koneksi" icon={PlugZap} label={t('nav.connections')} {...item} />
         <Item to="/admin/settings" icon={Settings2} label={t('nav.settings')} {...item} />
         <Item to="/admin/audit" icon={History} label={t('nav.audit')} {...item} />
+        <Item to="/admin/kesehatan" icon={HeartPulse} label={t('nav.health')} {...item} />
       </ul>
     </>
   )

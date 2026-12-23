@@ -155,3 +155,24 @@ _What was asked, what changed and what was approved, oldest first; details are i
 - **Persetujuan / Approval:** Pemilik memilih "Isi Seluruh Tempatnya", "Tambah Tinggi", dan "Langsung Rilis v0.3.1"
   (`DECISIONS.md`).
   _The owner chose all three suggested answers._
+
+## v0.4.0 - 2026-12-23
+
+- **Permintaan / Request:** Pemilik memilih ketujuh usulan sesudah v0.3.1 untuk satu rilis yang langsung dikembangkan:
+  slide PowerPoint, teks dengan angka otomatis, tampilan HP, peta kabupaten/kota, verifikasi dua langkah, Kesehatan
+  Sistem, dan Samakan Tinggi. Ditambah judul "Reset" pada tombol baru di tampilan Inggris, PDF dengan warna baru, dan
+  pemeriksaan Safari.
+  _The owner chose all seven proposals for one release built without stops, plus three small items._
+- **Perubahan / Change:** ketujuh fitur, migrasi `0006` (tiga tabel verifikasi dua langkah), dan perbaikan yang ditemukan
+  saat memeriksa: angka heatmap yang menabrak kotak sebelahnya, nama sumbu yang tertutup batang geser, judul pemilih
+  angka, tabel slide yang memotong angka, dan pemisah ribuan di slide yang mengikuti pengaturan Windows.
+  _The seven features, migration 0006, and fixes found while checking: heatmap figures running into the next box, axis
+  names under a scroll bar, the figure picker's lead, slide tables cutting figures, and slide separators that followed
+  Windows settings._
+- **Persetujuan / Approval:** Pemilik memilih jawaban yang disarankan di dua putaran pertanyaan (`DECISIONS.md`) dan
+  mengizinkan rilis langsung. Pilihan kecil yang diambil tanpa bertanya tercatat sebagai sementara.
+  _The owner chose the suggested answers in two rounds and allowed the release; small choices made without asking are
+  recorded as provisional._
+- **Catatan / Notes:** Safari tidak diperiksa, karena WebKit tidak terpasang dan memasangnya butuh unduhan yang belum
+  diizinkan.
+  _Safari was not checked: WebKit is not installed and installing it needs a download that was not allowed._

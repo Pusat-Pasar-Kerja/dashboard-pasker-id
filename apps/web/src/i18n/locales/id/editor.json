@@ -258,6 +258,14 @@
       "REGIONS": "Peta Wilayah",
       "TILES": "Kotak Sama Besar"
     },
+    "mapLevel": "Tingkat Wilayah",
+    "mapLevels": {
+      "AUTO": "Otomatis",
+      "PROVINCE": "Provinsi",
+      "REGENCY": "Kabupaten/Kota"
+    },
+    "mapLevelRead": "Terbaca dari data: {{level}}.",
+    "mapTilesProvinces": "Kotak Sama Besar hanya ada untuk provinsi, jadi kabupaten/kota digambar sebagai Peta Wilayah.",
     "center": "Tulis Totalnya di Tengah",
     "stackTitle": "Susunan Batang",
     "stackHow": "Bila Ada Beberapa Warna",
@@ -429,6 +437,11 @@
     "rows_other": "{{count}} baris",
     "lower": "Kurangi Tinggi",
     "raise": "Tambah Tinggi",
+    "sameHeight": "Samakan Tinggi",
+    "sameHeightHint_one": "Membuat {{count}} isi lain di baris ini setinggi yang paling tinggi, {{rows}}.",
+    "sameHeightHint_other": "Membuat {{count}} isi lain di baris ini setinggi yang paling tinggi, {{rows}}.",
+    "sameHeightDone": "Semua isi di baris ini sudah sama tinggi.",
+    "sameHeightAlone": "Tidak ada isi lain yang sebaris dengan ini.",
     "widths": {
       "3": "1/4",
       "4": "1/3",
@@ -479,7 +492,9 @@
     "allPages": "Berlaku di Semua Halaman",
     "inData": "Di Data {{name}}",
     "notFiltered": "Tidak Difilter",
-    "charts": "Grafik yang Mengikuti"
+    "charts": "Grafik yang Mengikuti",
+    "chartsAndTexts": "Grafik dan Teks yang Mengikuti",
+    "text": "Teks: {{name}}"
   },
   "image": {
     "change": "Ganti Gambar",
@@ -517,6 +532,14 @@
     "asOf": "Data per",
     "refreshed": "Waktu Diperbarui",
     "hint": "\"Data per\" dan \"Waktu Diperbarui\" diisi sendiri dengan tanggal datanya.",
+    "figure": "Sisipkan Angka",
+    "figureHint": "\"Sisipkan Angka\" menaruh angka dari sebuah grafik di dalam kalimat. Angkanya ikut berubah mengikuti filter dan disamarkan seperti grafiknya.",
+    "figureFull": "Satu teks memuat paling banyak {{count}} angka.",
+    "figures": "Angka di Teks Ini",
+    "figureLost": "Grafiknya tidak ditemukan.",
+    "figureUnplaced": "Belum ada di teks bahasa ini.",
+    "figurePlace": "Taruh {{mark}} di Posisi Kursor",
+    "figureRemove": "Hapus {{mark}}",
     "align": "Letak Teks",
     "aligns": {
       "LEFT": "Kiri",
@@ -585,10 +608,32 @@
     "none": "Tidak Dipakai",
     "seconds": "Detik per Langkah"
   },
+  "figureKind": {
+    "title": "Pilih Jenis Angka",
+    "lead": "Dari grafik {{chart}}.",
+    "back": "Ganti Grafik",
+    "shows": {
+      "VALUE": "Angka Utama",
+      "CHANGE": "Perubahan dari Periode Sebelumnya",
+      "TOP_NAME": "Nama Tertinggi",
+      "TOP_VALUE": "Nilai Tertinggi"
+    },
+    "hints": {
+      "VALUE": "Angka seperti di kartu angka: totalnya, atau periode terbaru bila kartunya diatur begitu.",
+      "CHANGE": "Periode terakhir dibanding periode sebelumnya, misalnya \"naik 4,2%\".",
+      "TOP_NAME": "Nama dengan angka terbesar, misalnya sebuah provinsi.",
+      "TOP_VALUE": "Angka terbesar itu sendiri."
+    },
+    "problems": {
+      "TIME": "Butuh grafik menurut periode, tanpa kolom warna.",
+      "NAMES": "Butuh grafik dengan satu kategori, tanpa kolom warna."
+    }
+  },
   "pickChart": {
     "title": "Pilih dari Ruang Kerja",
     "lead": "Boleh memilih beberapa sekaligus.",
     "leadOne": "Pilih satu penggantinya.",
+    "leadFigure": "Pilih grafik yang angkanya ditaruh di teks.",
     "kind": "Jenis",
     "none": "Buat dulu di tab baru, lalu kembali ke sini.",
     "add_zero": "Tambahkan",

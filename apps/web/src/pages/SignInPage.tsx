@@ -1,9 +1,10 @@
-import { emailSchema } from '@dashboard/shared'
+import { emailSchema, type CurrentUser, type TwoFactorChallenge } from '@dashboard/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Eye, EyeOff, LogIn } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useSearchParams } from 'react-router'
+import { SignInCode } from '../components/two-factor/SignInCode'
 import { Button } from '../components/ui/Button'
 import { CheckboxField, FormAlert, TextField } from '../components/ui/Form'
 import { useCurrentUser, usePublicSettings } from '../hooks/queries'
@@ -19,11 +20,35 @@ import { useDataSource } from '../services/use-data-source'
 /** What stays in memory when someone signs in; everything else is asked again as them. */
 const KEPT = new Set<unknown>(['me', 'public-settings'])
 
-function PasswordForm() {
-  const { t, i18n } = useTranslation()
+/** Signed in: the language of the profile, a clean memory, and the page moves on. */
+function useEnter() {
+  const { i18n } = useTranslation()
+  const queryClient = useQueryClient()
+  return async (user: CurrentUser) => {
+    // The language of the profile first, so the next page never starts in another one.
+    await i18n.changeLanguage(user.preferred_locale)
+    storeLocale(user.preferred_locale)
+    queryClient.removeQueries({ predicate: ({ queryKey }) => !KEPT.has(queryKey[0]) })
+    // The page itself moves on as soon as it knows who this is.
+    queryClient.setQueryData(['me'], user)
+  }
+}
+
+function PasswordForm({
+  hidden,
+  notice,
+  onCode,
+}: {
+  /** The second step is on screen; the e-mail waits here for a new start. */
+  hidden: boolean
+  /** Why the sign-in starts again (the code step ended). */
+  notice: string | null
+  onCode: (challenge: TwoFactorChallenge) => void
+}) {
+  const { t } = useTranslation()
   const publicSettings = usePublicSettings()
   const ds = useDataSource()
-  const queryClient = useQueryClient()
+  const enter = useEnter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -33,13 +58,13 @@ function PasswordForm() {
 
   const login = useMutation({
     mutationFn: () => ds.login(email.trim(), password, remember && rememberDays > 0),
-    onSuccess: async (user) => {
-      // The language of the profile first, so the next page never starts in another one.
-      await i18n.changeLanguage(user.preferred_locale)
-      storeLocale(user.preferred_locale)
-      queryClient.removeQueries({ predicate: ({ queryKey }) => !KEPT.has(queryKey[0]) })
-      // The page itself moves on as soon as it knows who this is.
-      queryClient.setQueryData(['me'], user)
+    onSuccess: async (answer) => {
+      // A code is still needed: the password is not kept for a moment longer than this.
+      if ('challenge' in answer) {
+        setPassword('')
+        return onCode(answer)
+      }
+      await enter(answer)
     },
     onError: () => setPassword(''),
   })
@@ -60,7 +85,9 @@ function PasswordForm() {
 
   const status = login.error instanceof ApiClientError ? login.error.status : 0
   const message = !login.isError
-    ? null
+    ? login.isPending
+      ? null
+      : notice
     : status === 401
       ? t('pages.login.invalid')
       : status === 429
@@ -68,7 +95,7 @@ function PasswordForm() {
         : apiErrorText(t, login.error)
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
+    <form onSubmit={onSubmit} noValidate hidden={hidden} className="mt-6 space-y-4">
       <TextField
         label={t('fields.email')}
         type="email"
@@ -197,7 +224,11 @@ export function SignInPage() {
   const { t } = useTranslation()
   const publicSettings = usePublicSettings()
   const me = useCurrentUser()
+  const enter = useEnter()
   const [params] = useSearchParams()
+  // The second step lives in this page's memory only: a reload starts again from the password.
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   usePageTitle(t('nav.signIn'))
 
   if (me.data) return <Navigate to={safeNext(params.get('next')) ?? homeOf(me.data)} replace />
@@ -235,8 +266,25 @@ export function SignInPage() {
           <h1 className="text-2xl font-bold break-words text-brand-800 sm:text-3xl">
             {t('pages.login.titleSite', { name: siteName })}
           </h1>
-          <p className="mt-2 text-ink-muted">{t('signIn.intro')}</p>
-          <PasswordForm />
+          {!challenge && <p className="mt-2 text-ink-muted">{t('signIn.intro')}</p>}
+          <PasswordForm
+            hidden={challenge !== null}
+            notice={notice}
+            onCode={(next) => {
+              setNotice(null)
+              setChallenge(next)
+            }}
+          />
+          {challenge && (
+            <SignInCode
+              challenge={challenge}
+              onSignedIn={enter}
+              onRestart={(reason) => {
+                setNotice(reason)
+                setChallenge(null)
+              }}
+            />
+          )}
           <nav
             aria-label={t('recovery.help')}
             className="mt-6 flex flex-wrap gap-x-5 border-t border-line pt-3 text-sm font-semibold text-brand-700"

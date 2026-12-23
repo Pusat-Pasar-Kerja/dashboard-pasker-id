@@ -196,6 +196,7 @@
     "connections": "Data Connections",
     "settings": "Site Settings",
     "audit": "Activity Log",
+    "health": "System Health",
     "siteAdmin": "Website Management",
     "publishing": "Publishing",
     "people": "People",
@@ -226,6 +227,7 @@
     "VALIDATION_ERROR": "Some entries are not right yet. Check them and save again.",
     "UNAUTHENTICATED": "Please sign in first.",
     "FORBIDDEN": "Your role does not include this action.",
+    "TWO_FACTOR_REQUIRED": "Set up two-step verification first, then try again.",
     "NOT_FOUND": "Not found, or you do not have access to it.",
     "CONFLICT": "The change could not be saved because the data just changed. Reload the page and try again.",
     "PAYLOAD_TOO_LARGE": "The data or file is too large.",
@@ -545,6 +547,102 @@
       "title": "Welcome",
       "body": "Here the Pusat Pasar Kerja team prepares data, builds charts and dashboards, and shows them to the public once an Admin approves.",
       "guide": "Read the Guide"
+    }
+  },
+  "twoFactor": {
+    "title": "Two-Step Verification",
+    "intro": "After the password, the website asks for a 6-digit code from an authenticator app on your phone. Your account stays safe even if someone learns the password.",
+    "on": "On",
+    "off": "Off",
+    "sinceNote": "On since {{date}}.",
+    "codesLeftNote": "Unused backup codes: {{count}} of 10.",
+    "codesLowNote": "Only a few backup codes are left. Make new ones so you can still sign in if your phone is lost.",
+    "requiredNote": "Administrators must use two-step verification, so it cannot be switched off.",
+    "unavailableNote": "Two-step verification cannot be set up yet because the server is not ready. Ask the server team to check the server key.",
+    "setUp": "Set Up Two-Step Verification",
+    "newCodes": "Make New Backup Codes",
+    "move": "Change Phone",
+    "turnOff": "Switch Off Two-Step Verification",
+    "turnedOn": "Two-step verification is on.",
+    "turnedOff": "Two-step verification is switched off.",
+    "moved": "The new phone is in use. Codes from the old phone no longer work.",
+    "codesMade": "New backup codes are ready. The old ones no longer work.",
+    "setup": {
+      "scanTitle": "Scan the QR Code",
+      "scanBody": "Open an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator, and scan this QR code.",
+      "moveTitle": "Scan with the New Phone",
+      "moveBody": "Scan this QR code with the authenticator app on the new phone. Until a code from the new phone is typed, the old phone keeps working.",
+      "qr": "QR Code for the Authenticator App",
+      "keyIntro": "Cannot scan? Type this key into the app:",
+      "key": "Setup Key",
+      "codeTitle": "Type the Code from the App",
+      "codeBody": "The app shows 6 digits for Dashboard Pasker ID. Type them to confirm the scan worked.",
+      "turnOn": "Turn On",
+      "useNewPhone": "Use the New Phone"
+    },
+    "code": {
+      "app": "Code from the App",
+      "appHint": "6 digits, new every 30 seconds.",
+      "backup": "Backup Code",
+      "backupHint": "For example K7Q2M-X9DPA. Each code works only once.",
+      "either": "Code from the App or a Backup Code",
+      "eitherHint": "6 digits from the app, or one unused backup code.",
+      "appInvalid": "Type the 6 digits from the app.",
+      "eitherInvalid": "Type the 6 digits from the app or one backup code."
+    },
+    "codes": {
+      "title": "Save Your Backup Codes",
+      "intro": "If your phone is lost or the app is deleted, sign in with one of these codes. Each code works only once, and these codes are shown only now.",
+      "list": "Backup Codes",
+      "copied": "Backup codes copied.",
+      "copyError": "The codes were not copied. Select them and copy them yourself.",
+      "download": "Download",
+      "print": "Print",
+      "saved": "I Have Saved These Codes",
+      "savedHint": "Done can be pressed once this box is ticked.",
+      "leaveTitle": "Leave the backup codes?",
+      "leaveBody": "These codes will not be shown again. Save them first, then tick I Have Saved These Codes.",
+      "fileName": "Backup Codes Dashboard Pasker ID",
+      "fileTitle": "Backup Codes for Two-Step Verification",
+      "fileAccountNote": "Account: {{email}}",
+      "fileMadeNote": "Made: {{date}}",
+      "fileRuleNote": "Each code works only once. Keep them somewhere safe."
+    },
+    "check": {
+      "newCodesBody": "The old backup codes stop working once new ones are made. Type your password, then a code from the app or one backup code.",
+      "newCodesSubmit": "Make New Codes",
+      "moveBody": "Type your password, then a code from the old phone. If the old phone is lost, use one backup code.",
+      "moveSubmit": "Continue",
+      "offBody": "Once switched off, only the password protects the account, and all backup codes stop working.",
+      "offSubmit": "Switch Off"
+    },
+    "required": {
+      "intro": "Administrators must use two-step verification to protect the data and other accounts. Set it up now, then you return to the page you opened."
+    },
+    "reminder": {
+      "body": "Protect your account with two-step verification: after the password, the website asks for a code from an app on your phone.",
+      "action": "Set Up Now",
+      "close": "Close the Reminder"
+    },
+    "signIn": {
+      "intro": "This account uses two-step verification. Open the authenticator app on your phone and type the 6 digits for Dashboard Pasker ID.",
+      "backupIntro": "Type one of the backup codes you saved. Each code works only once.",
+      "submit": "Verify",
+      "useBackup": "Use a Backup Code",
+      "useApp": "Use a Code from the App",
+      "codesLeftMessage": "You signed in with a backup code. Backup codes left: {{count}}.",
+      "codesLowMessage": "You signed in with a backup code. Backup codes left: {{count}}. Make new ones on your Profile page."
+    },
+    "admin": {
+      "status": "Two-Step Verification",
+      "on": "On",
+      "off": "Off",
+      "reset": "Reset Two-Step Verification",
+      "resetTitle": "Reset two-step verification for {{name}}?",
+      "resetBody": "Two-step verification of this account is switched off, all its backup codes stop working, and the account is signed out on every device. The owner signs in again with the password and sets up a new verification. Do this only after confirming who the owner is.",
+      "resetDone": "Two-step verification for {{name}} has been reset.",
+      "ownNote": "Your own account is managed on your Profile page.",
+      "ownerNote": "The owner account can only be reset on the server."
     }
   },
   "bulk": {

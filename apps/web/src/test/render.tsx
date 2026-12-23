@@ -1,4 +1,9 @@
-import { defaultSiteSettings, type CurrentUser, type Locale } from '@dashboard/shared'
+import {
+  defaultSiteSettings,
+  type CurrentUser,
+  type Locale,
+  type TwoFactorStatus,
+} from '@dashboard/shared'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -54,6 +59,18 @@ export function renderPages(
   return { ...view, client, address }
 }
 
+/** Two-step verification switched off, with no reminder: what most tests need. */
+export const twoFactorOff = (parts: Partial<TwoFactorStatus> = {}): TwoFactorStatus => ({
+  enabled: false,
+  enabled_at: null,
+  required: false,
+  must_set_up: false,
+  remind: false,
+  available: true,
+  backup_codes_left: null,
+  ...parts,
+})
+
 /** Someone who does not exist, with the role the test needs. */
 export const person = (parts: Partial<CurrentUser> = {}): CurrentUser => ({
   id: '7',
@@ -66,5 +83,6 @@ export const person = (parts: Partial<CurrentUser> = {}): CurrentUser => ({
   workspaces: [
     { id: '1', workspace_code: 'PASAR-KERJA', name: 'Pasar Kerja', role_code: 'EDITOR' },
   ],
+  two_factor: twoFactorOff(),
   ...parts,
 })

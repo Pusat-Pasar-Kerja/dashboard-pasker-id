@@ -31,6 +31,13 @@ export async function visibleVersions(db: Db, workspaceId: string): Promise<Visi
   return rows.map((row) => ({ title: row.title, text: String(row.content_json) }))
 }
 
+/**
+ * SQL: a text on a dashboard whose figures come from this chart. A chart's own place keeps the
+ * id in a column; a text keeps it in its settings, written by JSON.stringify without spaces.
+ */
+export const figureUses = (item: string, worksheet: string) =>
+  `(${item}.item_type = 'TEXT' AND ${item}.config_json LIKE CONCAT('%"worksheet_id":"', ${worksheet}, '"%'))`
+
 const PATTERNS = {
   field: (id: string) => [`"field":"${id}"`],
   dataset: (id: string) => [`"dataset_id":"${id}"`, `"dataset":"${id}"`],

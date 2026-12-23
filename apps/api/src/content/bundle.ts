@@ -1,3 +1,4 @@
+import { figureWorksheets } from '@dashboard/shared'
 import type {
   BundleDataset,
   BundleField,
@@ -175,8 +176,12 @@ export async function dashboardBundle(
       })),
   }))
   const items = pages.flatMap((page) => page.items)
+  // Figures in texts come from charts too; those travel with the dashboard like its own.
   const worksheets = await worksheetsByIds(db, [
-    ...new Set(items.flatMap((item) => (item.worksheet_id ? [item.worksheet_id] : []))),
+    ...new Set([
+      ...items.flatMap((item) => (item.worksheet_id ? [item.worksheet_id] : [])),
+      ...figureWorksheets(pages),
+    ]),
   ])
   const uses: Uses = new Map()
   for (const w of Object.values(worksheets)) note(uses, w.dataset_id, usedFields(w.query))

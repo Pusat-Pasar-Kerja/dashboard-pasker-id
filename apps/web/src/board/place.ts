@@ -74,6 +74,48 @@ export function growToFit(
     .sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)
 }
 
+/**
+ * On a phone a row of key figures is as tall as the content of its tallest card, no longer
+ * as tall as on a laptop, and everything below moves with it. A row keeps its height until
+ * every card in it has told what it needs, and when something else stands beside it.
+ */
+export function fitKpiRows(
+  placed: PlacedItem[],
+  needs: Readonly<Record<string, number>>,
+  row: number,
+  isKpi: (item: CanvasItem) => boolean,
+): PlacedItem[] {
+  const tops = [...new Set(placed.map(({ box }) => box.y))].sort((a, b) => a - b)
+  // How far each row moves, and the new height of the rows of figures.
+  const moves = new Map<number, { by: number; h?: number }>()
+  let by = 0
+  for (const top of tops) {
+    const line = placed.filter(({ box }) => box.y === top)
+    const sizes = line.map(({ item }) => needs[item.config.key] ?? 0)
+    const h = line[0]?.box.h ?? 0
+    // Only a row that has its rows to itself: nothing above reaches into it and nothing starts
+    // beside it. Moving everything below by the same rows then never lays boxes over each other.
+    const alone = placed.every(({ box }) =>
+      box.y < top ? box.y + box.h <= top : box.y === top || box.y >= top + h,
+    )
+    const fits =
+      alone &&
+      line.every(({ item, box }) => isKpi(item) && box.h === h) &&
+      sizes.every((need) => need > 0)
+    if (!fits) {
+      moves.set(top, { by })
+      continue
+    }
+    const rows = Math.max(1, ...sizes.map((need) => Math.ceil((need + GAP) / (row + GAP))))
+    moves.set(top, { by, h: rows })
+    by += rows - h
+  }
+  return placed.map(({ item, box }) => {
+    const move = moves.get(box.y)
+    return move ? { item, box: { ...box, y: box.y + move.by, h: move.h ?? box.h } } : { item, box }
+  })
+}
+
 /** Where a table reports the height it needs for every row, apart from its card's own. */
 export const rowsKey = (key: string) => `${key}#rows`
 

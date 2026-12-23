@@ -206,6 +206,134 @@ _Never reverse a decision without the owner; add new ones to their section._
   dan plus ("Tambah Tinggi"), dan perubahan ini langsung dirilis sebagai v0.3.1 ("Langsung Rilis v0.3.1").
   _Buttons fill their whole place, existing ones too; the Place and Size panel gets a Height stepper; released at once as
   v0.3.1._
+- **Tujuh usulan sesudah v0.3.1 dibangun semuanya dalam satu rilis, v0.4.0** ("SAYA MAU SEMUANYA ITU, UNTUK V0.4.0
+  LANGSUNG DIKEMBANGKAN SATU RILIS"), ditambah tiga butir kecil: judul "Reset" pada tombol baru di tampilan Inggris, PDF
+  dengan warna baru, dan pemeriksaan Safari. Rinciannya dipilih Pemilik di bawah ini (semuanya pilihan yang disarankan).
+  _All seven proposals go into one release, v0.4.0, plus three small items; the owner chose every detail below (all the
+  recommended options)._
+- **Unduh Slide PowerPoint** ("Sampul + 1 Grafik per Slide"): layar lebar 16:9 (13,33 x 7,5 inci). Slide sampul berisi
+  judul dashboard, filter yang dipilih, Data per, dan logo Kemnaker serta Pasker ID; lalu satu grafik per slide dengan
+  judul, sumber, dan Data per, dalam warna dashboard. Kartu angka satu halaman dikumpulkan di satu slide. Batang, garis,
+  dan lingkaran bisa diubah di PowerPoint; peta dan heatmap berupa gambar. Pustakanya pptxgenjs (MIT), dimuat hanya saat
+  mengunduh.
+  _PowerPoint download: 16:9, a cover slide, then one chart per slide with title, source and data date in the dashboard's
+  colours; a page's key figures share one slide; bars, lines and pies stay editable, maps and heatmaps are pictures;
+  pptxgenjs (MIT), loaded only on download._
+- **Teks dengan Angka Otomatis** ("Tombol Sisipkan Angka"): di panel teks, penyunting memilih grafik dari ruang kerja dan
+  jenis angkanya (Angka Utama, Perubahan dari periode sebelumnya, Nama Tertinggi, atau Nilai Tertinggi). Kotak teks
+  memuat penanda seperti `{angka-1}`, yang di dashboard menjadi angka yang ikut filter, dengan penyamaran yang sama
+  persis dengan grafik.
+  _Live figures in text: an Insert Figure button picks a chart and a kind of figure; a marker like {angka-1} becomes a
+  figure that follows the filters and is masked exactly as charts are._
+- **Tampilan HP** ("Muat di Layar"): heatmap diputar di HP sehingga daftar panjangnya turun ke bawah tanpa geser ke
+  samping, tabel lebar menjadi kartu per baris, dan kartu angka setinggi isinya.
+  _Phones: heatmaps turn so long lists run downwards, wide tables become one card per row, and key figure cards are as
+  tall as their content._
+- **Peta Kabupaten/Kota** ("Peta Resmi BIG Juni 2026"): batas wilayah kabupaten/kota Badan Informasi Geospasial edisi
+  Juni 2026 (38 provinsi, 514 kabupaten/kota, kode Kemendagri), gratis dan berstatus Terbuka di data.go.id walau tanpa
+  lisensi CC BY. Sumber dan catatan bahwa batasnya indikatif ditulis di bawah peta. Berkasnya diunduh sekali dari
+  layanan peta BIG, dipadatkan di bawah 1 MB, dan dimuat hanya saat peta kabupaten dibuka. Peta provinsi tetap memakai
+  sumber CC BY yang sekarang.
+  _Regency map: BIG's June 2026 regency and city borders (38 provinces, 514 units, Kemendagri codes), free and listed as
+  open though not CC BY; source and an "indicative borders" note under the map; under 1 MB, loaded only when needed; the
+  province map keeps its present CC BY source._
+- **Verifikasi Dua Langkah** ("Wajib Admin, Pilihan Penyunting"): aplikasi autentikator wajib bagi Admin, karena Admin
+  bisa membuka NIK dan nama serta menayangkan dashboard; Penyunting diingatkan sampai memasangnya. Ada 10 kode cadangan,
+  Admin bisa mereset verifikasi orang lain, dan semuanya tercatat di Log Audit.
+  _Two-step verification: required for administrators, who can open ID numbers and names and publish; editors are
+  reminded; ten backup codes, reset by an administrator, everything in the audit log._
+- **Halaman Kesehatan Sistem** ("Lima Hal dengan Tanda OK/PERLU"), hanya untuk Admin: versi yang berjalan, backup
+  terakhir (PERLU bila lebih dari 2 hari), ruang disk kosong (PERLU bila kurang dari 5 GB), ukuran database, dan
+  pembaruan terakhir setiap data (PERLU bila gagal atau terlambat dari jadwal).
+  _System health page for administrators: version, last backup, free disk, database size and each dataset's last
+  refresh, each marked OK or PERLU._
+- **Rilis** ("Ya, Langsung Rilis"): v0.4.0 dirilis begitu semua pemeriksaan lolos, lalu Pemilik menerima langkah
+  MobaXterm. Migrasi `0006` membuat `update.sh` meminta YA dan akun admin MariaDB.
+  _v0.4.0 is released as soon as every check passes; migration 0006 makes update.sh ask for YA and the MariaDB admin._
+
+## Dipilih Sementara untuk v0.4.0, 23 Desember 2026 / Chosen for Now for v0.4.0, 23 December 2026
+
+Pemilik meminta v0.4.0 dikerjakan langsung tanpa berhenti. Pilihan kecil di bawah ini diambil tanpa bertanya, jadi
+berlaku sementara sampai Pemilik menyetujui atau mengubahnya.
+_The owner asked for v0.4.0 without stops. The small choices below were made without asking, so they hold until the
+owner approves or changes them._
+
+- **Judul tombol dan teks baru.** Tombol baru selalu berjudul "Atur Ulang" dan "Reset", masing-masing di kolom bahasanya,
+  apa pun bahasa tampilan penyunting. Teks baru mendapat contoh bahasa Indonesia; contoh bahasa Inggrisnya hanya diisi
+  bila penyunting bekerja dalam bahasa Inggris, supaya pembaca berbahasa Inggris tetap melihat teks Indonesia sampai
+  terjemahannya ditulis.
+  _A new button is always titled "Atur Ulang" and "Reset", each in its own language field; a new text gets the
+  Indonesian example, and the English one only when the editor works in English, so English readers keep seeing the
+  Indonesian text until a translation is written._
+- **Kartu angka setinggi isinya** hanya di tampilan HP (kanvas di bawah 600 piksel), dan hanya pada baris yang isinya
+  semuanya kartu angka dengan tinggi sama. Baris campuran tetap seperti susunan penyunting. Keputusan Pemilik ini
+  menggantikan catatan lama bahwa kartu angka di HP setinggi versi laptop. Embed **Mengikuti Isi** (bawaannya) di HP ikut
+  lebih pendek; embed **Perbandingan Tetap** dan **Tinggi Tetap** tidak berubah ukurannya, jadi di bawah isinya bisa ada
+  ruang kosong.
+  _Key figure cards fit their content only on phones (a canvas under 600 pixels) and only in rows made of key figure
+  cards of one height; mixed rows keep the editor's layout. This owner decision replaces the older note that kept laptop
+  heights on phones. Auto-height embeds (the default) get shorter on phones; fixed-ratio and fixed-height ones keep their
+  size, so some empty room may show below the content._
+- **Batas 600 piksel** untuk heatmap yang diputar dan tabel yang menjadi kartu: heatmap diputar bila kartunya di
+  bawah 600 piksel, daftarnya lebih panjang dari barisnya, dan kolomnya tidak muat. Tabel menjadi kartu bila kartunya di
+  bawah 600 piksel dan tabelnya lebih lebar dari kartunya, lalu kembali menjadi tabel begitu muat.
+  _A 600-pixel limit for turning heat maps and for table cards: a heat map turns on a card under 600 pixels when its list
+  is longer than its rows and the columns do not fit; a table becomes cards on a card under 600 pixels when it is wider
+  than the card, and turns back once it fits._
+- **Kesehatan Sistem:** umur backup dibaca dari waktu di nama berkasnya; folder backup yang tidak ada dibedakan dari yang
+  tidak bisa dibaca; ruang disk diukur di folder penyimpanan aplikasi; PERLU ditulis "ATTENTION" dalam bahasa Inggris.
+  Data dianggap terlambat bila lewat jadwalnya lebih dari separuh selang jadwal, paling sedikit 1 jam dan paling lama 1
+  hari. Data dari berkas tidak pernah terlambat, dan pembaruan yang sedang berjalan tidak dihitung terlambat.
+  _System health: backup age comes from the time in the file name; a missing backup folder is told apart from an
+  unreadable one; free disk is measured where the app stores files; PERLU reads "ATTENTION" in English. A dataset is late
+  once it passes its schedule by more than half the interval, at least 1 hour and at most 1 day; file data is never
+  late, and a refresh in progress does not count as late._
+- **Verifikasi dua langkah:** sesudah kata sandi benar, server mengirim tanda masuk sekali pakai yang berlaku 5 menit dan
+  tidak berguna tanpa kodenya. Memasang tidak meminta kata sandi lagi. Kunci QR yang belum dipastikan disimpan 24 jam,
+  tetapi hanya untuk sesi yang memintanya: sesi lain mendapat kunci baru dan kunci lama berhenti, sehingga orang yang
+  pernah masuk dengan kata sandi curian tidak bisa menyimpan kunci untuk nanti. Akun yang sudah memasang verifikasi tidak
+  bisa masuk bila kunci server hilang atau berganti, dan dipulihkan lewat perintah server. Akun Admin hanya di-reset Admin
+  Utama, dan akun pemilik hanya lewat server. Pengingat untuk Penyunting yang ditutup berlaku untuk satu tab. Panduan
+  menyebut Google Authenticator dan Microsoft Authenticator sebagai contoh aplikasi gratis. Berkas kode cadangan bernama
+  "Kode Cadangan Dashboard Pasker ID TTTT-BB-HH.txt".
+  _Two-step verification: after a right password the server returns a one-time sign-in handle that lasts 5 minutes and is
+  useless without the code; set-up asks no password again; an unconfirmed QR key is kept for 24 hours for the session
+  that asked for it only, so another session gets a new key and the old one stops; accounts that use it cannot sign in
+  when the server key is lost or changed and are recovered by the server command; administrators are reset by the Lead
+  Admin and the owner only on the server; a closed reminder stays closed for one tab; the guide names two free apps as
+  examples; the backup codes file is named with the date._
+- **Slide PowerPoint:** logo Kemnaker dan Pasker ID ada di setiap slide, bukan hanya di sampul. Peringkat yang terlalu
+  panjang dibagi rata ke beberapa slide dengan sumbu yang sama. Tabel yang terlalu panjang berhenti dengan catatan "N
+  baris lain ada di berkas Excel". Judul kolom tabel boleh dua baris, angka tidak pernah dipotong, dan nama yang terlalu
+  panjang dipotong dengan "…". Angka di grafik ditulis sebagai teks persis seperti di dashboard, karena format angka
+  PowerPoint mengikuti pengaturan Windows dan bisa menulis "5,382" untuk 5.382; akibatnya label tidak ikut berubah bila
+  datanya diubah lewat **Edit Data**. Catatan pembicara tanpa perkiraan waktu.
+  _PowerPoint slides: the logos are on every slide, not only the cover; long rankings are split evenly over slides on one
+  axis; a long table stops with a note that the other rows are in the Excel file; table headings may take two lines,
+  figures are never cut and long names end in "…"; chart figures are written as text exactly as on the dashboard,
+  because PowerPoint's number formats follow Windows settings and may write 5,382 for 5.382, so labels do not follow data
+  edited in PowerPoint; speaker notes have no time estimates._
+- **Peta kabupaten/kota:** jenis grafiknya tetap bernama "Peta Provinsi", dengan pilihan **Tingkat Wilayah** (Otomatis,
+  Provinsi, Kabupaten/Kota) di tab **Tampilan**. Nama tanpa "Kab." atau "Kota" dibaca sebagai kabupaten, dan sebagai kota
+  bila hanya kotanya yang ada. **Kotak Sama Besar** hanya untuk provinsi. Tautan sumber di bawah peta menuju
+  `https://tanahair.indonesia.go.id/`. Dashboard contoh "Kebutuhan Tenaga Kerja" mendapat satu peta kabupaten/kota.
+  _Regency map: the chart type keeps its name "Peta Provinsi" with a Region Level choice in the Look tab; a name without
+  "Kab." or "Kota" is the regency, or the city when only that exists; equal squares are for provinces only; the source
+  links to BIG's Tanah Air page; the sample dashboard gets one regency map._
+- **Angka di heatmap** yang tidak muat di kotaknya dibulatkan dulu ("1,2 jt", lalu "1 jt"), dan tidak ditulis bila tetap
+  tidak muat. Angka yang bukan nol tidak pernah ditulis "0 jt".
+  _Heatmap figures that do not fit their box are rounded further, then left out; a figure that is not zero never reads
+  "0 jt"._
+- **Pertanyaan yang belum dijawab Pemilik:** apakah ukuran database perlu bertanda PERLU di atas batas tertentu, apakah
+  versi perlu bertanda PERLU bila versi tampilan dan API berbeda, apakah "ATTENTION" sudah tepat, apakah pengingat
+  verifikasi yang ditutup cukup untuk satu tab atau untuk seluruh browser, dan apakah nama kedua aplikasi autentikator
+  boleh disebut. Untuk slide: logo di setiap slide atau hanya di sampul, peringkat panjang dibagi atau cukup yang teratas
+  di satu slide, kalimat "ada di berkas Excel" di slide, dan perkiraan waktu di catatan pembicara. Untuk peta: apakah
+  "Peta Provinsi" diganti "Peta Wilayah", dan apakah tautan BIG di bawah peta sudah tepat.
+  _Open questions for the owner: a PERLU limit for database size, PERLU when the web and API versions differ, whether
+  "ATTENTION" is right, whether a closed reminder lasts for a tab or the whole browser, and whether the two app names may
+  be named; for slides, logos on every slide or the cover only, split rankings or the top ones on one slide, the "in the
+  Excel file" wording, and time estimates in the notes; for maps, renaming the type "Peta Wilayah", and the BIG link._
 
 ## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
 

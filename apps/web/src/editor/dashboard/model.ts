@@ -1,5 +1,7 @@
 import {
+  figureWorksheets,
   freePlace,
+  moveBox,
   topPlace,
   type Box,
   type BundleDataset,
@@ -18,6 +20,7 @@ import {
   type ItemType,
 } from '@dashboard/shared'
 import { isDateField, isNumberField } from '../worksheet/model'
+import { fewestRows, MOST_ROWS } from './moves'
 
 /** A dashboard while it is being put together. */
 export interface DashboardDraft {
@@ -299,6 +302,30 @@ export const placeItems = (
       .sort((a, b) => a.layout.lg.y - b.layout.lg.y || a.layout.lg.x - b.layout.lg.x),
   )
 
+/** The row a thing stands in on a laptop: everything that starts at the same height. */
+export function rowOf(items: readonly CanvasItem[], key: string): CanvasItem[] {
+  const chosen = items.find((item) => item.config.key === key)
+  return chosen ? items.filter((item) => item.layout.lg.y === chosen.layout.lg.y) : []
+}
+
+/**
+ * "Samakan Tinggi": everything in the row of `key` becomes as tall as the tallest of them,
+ * and what stands below moves down to make room.
+ */
+export function sameHeight(draft: DashboardDraft, pageKey: string, key: string): DashboardDraft {
+  const page = draft.pages.find((p) => p.key === pageKey)
+  const row = page ? rowOf(page.items, key) : []
+  if (!page || row.length < 2) return draft
+  const tallest = Math.min(MOST_ROWS, Math.max(...row.map((item) => item.layout.lg.h)))
+  let boxes = new Map(page.items.map((item) => [item.config.key, item.layout.lg]))
+  for (const item of row) {
+    const box = boxes.get(item.config.key)
+    const h = Math.max(fewestRows(item.type), tallest)
+    if (box && box.h !== h) boxes = moveBox(boxes, item.config.key, { ...box, h })
+  }
+  return placeItems(draft, pageKey, boxes)
+}
+
 // ---------------------------------------------------------------------------- pages
 
 export function addPage(
@@ -336,6 +363,11 @@ export function usedDatasets(draft: Pick<DashboardDraft, 'pages'>, parts: Parts)
       const worksheet = item.worksheet_id ? parts.worksheets[item.worksheet_id] : undefined
       if (worksheet) ids.add(worksheet.dataset_id)
     }
+  }
+  // A filter reaches the figures in texts too, so their data counts as used.
+  for (const id of figureWorksheets(draft.pages)) {
+    const worksheet = parts.worksheets[id]
+    if (worksheet) ids.add(worksheet.dataset_id)
   }
   return [...ids].flatMap((id) => (parts.datasets[id] ? [parts.datasets[id]] : []))
 }

@@ -10,6 +10,7 @@ export function describeChart({
   result,
   shape,
   locale,
+  kind,
 }: {
   t: TFunction
   title: string
@@ -17,8 +18,10 @@ export function describeChart({
   result: QueryResult
   shape: Shape
   locale: Locale
+  /** What the chart is, when its type alone says it wrong: a map of regencies, not provinces. */
+  kind?: string
 }): string {
-  const parts = [`${title}. ${t(`chart.types.${type}`)}`]
+  const parts = [`${title}. ${kind ?? t(`chart.types.${type}`)}`]
   const first = shape.series[0]
   if (first && shape.series.length === 1 && shape.members.length > 1) {
     const known = first.values.flatMap((value, at) => (value === null ? [] : [{ value, at }]))

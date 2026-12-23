@@ -8,7 +8,7 @@ import type {
   QueryResult,
 } from '@dashboard/shared'
 import type { EChartsCoreOption } from './echarts'
-import { drawsRegions } from './geo'
+import { drawsRegions, mapLevelOf } from './geo'
 import { regionColors } from './map-colors'
 import {
   chosenFigureColor,
@@ -77,6 +77,8 @@ export interface ChartInput {
   selected: ReadonlySet<string | null> | null
   /** A picture for a file: no movement, no pointer. */
   still?: boolean
+  /** A heat map turned on its side, so its long list runs down a narrow card (innerSize). */
+  turned?: boolean
 }
 
 export interface Drawing {
@@ -98,12 +100,19 @@ const isStacked = (style: ChartStyle) => style.stack === 'STACK' || style.stack 
 const SLACK = 6
 const fitsIn = (room: number, need: number) => (need <= room + SLACK ? room : need)
 
+/** Cards narrower than this are a phone's or half a tablet's. */
+const NARROW = 600
+
+/** Room a heat map needs across and down for so many columns and rows. */
+const heatWidth = (columns: number) => columns * 30 + 140
+const heatHeight = (rows: number) => rows * 22 + 44
+
 /** A chart with more marks than its card can hold grows, and scrolls inside the card. */
 export function innerSize(
   input: Pick<ChartInput, 'type' | 'shape' | 'style' | 'theme'>,
   width: number,
   height: number,
-): { width: number; height: number } {
+): { width: number; height: number; turned?: boolean } {
   const { shape, type, theme, style } = input
   const n = shape.members.length
   const beside =
@@ -122,12 +131,51 @@ export function innerSize(
     return { width: time ? needs(12, 7) : needs(34, 10), height }
   }
   if (type === 'HEATMAP') {
+    const rows = shape.series.length
+    // Its figures shorten or hide in smaller boxes, so a heat map is drawn up to a tenth
+    // tighter before it scrolls sideways: six columns fit a phone without a scroll bar.
+    const across = (need: number) => (need <= width * 1.1 ? width : need)
+    // On a narrow card the longer list runs down, so the card scrolls the way a phone does.
+    const turned = width < NARROW && n > rows && across(heatWidth(n)) > width
+    const [wide, down] = turned ? [rows, n] : [n, rows]
     return {
-      width: fitsIn(width, n * 30 + 140),
-      height: fitsIn(height, shape.series.length * 22 + 44),
+      width: across(heatWidth(wide)),
+      height: fitsIn(height, heatHeight(down)),
+      ...(turned && { turned }),
     }
   }
   return { width, height }
+}
+
+/**
+ * A scroll bar takes its room from the box. A chart that scrolls one way only is drawn that much
+ * smaller the other way, so the names along its edge stay in sight.
+ */
+export function besideScrollBar(
+  inner: { width: number; height: number },
+  box: { width: number; height: number },
+  bar: number,
+): { width: number; height: number } {
+  const across = inner.width > box.width
+  const down = inner.height > box.height
+  return {
+    width: down && !across ? inner.width - bar : inner.width,
+    height: across && !down ? inner.height - bar : inner.height,
+  }
+}
+
+let barThickness: number | undefined
+
+/** How thick a scroll bar is here: none where it floats over the content, as on a phone. */
+export function scrollBarThickness(): number {
+  if (barThickness !== undefined) return barThickness
+  if (typeof document === 'undefined' || !document.body) return 0
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;top:-999px;width:100px;height:100px;overflow:scroll'
+  document.body.appendChild(probe)
+  barThickness = Math.max(0, probe.offsetHeight - probe.clientHeight)
+  probe.remove()
+  return barThickness
 }
 
 // ---------------------------------------------------------------------------- shared parts
@@ -1151,19 +1199,31 @@ function treemap(input: ChartInput): Drawing {
 // ---------------------------------------------------------------------------- two directions
 
 function heatmap(input: ChartInput): Drawing {
-  const { theme, locale, shape, result, width, height } = input
+  const { theme, locale, shape, result, width, height, turned = false } = input
   const format = result.measures[0]?.format ?? {}
   const ramp = rampColors(input.palette, theme.dark, theme.surface)
-  const cells = shape.series.flatMap((s, y) =>
-    s.values.flatMap((value, x) => (value === null ? [] : [{ x, y, value }])),
+  // Turned on its side, the members are the rows and the series the columns.
+  const series: Member[] = shape.series.map((s) => ({ key: s.id, other: false, label: s.label }))
+  const across = turned ? series : shape.members
+  const down = turned ? shape.members : series
+  const cells = shape.series.flatMap((s, row) =>
+    s.values.flatMap((value, member) =>
+      value === null
+        ? []
+        : [
+            turned
+              ? { x: row, y: member, member, row, value }
+              : { x: member, y: row, member, row, value },
+          ],
+    ),
   )
   const low = cells.reduce((min, cell) => Math.min(min, cell.value), 0)
   const high = cells.reduce((max, cell) => Math.max(max, cell.value), low + 1e-9)
   const { size, font } = theme
-  const names = shape.series.map((s) => clip(s.label, Math.min(190, width * 0.36), size, font))
+  const names = down.map((d) => clip(d.label, Math.min(190, width * 0.36), size, font))
   const beside = Math.max(0, ...names.map((name) => textWidth(name, size, font))) + 14
-  const cellWidth = (width - beside) / Math.max(1, shape.members.length)
-  const cellHeight = (height - 30) / Math.max(1, shape.series.length)
+  const cellWidth = (width - beside) / Math.max(1, across.length)
+  const cellHeight = (height - 30) / Math.max(1, down.length)
   const labels = input.style.labels !== false && cellWidth >= 34 && cellHeight >= 16
   const bare = { axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false } }
   return {
@@ -1171,29 +1231,34 @@ function heatmap(input: ChartInput): Drawing {
       ...base(input),
       grid: grid(0, 4, 4, 2),
       tooltip: tooltip(input, {
-        formatter: ({ data }: { data: { value: [number, number, number] } }) => {
-          const [x, y, value] = data.value
-          return tipElement(shape.members[x]?.label ?? '', [
-            { value: figure(value, format, locale), label: shape.series[y]?.label ?? '' },
-          ])
-        },
+        formatter: ({
+          data,
+        }: {
+          data: { member: number; row: number; value: [number, number, number] }
+        }) =>
+          tipElement(shape.members[data.member]?.label ?? '', [
+            {
+              value: figure(data.value[2], format, locale),
+              label: shape.series[data.row]?.label ?? '',
+            },
+          ]),
       }),
       xAxis: {
         type: 'category',
-        data: shape.members.map((m) => m.label),
+        data: across.map((m) => m.label),
         ...bare,
         axisLabel: {
           color: theme.ink,
           fontSize: theme.size,
-          ...(isTime(shape.dim)
+          ...(!turned && isTime(shape.dim)
             ? { hideOverlap: true }
-            : axisNames(input, shape.members, cellWidth, false)),
+            : axisNames(input, across, cellWidth, false)),
         },
       },
       yAxis: {
         type: 'category',
         inverse: true,
-        data: shape.series.map((s) => s.label),
+        data: down.map((d) => d.label),
         ...bare,
         axisLabel: {
           color: theme.ink,
@@ -1210,30 +1275,29 @@ function heatmap(input: ChartInput): Drawing {
           type: 'heatmap',
           itemStyle: { borderColor: theme.surface, borderWidth: 2, borderRadius: 4 },
           emphasis: { itemStyle: { borderColor: theme.ink, borderWidth: 1 } },
-          data: cells.map(({ x, y, value }) => {
+          data: cells.map(({ x, y, member, row, value }) => {
             const color = rampAt(ramp, (value - low) / (high - low))
+            const room = cellWidth - 6
+            const text = fittingFigure(value, format, locale, room, theme.size, theme.font)
             return {
               value: [x, y, value],
-              itemStyle: { color, opacity: dimmed(input, shape.members[x]) ? 0.3 : 1 },
+              member,
+              row,
+              itemStyle: { color, opacity: dimmed(input, shape.members[member]) ? 0.3 : 1 },
               label: {
                 show: labels,
                 color: inkOn(color),
                 fontSize: theme.size,
-                formatter: fittingFigure(
-                  value,
-                  format,
-                  locale,
-                  cellWidth - 6,
-                  theme.size,
-                  theme.font,
-                ),
+                // A figure wider than its box would run into the next one: the tooltip and
+                // the table still have it.
+                formatter: textWidth(text, theme.size, theme.font, 600) <= room ? text : '',
               },
             }
           }),
         },
       ],
     },
-    pick: 'x',
+    pick: turned ? 'y' : 'x',
     members: shape.members,
     left: 0,
   }
@@ -1378,7 +1442,11 @@ export type ColorKey =
 
 /** Null when the chart has one colour, or none that stands for a row (heat map, map of squares). */
 export function colorKey(
-  input: ColorParts & Pick<ChartInput, 'type' | 'result' | 'shape' | 'words' | 'locale'>,
+  input: ColorParts &
+    Pick<ChartInput, 'type' | 'result' | 'shape' | 'words' | 'locale'> & {
+      /** How a map of regencies finds them; until their list is loaded it has no colours. */
+      regencyCode?: ((text: string) => string | null) | null
+    },
 ): ColorKey | null {
   const { type, result, words, theme } = input
   const additive = result.measures[0]?.additive ?? false
@@ -1462,9 +1530,17 @@ export function colorKey(
       return members(result.dims.length - 1, list, colorsFor(input, field, list), null)
     }
     case 'MAP': {
-      // The real map has no names on it: the table tells which class each province is in.
-      if (!drawsRegions(type, input.style)) return null
-      const colors = regionColors(input.shape, input.palette, theme)
+      // The real map has no names on it: the table tells which class each region is in.
+      const names = input.shape.members.map((member) => member.key)
+      if (!drawsRegions(type, input.style, names)) return null
+      const regencies = mapLevelOf(input.style, names) === 'REGENCY'
+      if (regencies && !input.regencyCode) return null
+      const colors = regionColors(
+        input.shape,
+        input.palette,
+        theme,
+        regencies ? (input.regencyCode ?? undefined) : undefined,
+      )
       const list = input.shape.members
       return members(
         0,

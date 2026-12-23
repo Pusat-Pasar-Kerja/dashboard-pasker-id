@@ -62,6 +62,10 @@ export const MOST_MEMBER_COLORS = 100
 export const MAP_SHAPES = ['REGIONS', 'TILES'] as const
 export type MapShape = (typeof MAP_SHAPES)[number]
 
+/** What a map colours: the 38 provinces, or the regencies and cities (kabupaten/kota). */
+export const MAP_LEVELS = ['PROVINCE', 'REGENCY'] as const
+export type MapLevel = (typeof MAP_LEVELS)[number]
+
 /** How one chart looks. Everything is optional: left out = the house style. */
 export const chartStyleSchema = z
   .object({
@@ -127,6 +131,8 @@ export const chartStyleSchema = z
       .optional(),
     /** Left out = REGIONS: charts saved before the choice existed get the real map. */
     map_shape: z.enum(MAP_SHAPES).optional(),
+    /** Left out = decided by the names in the data, as for charts saved before the choice. */
+    map_level: z.enum(MAP_LEVELS).optional(),
   })
   .strict()
 export type ChartStyle = z.infer<typeof chartStyleSchema>
@@ -161,6 +167,30 @@ export const filterValueSchema = z
   .strict()
 export type FilterValue = z.infer<typeof filterValueSchema>
 
+/** What a figure in a sentence shows of its chart. */
+export const TEXT_FIGURE_SHOWS = ['VALUE', 'CHANGE', 'TOP_NAME', 'TOP_VALUE'] as const
+export type TextFigureShow = (typeof TEXT_FIGURE_SHOWS)[number]
+
+/** Figures one text may hold; each is one more question when the page opens. */
+export const MOST_TEXT_FIGURES = 20
+
+/**
+ * A figure inside a text, worked out from a chart of the workspace under the page's filters,
+ * exactly as that chart would be. The text marks its place with `{angka-<id>}`. The id never
+ * changes, so removing one figure leaves the marks of the others in place.
+ */
+export const textFigureSchema = z
+  .object({
+    id: z.number().int().min(1).max(99),
+    worksheet_id: idString,
+    show: z.enum(TEXT_FIGURE_SHOWS),
+  })
+  .strict()
+export type TextFigure = z.infer<typeof textFigureSchema>
+
+/** What figures are asked for: a thing on a page, or one figure of a text ("teks~1"). */
+export const askKeySchema = z.string().regex(/^[a-z0-9-]{1,40}(~[1-9][0-9]?)?$/)
+
 /**
  * Settings of one thing on the canvas. One shape for every kind keeps old dashboards valid:
  * a kind only reads the settings it knows.
@@ -187,6 +217,8 @@ export const itemConfigSchema = z
     /** Text. */
     text: text(5000).optional(),
     text_en: text(5000).optional(),
+    /** Figures in the text, each at its `{angka-<id>}`. */
+    figures: z.array(textFigureSchema).max(MOST_TEXT_FIGURES).optional(),
     align: z.enum(['LEFT', 'CENTER', 'RIGHT']).optional(),
     tone: z.enum(['PLAIN', 'SOFT', 'BRAND']).optional(),
     /**
@@ -239,6 +271,9 @@ export const canvasItemSchema = z
       ctx.addIssue({ code: 'custom', path: ['file_id'], message: 'Choose a picture' })
     if (item.type === 'ROWS' && !item.config.dataset)
       ctx.addIssue({ code: 'custom', path: ['config', 'dataset'], message: 'Choose a dataset' })
+    const figures = (item.config.figures ?? []).map((figure) => figure.id)
+    if (new Set(figures).size !== figures.length)
+      ctx.addIssue({ code: 'custom', path: ['config', 'figures'], message: 'Figure used twice' })
   })
 export type CanvasItem = z.infer<typeof canvasItemSchema>
 
