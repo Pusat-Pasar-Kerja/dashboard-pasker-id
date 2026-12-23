@@ -214,11 +214,14 @@ function colorsFor(input: ColorParts, dimId: string | null, members: (Member | n
   return out.map((color) => themed(color ?? free.shift() ?? otherColor(theme.dark), theme))
 }
 
+/** How long a drawing takes to move to new figures; a zoomed map glides as long (map-roam.ts). */
+export const UPDATE_MS = 320
+
 /** What every drawing shares; the province map (region-map.ts) uses it too. */
 export const base = (input: Pick<ChartInput, 'still' | 'theme'>): EChartsCoreOption => ({
   animation: !input.still && input.theme.motion,
   animationDuration: 420,
-  animationDurationUpdate: 320,
+  animationDurationUpdate: UPDATE_MS,
   animationEasing: 'cubicOut',
   backgroundColor: 'transparent',
   textStyle: { fontFamily: input.theme.font, fontSize: input.theme.size, color: input.theme.ink },

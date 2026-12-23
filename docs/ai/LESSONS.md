@@ -91,6 +91,20 @@ _Technical traps found in this project, and their fixes._
   _setOption redraws the whole map, 0.4 to 1 s per zoom step for 514 regencies; a geoRoam action with componentType
   'series' only moves and scales it; roam cannot change without a redraw, so the map keeps roam off and the page drags
   it through zrender events. The action does not glide: setOption with a new zoom animates the move, geoRoam jumps._
+- **Gerak halus peta SVG dibuat dengan menggeser kotaknya, bukan `<svg>`-nya.** Animasi pada `<svg>` membuat browser
+  menggambar ulang setiap bingkai, dengan jeda sampai 150 ms. Yang mulus (`zoomDrawn` di `charts/map-roam.ts`): gambar
+  baru langsung dibuat dengan `geoRoam` dan `{ flush: true }`, lalu `div` milik zrender diberi `will-change: transform`
+  dan transform awal yang menaruh gambar baru di tempat gambar lama, kemudian transform itu dibawa ke nol per bingkai.
+  Setiap bingkai paling banyak memajukan gerakan 34 ms, karena bingkai pertama gambar baru bisa tertahan 0,1 sampai
+  0,35 detik dan tanpa batas itu peta melompat. `overflow: visible` hanya saat memperbesar, ketika gambar baru lebih
+  kecil dari kotaknya; bingkai luar peta tetap memotongnya. `will-change` dibiarkan, supaya akhir gerakan tidak
+  menggambar ulang peta. Ukur waktu bingkai di tab yang terlihat: tab tersembunyi menjalankan `requestAnimationFrame`
+  jauh lebih jarang.
+  _Glide an SVG map by moving its box, not the svg, which repaints every frame. Draw the new view at once with geoRoam
+  and flush, give zrender's div will-change and a start transform that puts it where the old view stood, and ease that
+  to none frame by frame; let a frame move the glide 34 ms at most, as the new picture's first frame can hold 0.1 to
+  0.35 s; overflow visible only when zooming in; keep will-change so the end does not repaint; time frames in a visible
+  tab._
 - **ECharts menyalin opsi, termasuk `decal`.** Satu objek arsiran untuk 414 wilayah menjadi 414 salinan, dan semuanya
   dibuat ulang setiap kali peta digeser atau diperbesar. `echarts.zrUtil.setAsPrimitive()` membuat salinannya tetap
   satu objek (`shareStripes`).

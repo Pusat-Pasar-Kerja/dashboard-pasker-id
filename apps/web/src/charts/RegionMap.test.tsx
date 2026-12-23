@@ -17,7 +17,12 @@ const fake = vi.hoisted(() => {
   const actions: Record<string, unknown>[] = []
   const zr = { handlers: new Map<string, (event: unknown) => void>(), cursor: '' }
   const pixelOf = vi.fn(() => [700, 300])
+  // The box ECharts draws its picture in; a glide moves the box.
+  const holder = document.createElement('div')
+  const box = holder.appendChild(document.createElement('div'))
+  box.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
   const instance = {
+    getDom: () => holder,
     on: (name: string, handler: (params: unknown) => void) => handlers.set(name, handler),
     off: (name: string) => handlers.delete(name),
     setOption: (option: unknown) => options.push(option),
@@ -34,7 +39,17 @@ const fake = vi.hoisted(() => {
     isDisposed: () => false,
     getOption: () => ({ series: [{ center: [110, -7] }] }),
   }
-  return { handlers, options, actions, zr, pixelOf, instance, load: vi.fn(), now: vi.fn() }
+  return {
+    handlers,
+    options,
+    actions,
+    zr,
+    pixelOf,
+    box,
+    instance,
+    load: vi.fn(),
+    now: vi.fn(),
+  }
 })
 
 vi.mock('./echarts', () => ({
@@ -115,14 +130,14 @@ const answer = {
   stamp: { as_of: null, refreshed_at: null },
 } as unknown as QueryResult
 
-function show({ locale = 'id' as Locale, onPick = vi.fn() } = {}) {
+function show({ locale = 'id' as Locale, onPick = vi.fn(), motion = false } = {}) {
   render(
     <I18nextProvider i18n={createI18n(locale)}>
       <RegionMap
         result={answer}
         shape={shapeOf(answer, locale, words, { fillTime: false })}
         palette="PASKER"
-        theme={chartTheme(null, { size: 12, motion: false })}
+        theme={chartTheme(null, { size: 12, motion })}
         locale={locale}
         words={words}
         width={1200}
@@ -147,6 +162,7 @@ beforeEach(() => {
   fake.zr.handlers.clear()
   fake.load.mockReset()
   fake.now.mockReset()
+  fake.box.removeAttribute('style')
 })
 
 describe('the province map on a page', () => {
@@ -265,6 +281,23 @@ describe('the province map on a page', () => {
     expect(back.dy).toBe(Number(back.originY) - 300)
     expect(whole).toBeDisabled()
     expect(fake.options).toHaveLength(drawings)
+    // "Kurangi Gerakan" is on here: the map stands at once where each press takes it.
+    expect(fake.box.style.transform).toBe('')
+  })
+
+  it('glides to each new zoom while motion is on', () => {
+    fake.now.mockReturnValue(shapes)
+    show({ motion: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Perbesar Peta' }))
+    expect(fake.actions.at(-1)?.zoom).toBeCloseTo(1.6)
+    // The new drawing first stands where the old one was: 1.6 times smaller.
+    expect(fake.box.style.transform).toBe('translate(0px, 0px) scale(0.625)')
+    fireEvent.click(screen.getByRole('button', { name: 'Tampilkan Seluruh Indonesia' }))
+    const back = fake.actions.at(-1) ?? {}
+    // On its way home from there: as large as the first glide had it, moved back by the shift.
+    expect(fake.box.style.transform).toBe(
+      `translate(${-0.625 * Number(back.dx)}px, ${-0.625 * Number(back.dy)}px) scale(1)`,
+    )
   })
 
   it('chooses the province that is clicked, as a filter', () => {

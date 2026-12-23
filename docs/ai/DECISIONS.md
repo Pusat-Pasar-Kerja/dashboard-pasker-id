@@ -272,6 +272,19 @@ _Never reverse a decision without the owner; add new ones to their section._
   _v0.4.1 is released at once with the two saved proposals: a faster regency map, and a restored dataset's schedule with
   WIB in English. The server goes straight to v0.4.1, skipping v0.4.0._
 
+## Diputuskan Pemilik, 24 Desember 2026 / Decided by the Owner, 24 December 2026
+
+- **Gerak halus peta dikembalikan di v0.4.2.** Ditanya apakah gerak halus peta saat diperbesar dikembalikan sebagai
+  v0.4.2, Pemilik menjawab "Yes, Bring It Back". Peta bergeser sekitar 0,3 detik dengan percepatan yang sama seperti
+  v0.4.0, tetap tanpa digambar ulang, dan langsung pindah bila Kurangi Gerakan menyala.
+  _Asked whether to bring the map's glide back as v0.4.2, the owner said yes: about 0.3 s with v0.4.0's easing, still
+  without a redraw, and none with reduced motion._
+- **Dipilih tanpa bertanya, jadi sementara:** bila bingkai pertama gambar baru tertahan, peta menunggu lalu bergerak
+  penuh, bukan melompat sebagian jalannya. Akibatnya peta kabupaten/kota diam sesaat (0,1 sampai 0,35 detik di laptop
+  uji) sebelum bergerak saat diperbesar.
+  _Chosen without asking, so provisional: when the new picture's first frame holds, the map waits and then glides the
+  whole way instead of leaping part of it, so the regency map pauses briefly before zooming in._
+
 ## Dipilih Sementara untuk v0.4.0, 23 Desember 2026 / Chosen for Now for v0.4.0, 23 December 2026
 
 Pemilik meminta v0.4.0 dikerjakan langsung tanpa berhenti. Pilihan kecil di bawah ini diambil tanpa bertanya, jadi

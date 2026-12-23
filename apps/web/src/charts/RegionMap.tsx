@@ -14,7 +14,7 @@ import {
 } from './geo'
 import { classColors, classLegend, figureValues, mapLook, mapScale } from './map-colors'
 import { registerRegencies, registerShapes } from './map-echarts'
-import { dragToMove, drawnCenter, shareStripes, zoomDrawn } from './map-roam'
+import { dragToMove, drawnCenter, settle, shareStripes, zoomDrawn } from './map-roam'
 import { MapSkeleton } from './MapSkeleton'
 import {
   isRegencyLayer,
@@ -236,12 +236,17 @@ function MapDrawing({
     if (!instance || from === null || from === next || box.width === 0) return
     shown.current = next
     const { west, south, east, north } = frame.home
-    zoomDrawn(instance, {
-      from,
-      to: next,
-      middle: [box.width / 2, box.height / 2],
-      home: next <= limits.least ? [(west + east) / 2, (south + north) / 2] : null,
-    })
+    zoomDrawn(
+      instance,
+      {
+        from,
+        to: next,
+        middle: [box.width / 2, box.height / 2],
+        home: next <= limits.least ? [(west + east) / 2, (south + north) / 2] : null,
+      },
+      // With "Kurangi Gerakan" on, the map stands at once where the press takes it.
+      theme.motion,
+    )
   })
 
   useEffect(() => {
@@ -251,6 +256,7 @@ function MapDrawing({
     dragToMove(instance, () => zoomedIn())
     return () => {
       chart.current = null
+      settle(instance)
       instance.dispose()
     }
   }, [])
@@ -276,6 +282,8 @@ function MapDrawing({
     })
     picks.current = drawing.picks
     shareStripes(drawing.stripes)
+    // A glide eases toward the middle of the box it began in.
+    settle(instance)
     instance.resize({ width: box.width, height: box.height, silent: true })
     // A new drawing each time: where the reader zoomed and moved to is in `view`.
     instance.setOption(drawing.option, { notMerge: true })

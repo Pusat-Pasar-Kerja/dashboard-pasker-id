@@ -3,6 +3,21 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.4.2] - 2026-12-24
+
+Peta kembali bergerak halus saat diperbesar, tanpa kehilangan kecepatannya. Pasang dengan `update.sh`. Versi ini tidak
+menambah tabel. Server yang belum memakai 0.4.0 atau 0.4.1 bisa langsung memasang versi ini: skripnya tetap membuat tiga
+tabel untuk verifikasi dua langkah dari 0.4.0, jadi ia meminta `YA` lalu akun admin MySQL.
+
+### Berubah
+
+- **Peta kembali bergerak halus.** Menekan +, −, atau **Tampilkan Seluruh Indonesia** kini membawa peta ke tempat
+  barunya dengan gerakan halus sekitar 0,3 detik, seperti di 0.4.0. Kecepatan 0.4.1 tetap terjaga karena peta tidak
+  digambar ulang selama bergerak; browser cukup menggeser gambar yang sudah jadi. Saat peta kabupaten/kota diperbesar,
+  petanya bisa diam sesaat sebelum mulai bergerak, paling lama sekitar 0,35 detik di laptop uji. Bila **Kurangi
+  Gerakan** menyala, peta langsung berpindah tanpa gerakan. Menyeret peta yang sedang bergerak menghentikan gerakannya
+  seketika.
+
 ## [0.4.1] - 2026-12-24
 
 Verifikasi dua langkah kini pilihan setiap orang, peta lebih cepat diperbesar, dan dua perbaikan. Pasang dengan

@@ -197,3 +197,21 @@ _What was asked, what changed and what was approved, oldest first; details are i
   meminta YA serta akun admin MariaDB. Safari dan perangkat sungguhan belum diperiksa.
   _The server never installed v0.4.0, so update.sh v0.4.1 still runs migration 0006 and asks for YA and the MariaDB
   admin; Safari and real devices are not checked._
+
+## v0.4.2 - 2026-12-24
+
+- **Permintaan / Request:** sesudah v0.4.1 peta langsung pindah saat diperbesar. Ditanya apakah gerak halusnya
+  dikembalikan sebagai v0.4.2, Pemilik menjawab "Yes, Bring It Back".
+  _Since v0.4.1 the maps jumped to a new zoom; asked whether to bring the glide back as v0.4.2, the owner said yes._
+- **Perubahan / Change:** +, −, dan Tampilkan Seluruh Indonesia kembali menggeser peta dengan halus sekitar 0,3 detik,
+  dengan percepatan yang sama seperti v0.4.0. Peta tidak digambar ulang selama bergerak; browser menggeser gambar yang
+  sudah jadi. Kurangi Gerakan tetap membuat peta langsung pindah. Database tidak berubah.
+  _The zoom buttons glide the map again for about 0.3 s with v0.4.0's easing, moving the finished picture without a
+  redraw; reduced motion still jumps; no database change._
+- **Persetujuan / Approval:** Pemilik, 24 Desember 2026 ("Yes, Bring It Back").
+  _The owner, 24 December 2026._
+- **Catatan / Notes:** saat peta kabupaten/kota diperbesar, peta diam sesaat (0,1 sampai 0,35 detik di laptop uji)
+  sebelum bergerak. Gerakannya diukur di Chromium pada 1536, 1920, 768, dan 375 px; Safari, Firefox, dan perangkat
+  sungguhan belum diperiksa.
+  _Zooming in on the regency map holds 0.1 to 0.35 s before the glide; measured in Chromium at four widths; Safari,
+  Firefox and real devices are not checked._
