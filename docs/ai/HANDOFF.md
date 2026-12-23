@@ -3,32 +3,30 @@
 Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
 _One page, overwritten whenever work closes. No credentials or personal data._
 
-_Diperbarui / Updated: 2026-12-23 malam / evening · versi / version v0.3.0 · cabang / branch `main`._
+_Diperbarui / Updated: 2026-12-23 sore / afternoon · versi / version v0.3.1 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
-- v0.3.0 dirilis 23 Desember 2026 atas izin Pemilik; tag `v0.3.0` dipasang setelah CI dan `Server` di GitHub lolos.
-  Server masih v0.2.2 sampai Pemilik menjalankan `./update.sh v0.3.0`; database tidak berubah.
-  _v0.3.0 was released with the owner's leave, tagged once CI and Server passed; the server stays on v0.2.2 until the
-  owner runs update.sh; no database change._
-- Menurut Pemilik, server sudah v0.2.2, folder pemasangan dihapus, dan spanduk serta footer sudah dipasang. Belum
-  dipastikan lewat `bash ops/dashboard.sh status`.
-  _The owner says the server runs v0.2.2 with banners and footers; not confirmed with the status command._
-- Isi v0.3.0: 16 susunan warna baru (23 semuanya) dengan spanduknya, isi dashboard mengikuti susunan warnanya
-  (`board/board-look.ts`), Warna Tombol, warna teks pekat, Warna Kartu dengan semua warna, Latar Halaman (Otomatis, 12
-  warna lembut, kode warna, Tanpa Latar), baris sumber digabung dan bisa disembunyikan, Riwayat Versi bertuliskan
-  namanya, dan gambar serta PDF unduhan mengikuti warnanya. `npm run check` dan `npm run test:integration` lolos;
-  dilihat di browser pada 1536 x 776, 1920 x 1080, 768, dan 375 px, terang, gelap, dan kontras tinggi.
-  _In v0.3.0: new colour sets, dashboard insides in their own colours, button, solid text and card colours, page
-  grounds, merged and hideable sources, a named history button, downloads in the same colours. Both checks pass; seen in
-  a browser at four sizes and three themes._
-- Riwayat versi dan filter banyak pilihan sudah ada sejak dulu; cara memakainya sudah dijelaskan ke Pemilik.
-  _Version history and multi-select filters already existed; the owner has been told how to use them._
+- v0.3.1 dirilis 23 Desember 2026 atas izin Pemilik; tag `v0.3.1` dipasang setelah CI dan `Server` di GitHub lolos.
+  Server menjalankan v0.3.0 (dilaporkan Pemilik "Berhasil!") sampai Pemilik memperbaruinya ke v0.3.1; database tidak
+  berubah.
+  _v0.3.1 is out, tagged once CI and Server passed; the server runs v0.3.0, as the owner reported, until the owner updates
+  it; no database change._
+- Isi v0.3.1: tombol mengisi seluruh tempatnya, **Tinggi** dengan tombol minus dan plus di **Letak dan Ukuran**, dan
+  kanvas penyusun tidak lagi bergeser 2 piksel ke samping. `npm run check` lolos; dilihat di browser pada 1536 x 776,
+  1920 x 1080, 768, dan 375 px, terang, gelap, dan kontras tinggi.
+  _In v0.3.1: buttons fill their place, a Height stepper, and the editor canvas no longer scrolls 2 px sideways; checked
+  at four sizes and three themes._
+- Isi v0.3.0: 23 susunan warna, isi dashboard mengikuti susunan warnanya (`board/board-look.ts`), Warna Tombol, Latar
+  Halaman, dan baris sumber yang bisa disembunyikan. Ke-18 dashboard kecil di halaman Informasi Pasar Kerja ikut berwarna
+  menurut bagiannya (Struktur Laut, Kebutuhan Ungu, Persediaan Toska) tanpa ditayangkan ulang.
+  _In v0.3.0: colour sets, dashboards in their own colours, button colours, page grounds, hideable sources; the 18 small
+  embeds follow their section's colours too._
 
 ## Sedang Dikerjakan / In Progress
 
-- Tidak ada. Pemasangan v0.3.0 di server dijalankan Pemilik.
-  _Nothing; the owner installs v0.3.0 on the server._
+- Tidak ada. Pembaruan server ke v0.3.1 dijalankan Pemilik.
+  _Nothing; the owner updates the server to v0.3.1._
 
 ## Sudah Dicoba dan Gagal / Tried and Failed
 
@@ -38,20 +36,21 @@ _Diperbarui / Updated: 2026-12-23 malam / evening · versi / version v0.3.0 · c
 
 ## Langkah Berikutnya / Next Steps
 
-1. Setelah pemasangan, buka keempat dashboard besar di laptop dan HP: warna tombol dan footer kini mengikuti susunan
-   warnanya (menurut berkas pemasangannya: Kebutuhan Ungu, Persediaan Toska, IPK Hijau, Struktur Laut). Bila Pemilik ingin warna lain, pilih teks footer lalu **Warna Latar
-   Teks**, dan tombolnya lewat **Warna Tombol**.
-   _After installing, look at the four big dashboards; footer and button now follow each colour set, and either can take
-   another colour._
-2. Pastikan `bash ops/dashboard.sh status` menyebut backup `pre-deploy` hari itu.
+1. Setelah pembaruan, buka keempat dashboard besar. Tombol SIPK kini setinggi tempatnya; bila teks footer dan tombolnya
+   belum sama tinggi, samakan angka **Tinggi** keduanya di **Letak dan Ukuran**, lalu Simpan dan Tayangkan.
+   _After the update, make the footer text and button the same height where they still differ, then publish._
+2. Bila Pemilik ingin tombol atau teks pekat kembali ke biru lama (`#17569A`), pilih "Biru Tua" di daftar warnanya,
+   bukan "Biru" (`#1F6CBC`). Latar biru lama sama dengan "Biru Muda".
+   _The old button and strong-text blue #17569A is the Biru Tua swatch, not Biru; the old ground equals Biru Muda._
+3. Pastikan `bash ops/dashboard.sh status` menyebut backup `pre-deploy` hari itu.
    _Check that status names that day's pre-deploy backup._
-3. Data karangan untuk uji lokal memakai ID lowongan hijau berupa angka; samakan bentuknya dengan ID di server.
+4. Data karangan untuk uji lokal memakai ID lowongan hijau berupa angka; samakan bentuknya dengan ID di server.
    _Make the sample green vacancy IDs look like the real ones._
 
 ## Menunggu Pemilik / Waiting for the Owner
 
-- Menjalankan `./update.sh v0.3.0` di server, lalu memeriksa keempat dashboard besar.
-  _Run update.sh v0.3.0 on the server, then look at the four big dashboards._
+- Memperbarui server ke v0.3.1, lalu memeriksa keempat dashboard besar.
+  _Update the server to v0.3.1, then look at the four big dashboards._
 - Kabari tim data: sel Pengangguran di Excel Sakernas (7,28) sama dengan angka Februari 2025, dan 61.898 pencari kerja
   punya kelompok umur yang tidak cocok dengan umurnya.
   _Tell the data team about the stale unemployment cell and the age groups that do not match ages._
@@ -71,6 +70,9 @@ _Diperbarui / Updated: 2026-12-23 malam / evening · versi / version v0.3.0 · c
   _In the dark theme cards stay the site's navy over a ground in the colour set, as chart contrast is tested on it._
 - Kelabu Elegan dan Arang memakai gradasi peta yang sama (dari kelabu batu).
   _Slate and Charcoal share the same map shades._
+- Teks yang butuh lebih banyak baris memanjang sendiri, dan isi di sebelahnya ikut memanjang hanya bila letak dan
+  tingginya sama persis.
+  _A text that needs more rows grows, and its neighbours grow along only when they share its row and height exactly._
 - Backup tidak memuat view. Bila database hilang, view dibuat lagi dengan skripnya di `internal/` sesudah tabel tim data
   dimuat ulang.
   _Backups hold no views; their scripts make them again._

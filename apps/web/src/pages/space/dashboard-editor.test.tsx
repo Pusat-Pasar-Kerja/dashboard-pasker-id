@@ -170,6 +170,39 @@ describe('a dashboard that exists', () => {
     expect(await screen.findByText(/: baris \d+, kolom 4, lebar 3, tinggi 2$/)).toBeInTheDocument()
   })
 
+  it('sets the height in the panel, where a button fills all of its place', async () => {
+    const saveContent = vi.fn(() =>
+      Promise.resolve(detail({ current_version: 4 })),
+    ) as unknown as DataSource['saveContent']
+    open('/ruang/CONTOH/dashboard/12/ubah', { saveContent })
+    const user = userEvent.setup()
+    await title()
+    await user.click(screen.getByRole('button', { name: 'Tombol' }))
+    const card = await screen.findByRole('group', { name: /^Tombol: .*, sedang dipilih$/ })
+    const height = await screen.findByRole('group', { name: 'Tinggi' })
+    expect(height).toHaveTextContent('2 baris')
+    const before = parseFloat(card.style.height)
+
+    await user.click(within(height).getByRole('button', { name: 'Tambah Tinggi' }))
+    expect(height).toHaveTextContent('3 baris')
+    await waitFor(() => expect(parseFloat(card.style.height)).toBeGreaterThan(before))
+    // The button takes its whole place, as a text box beside it does.
+    const button = within(card).getByText('Atur Ulang').closest('button')
+    expect(button).toHaveClass('h-full')
+    expect(button).not.toHaveClass('my-auto')
+
+    const lower = within(height).getByRole('button', { name: 'Kurangi Tinggi' })
+    await user.click(lower)
+    await user.click(lower)
+    expect(height).toHaveTextContent('1 baris')
+    expect(lower).toBeDisabled()
+
+    await user.click(save())
+    expect(await screen.findByText('Tersimpan.')).toBeInTheDocument()
+    const saved = sent(vi.mocked(saveContent)).pages[0]?.items.find((i) => i.type === 'BUTTON')
+    expect(saved?.layout.lg.h).toBe(1)
+  })
+
   it('never overwrites a colleague without asking', async () => {
     const newer = new ApiClientError(409, 'CONFLICT', 'Newer version', null, [
       { field: 'base_version', message: 'NEWER|Budi Contoh' },

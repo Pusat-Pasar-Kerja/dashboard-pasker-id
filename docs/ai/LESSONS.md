@@ -41,6 +41,10 @@ _Technical traps found in this project, and their fixes._
   dari `var(--color-brand-*)`, jadi turunannya tetap biru. `board/board-look.ts` mengisi keduanya di elemen dashboard.
   _Overriding --color-brand-* on an element leaves --text-color-brand-* blue, because :root resolved them; board-look.ts
   sets both on the dashboard's element._
+- **Yang tidak terlihat tetap bisa melebarkan kotak bergulir.** Bulatan pengubah ukuran di kanvas penyusun menonjol 6
+  piksel di luar kotaknya walaupun tersembunyi, sehingga ruang tepi 4 piksel membuat kanvas bergeser 2 piksel ke samping.
+  Ruang tepinya kini 8 piksel.
+  _Hidden resize handles stand 6 px out and scrolled the editor canvas sideways; its padding is now 8 px._
 
 ## Grafik / Charts
 

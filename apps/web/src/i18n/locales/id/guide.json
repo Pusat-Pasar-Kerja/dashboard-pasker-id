@@ -155,7 +155,7 @@
       "steps": [
         "Buka **$t(nav.dashboards)**, lalu tekan **$t(board.list.create.DASHBOARD)**.",
         "Pilih isinya di panel **$t(editor.add.title)**: grafik, filter, teks, gambar, tombol, atau tabel baris rinci.",
-        "Geser isinya untuk mengatur letak dan ukurannya.",
+        "Geser isinya untuk mengatur letak dan ukurannya, atau pilih **$t(editor.item.width)** dan **$t(editor.item.height)** di **$t(editor.item.place)**. Isi yang bersebelahan sama tinggi bila jumlah barisnya sama, dan tombol mengisi seluruh tempatnya.",
         "Periksa tampilan **$t(editor.screen.lg)**, **$t(editor.screen.md)**, dan **$t(editor.screen.sm)**, lalu simpan."
       ],
       "facts": [

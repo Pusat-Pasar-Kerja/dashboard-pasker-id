@@ -424,6 +424,11 @@
     "back": "Kembali ke Pengaturan Dashboard",
     "place": "Letak dan Ukuran",
     "width": "Lebar",
+    "height": "Tinggi",
+    "rows_one": "{{count}} baris",
+    "rows_other": "{{count}} baris",
+    "lower": "Kurangi Tinggi",
+    "raise": "Tambah Tinggi",
     "widths": {
       "3": "1/4",
       "4": "1/3",
@@ -431,7 +436,7 @@
       "8": "2/3",
       "12": "Penuh"
     },
-    "placeHint": "Layar lebar terbagi menjadi {{columns}} kolom. Di tablet dan HP susunannya mengikuti sendiri.",
+    "placeHint": "Layar lebar terbagi menjadi {{columns}} kolom. Isi yang bersebelahan sama tinggi bila jumlah barisnya sama. Di tablet dan HP susunannya mengikuti sendiri.",
     "heading": "Judul dan Bingkai",
     "showTitle": "Tampilkan Judul",
     "ownTitle": "Judul di Sini",

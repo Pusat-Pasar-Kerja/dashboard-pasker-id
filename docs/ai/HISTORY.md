@@ -140,3 +140,18 @@ _What was asked, what changed and what was approved, oldest first; details are i
 - **Persetujuan / Approval:** Pemilik memilih keempat jawaban yang disarankan, ditambah "Ringkas dan Bisa Disembunyikan"
   untuk baris sumber (`DECISIONS.md`), lalu mengizinkan rilis v0.3.0.
   _The owner chose the four suggested answers, plus hideable source lines, and allowed the v0.3.0 release._
+
+## v0.3.1 - 2026-12-23
+
+- **Permintaan / Request:** setelah `update.sh v0.3.0` berhasil, Pemilik bertanya apakah Letak dan Ukuran memang tidak
+  bisa diatur, karena tinggi teks dan tombol di footer berbeda.
+  _After v0.3.0 was installed, the owner asked whether place and size can be set, as the footer text and button differ in
+  height._
+- **Perubahan / Change:** tombol mengisi seluruh tempatnya; Tinggi dengan tombol minus dan plus di Letak dan Ukuran;
+  Panduan menyebutnya. Diperbaiki sekalian: kanvas penyusun bergeser 2 piksel ke samping karena bulatan pengubah ukuran
+  di kotak paling kanan.
+  _Buttons fill their place; a Height stepper; the guide says so. Also fixed: the editor canvas scrolled 2 px sideways
+  because of the resize handles in the last column._
+- **Persetujuan / Approval:** Pemilik memilih "Isi Seluruh Tempatnya", "Tambah Tinggi", dan "Langsung Rilis v0.3.1"
+  (`DECISIONS.md`).
+  _The owner chose all three suggested answers._

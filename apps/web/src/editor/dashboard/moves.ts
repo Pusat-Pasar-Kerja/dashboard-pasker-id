@@ -1,7 +1,7 @@
 import { CANVAS, moveBox, type Box, type ItemType } from '@dashboard/shared'
 
 export const COLUMNS = CANVAS.lg.columns
-const MOST_ROWS = 60
+export const MOST_ROWS = 60
 const SMALLEST: Record<ItemType, { w: number; h: number }> = {
   WORKSHEET: { w: 2, h: 2 },
   FILTER: { w: 2, h: 2 },
@@ -10,6 +10,9 @@ const SMALLEST: Record<ItemType, { w: number; h: number }> = {
   BUTTON: { w: 2, h: 1 },
   ROWS: { w: 4, h: 4 },
 }
+
+/** The lowest a thing of this kind may be, in rows. */
+export const fewestRows = (type: ItemType) => SMALLEST[type].h
 
 export type Boxes = Map<string, Box>
 export type Mode = 'MOVE' | 'SIZE'

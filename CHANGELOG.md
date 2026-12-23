@@ -3,6 +3,26 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.3.1] - 2026-12-23
+
+Tombol dan teks di sebelahnya kini bisa dibuat sama tinggi. Pasang dengan `update.sh` seperti biasa; database tidak
+berubah.
+
+### Baru
+
+- **Tinggi** di **Letak dan Ukuran**, dengan tombol minus dan plus beserta jumlah barisnya. Isi yang bersebelahan sama
+  tinggi bila jumlah barisnya sama. Menarik pojok kotak di kanvas tetap bisa.
+
+### Berubah
+
+- Tombol kini mengisi seluruh tempatnya, seperti kotak teks, sehingga sejajar dengan teks, kartu filter, atau tombol lain
+  di sebelahnya. Tombol yang sudah ada ikut berubah tanpa perlu ditayangkan ulang.
+
+### Diperbaiki
+
+- Kanvas penyusun tidak lagi bisa digeser ke samping sejauh 2 piksel karena bulatan pengubah ukuran di kotak paling
+  kanan.
+
 ## [0.3.0] - 2026-12-23
 
 Jauh lebih banyak pilihan warna, dan isi dashboard kini mengikuti warnanya sendiri. Pasang dengan `update.sh` seperti

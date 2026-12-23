@@ -5,14 +5,15 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-23 malam / evening (v0.3.0 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2026-12-23 sore / afternoon (v0.3.1 dirilis / released)._
 
 ## Status
 
-- **Versi / Version:** v0.3.0 (warna) dirilis 23 Desember 2026. Server menjalankan v0.2.2, dengan spanduk dan footer,
-  sampai Pemilik menjalankan `update.sh`. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman
-  Informasi Pasar Kerja sudah tayang / v0.3.0 (colours) is out; the server runs v0.2.2 with banners and footers until
-  the owner runs update.sh; ten datasets, four dashboards and 18 small ones are public.
+- **Versi / Version:** v0.3.1 (tombol mengisi tempatnya dan Tinggi di Letak dan Ukuran) dirilis 23 Desember 2026.
+  Server menjalankan v0.3.0 (warna) sampai Pemilik menjalankan `update.sh`. Sepuluh data, empat dashboard besar, dan 18
+  dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang / v0.3.1 (buttons fill their place, a Height
+  setting) is out; the server runs v0.3.0 (colours) until the owner runs update.sh; ten datasets, four dashboards and 18
+  small ones are public.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
 - **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0); nomor berikutnya `0006` / 0001 to 0005; the next is 0006.

@@ -201,6 +201,11 @@ _Never reverse a decision without the owner; add new ones to their section._
   tetap satu pilihan sampai penyusun mencentang "Boleh Memilih Beberapa".
   _Version history and multi-select filters already exist; the history button now shows its name, and year filters stay
   single until an editor ticks the box._
+- **Tombol mengisi seluruh tempatnya** ("Isi Seluruh Tempatnya"), seperti kotak teks, bukan lagi setinggi 48 piksel di
+  tengah tempatnya. Tombol yang sudah ada ikut berubah. Panel Letak dan Ukuran mendapat **Tinggi** dengan tombol minus
+  dan plus ("Tambah Tinggi"), dan perubahan ini langsung dirilis sebagai v0.3.1 ("Langsung Rilis v0.3.1").
+  _Buttons fill their whole place, existing ones too; the Place and Size panel gets a Height stepper; released at once as
+  v0.3.1._
 
 ## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
 

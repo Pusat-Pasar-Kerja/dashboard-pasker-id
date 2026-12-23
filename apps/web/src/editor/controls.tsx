@@ -3,6 +3,8 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronsUpDown,
+  Minus,
+  Plus,
   Trash2,
   type LucideIcon,
 } from 'lucide-react'
@@ -344,6 +346,57 @@ export function IconButton({
     >
       <Icon aria-hidden="true" className="size-4" />
     </button>
+  )
+}
+
+/** A whole number set one step at a time, its value in words between the two buttons. */
+export function Stepper({
+  label,
+  value,
+  min,
+  max,
+  shown,
+  lower,
+  raise,
+  onValue,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  /** The value as readers say it, such as "3 baris". */
+  shown: string
+  lower: string
+  raise: string
+  onValue: (value: number) => void
+}) {
+  const id = useId()
+  return (
+    <div role="group" aria-labelledby={id} className="min-w-0">
+      <p id={id} className="mb-1 text-xs font-semibold text-ink">
+        {label}
+      </p>
+      <div className="flex items-center gap-1 rounded-lg bg-neutral-soft p-1">
+        <IconButton
+          icon={Minus}
+          label={lower}
+          disabled={value <= min}
+          onClick={() => onValue(Math.max(min, value - 1))}
+        />
+        <output
+          aria-live="polite"
+          className="flex-1 text-center text-sm font-semibold text-ink tabular-nums"
+        >
+          {shown}
+        </output>
+        <IconButton
+          icon={Plus}
+          label={raise}
+          disabled={value >= max}
+          onClick={() => onValue(Math.min(max, value + 1))}
+        />
+      </div>
+    </div>
   )
 }
 

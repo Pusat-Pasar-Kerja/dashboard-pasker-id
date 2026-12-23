@@ -8,7 +8,7 @@ import { inLocale, useLocale } from '../../i18n/use-locale'
 import { siteBase } from '../../lib/download'
 import { useDataSource } from '../../services/use-data-source'
 import { ContentPicker } from '../ContentPicker'
-import { Check, Group, Segments, Select, TextBox } from '../controls'
+import { Check, Group, Segments, Select, Stepper, TextBox } from '../controls'
 import { CardTintField, FillColorField } from './CardTintField'
 import { FilterPanel } from './FilterPanel'
 import { FollowsFilters } from './FollowsFilters'
@@ -24,6 +24,7 @@ import {
   type DashboardDraft,
   type Parts,
 } from './model'
+import { fewestRows, MOST_ROWS } from './moves'
 import { TextPanel } from './TextPanel'
 
 export type Change = (next: (draft: DashboardDraft) => DashboardDraft, step?: string) => void
@@ -40,6 +41,7 @@ export function ItemPanel({
   onDraft,
   onSelect,
   onPlaceWidth,
+  onPlaceHeight,
 }: {
   bundle: DashboardBundle
   item: CanvasItem
@@ -50,6 +52,7 @@ export function ItemPanel({
   onDraft: Change
   onSelect: (key: string | null) => void
   onPlaceWidth: (key: string, w: number) => void
+  onPlaceHeight: (key: string, h: number) => void
 }) {
   const { t } = useTranslation()
   const { key } = item.config
@@ -118,6 +121,16 @@ export function ItemPanel({
             label: t(`editor.item.widths.${w as 3 | 4 | 6 | 8 | 12}`),
           }))}
           onValue={(w) => onPlaceWidth(key, Number(w))}
+        />
+        <Stepper
+          label={t('editor.item.height')}
+          value={item.layout.lg.h}
+          min={fewestRows(item.type)}
+          max={MOST_ROWS}
+          shown={t('editor.item.rows', { count: item.layout.lg.h })}
+          lower={t('editor.item.lower')}
+          raise={t('editor.item.raise')}
+          onValue={(h) => onPlaceHeight(key, h)}
         />
         <p className="text-xs text-ink-muted">
           {t('editor.item.placeHint', { columns: CANVAS.lg.columns })}

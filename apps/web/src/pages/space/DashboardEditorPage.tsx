@@ -287,6 +287,15 @@ function DashboardEditor({
                   return placeItems(now, page.key, moveBox(boxes, key, to))
                 })
               }
+              onPlaceHeight={(key, h) =>
+                change((now) => {
+                  const boxes = new Map(page.items.map((i) => [i.config.key, i.layout.lg]))
+                  const box = boxes.get(key)
+                  if (!box) return now
+                  // Whatever stands below moves down, or closes up when the thing gets lower.
+                  return placeItems(now, page.key, moveBox(boxes, key, { ...box, h }))
+                })
+              }
             />
           ) : (
             <DashboardPanel

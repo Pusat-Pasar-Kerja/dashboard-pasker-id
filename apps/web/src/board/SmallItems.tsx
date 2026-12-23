@@ -95,7 +95,8 @@ export function ButtonItem({ item }: { item: CanvasItem }) {
     action
   ]
   const chosen = useChosenFill(item.config.color)
-  const look = `my-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-1.5 text-center text-sm font-semibold break-words shadow-xs ${
+  // The button fills its whole place, as a text box does, so the two line up side by side.
+  const look = `flex h-full min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-1.5 text-center text-sm font-semibold break-words shadow-xs ${
     chosen ? `fill-chosen ${edgeOf(chosen)}` : 'bg-brand-700 text-white hover:bg-brand-800'
   }`
   const style = chosen ? fillStyle(chosen) : undefined

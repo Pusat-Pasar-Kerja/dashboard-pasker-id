@@ -184,8 +184,9 @@ export function EditCanvas({
 
   const rows = canvasRows([...boxes.values()])
   return (
-    // Room above the first row for the small toolbar of a chosen card.
-    <div className="-mt-4 overflow-x-auto px-1 pt-5 pb-2">
+    // Room above the first row for the small toolbar of a chosen card, and beside the last
+    // column for the resize handles, which stand 6 px out and would scroll the canvas sideways.
+    <div className="-mt-4 overflow-x-auto px-2 pt-5 pb-2">
       <p id={helpId} className="sr-only">
         {t('editor.canvas.help')}
       </p>

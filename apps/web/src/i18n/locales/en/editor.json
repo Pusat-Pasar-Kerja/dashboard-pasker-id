@@ -424,6 +424,11 @@
     "back": "Back to the Dashboard Settings",
     "place": "Place and Size",
     "width": "Width",
+    "height": "Height",
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "lower": "Decrease Height",
+    "raise": "Increase Height",
     "widths": {
       "3": "1/4",
       "4": "1/3",
@@ -431,7 +436,7 @@
       "8": "2/3",
       "12": "Full"
     },
-    "placeHint": "A wide screen has {{columns}} columns. Tablets and phones follow by themselves.",
+    "placeHint": "A wide screen has {{columns}} columns. Things side by side are equally tall when they have the same number of rows. Tablets and phones follow by themselves.",
     "heading": "Title and Frame",
     "showTitle": "Show Title",
     "ownTitle": "Title Here",

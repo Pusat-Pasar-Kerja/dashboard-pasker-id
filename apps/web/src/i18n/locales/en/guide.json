@@ -155,7 +155,7 @@
       "steps": [
         "Open **$t(nav.dashboards)** and press **$t(board.list.create.DASHBOARD)**.",
         "Choose the content in the panel **$t(editor.add.title)**: charts, filters, text, images, buttons or a table of detail rows.",
-        "Drag each part to set its position and size.",
+        "Drag each part to set its position and size, or choose **$t(editor.item.width)** and **$t(editor.item.height)** under **$t(editor.item.place)**. Parts side by side are equally tall when they have the same number of rows, and a button fills all of its place.",
         "Check the **$t(editor.screen.lg)**, **$t(editor.screen.md)** and **$t(editor.screen.sm)** views, then save."
       ],
       "facts": [
