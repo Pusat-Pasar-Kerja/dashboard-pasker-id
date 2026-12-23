@@ -16,13 +16,17 @@ export function leaveCopy(
   // Measured before anything moves: the next page starts at the top of the window.
   const box = overlay === 'fixed' ? element.getBoundingClientRect() : null
   const copy = element.cloneNode(true) as HTMLElement
-  // What the reader saw: typed values and scroll positions.
+  // What the reader saw: typed values and scroll positions. A chosen file is left out: the
+  // browser refuses a file name written into a field, which broke the page as a dialog closed.
   const before = [element, ...element.querySelectorAll<HTMLElement>('*')]
   const after = [copy, ...copy.querySelectorAll<HTMLElement>('*')]
   before.forEach((node, index) => {
     const twin = after[index]
     if (!twin) return
-    if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) {
+    if (
+      (node instanceof HTMLInputElement && node.type !== 'file') ||
+      node instanceof HTMLTextAreaElement
+    ) {
       ;(twin as HTMLInputElement).value = node.value
     }
     if (node.scrollTop || node.scrollLeft) {

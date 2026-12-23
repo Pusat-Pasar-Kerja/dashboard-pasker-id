@@ -46,6 +46,31 @@ describe('closing copies', () => {
     expect(container.querySelector('[data-closing]')).toBeNull()
   })
 
+  it('closes a dialog that holds a chosen file, with no file in its copy', () => {
+    // "Unggah dan Pakai" closes the picture dialog while its field still holds the file.
+    function Upload({ open }: { open: boolean }) {
+      const ref = useExitRef<HTMLDivElement>()
+      return (
+        <section>
+          {open && (
+            <div ref={ref}>
+              <input type="file" aria-label="Berkas Gambar" />
+              Pilih Gambar
+            </div>
+          )}
+        </section>
+      )
+    }
+    const { container, rerender } = render(<Upload open />)
+    const field = container.querySelector('input')!
+    Object.defineProperty(field, 'value', { get: () => 'C:\\fakepath\\spanduk.jpg' })
+    rerender(<Upload open={false} />)
+
+    const copy = container.querySelector<HTMLElement>('[data-closing]')
+    expect(copy).toHaveTextContent('Pilih Gambar')
+    expect(copy?.querySelector('input')?.value).toBe('')
+  })
+
   it('keeps a closing page where it was on screen, under the header', () => {
     const { container, rerender } = render(<Box open overlay="fixed" />)
     const box = container.querySelector<HTMLElement>('#kotak')!

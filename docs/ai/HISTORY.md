@@ -77,11 +77,29 @@ _What was asked, what changed and what was approved, oldest first; details are i
   memasangnya sendiri dengan `update.sh`.
   _The owner approved the list and its decisions on 22 December 2026 and installs it with update.sh._
 - **Pemasangan / Installation, 23 Desember 2026:** Pemilik memasang v0.2.0 dengan `update.sh`, menjalankan skrip view di
-  server, lalu skrip pemasangan. Keempat dashboard besar tayang setelah angkanya dicocokkan, ke-18 dashboard kecil tayang
-  dengan kode embed-nya, dan view lama `sumber_lowongan` dihapus. Selama pemasangan, Struktur Ketenagakerjaan diubah supaya
+  server, lalu skrip pemasangan. Angka keempat dashboard besar dicocokkan Pemilik, ke-18 dashboard kecil tayang dengan kode
+  embed-nya, dan view lama `sumber_lowongan` dihapus. Selama pemasangan, Struktur Ketenagakerjaan diubah supaya
   menghitung pengangguran dari data, dan Jenis Isi ID Lowongan di dua data hijau dikembalikan ke Teks (`DECISIONS.md`,
   `LESSONS.md`). Kotak di halaman Informasi Pasar Kerja diganti Pemilik sendiri; hasil pemeriksaannya belum dicatat.
-  _The owner installed v0.2.0, ran the view scripts and the setup script; the four dashboards went public after their
-  figures were checked, the 18 small ones with their embed codes, and the old view was dropped. Unemployment is now computed
+  _The owner installed v0.2.0, ran the view scripts and the setup script; the owner checked the four dashboards' figures, the 18
+  small ones went public with their embed codes, and the old view was dropped. Unemployment is now computed
   from the data and the green vacancy ID went back to text. The owner swaps the boxes on the labour market page; the
   check is not recorded yet._
+
+## v0.2.1 - 2026-12-23
+
+- **Permintaan / Request:** sebelum mengganti kotak Tableau, Pemilik minta spanduk berfoto seperti di Tableau dan footer
+  biru "Monthly SIPK Insight", beserta langkah memasangnya. Foto boleh diambil dari internet, asal cocok sebagai latar.
+  _Before swapping the Tableau boxes, the owner asked for photo banners like Tableau's and a blue "Monthly SIPK Insight"
+  footer, with steps to install them; online photos were allowed as long as they suit a background._
+- **Perubahan / Change:** di layar lebar foto spanduk tampil jelas di kanan dan tetap gelap di bawah tulisan; dialog
+  unggah gambar tidak lagi membuat penyusun gagal ditampilkan. Di luar git: empat gambar spanduk 2400 x 900 dari foto
+  Pexels berlisensi bebas, dengan logo organisasi lain di foto disamarkan. Footer dipasang lewat penyusun, tanpa kode baru.
+  _On wide screens the banner photo shows clearly on the right and stays dark under the words; the picture dialog no
+  longer breaks the editor. Outside git: four 2400 x 900 banners from free Pexels photos, other organisations' logos
+  blurred. The footer is built in the editor, with no new code._
+- **Persetujuan / Approval:** Pemilik memilih spanduk versi B, footer dua baris dengan tombol Lihat Infografis SIPK, dan
+  hanya di empat dashboard besar (`DECISIONS.md`). Saat itu keempat dashboard besar ternyata belum tayang untuk publik;
+  galeri publik masih kosong, jadi penayangannya digabung dengan pemasangan spanduk dan footer.
+  _The owner chose banner B, the two-line footer with its button, and only the four big dashboards. They turned out not
+  to be public yet, so publishing them goes together with the banners and footer._

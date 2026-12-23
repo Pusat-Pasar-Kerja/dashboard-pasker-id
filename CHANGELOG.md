@@ -3,6 +3,22 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.2.1] - 2026-12-23
+
+Spanduk berfoto yang tampil seperti spanduk di website Pasker ID, dan perbaikan saat mengunggah gambar. Pasang dengan
+`update.sh` seperti biasa.
+
+### Berubah
+
+- Di layar laptop dan komputer, foto spanduk tampil jelas di sisi kanan. Bagian kirinya tetap gelap, jadi judul dan
+  keterangannya tetap mudah dibaca. Di tablet, HP, dan tema kontras tinggi, seluruh foto tetap digelapkan seperti
+  sebelumnya.
+
+### Diperbaiki
+
+- Penyusun dashboard tidak lagi gagal ditampilkan setelah gambar spanduk atau gambar biasa diunggah dengan **Unggah dan
+  Pakai**. Jendela lain yang berisi pilihan berkas juga bisa ditutup dengan aman.
+
 ## [0.2.0] - 2026-12-22
 
 Tampilan yang seragam dan lebih halus, peta Indonesia sungguhan, tabel baris rinci di dashboard, dan unduhan baris rinci

@@ -133,16 +133,23 @@ function BoardHeader({ heading, bannerUrl }: { heading: 1 | 2; bannerUrl?: strin
   )
   return (
     <header
-      className="board-banner relative overflow-hidden rounded-2xl px-5 py-4 text-white shadow-sm sm:px-7 sm:py-5"
+      className={`board-banner relative overflow-hidden rounded-2xl px-5 py-4 text-white shadow-sm sm:px-7 sm:py-5 ${
+        bannerUrl ? 'board-banner-photo' : ''
+      }`}
       style={bannerStyle(palette)}
     >
       {bannerUrl && (
         <>
-          <img src={bannerUrl} alt="" className="absolute inset-0 size-full object-cover" />
+          <img
+            src={bannerUrl}
+            alt=""
+            className="board-banner-picture absolute inset-0 size-full object-cover"
+          />
           <span aria-hidden="true" className="board-banner-shade absolute inset-0" />
         </>
       )}
-      <div className="relative">
+      {/* Over a picture the words stay within the first 50rem, where its shade holds 4.5:1. */}
+      <div className={`relative ${bannerUrl ? 'lg:max-w-[48rem]' : ''}`}>
         {bundle.theme.logos ? (
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
             <LogoPlate />

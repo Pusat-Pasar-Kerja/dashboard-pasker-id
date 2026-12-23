@@ -154,6 +154,19 @@ _Never reverse a decision without the owner; add new ones to their section._
   tetap.
   _When the Sakernas unemployment column is written in millions or thousands, the Struktur view computes it as labour
   force minus employed; the source table keeps its value._
+- Spanduk berfoto memakai versi B, mirip Tableau: di layar lebar foto tampil jelas di kanan, dan bayangan gelap 0,85
+  menutupi bagian tulisan sampai 50rem, lalu memudar sampai 64rem. Tulisan dibatasi 48rem supaya kontrasnya tetap 4,5:1.
+  _Photo banners use version B, like Tableau: the photo shows clearly on the right of wide screens, and a 0.85 shade
+  covers the words up to 50rem, fading by 64rem; the words stay within 48rem to keep 4.5:1._
+- Footer "Monthly SIPK Insight" hanya di empat dashboard besar: kotak teks berlatar Biru selebar 2/3 berisi dua baris,
+  dan tombol "Lihat Infografis SIPK" selebar 1/3 yang membuka daftar Infografis SIPK di Publikasi website Pasker ID.
+  _The footer goes on the four big dashboards only: a blue two-line text box two thirds wide and a one-third button to
+  the SIPK infographics list._
+- Foto spanduk dipilih sendiri atas izin Pemilik, dari Pexels yang berlisensi bebas tanpa wajib menyebut sumber: pekerja
+  berhelm (Struktur), gedung Jakarta dengan Wisma 46 (Kebutuhan), pencari kerja di Jakarta (Persediaan), dan pemasang
+  panel surya (IPK Hijau). Foto pabrik dari luar negeri ditolak; logo organisasi lain di foto disamarkan.
+  _The photos were chosen with the owner's leave, from free Pexels pictures needing no credit; a foreign factory photo was
+  rejected, and other organisations' logos are blurred._
 
 ## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
 

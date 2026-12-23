@@ -75,6 +75,29 @@ describe('the banner of a dashboard', () => {
     },
   )
 
+  it('shows a picture on the right of a wide screen and keeps the words on its shade', () => {
+    const photo = styles.slice(
+      styles.indexOf('@media (width >= 64rem)'),
+      styles.indexOf('.logo-plate'),
+    )
+    // Under the words: 0.85 up to 50rem, then it fades; the second layer only darkens more.
+    expect(photo).toContain('rgb(var(--banner-shade, 14 44 75) / 0.85) 0,')
+    expect(photo).toContain('rgb(var(--banner-shade, 14 44 75) / 0.85) 50rem,')
+    expect(photo).toContain('transparent 64rem')
+    expect(photo).toContain('object-position: right center')
+    for (const name of PALETTES) {
+      const ground = over(BANNERS[name].shade, 0.85, '#ffffff')
+      expect(contrast('#ffffff', ground), `${name} ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
+    // The words start after the padding (1.75rem) and are at most 48rem wide: within 50rem.
+    // The wide screen is the lg of the page (64rem), where the words stop at 48rem.
+    const view = readFileSync(path.join(here, 'BoardView.tsx'), 'utf8')
+    expect(view).toContain('sm:px-7')
+    expect(view).toContain("bannerUrl ? 'lg:max-w-[48rem]' : ''")
+    expect(view).toContain("bannerUrl ? 'board-banner-photo' : ''")
+    expect(styles).not.toContain('--breakpoint-lg')
+  })
+
   it('keeps the description in files readable on every gradient', () => {
     for (const name of PALETTES) {
       for (const stop of grounds(name).stops) {

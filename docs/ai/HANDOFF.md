@@ -3,39 +3,41 @@
 Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
 _One page, overwritten whenever work closes. No credentials or personal data._
 
-_Diperbarui / Updated: 2026-12-23 11.30 WIB · versi / version v0.2.0 · cabang / branch `main`._
+_Diperbarui / Updated: 2026-12-23 sore / afternoon · versi / version v0.2.1 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
-- v0.2.0 terpasang di server sejak 23 Desember 2026. Sepuluh data dibuat lewat skrip pemasangan, keempat dashboard besar
-  tayang setelah angkanya dicocokkan Pemilik, dan ke-18 dashboard kecil tayang dengan kode embed-nya. View lama
-  `sumber_lowongan` sudah dihapus.
-  _v0.2.0 runs on the server: ten datasets, the four dashboards public after the owner checked them, the 18 small ones
-  public with their embed codes, and the old view dropped._
-- Selama pemasangan, Struktur Ketenagakerjaan diubah supaya menghitung pengangguran dari data (Februari 2026, 7.243.605
-  orang), dan Jenis Isi ID Lowongan di dua data hijau dikembalikan ke Teks (`DECISIONS.md`, `LESSONS.md`).
-  _During installation, unemployment became computed from the data and the green vacancy ID went back to text._
+- v0.2.1 dirilis: di layar lebar foto spanduk tampil jelas di kanan seperti spanduk Tableau, dan dialog unggah gambar
+  tidak lagi membuat penyusun gagal ditampilkan. Server menjalankan v0.2.0 sampai Pemilik menjalankan `update.sh`.
+  _v0.2.1 is out: banner photos show clearly on the right of wide screens, and the picture dialog no longer breaks the
+  editor; the server runs v0.2.0 until the owner runs update.sh._
+- Empat gambar spanduk (2400 x 900) dan teks footer Monthly SIPK Insight ada di `internal/spanduk-dashboard/`, di luar
+  git. Semuanya sudah dicoba di aplikasi lokal pada 1536, 1920, 768, dan 375 px, terang, gelap, dan kontras tinggi.
+  _Four banner pictures and the footer text sit in internal/spanduk-dashboard, outside git, tried locally at four widths
+  and three themes._
+- Ke-18 dashboard kecil sudah tayang. Keempat dashboard besar belum tayang untuk publik; galeri publik masih kosong.
+  _The 18 small dashboards are public; the four big ones are not yet, and the public gallery is empty._
 
 ## Sedang Dikerjakan / In Progress
 
-- Pemilik sendiri mengganti 18 kotak Tableau di halaman Informasi Pasar Kerja dengan kode dari `kode-embed.html`.
-  _The owner is swapping the 18 Tableau boxes on the labour market page._
+- Pemilik: `update.sh`, lalu di setiap dashboard besar pasang spanduk dan footer, **Simpan**, dan **Tayangkan ke Publik**.
+  Setelah itu mengganti 18 kotak Tableau di halaman Informasi Pasar Kerja dengan kode dari `kode-embed.html`.
+  _The owner updates, adds banners and footers, saves and publishes the four dashboards, then swaps the 18 boxes._
 
 ## Sudah Dicoba dan Gagal / Tried and Failed
 
-- Jenis Isi ID Lowongan sebagai Angka Bulat: di server semua isinya tidak terbaca, dan salinan datanya ditahan
-  (`LESSONS.md`).
-  _Typing the vacancy ID as a whole number held the copy on the server._
-- Skrip view pencari kerja di DBeaver terputus; lewat MobaXterm berhasil (`LESSONS.md`).
-  _The job-seeker view script dropped in DBeaver and worked in MobaXterm._
+- Foto pabrik tekstil dari luar negeri untuk Kebutuhan ditolak, dan foto teknisi CNC yang dibalik hanya menampilkan
+  telinga dan belakang kepala di bagian yang terang. Penggantinya gedung Jakarta dengan Wisma 46.
+  _A foreign factory photo was rejected and a mirrored technician photo showed only an ear; Jakarta towers replaced them._
 
 ## Langkah Berikutnya / Next Steps
 
-1. Catat hasil pemeriksaan halaman Informasi Pasar Kerja di laptop dan HP: kotak utuh tanpa batang gulir, dua kotak
-   sebaris sama tinggi, Pilih Tahun, Lihat Semua, dan tombolnya.
-   _Record the check of the labour market page on laptop and phone._
-2. Data karangan untuk uji lokal memakai ID lowongan hijau berupa angka; samakan bentuknya dengan ID di server supaya uji
-   lokal menangkap kesalahan seperti ini.
+1. Setelah Pemilik memasang, buka halaman publik keempat dashboard di laptop dan HP: spanduk, footer di paling bawah, dan
+   tombol yang membuka daftar Infografis SIPK.
+   _Once installed, check the four public pages on laptop and phone._
+2. Catat hasil pemeriksaan halaman Informasi Pasar Kerja: kotak utuh tanpa batang gulir, dua kotak sebaris sama tinggi.
+   _Record the check of the labour market page._
+3. Data karangan untuk uji lokal memakai ID lowongan hijau berupa angka; samakan bentuknya dengan ID di server.
    _Make the sample green vacancy IDs look like the real ones._
 
 ## Menunggu Pemilik / Waiting for the Owner
@@ -45,24 +47,19 @@ _Diperbarui / Updated: 2026-12-23 11.30 WIB · versi / version v0.2.0 · cabang 
   _Tell the data team about the stale unemployment cell and the age groups that do not match ages._
 - Keputusan sesi 22 Desember malam di `DECISIONS.md` ("Dipilih atas Permintaan Pemilik") masih sementara.
   _The evening's decisions are provisional until the owner responds._
-- Sisa celah penyamaran, hanya untuk data orang yang Angka Tepat-nya mati: diterima, atau setiap data disamarkan sekali
-  untuk semua grafiknya.
-  _Remaining masking gaps for people data without exact figures._
-- Memori tabel sementara MariaDB 256 MB lewat `SET GLOBAL` belum dipastikan sudah berlaku, dan hilang bila MariaDB
-  dinyalakan ulang; supaya tetap, tulis di berkas pengaturannya saat situs sepi. Pastikan juga DBeaver tersambung lewat
-  SSH Tunnel.
-  _The larger temporary table memory is not confirmed and is lost on a restart unless written to the config; check that
-  DBeaver uses an SSH tunnel._
-- Batas 10 orang per kelompok, pembulatan kelipatan 5, pembaruan bulanan data pencari kerja, dan pejabat yang menyetujui
-  penayangan.
-  _The group limit, rounding, the monthly update, and who approves publishing._
+- Memori tabel sementara MariaDB 256 MB lewat `SET GLOBAL` belum dipastikan berlaku dan hilang bila MariaDB dinyalakan
+  ulang; tulis di berkas pengaturannya saat situs sepi. Pastikan DBeaver tersambung lewat SSH Tunnel.
+  _Confirm the temporary table memory and make it permanent; check that DBeaver uses an SSH tunnel._
+- Sisa celah penyamaran untuk data orang tanpa Angka Tepat, batas 10 orang, pembulatan kelipatan 5, pembaruan bulanan data
+  pencari kerja, dan pejabat yang menyetujui penayangan.
+  _Remaining masking gaps, the group limit, rounding, the monthly update, and who approves publishing._
 
 ## Batas yang Diketahui / Known Limits
 
 - Di HP, kartu angka setinggi versi laptop, dan peta panas Keahlian serta tabel lebar digeser ke samping di kartunya.
   _On phones key figure cards keep their laptop height; the skills heatmap and wide tables scroll sideways._
-- Tab halaman dashboard tetap biru Pasker, unduhan PNG satu grafik tetap polos, dan ungu anggur belum ada di pilihan warna.
-  _Page tabs stay Pasker blue, a single chart's PNG stays plain, and grape is not an extra colour yet._
+- Footer dipasang lewat penyusun di setiap dashboard; tombolnya setinggi 48 px di tengah baris teks yang lebih tinggi.
+  _The footer is built per dashboard in the editor; its 48 px button sits centred beside the taller text box._
 
 ## Jangan Disentuh / Do Not Touch
 
@@ -73,10 +70,9 @@ _Diperbarui / Updated: 2026-12-23 11.30 WIB · versi / version v0.2.0 · cabang 
 
 ## Belum Diperiksa / Not Checked
 
-- Halaman Informasi Pasar Kerja yang asli dengan kotak barunya, Safari, dan perangkat sungguhan.
-  _The real labour market page with its new boxes, Safari and real devices._
-- Total berjalan yang kosong sejak kelompok tersembunyi pertama hanya diuji dengan tes, belum dilihat di browser.
-  _Running totals that go empty after the first hidden group were tested, not seen in a browser._
+- Spanduk dan footer di server sungguhan, Safari, dan perangkat sungguhan; halaman Informasi Pasar Kerja dengan kotak
+  barunya.
+  _Banners and footer on the real server, Safari and real devices; the labour market page with its new boxes._
 - Firewall di depan situs (Langkah 8 dan bagian 9 panduan server) dan naskah PP Nomor 33 Tahun 2026 di JDIH.
   _The firewall in front of the site and the text of that regulation._
 

@@ -32,6 +32,11 @@ _Technical traps found in this project, and their fixes._
   apa pun. Untuk memeriksa tema gelap, isi `dp.a11y` di penyimpanan browser, lalu kosongkan lagi.
   _The default theme is light, not the device's, so emulating prefers-color-scheme changes nothing; set dp.a11y in
   storage to check the dark theme, then clear it._
+- **Salinan jendela yang sedang menghilang tidak boleh mengisi kolom berkas.** `leaveCopy` di `components/ui/exit.ts`
+  menyalin isi kolom ke salinannya; browser menolak nama berkas yang ditulis ke kolom berkas, sehingga penyusun gagal
+  ditampilkan setelah **Unggah dan Pakai**. Kolom berkas dilewati.
+  _A closing copy must not fill a file field: browsers refuse a file name written into it, which broke the editor after
+  an upload; file fields are skipped._
 
 ## Grafik / Charts
 
