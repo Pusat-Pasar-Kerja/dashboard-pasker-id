@@ -62,7 +62,6 @@
   "TWO_FACTOR_KEY_MISSING": "The server is not ready for two-step verification. Ask the server team to check the server key.",
   "TWO_FACTOR_ON": "Two-step verification is already on for this account.",
   "TWO_FACTOR_OFF": "Two-step verification is not on for this account.",
-  "ADMIN_TWO_FACTOR": "Administrators must use two-step verification, so it cannot be switched off.",
   "NO_PENDING_KEY": "This QR code is no longer valid. Start again.",
   "PASSWORD_AGAIN": "The server, port, database or username changed. Type the password again.",
   "MISSING_COLUMNS": "These columns are missing from the source: {{detail}}.",

@@ -63,8 +63,6 @@ export function renderPages(
 export const twoFactorOff = (parts: Partial<TwoFactorStatus> = {}): TwoFactorStatus => ({
   enabled: false,
   enabled_at: null,
-  required: false,
-  must_set_up: false,
   remind: false,
   available: true,
   backup_codes_left: null,

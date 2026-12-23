@@ -45,6 +45,9 @@ _Technical traps found in this project, and their fixes._
   piksel di luar kotaknya walaupun tersembunyi, sehingga ruang tepi 4 piksel membuat kanvas bergeser 2 piksel ke samping.
   Ruang tepinya kini 8 piksel.
   _Hidden resize handles stand 6 px out and scrolled the editor canvas sideways; its padding is now 8 px._
+- **`Intl` menulis zona Jakarta "WIB" dalam bahasa Indonesia, tetapi "GMT+7" dalam bahasa Inggris.**
+  `formatDateTime()` di `lib/format.ts` mengganti bagian zonanya dengan "WIB" untuk kedua bahasa.
+  _Intl names the Jakarta zone WIB in Indonesian but GMT+7 in English; formatDateTime() writes WIB for both._
 
 ## Grafik / Charts
 
@@ -80,6 +83,18 @@ _Technical traps found in this project, and their fixes._
   (`[>=1000]#"."##0`).
   _PowerPoint chart number formats follow Windows settings; slide labels are written as text per point and the axis uses
   a literal dot._
+- **`setOption` menggambar ulang seluruh peta.** Untuk 514 kabupaten/kota itu 0,4 sampai 1 detik setiap perbesaran.
+  `dispatchAction({ type: 'geoRoam', componentType: 'series', seriesId })` hanya menggeser dan mengubah ukurannya
+  (`charts/map-roam.ts`). `roam` tidak bisa diganti tanpa gambar ulang, jadi peta memakai `roam: false` dan halaman
+  menggesernya sendiri lewat kejadian zrender.
+  _setOption redraws the whole map, 0.4 to 1 s per zoom step for 514 regencies; a geoRoam action with componentType
+  'series' only moves and scales it; roam cannot change without a redraw, so the map keeps roam off and the page drags
+  it through zrender events._
+- **ECharts menyalin opsi, termasuk `decal`.** Satu objek arsiran untuk 414 wilayah menjadi 414 salinan, dan semuanya
+  dibuat ulang setiap kali peta digeser atau diperbesar. `echarts.zrUtil.setAsPrimitive()` membuat salinannya tetap
+  satu objek (`shareStripes`).
+  _ECharts clones the option, decals included: one hatch object for 414 regions became 414 copies, rebuilt at every
+  move; setAsPrimitive() keeps it one object._
 - **Periksa slide dengan PowerPoint sungguhan,** bukan hanya tes: ekspor setiap slide ke PNG lalu lihat. Angka tabel yang
   terpotong ("161....") dan label yang menempel ke ujung batang hanya terlihat di gambar.
   _Check slides in PowerPoint itself by exporting each to PNG; cut table figures and labels touching bar ends only show
@@ -124,6 +139,13 @@ _Technical traps found in this project, and their fixes._
   aslinya (23 Desember 2026).
   _Karirhub vacancy IDs on the server are not numbers while the sample data used numbers, so typing them as whole numbers
   held the copy on the server only; an ID column keeps the type the app guessed, and sample IDs copy the real form._
+- **Yang dikosongkan saat dihapus tidak kembali saat dipulihkan.** Menghapus data dulu mengosongkan `next_refresh_at`,
+  sehingga data yang dipulihkan tidak pernah diperbarui lagi. Sejak v0.4.1 jadwalnya tidak dikosongkan, karena
+  penjadwal dan Kesehatan Sistem sudah melewati data di Tempat Sampah, dan `resumeSchedule()` di `data/jobs.ts`
+  memindahkan jam yang sudah lewat ke putaran berikutnya.
+  _What a delete clears does not come back on restore: deleting a dataset emptied next_refresh_at, so a restored one
+  never refreshed again. Since v0.4.1 the schedule stays, as the scheduler and System Health skip the trash, and
+  resumeSchedule() moves a missed time to the next round._
 
 ## Server
 

@@ -522,8 +522,9 @@ export function datasetRoutes(services: Services) {
     await withTransaction(pool, async (conn) => {
       await execute(
         conn,
-        `UPDATE datasets SET deleted_at = UTC_TIMESTAMP(3), next_refresh_at = NULL, updated_by = ?
-          WHERE id = ?`,
+        // The planned time stays: the refreshes skip the trash, and a dataset that comes back
+        // keeps the hour chosen for it.
+        `UPDATE datasets SET deleted_at = UTC_TIMESTAMP(3), updated_by = ? WHERE id = ?`,
         [requireAuth(c).userId, meta.id],
       )
       await writeAudit(conn, c, {

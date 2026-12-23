@@ -11,7 +11,7 @@ import {
 import { Hono, type Context } from 'hono'
 import type { Pool, PoolConnection } from 'mysql2/promise'
 import { loginSucceeded, startLoginAttempt } from '../auth/login-attempts.js'
-import { requireAdmin, requireAuth, requireSession } from '../auth/middleware.js'
+import { requireAdmin, requireAuth } from '../auth/middleware.js'
 import { verifyPassword } from '../auth/passwords.js'
 import { clientIp } from '../auth/sessions.js'
 import {
@@ -65,10 +65,6 @@ const wrongCode = (status: 401 | 422) =>
 const isOff = () =>
   new AppError(409, 'CONFLICT', 'Two-step verification is off.', [{ message: 'TWO_FACTOR_OFF' }])
 
-/** Signed in as an administrator: verification is required and cannot be switched off. */
-const isRequired = (config: AppConfig, auth: AuthContext) =>
-  auth.isAdmin && config.requireAdminTwoFactor
-
 export function twoFactorRoutes(pool: Pool, config: AppConfig, settings: SettingsService) {
   const routes = new Hono<AppEnv>()
 
@@ -108,9 +104,9 @@ export function twoFactorRoutes(pool: Pool, config: AppConfig, settings: Setting
 
   // ------------------------------------------------------------------ set-up and the profile
 
-  // The key to scan. Also for an administrator who may do nothing else yet.
+  // The key to scan.
   routes.post('/profile/two-factor/setup', async (c) => {
-    const auth = requireSession(c)
+    const auth = requireAuth(c)
     const keys = serverKeys(config)
     const setup: TwoFactorSetup = await withTransaction(pool, (conn) =>
       setUpKey(conn, keys, { id: auth.userId, email: auth.email }, auth.sessionId),
@@ -120,7 +116,7 @@ export function twoFactorRoutes(pool: Pool, config: AppConfig, settings: Setting
 
   // The first code of the new key: on (set-up) or moved (new phone), with ten new backup codes.
   routes.post('/profile/two-factor/confirm', async (c) => {
-    const auth = requireSession(c)
+    const auth = requireAuth(c)
     const input = await parseBody(c, twoFactorConfirmSchema)
     const keys = serverKeys(config)
     const backupCodes = await withTransaction(pool, async (conn) => {
@@ -219,11 +215,6 @@ export function twoFactorRoutes(pool: Pool, config: AppConfig, settings: Setting
 
   routes.post('/profile/two-factor/disable', async (c) => {
     const auth = requireAuth(c)
-    if (isRequired(config, auth)) {
-      throw new AppError(403, 'FORBIDDEN', 'Administrators keep two-step verification on.', [
-        { message: 'ADMIN_TWO_FACTOR' },
-      ])
-    }
     const keys = serverKeys(config)
     await withPasswordAndCode(c, auth, keys, async (conn, step) => {
       await turnOffTwoFactor(conn, auth.userId)

@@ -100,7 +100,7 @@
     },
     "twoFactor": {
       "title": "Two-Step Verification",
-      "intro": "After the password, the website asks for a 6-digit code from an authenticator app on your phone. Administrators must use it, and it is recommended for an $t(codes.role.EDITOR).",
+      "intro": "After the password, the website asks for a 6-digit code from an authenticator app on your phone. It is not required: everyone may switch it on or off themselves, and it is recommended for an $t(codes.systemRole.ADMIN) and an $t(codes.role.EDITOR).",
       "steps": [
         "Install a free authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.",
         "Open **$t(nav.profile)** and press **$t(twoFactor.setUp)**.",
@@ -111,6 +111,7 @@
         "Each time you sign in, type the password and then the code from the app. The code changes every 30 seconds and works only once.",
         "Lost your phone? Press **$t(twoFactor.signIn.useBackup)** when signing in. Each backup code works only once.",
         "New phone, or only a few backup codes left? Use **$t(twoFactor.move)** or **$t(twoFactor.newCodes)** in **$t(nav.profile)**.",
+        "Want to stop using it? Press **$t(twoFactor.turnOff)** in **$t(nav.profile)**, then type the password and a code from the app or one backup code.",
         "If both the phone and the backup codes are lost, ask an administrator to press **$t(twoFactor.admin.reset)** in **$t(nav.users)** after confirming who you are. An administrator's account is reset by the $t(codes.systemRole.SUPER_ADMIN)."
       ]
     },

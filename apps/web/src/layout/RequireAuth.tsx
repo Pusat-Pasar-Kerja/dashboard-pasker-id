@@ -1,19 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { ErrorState } from '../components/ui/States'
 import { useCurrentUser } from '../hooks/queries'
 import { storeLocale } from '../i18n'
 import { useI18n } from '../i18n/use-locale'
-import { ApiClientError } from '../services/api-client'
 import { FirstLoad } from './FirstLoad'
-
-const TwoFactorRequiredPage = lazy(async () => ({
-  default: (await import('../pages/TwoFactorRequiredPage')).TwoFactorRequiredPage,
-}))
-
-const heldForTwoFactor = (error: unknown) =>
-  error instanceof ApiClientError && error.code === 'TWO_FACTOR_REQUIRED'
 
 /**
  * Sends anonymous visitors to /login (keeping where they wanted to go). UX only - the API
@@ -24,26 +15,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const me = useCurrentUser()
   const location = useLocation()
   const i18n = useI18n()
-  const queryClient = useQueryClient()
   const appliedFor = useRef<string | null>(null)
-
-  // An account made administrator while signed in, or a session from before the update: the
-  // server holds every request until two-step verification is set up, so ask who this is again.
-  useEffect(() => {
-    const check = (error: unknown) => {
-      if (heldForTwoFactor(error)) void queryClient.invalidateQueries({ queryKey: ['me'] })
-    }
-    const queries = queryClient.getQueryCache().subscribe((event) => {
-      if (event.type === 'updated' && event.action.type === 'error') check(event.action.error)
-    })
-    const mutations = queryClient.getMutationCache().subscribe((event) => {
-      if (event.type === 'updated' && event.action.type === 'error') check(event.action.error)
-    })
-    return () => {
-      queries()
-      mutations()
-    }
-  }, [queryClient])
 
   const user = me.data
   useEffect(() => {
@@ -62,13 +34,6 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (!user) {
     const next = `${location.pathname}${location.search}`
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
-  }
-  if (user.two_factor.must_set_up) {
-    return (
-      <Suspense fallback={<FirstLoad />}>
-        <TwoFactorRequiredPage user={user} />
-      </Suspense>
-    )
   }
   return children
 }

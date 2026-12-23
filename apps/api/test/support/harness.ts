@@ -43,11 +43,6 @@ export function testConfig(): AppConfig {
 /** Real app + pool, with a throwaway folder for files. */
 export async function createHarness(
   options: {
-    /**
-     * Administrators must set up two-step verification before they work, as on every server.
-     * Off by default, so tests about other things sign administrators in with a password.
-     */
-    adminTwoFactor?: boolean
     /** The server key for sealed values; the one in apps/api/.env when left out. */
     connectionKey?: Buffer | null
   } = {},
@@ -57,7 +52,6 @@ export async function createHarness(
   const config: AppConfig = {
     ...testConfig(),
     storageDir: mkdtempSync(join(TEST_STORAGE, 'run-')),
-    requireAdminTwoFactor: options.adminTwoFactor ?? false,
   }
   if (key !== undefined) config.connectionKey = () => (key ? Buffer.from(key) : null)
   const pool: Pool = createPool(config.db!)

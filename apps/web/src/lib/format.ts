@@ -9,11 +9,14 @@ export function toLocale(language: string | undefined): Locale {
   return language === 'en' ? 'en' : 'id'
 }
 
+/** The zone as people here call it, in both languages: English formats write "GMT+7". */
+const ZONE_NAME = 'WIB'
+
 // Note: dateStyle/timeStyle cannot be combined with timeZoneName, so components are explicit.
 export function formatDateTime(iso: string, locale: Locale): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+  const parts = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -23,7 +26,8 @@ export function formatDateTime(iso: string, locale: Locale): string {
     hour12: false,
     timeZone: DISPLAY_TIME_ZONE,
     timeZoneName: 'short',
-  }).format(date)
+  }).formatToParts(date)
+  return parts.map((part) => (part.type === 'timeZoneName' ? ZONE_NAME : part.value)).join('')
 }
 
 /** Compact date + time (no seconds, no zone) for dense tables; full value goes in a tooltip. */

@@ -5,6 +5,7 @@ import { requireAdmin } from '../auth/middleware.js'
 import { figureUses } from '../content/in-use.js'
 import { listTrash, purge, PURGE_ORDER, type TrashKind } from '../content/trash.js'
 import { KIND } from '../content/repository.js'
+import { resumeSchedule } from '../data/jobs.js'
 import { execute, selectOne, withTransaction } from '../db/tx.js'
 import { writeAudit } from '../lib/audit.js'
 import { AppError } from '../lib/errors.js'
@@ -66,6 +67,7 @@ export function trashRoutes(services: Services) {
     }
     await withTransaction(pool, async (conn) => {
       await execute(conn, `UPDATE ${table} SET deleted_at = NULL WHERE id = ?`, [id])
+      if (kind === 'DATASET') await resumeSchedule(conn, id)
       await writeAudit(conn, c, {
         workspaceId: workspace.id,
         entityType: kind.toLowerCase(),

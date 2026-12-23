@@ -197,10 +197,12 @@ tekan **Pasang Verifikasi Dua Langkah**. Pindai kode QR dengan aplikasi itu, lal
 aplikasi. Setelah itu tampil 10 kode cadangan. Salin, unduh, atau cetak kodenya, centang **Saya Sudah Menyimpan Kode
 Ini**, lalu tekan **Selesai**. Kode cadangan hanya tampil sekali, dan setiap kode hanya bisa dipakai sekali.
 
-**Wajib untuk Admin.** Akun Admin dan Admin Utama yang belum memasangnya hanya melihat layar pemasangan sampai
-verifikasinya aktif, dan Admin tidak bisa mematikannya. Bila kode cadangan tinggal sedikit, tekan **Buat Kode Cadangan
-Baru**. Bila ganti ponsel, tekan **Ganti Ponsel**; ponsel lama tetap berlaku sampai ponsel baru dipastikan dengan
-kodenya.
+**Pilihan setiap orang.** Verifikasi dua langkah tidak wajib, termasuk untuk Admin dan Admin Utama. Admin dan
+Penyunting yang belum memasangnya melihat satu baris pengingat di atas halaman kerja. Sekali ditutup, pengingat itu tidak
+muncul lagi di browser tersebut. Untuk berhenti memakainya, tekan **Matikan Verifikasi Dua Langkah** di **Profil Saya**,
+lalu ketik kata sandi dan kode dari aplikasi atau satu kode cadangan. Bila kode cadangan tinggal sedikit, tekan **Buat
+Kode Cadangan Baru**. Bila ganti ponsel, tekan **Ganti Ponsel**; ponsel lama tetap berlaku sampai ponsel baru dipastikan
+dengan kodenya.
 
 **Reset oleh Admin.** Bila seseorang kehilangan ponsel dan kode cadangannya, pastikan dulu orangnya lewat kontak yang
 sudah Anda kenal. Lalu buka **Pengguna**, menu akunnya, **Reset Verifikasi Dua Langkah**. Verifikasinya mati, kode
@@ -273,7 +275,6 @@ langkah berikutnya dan perintah untuk tim server bila perlu:
 | **Gagal Tersambung** di Koneksi Data | Tekan **Uji Koneksi** dan baca keterangannya. Biasanya kata sandinya salah atau belum diisi, atau servernya menolak sambungan. Ketik ulang kata sandinya lewat **Ubah** |
 | "Server belum siap menyimpan kata sandi" | Kunci penyimpan kata sandi belum ada di server. Minta tim server menjalankan pembaruan |
 | "Server belum siap untuk verifikasi dua langkah" | Kunci server untuk verifikasi dua langkah tidak ada atau berganti. Minta tim server memeriksanya |
-| Admin hanya melihat layar **Pasang Verifikasi Dua Langkah** | Wajar untuk Admin yang belum memasangnya. Ikuti langkahnya di bagian 8 |
 | Perubahan Penyunting belum terlihat publik | Versi barunya belum diajukan atau belum disetujui |
 | Dashboard atau grafik terhapus | **Tempat Sampah** di ruang kerjanya. Bisa dipulihkan selama 30 hari |
 | Ingin kembali ke susunan sebelumnya | Buka penyusunnya, lalu **Riwayat Versi** |

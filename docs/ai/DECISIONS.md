@@ -239,9 +239,11 @@ _Never reverse a decision without the owner; add new ones to their section._
   province map keeps its present CC BY source._
 - **Verifikasi Dua Langkah** ("Wajib Admin, Pilihan Penyunting"): aplikasi autentikator wajib bagi Admin, karena Admin
   bisa membuka NIK dan nama serta menayangkan dashboard; Penyunting diingatkan sampai memasangnya. Ada 10 kode cadangan,
-  Admin bisa mereset verifikasi orang lain, dan semuanya tercatat di Log Audit.
+  Admin bisa mereset verifikasi orang lain, dan semuanya tercatat di Log Audit. **Diganti Pemilik pada malam yang sama:**
+  kini pilihan setiap orang (lihat di bawah).
   _Two-step verification: required for administrators, who can open ID numbers and names and publish; editors are
-  reminded; ten backup codes, reset by an administrator, everything in the audit log._
+  reminded; ten backup codes, reset by an administrator, everything in the audit log. Replaced by the owner the same
+  night: it is now everyone's own choice (below)._
 - **Halaman Kesehatan Sistem** ("Lima Hal dengan Tanda OK/PERLU"), hanya untuk Admin: versi yang berjalan, backup
   terakhir (PERLU bila lebih dari 2 hari), ruang disk kosong (PERLU bila kurang dari 5 GB), ukuran database, dan
   pembaruan terakhir setiap data (PERLU bila gagal atau terlambat dari jadwal).
@@ -250,6 +252,25 @@ _Never reverse a decision without the owner; add new ones to their section._
 - **Rilis** ("Ya, Langsung Rilis"): v0.4.0 dirilis begitu semua pemeriksaan lolos, lalu Pemilik menerima langkah
   MobaXterm. Migrasi `0006` membuat `update.sh` meminta YA dan akun admin MariaDB.
   _v0.4.0 is released as soon as every check passes; migration 0006 makes update.sh ask for YA and the MariaDB admin._
+- **Verifikasi dua langkah menjadi pilihan setiap orang** (23 Desember 2026 malam, "Pilihan Setiap Orang"), menggantikan
+  "Wajib Admin, Pilihan Penyunting" di atas. Pemilik menolak kewajiban itu begitu tahu Admin dipaksa memasangnya. Tidak
+  ada yang dipaksa, termasuk Admin dan Admin Utama. Setiap orang boleh memasang dan mematikannya sendiri di Profil Saya,
+  dan Admin tetap bisa me-reset milik orang yang kehilangan ponsel. Sejak itu, pilihan yang mewajibkan sesuatu
+  ditanyakan beserta siapa yang dipaksa dan apa akibatnya sesudah pembaruan.
+  _Two-step verification is everyone's own choice, replacing the rule above: the owner refused it once they learned
+  administrators were forced. Nobody is forced; everyone may set it up or switch it off in My Profile, and administrators
+  can still reset it. Since then, any option that makes something required is asked together with who is forced and
+  what happens after the update._
+- **Pengingat sekali, bisa ditutup** ("Sekali, Bisa Ditutup"): Admin dan Penyunting yang belum memasang verifikasi dua
+  langkah melihat satu baris kecil di atas halaman kerja dengan tombol Pasang Sekarang. Sekali ditutup, baris itu tidak
+  muncul lagi di browser tersebut.
+  _Administrators and editors without it see a one-line reminder with a set-up button; once closed it stays closed in
+  that browser._
+- **v0.4.1 langsung dirilis** ("Ya, Langsung Rilis") bersama dua usulan yang disimpan Pemilik: peta kabupaten/kota yang
+  lebih cepat diperbesar, serta jadwal data yang dipulihkan dari Tempat Sampah dan tulisan WIB dalam bahasa Inggris.
+  Server naik langsung ke v0.4.1, dan v0.4.0 dilewati.
+  _v0.4.1 is released at once with the two saved proposals: a faster regency map, and a restored dataset's schedule with
+  WIB in English. The server goes straight to v0.4.1, skipping v0.4.0._
 
 ## Dipilih Sementara untuk v0.4.0, 23 Desember 2026 / Chosen for Now for v0.4.0, 23 December 2026
 
@@ -293,15 +314,15 @@ owner approves or changes them._
   tetapi hanya untuk sesi yang memintanya: sesi lain mendapat kunci baru dan kunci lama berhenti, sehingga orang yang
   pernah masuk dengan kata sandi curian tidak bisa menyimpan kunci untuk nanti. Akun yang sudah memasang verifikasi tidak
   bisa masuk bila kunci server hilang atau berganti, dan dipulihkan lewat perintah server. Akun Admin hanya di-reset Admin
-  Utama, dan akun pemilik hanya lewat server. Pengingat untuk Penyunting yang ditutup berlaku untuk satu tab. Panduan
-  menyebut Google Authenticator dan Microsoft Authenticator sebagai contoh aplikasi gratis. Berkas kode cadangan bernama
-  "Kode Cadangan Dashboard Pasker ID TTTT-BB-HH.txt".
+  Utama, dan akun pemilik hanya lewat server. Pengingat untuk Penyunting yang ditutup berlaku untuk satu tab (diganti
+  Pemilik: kini untuk seluruh browser). Panduan menyebut Google Authenticator dan Microsoft Authenticator sebagai contoh
+  aplikasi gratis. Berkas kode cadangan bernama "Kode Cadangan Dashboard Pasker ID TTTT-BB-HH.txt".
   _Two-step verification: after a right password the server returns a one-time sign-in handle that lasts 5 minutes and is
   useless without the code; set-up asks no password again; an unconfirmed QR key is kept for 24 hours for the session
   that asked for it only, so another session gets a new key and the old one stops; accounts that use it cannot sign in
   when the server key is lost or changed and are recovered by the server command; administrators are reset by the Lead
-  Admin and the owner only on the server; a closed reminder stays closed for one tab; the guide names two free apps as
-  examples; the backup codes file is named with the date._
+  Admin and the owner only on the server; a closed reminder stayed closed for one tab (the owner has since chosen the
+  whole browser); the guide names two free apps as examples; the backup codes file is named with the date._
 - **Slide PowerPoint:** logo Kemnaker dan Pasker ID ada di setiap slide, bukan hanya di sampul. Peringkat yang terlalu
   panjang dibagi rata ke beberapa slide dengan sumbu yang sama. Tabel yang terlalu panjang berhenti dengan catatan "N
   baris lain ada di berkas Excel". Judul kolom tabel boleh dua baris, angka tidak pernah dipotong, dan nama yang terlalu
@@ -325,15 +346,33 @@ owner approves or changes them._
   _Heatmap figures that do not fit their box are rounded further, then left out; a figure that is not zero never reads
   "0 jt"._
 - **Pertanyaan yang belum dijawab Pemilik:** apakah ukuran database perlu bertanda PERLU di atas batas tertentu, apakah
-  versi perlu bertanda PERLU bila versi tampilan dan API berbeda, apakah "ATTENTION" sudah tepat, apakah pengingat
-  verifikasi yang ditutup cukup untuk satu tab atau untuk seluruh browser, dan apakah nama kedua aplikasi autentikator
-  boleh disebut. Untuk slide: logo di setiap slide atau hanya di sampul, peringkat panjang dibagi atau cukup yang teratas
-  di satu slide, kalimat "ada di berkas Excel" di slide, dan perkiraan waktu di catatan pembicara. Untuk peta: apakah
-  "Peta Provinsi" diganti "Peta Wilayah", dan apakah tautan BIG di bawah peta sudah tepat.
+  versi perlu bertanda PERLU bila versi tampilan dan API berbeda, apakah "ATTENTION" sudah tepat, dan apakah nama kedua
+  aplikasi autentikator boleh disebut. Untuk slide: logo di setiap slide atau hanya di sampul, peringkat panjang dibagi
+  atau cukup yang teratas di satu slide, kalimat "ada di berkas Excel" di slide, dan perkiraan waktu di catatan
+  pembicara. Untuk peta: apakah "Peta Provinsi" diganti "Peta Wilayah", dan apakah tautan BIG di bawah peta sudah
+  tepat. Pengingat verifikasi yang ditutup sudah dijawab Pemilik: berlaku untuk seluruh browser.
   _Open questions for the owner: a PERLU limit for database size, PERLU when the web and API versions differ, whether
-  "ATTENTION" is right, whether a closed reminder lasts for a tab or the whole browser, and whether the two app names may
-  be named; for slides, logos on every slide or the cover only, split rankings or the top ones on one slide, the "in the
-  Excel file" wording, and time estimates in the notes; for maps, renaming the type "Peta Wilayah", and the BIG link._
+  "ATTENTION" is right, and whether the two app names may be named; for slides, logos on every slide or the cover only,
+  split rankings or the top ones on one slide, the "in the Excel file" wording, and time estimates in the notes; for
+  maps, renaming the type "Peta Wilayah", and the BIG link. The closed reminder is answered: the whole browser._
+
+## Dipilih Sementara untuk v0.4.1, 24 Desember 2026 / Chosen for Now for v0.4.1, 24 December 2026
+
+Pilihan kecil di bawah ini diambil tanpa bertanya saat mengerjakan v0.4.1, jadi berlaku sementara sampai Pemilik
+menyetujui atau mengubahnya.
+_The small choices below were made without asking while building v0.4.1, so they hold until the owner approves or
+changes them._
+
+- **Pengingat verifikasi** diingat per akun di browser itu, paling banyak 20 akun, sehingga orang lain yang masuk di
+  komputer yang sama tetap melihatnya sekali. Mematikan verifikasi tetap meminta kata sandi, lalu kode dari aplikasi
+  atau satu kode cadangan.
+  _The reminder is remembered per account in that browser, up to 20 accounts, so someone else signing in on the same
+  computer still sees it once; switching verification off still asks for the password, then an app or backup code._
+- **Data yang dipulihkan dari Tempat Sampah** diperbarui pada jam jadwalnya yang semula. Bila jam itu lewat selama data
+  ada di Tempat Sampah, pembaruannya pindah ke jam yang sama pada putaran berikutnya. Data yang dihapus sebelum v0.4.1
+  sudah kehilangan jamnya, jadi pembaruan pertamanya satu jangka jadwal setelah dipulihkan.
+  _A restored dataset keeps the hour of its schedule; a time missed while it was in the trash moves to the same hour in
+  the next round; datasets deleted before v0.4.1 lost their hour and refresh one interval after they come back._
 
 ## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
 

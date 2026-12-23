@@ -854,6 +854,61 @@ describe('who may do what with data', () => {
     const history = await editor.get(`${ws}/datasets/${id}/snapshots`)
     expect(history.json[0]).toMatchObject({ trigger_code: 'SCHEDULE', status_code: 'READY' })
   })
+
+  it('keeps the schedule of a dataset that comes back from the trash', async () => {
+    const connection = (await editor.get(`${ws}/connections`)).json.find(
+      (c: { name: string }) => c.name === 'Sumber Uji',
+    )
+    const made = await editor.post(`${ws}/datasets`, {
+      name: 'Dipulihkan',
+      source_label: 'Data Uji',
+      connection_id: connection.id,
+      source: { kind: 'TABLE', table: 'uji_lowongan' },
+      is_people: false,
+    })
+    const id = made.json.dataset_id
+    await editor.patch(`${ws}/datasets/${id}`, {
+      refresh_interval_minutes: 1440,
+      refresh_time: '05:00',
+    })
+    const planned = async () =>
+      (
+        await select<{ next_refresh_at: Date | null }>(
+          h.pool,
+          'SELECT next_refresh_at FROM datasets WHERE id = ?',
+          [id],
+        )
+      )[0]?.next_refresh_at ?? null
+    const snapshots = async () =>
+      (await editor.get(`${ws}/datasets/${id}/snapshots`)).json.length as number
+    await h.services.refresher.idle()
+    const ran = await snapshots()
+    expect(ran).toBeGreaterThanOrEqual(1)
+
+    expect((await editor.delete(`${ws}/datasets/${id}`)).status).toBeLessThan(300)
+    // Three days in the trash: the planned 05.00 WIB has passed.
+    const before = await planned()
+    expect(before).not.toBeNull()
+    const passed = new Date(before!.getTime() - 3 * 24 * 60 * 60_000)
+    await execute(h.pool, 'UPDATE datasets SET next_refresh_at = ? WHERE id = ?', [passed, id])
+
+    expect((await editor.post(`${ws}/trash/dataset/${id}/restore`)).status).toBe(200)
+    const next = await planned()
+    expect(next!.getTime()).toBeGreaterThan(Date.now())
+    expect(next!.getTime() - Date.now()).toBeLessThanOrEqual(24 * 60 * 60_000)
+    expect(next!.toISOString()).toMatch(/T22:00:00/)
+    // Not at once: the source is asked at its own hour.
+    expect(await snapshots()).toBe(ran)
+
+    // Deleted by an older version, which forgot the planned time: one day from now.
+    expect((await editor.delete(`${ws}/datasets/${id}`)).status).toBeLessThan(300)
+    await execute(h.pool, 'UPDATE datasets SET next_refresh_at = NULL WHERE id = ?', [id])
+    const restoredAt = Date.now()
+    expect((await editor.post(`${ws}/trash/dataset/${id}/restore`)).status).toBe(200)
+    const later = (await planned())!.getTime() - restoredAt
+    expect(later).toBeGreaterThan(24 * 60 * 60_000 - 60_000)
+    expect(later).toBeLessThan(24 * 60 * 60_000 + 60_000)
+  })
 })
 
 it('left no unexpected error behind', () => {

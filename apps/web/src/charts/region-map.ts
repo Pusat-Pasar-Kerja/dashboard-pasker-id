@@ -98,6 +98,8 @@ export interface RegionDrawing {
   option: EChartsCoreOption
   /** Per data item: the member a click picks; null for the sea's neighbours. */
   picks: (Member | null)[]
+  /** The stripes all regions without figures share (see `shareStripes`). */
+  stripes: object
 }
 
 /** The regions of a map: their codes in the file's order, their names, how data finds them. */
@@ -257,6 +259,7 @@ export function regionMapOption(input: RegionMapInput): RegionDrawing {
   const scale = mapScale(figureValues(figures), classColors(input.palette, theme))
   const tips: { name: string; rows: TipRow[] }[] = []
   const picks: (Member | null)[] = []
+  const stripes = hatch(look)
 
   const neighbours = shapes.neighbours.map((name) => {
     tips.push({ name: '', rows: [] })
@@ -294,7 +297,7 @@ export function regionMapOption(input: RegionMapInput): RegionDrawing {
         borderWidth: chosen ? 2.5 : 0.6,
         // The others step back while a region is chosen, as on every other chart.
         opacity: selected && !chosen ? 0.35 : 1,
-        ...(color === null && { decal: hatch(look) }),
+        ...(color === null && { decal: stripes }),
       },
       emphasis: {
         itemStyle: { areaColor: fill, borderColor: look.focus, borderWidth: chosen ? 2.5 : 1.5 },
@@ -329,9 +332,9 @@ export function regionMapOption(input: RegionMapInput): RegionDrawing {
           ],
           layoutCenter: ['50%', '50%'],
           layoutSize: landWidth(home, input.width, input.height),
-          // Dragging starts once zoomed in, and the wheel never zooms, so a phone can still
-          // scroll the page past the map.
-          roam: zoomed ? 'move' : false,
+          // The page moves the map itself (map-roam.ts): a drag once zoomed in, never the
+          // wheel, so a phone can still scroll the page past the map.
+          roam: false,
           zoom: input.still ? 1 : view.zoom,
           ...(zoomed && view.center && { center: view.center }),
           scaleLimit: { min: limits.least, max: limits.most },
@@ -344,5 +347,6 @@ export function regionMapOption(input: RegionMapInput): RegionDrawing {
       ],
     },
     picks,
+    stripes,
   }
 }

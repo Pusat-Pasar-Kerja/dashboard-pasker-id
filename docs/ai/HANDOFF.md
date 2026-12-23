@@ -3,54 +3,52 @@
 Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
 _One page, overwritten whenever work closes. No credentials or personal data._
 
-_Diperbarui / Updated: 2026-12-23 malam / evening · versi / version v0.4.0 · cabang / branch `main`._
+_Diperbarui / Updated: 2026-12-24 · versi / version v0.4.1 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
-- v0.4.0 dirilis 23 Desember 2026 atas izin Pemilik ("Ya, Langsung Rilis"). Server menjalankan versi lama sampai
-  Pemilik menjalankan `update.sh v0.4.0`. Migrasi `0006` membuat skripnya meminta `YA` lalu akun admin MariaDB.
-  _v0.4.0 is out with the owner's leave; the server runs the older version until the owner runs update.sh v0.4.0, which
-  asks for YA and the MariaDB admin because of migration 0006._
-- Isi v0.4.0: Slide PowerPoint, Sisipkan Angka di teks, tampilan HP yang rapi, peta 514 kabupaten/kota (BIG, Juni 2026),
-  Verifikasi Dua Langkah (wajib untuk Admin), Kesehatan Sistem, dan Samakan Tinggi. Pilihan kecil yang diambil tanpa
-  bertanya ada di `DECISIONS.md`, bagian "Dipilih Sementara untuk v0.4.0".
-  _In v0.4.0: slides, figures in text, phone view, regency map, two-step verification, system health and Match Heights;
-  the small choices made without asking are recorded as provisional._
-- `npm run check` dan `npm run test:integration` lolos. Slide dibuka di PowerPoint dan setiap slidenya dilihat sebagai
-  gambar; PDF dengan susunan warna hijau dibuka per halaman.
-  _Both checks pass; slides were opened in PowerPoint and viewed slide by slide; the green PDF was viewed page by page._
+- v0.4.1 dirilis 24 Desember 2026 atas izin Pemilik ("Ya, Langsung Rilis"). Server belum memasang v0.4.0, jadi Pemilik
+  langsung menjalankan `update.sh v0.4.1`. Migrasi `0006` membuat skripnya meminta `YA` lalu akun admin MariaDB.
+  _v0.4.1 is out with the owner's leave; the server skips v0.4.0 and goes straight to v0.4.1, which asks for YA and the
+  MariaDB admin because of migration 0006._
+- Isi v0.4.1: verifikasi dua langkah menjadi pilihan setiap orang, termasuk Admin, dengan pengingat yang bisa ditutup;
+  peta diperbesar dan digeser tanpa digambar ulang (sekitar 0,1 detik per langkah); data yang dipulihkan dari Tempat
+  Sampah kembali diperbarui sesuai jadwalnya; jam dalam bahasa Inggris tertulis WIB. Isi v0.4.0 (slide, angka di teks,
+  tampilan HP, peta kabupaten/kota, Kesehatan Sistem, Samakan Tinggi) ikut di dalamnya.
+  _In v0.4.1: optional two-step verification with a reminder that can be closed, a faster map, restored datasets on
+  schedule again, and WIB in English; everything of v0.4.0 comes with it._
+- `npm run check` dan `npm run test:integration` lolos. Peta, pengingat, Profil Saya, dan jam WIB dilihat di browser.
+  Pilihan kecil yang diambil tanpa bertanya ada di `DECISIONS.md`, bagian "Dipilih Sementara untuk v0.4.1".
+  _Both checks pass; the map, the reminder, My Profile and the WIB times were looked at in a browser; the small choices
+  made without asking are recorded as provisional._
 
 ## Sedang Dikerjakan / In Progress
 
-- Tidak ada. Pembaruan server ke v0.4.0 dijalankan Pemilik.
+- Tidak ada. Pembaruan server ke v0.4.1 dijalankan Pemilik.
   _Nothing; the owner updates the server._
 
 ## Langkah Berikutnya / Next Steps
 
-1. Sesudah pembaruan, setiap Admin langsung diminta memasang verifikasi dua langkah. Siapkan aplikasi autentikator di
-   ponsel, lalu simpan 10 kode cadangannya di tempat aman.
-   _After the update every administrator must set up two-step verification; keep the ten backup codes safe._
-2. Buka **Kesehatan Sistem** dan pastikan kelima barisnya OK. Bila backup bertanda PERLU, jalankan
+1. Sesudah pembaruan, buka **Kesehatan Sistem** dan pastikan kelima barisnya OK. Bila backup bertanda PERLU, jalankan
    `bash ops/dashboard.sh backup`.
-   _Open System Health and make sure all five rows read OK._
+   _After the update, open System Health and make sure all five rows read OK._
+2. Verifikasi dua langkah tidak wajib. Admin dan Penyunting yang belum memasangnya melihat pengingat yang bisa ditutup.
+   Yang memasangnya menyiapkan aplikasi autentikator di ponsel dan menyimpan 10 kode cadangannya di tempat aman.
+   _Two-step verification is optional; whoever sets it up keeps the ten backup codes safe._
 3. Jalankan skrip DBeaver dari chat rilis v0.4.0 untuk memeriksa nama kabupaten/kota di data server terhadap daftar BIG
    sebelum membuat peta kabupaten/kota dari data itu.
-   _Run the DBeaver script from the release chat to check the server's regency names against BIG's list._
-4. Data yang dipulihkan dari Tempat Sampah tidak lagi diperbarui terjadwal, karena `next_refresh_at` tetap kosong
-   (`apps/api/src/routes/trash.ts`). Kesehatan Sistem menandainya terlambat. Perlu diperbaiki di rilis berikutnya.
-   _A dataset restored from the trash keeps next_refresh_at empty and is never refreshed again; System Health shows it
-   as late; fix it next._
-5. Bila Pemilik ingin tombol atau teks pekat kembali ke biru lama (`#17569A`), pilih "Biru Tua", bukan "Biru".
+   _Run the DBeaver script from the v0.4.0 release chat to check the server's regency names against BIG's list._
+4. Bila Pemilik ingin tombol atau teks pekat kembali ke biru lama (`#17569A`), pilih "Biru Tua", bukan "Biru".
    _The old blue is the Biru Tua swatch._
 
 ## Menunggu Pemilik / Waiting for the Owner
 
-- Memperbarui server ke v0.4.0, lalu memasang verifikasi dua langkah untuk setiap Admin.
-  _Update the server, then set up two-step verification for every administrator._
+- Memperbarui server ke v0.4.1.
+  _Update the server to v0.4.1._
 - Jawaban atas pertanyaan terbuka v0.4.0 di `DECISIONS.md`: batas ukuran database, versi tampilan dan API yang berbeda,
-  kata "ATTENTION", pengingat yang ditutup, nama aplikasi autentikator, logo di setiap slide, peringkat panjang di slide,
-  kalimat "ada di berkas Excel", perkiraan waktu di catatan pembicara, nama "Peta Wilayah", dan tautan BIG.
-  _Answers to the open v0.4.0 questions in DECISIONS.md._
+  kata "ATTENTION", nama aplikasi autentikator, logo di setiap slide, peringkat panjang di slide, kalimat "ada di berkas
+  Excel", perkiraan waktu di catatan pembicara, nama "Peta Wilayah", dan tautan BIG. Juga dua pilihan kecil v0.4.1.
+  _Answers to the open v0.4.0 questions and the two small v0.4.1 choices in DECISIONS.md._
 - Kabari tim data: sel Pengangguran di Excel Sakernas (7,28) sama dengan angka Februari 2025, dan 61.898 pencari kerja
   punya kelompok umur yang tidak cocok dengan umurnya.
   _Tell the data team about the stale unemployment cell and the age groups that do not match ages._
@@ -70,11 +68,10 @@ _Diperbarui / Updated: 2026-12-23 malam / evening · versi / version v0.4.0 · c
   membuka slidenya.
   _Slide labels are text and do not follow data edited in PowerPoint; axis figures with decimals, percents or negatives
   use the separators of the Windows that opens the deck._
-- Peta kabupaten/kota butuh sekitar 0,4 detik untuk setiap perbesaran di laptop, dan gambar peta di slide bisa lebih
-  besar.
-  _The regency map takes about 0.4 s per zoom step on a laptop, and map pictures on slides could be larger._
-- Di tampilan bahasa Inggris, waktu perangkat di **Profil Saya** tertulis "GMT+7", bukan "WIB".
-  _In English, the device times in My Profile read GMT+7 instead of WIB._
+- Peta kabupaten/kota kini butuh sekitar 0,1 detik untuk setiap perbesaran di laptop uji. Sisanya waktu browser untuk
+  menggambar ulang peta, karena peta digambar sebagai SVG. Gambar peta di slide bisa lebih besar.
+  _The regency map now takes about 0.1 s per zoom step on the test laptop, mostly the browser repainting the SVG; map
+  pictures on slides could be larger._
 - Kartu dashboard di tema gelap tetap biru tua seperti website, di atas latar yang mengikuti susunan warna, karena
   kontras grafiknya diuji pada warna kartu itu.
   _In the dark theme cards stay the site's navy, as chart contrast is tested on it._
@@ -99,6 +96,9 @@ _Diperbarui / Updated: 2026-12-23 malam / evening · versi / version v0.4.0 · c
 - Safari: WebKit tidak terpasang di komputer pengembang, dan memasangnya butuh unduhan yang belum diizinkan. Perangkat
   sungguhan juga belum.
   _Safari, because WebKit is not installed and installing it needs a download not yet allowed; real devices neither._
+- Menggeser peta dengan satu jari di HP sungguhan. Di komputer pengembang baru dicoba dengan sentuhan tiruan di ukuran
+  HP: halaman tetap bisa digulir sebelum peta diperbesar, dan peta ikut bergeser sesudahnya.
+  _A one-finger drag on a real phone; it was only tried with simulated touch at phone size._
 - Slide di Google Slides dan Keynote; slide hanya dibuka di PowerPoint untuk Windows.
   _Slides in Google Slides and Keynote; they were only opened in PowerPoint for Windows._
 - Nama kabupaten/kota di data server; skrip DBeaver-nya ada di Langkah Berikutnya nomor 3.

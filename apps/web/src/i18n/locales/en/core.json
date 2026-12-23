@@ -227,7 +227,6 @@
     "VALIDATION_ERROR": "Some entries are not right yet. Check them and save again.",
     "UNAUTHENTICATED": "Please sign in first.",
     "FORBIDDEN": "Your role does not include this action.",
-    "TWO_FACTOR_REQUIRED": "Set up two-step verification first, then try again.",
     "NOT_FOUND": "Not found, or you do not have access to it.",
     "CONFLICT": "The change could not be saved because the data just changed. Reload the page and try again.",
     "PAYLOAD_TOO_LARGE": "The data or file is too large.",
@@ -557,7 +556,6 @@
     "sinceNote": "On since {{date}}.",
     "codesLeftNote": "Unused backup codes: {{count}} of 10.",
     "codesLowNote": "Only a few backup codes are left. Make new ones so you can still sign in if your phone is lost.",
-    "requiredNote": "Administrators must use two-step verification, so it cannot be switched off.",
     "unavailableNote": "Two-step verification cannot be set up yet because the server is not ready. Ask the server team to check the server key.",
     "setUp": "Set Up Two-Step Verification",
     "newCodes": "Make New Backup Codes",
@@ -615,9 +613,6 @@
       "moveSubmit": "Continue",
       "offBody": "Once switched off, only the password protects the account, and all backup codes stop working.",
       "offSubmit": "Switch Off"
-    },
-    "required": {
-      "intro": "Administrators must use two-step verification to protect the data and other accounts. Set it up now, then you return to the page you opened."
     },
     "reminder": {
       "body": "Protect your account with two-step verification: after the password, the website asks for a code from an app on your phone.",

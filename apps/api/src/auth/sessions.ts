@@ -114,7 +114,6 @@ interface SessionRow {
   preferred_locale: string
   is_super_admin: number
   is_admin: number
-  two_factor_on: number
 }
 
 /** Resolve the session cookie to an active user, enforcing absolute and idle expiry. */
@@ -132,9 +131,7 @@ export async function loadSession(
             EXISTS (SELECT 1 FROM user_system_roles r
                      WHERE r.user_id = u.id AND r.role_code = 'SUPER_ADMIN') AS is_super_admin,
             EXISTS (SELECT 1 FROM user_system_roles r
-                     WHERE r.user_id = u.id AND r.role_code IN ('SUPER_ADMIN', 'ADMIN')) AS is_admin,
-            EXISTS (SELECT 1 FROM user_two_factor t
-                     WHERE t.user_id = u.id AND t.enabled_at IS NOT NULL) AS two_factor_on
+                     WHERE r.user_id = u.id AND r.role_code IN ('SUPER_ADMIN', 'ADMIN')) AS is_admin
        FROM user_sessions s
        JOIN users u ON u.id = s.user_id
       WHERE s.id = ?
@@ -162,13 +159,6 @@ export async function loadSession(
     isAdmin,
     sessionId: row.id,
     csrfTokenHash: row.csrf_token_hash,
-    // Read on every request, so sessions that were open before the rule came are held too.
-    // Without the server key nothing can be set up, and nobody is locked out by that.
-    twoFactorMissing:
-      isAdmin &&
-      !Number(row.two_factor_on) &&
-      config.requireAdminTwoFactor &&
-      config.connectionKey() !== null,
   }
 }
 

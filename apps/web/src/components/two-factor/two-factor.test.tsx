@@ -1,8 +1,6 @@
 import type { CurrentUser, TwoFactorCodes } from '@dashboard/shared'
-import { useQuery } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
 import { Link, Outlet } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCurrentUser } from '../../hooks/queries'
@@ -171,23 +169,16 @@ describe('two-step verification on the profile', () => {
     expect(within(dialog).getByLabelText(/^Kata Sandi/)).toHaveValue('')
   })
 
-  it('cannot be switched off by an administrator', async () => {
+  it('can be switched off by an administrator too, as by anyone', async () => {
     renderPages(ROUTES, {
       at: '/profile',
       source: {
         getCurrentUser: () =>
-          Promise.resolve(
-            person({
-              system_role: 'ADMIN',
-              is_admin: true,
-              two_factor: { ...ON, required: true },
-            }),
-          ),
+          Promise.resolve(person({ system_role: 'ADMIN', is_admin: true, two_factor: ON })),
       },
     })
-    expect(await screen.findByText(TEXT.requiredNote)).toBeVisible()
+    expect(await screen.findByRole('button', { name: TEXT.turnOff })).toBeVisible()
     expect(screen.getByRole('button', { name: TEXT.move })).toBeVisible()
-    expect(screen.queryByRole('button', { name: TEXT.turnOff })).not.toBeInTheDocument()
   })
 
   it('explains why nothing can be set up while the server has no key', async () => {
@@ -203,67 +194,29 @@ describe('two-step verification on the profile', () => {
   })
 })
 
-describe('required for administrators', () => {
-  const ADMIN = { system_role: 'ADMIN' as const, is_admin: true, workspaces: [] }
-  const waiting = person({
-    ...ADMIN,
-    two_factor: twoFactorOff({ required: true, must_set_up: true }),
-  })
-  const ready = person({ ...ADMIN, two_factor: { ...ON, required: true } })
-  const routes = (page: ReactNode) => [
-    {
-      element: (
-        <RequireAuth>
-          <Outlet />
-        </RequireAuth>
-      ),
-      children: [{ path: '/admin/akun', element: page }],
-    },
-  ]
-
-  it('stands in for the page until it is set up, then the page appears', async () => {
-    const user = userEvent.setup()
-    const { address } = renderPages(routes(<h1>Halaman Akun</h1>), {
-      at: '/admin/akun?q=sari',
-      source: {
-        getCurrentUser: () => Promise.resolve(waiting),
-        startTwoFactor: () => Promise.resolve(SETUP),
-        confirmTwoFactor: () => Promise.resolve(answer(ready)),
-      },
+describe('nobody has to use it', () => {
+  it('lets an administrator without it open every page', async () => {
+    const admin = person({
+      system_role: 'ADMIN',
+      is_admin: true,
+      workspaces: [],
+      two_factor: twoFactorOff({ remind: true }),
     })
-    expect(await screen.findByRole('heading', { level: 1, name: TEXT.setUp })).toBeVisible()
-    expect(screen.getByText(TEXT.required.intro)).toBeVisible()
-    expect(screen.queryByText('Halaman Akun')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Keluar' })).toBeVisible()
-
-    await user.type(await screen.findByLabelText(/^Kode dari Aplikasi/), '654321')
-    await user.click(screen.getByRole('button', { name: TEXT.setup.turnOn }))
-    await user.click(await screen.findByRole('checkbox', { name: TEXT.codes.saved }))
-    // The codes stay until they are saved, even though verification is on already.
-    expect(screen.queryByText('Halaman Akun')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Selesai' }))
+    renderPages(
+      [
+        {
+          element: (
+            <RequireAuth>
+              <Outlet />
+            </RequireAuth>
+          ),
+          children: [{ path: '/admin/akun', element: <h1>Halaman Akun</h1> }],
+        },
+      ],
+      { at: '/admin/akun', source: { getCurrentUser: () => Promise.resolve(admin) } },
+    )
     expect(await screen.findByRole('heading', { name: 'Halaman Akun' })).toBeVisible()
-    expect(address()).toBe('/admin/akun?q=sari')
-  })
-
-  it('asks who this is again when the server holds a request', async () => {
-    function HeldPage() {
-      useQuery({
-        queryKey: ['held'],
-        queryFn: () => Promise.reject(new ApiClientError(403, 'TWO_FACTOR_REQUIRED', '', null)),
-      })
-      return <h1>Halaman Akun</h1>
-    }
-    const getCurrentUser = vi
-      .fn<DataSource['getCurrentUser']>()
-      .mockResolvedValueOnce(person({ ...ADMIN }))
-      .mockResolvedValue(waiting)
-    renderPages(routes(<HeldPage />), {
-      at: '/admin/akun',
-      source: { getCurrentUser, startTwoFactor: () => Promise.resolve(SETUP) },
-    })
-    expect(await screen.findByRole('heading', { level: 1, name: TEXT.setUp })).toBeVisible()
-    expect(getCurrentUser).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('button', { name: TEXT.setUp })).not.toBeInTheDocument()
   })
 })
 
@@ -321,19 +274,25 @@ describe('reset by an administrator', () => {
   })
 })
 
-describe('reminder for editors', () => {
-  beforeEach(() => window.sessionStorage.clear())
+describe('reminder for administrators and editors', () => {
+  beforeEach(() => window.localStorage.clear())
   const editor = person({ two_factor: twoFactorOff({ remind: true }) })
-  const show = (at = '/ruang') =>
+  const admin = person({
+    id: '2',
+    system_role: 'ADMIN',
+    is_admin: true,
+    two_factor: twoFactorOff({ remind: true }),
+  })
+  const show = (at = '/ruang', who: CurrentUser = editor) =>
     renderPages(
       [
         { path: '/ruang', element: <TwoFactorReminder /> },
         { path: '/profile', element: <TwoFactorReminder /> },
       ],
-      { at, source: { getCurrentUser: () => Promise.resolve(editor) } },
+      { at, source: { getCurrentUser: () => Promise.resolve(who) } },
     )
 
-  it('leads to the profile and stays closed for this tab', async () => {
+  it('leads to the profile and, once closed, stays closed in this browser', async () => {
     const user = userEvent.setup()
     const first = show()
     const reminder = await screen.findByRole('status')
@@ -346,8 +305,16 @@ describe('reminder for editors', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     first.unmount()
 
-    show()
-    await waitFor(() => expect(screen.queryByText(TEXT.reminder.body)).not.toBeInTheDocument())
+    // A new tab of the same browser: still closed.
+    window.sessionStorage.clear()
+    const again = show()
+    await waitFor(() => expect(again.client.getQueryData(['me'])).toBeDefined())
+    expect(screen.queryByText(TEXT.reminder.body)).not.toBeInTheDocument()
+    again.unmount()
+
+    // Another account on this computer decides for itself.
+    show('/ruang', admin)
+    expect(await screen.findByRole('status')).toHaveTextContent(TEXT.reminder.body)
   })
 
   it('stays away from the profile, where it is set up', async () => {

@@ -62,7 +62,6 @@
   "TWO_FACTOR_KEY_MISSING": "Server belum siap untuk verifikasi dua langkah. Minta tim server memeriksa kunci server.",
   "TWO_FACTOR_ON": "Verifikasi dua langkah di akun ini sudah aktif.",
   "TWO_FACTOR_OFF": "Verifikasi dua langkah di akun ini belum aktif.",
-  "ADMIN_TWO_FACTOR": "Admin wajib memakai verifikasi dua langkah, jadi tidak bisa dimatikan.",
   "NO_PENDING_KEY": "Kode QR ini sudah tidak berlaku. Mulai lagi dari awal.",
   "PASSWORD_AGAIN": "Server, port, database, atau nama pengguna berubah. Ketik kata sandinya lagi.",
   "MISSING_COLUMNS": "Kolom berikut hilang dari sumber: {{detail}}.",

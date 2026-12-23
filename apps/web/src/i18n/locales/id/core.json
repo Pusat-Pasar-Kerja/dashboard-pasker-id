@@ -227,7 +227,6 @@
     "VALIDATION_ERROR": "Ada isian yang belum benar. Periksa lagi lalu coba simpan.",
     "UNAUTHENTICATED": "Silakan masuk terlebih dahulu.",
     "FORBIDDEN": "Peran Anda tidak mencakup tindakan ini.",
-    "TWO_FACTOR_REQUIRED": "Pasang verifikasi dua langkah dulu, lalu coba lagi.",
     "NOT_FOUND": "Data tidak ditemukan, atau Anda tidak punya akses ke data ini.",
     "CONFLICT": "Perubahan belum bisa disimpan karena datanya baru saja berubah. Muat ulang halaman, lalu coba lagi.",
     "PAYLOAD_TOO_LARGE": "Ukuran data atau file terlalu besar.",
@@ -557,7 +556,6 @@
     "sinceNote": "Aktif sejak {{date}}.",
     "codesLeftNote": "Kode cadangan yang belum dipakai: {{count}} dari 10.",
     "codesLowNote": "Kode cadangan tinggal sedikit. Buat kode baru agar Anda tetap bisa masuk bila ponsel hilang.",
-    "requiredNote": "Admin wajib memakai verifikasi dua langkah, jadi verifikasi ini tidak bisa dimatikan.",
     "unavailableNote": "Verifikasi dua langkah belum bisa dipasang karena server belum siap. Minta tim server memeriksa kunci server.",
     "setUp": "Pasang Verifikasi Dua Langkah",
     "newCodes": "Buat Kode Cadangan Baru",
@@ -615,9 +613,6 @@
       "moveSubmit": "Lanjutkan",
       "offBody": "Setelah dimatikan, akun hanya dilindungi kata sandi dan semua kode cadangan tidak berlaku lagi.",
       "offSubmit": "Matikan"
-    },
-    "required": {
-      "intro": "Admin wajib memakai verifikasi dua langkah untuk melindungi data dan akun lain. Pasang sekarang, lalu Anda kembali ke halaman yang tadi dibuka."
     },
     "reminder": {
       "body": "Lindungi akun Anda dengan verifikasi dua langkah: setelah kata sandi, website meminta kode dari aplikasi di ponsel.",

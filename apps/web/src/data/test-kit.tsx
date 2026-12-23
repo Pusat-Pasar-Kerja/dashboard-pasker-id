@@ -55,8 +55,6 @@ export const person = (admin: boolean, spaces: WorkspaceDto[] = [space()]): Curr
   two_factor: {
     enabled: admin,
     enabled_at: admin ? '2026-12-01T00:00:00.000Z' : null,
-    required: admin,
-    must_set_up: false,
     remind: false,
     available: true,
     backup_codes_left: admin ? 10 : null,

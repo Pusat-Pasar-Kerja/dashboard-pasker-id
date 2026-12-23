@@ -3,23 +3,28 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { useCurrentUser } from '../../hooks/queries'
-import { readSession, writeSession } from '../../lib/storage'
+import { readStored, writeStored } from '../../lib/storage'
 import { useExitRef } from '../ui/exit'
 import { TWO_FACTOR_PATH } from './anchor'
 
 const CLOSED_KEY = 'dp.two-factor-reminder'
+/** Accounts that closed it in this browser; a shared computer keeps each one's choice. */
+const MAX_CLOSED = 20
+
+const closedAccounts = (): string[] => (readStored(CLOSED_KEY) ?? '').split(',').filter(Boolean)
 
 /**
- * A calm reminder for editors without two-step verification, above their pages. Closing it
- * counts for this browser tab; the profile, where it is set up, never shows it.
+ * A calm reminder for administrators and editors without two-step verification, above their
+ * pages. Closed once, it stays closed in this browser (the owner's choice); the profile, where
+ * it is set up, never shows it.
  */
 export function TwoFactorReminder() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const user = useCurrentUser().data
-  const [closedFor, setClosedFor] = useState(() => readSession(CLOSED_KEY))
+  const [closed, setClosed] = useState(closedAccounts)
   const exitRef = useExitRef<HTMLDivElement>()
-  if (!user?.two_factor.remind || closedFor === user.id || pathname === '/profile') return null
+  if (!user?.two_factor.remind || closed.includes(user.id) || pathname === '/profile') return null
   return (
     <div
       ref={exitRef}
@@ -39,8 +44,10 @@ export function TwoFactorReminder() {
       <button
         type="button"
         onClick={() => {
-          setClosedFor(user.id)
-          writeSession(CLOSED_KEY, user.id)
+          const next = [...closedAccounts().filter((id) => id !== user.id), user.id]
+          const kept = next.slice(-MAX_CLOSED)
+          setClosed(kept)
+          writeStored(CLOSED_KEY, kept.join(','))
         }}
         className="-my-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-brand-100"
       >

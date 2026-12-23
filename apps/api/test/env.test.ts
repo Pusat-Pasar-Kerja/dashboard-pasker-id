@@ -42,7 +42,6 @@ describe('loadConfig', () => {
       webDist: expect.stringMatching(/apps[\\/]web[\\/]dist$/),
       dataCacheBytes: 512 * 1024 * 1024,
       jobsEnabled: true,
-      requireAdminTwoFactor: true,
       sourceSecret: expect.any(Function),
       connectionKey: expect.any(Function),
     })

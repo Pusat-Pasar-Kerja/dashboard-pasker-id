@@ -398,7 +398,7 @@ describe('the drawing of the regency map', () => {
     expect(steps).toEqual([1, 2, 4, 8, 16, 32, 32])
     expect(zoomStep(2, -1, laptop)).toBe(1)
     const near = draw({ view: { zoom: 4 } })
-    expect(near.series).toMatchObject({ zoom: 4, roam: 'move' })
+    expect(near.series).toMatchObject({ zoom: 4, roam: false })
     expect(near.series.scaleLimit.min).toBe(1)
   })
 

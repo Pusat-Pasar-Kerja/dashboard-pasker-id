@@ -17,7 +17,6 @@ export interface AuthContext {
    * An administrator without two-step verification: signed in, but only the set-up, the own
    * account and signing out answer until it is on.
    */
-  twoFactorMissing: boolean
 }
 
 /** Workspace of a workspace-scoped route, with the caller's effective role. */

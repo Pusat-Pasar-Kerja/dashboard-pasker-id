@@ -14,20 +14,35 @@ import { chartTheme } from './theme'
 const fake = vi.hoisted(() => {
   const handlers = new Map<string, (params: unknown) => void>()
   const options: unknown[] = []
+  const actions: Record<string, unknown>[] = []
+  const zr = { handlers: new Map<string, (event: unknown) => void>(), cursor: '' }
+  const pixelOf = vi.fn(() => [700, 300])
   const instance = {
     on: (name: string, handler: (params: unknown) => void) => handlers.set(name, handler),
     off: (name: string) => handlers.delete(name),
     setOption: (option: unknown) => options.push(option),
+    dispatchAction: (payload: Record<string, unknown>) => actions.push(payload),
+    convertToPixel: pixelOf,
+    getZr: () => ({
+      on: (name: string, handler: (event: unknown) => void) => zr.handlers.set(name, handler),
+      setCursorStyle: (cursor: string) => {
+        zr.cursor = cursor
+      },
+    }),
     resize: () => undefined,
     dispose: () => undefined,
     isDisposed: () => false,
     getOption: () => ({ series: [{ center: [110, -7] }] }),
   }
-  return { handlers, options, instance, load: vi.fn(), now: vi.fn() }
+  return { handlers, options, actions, zr, pixelOf, instance, load: vi.fn(), now: vi.fn() }
 })
 
 vi.mock('./echarts', () => ({
-  echarts: { init: () => fake.instance, registerMap: () => undefined },
+  echarts: {
+    init: () => fake.instance,
+    registerMap: () => undefined,
+    zrUtil: { setAsPrimitive: () => undefined },
+  },
 }))
 vi.mock('./geo', async (importOriginal) => ({
   ...(await importOriginal<typeof Geo>()),
@@ -127,7 +142,9 @@ const lastSeries = () =>
 
 beforeEach(() => {
   fake.options.length = 0
+  fake.actions.length = 0
   fake.handlers.clear()
+  fake.zr.handlers.clear()
   fake.load.mockReset()
   fake.now.mockReset()
 })
@@ -209,7 +226,7 @@ describe('the province map on a page', () => {
     expect(screen.getByRole('button', { name: 'Show All of Indonesia' })).toBeInTheDocument()
   })
 
-  it('zooms with its buttons, and moves only once zoomed in', () => {
+  it('zooms with its buttons by moving what is drawn, without drawing it again', () => {
     fake.now.mockReturnValue(shapes)
     show()
     const zoomIn = screen.getByRole('button', { name: 'Perbesar Peta' })
@@ -219,19 +236,35 @@ describe('the province map on a page', () => {
     expect(lastSeries()).toMatchObject({ zoom: 1, roam: false })
     expect(zoomOut).toBeDisabled()
     expect(whole).toBeDisabled()
+    const drawings = fake.options.length
 
     fireEvent.click(zoomIn)
-    expect(lastSeries()).toMatchObject({ zoom: 1.6, roam: 'move' })
-    // A drag tells where the map went; the next step starts there.
-    act(() => fake.handlers.get('georoam')?.({}))
+    const first = fake.actions.at(-1)
+    expect(first).toMatchObject({
+      type: 'geoRoam',
+      componentType: 'series',
+      seriesId: 'map',
+      dx: 0,
+      dy: 0,
+    })
+    expect(first?.zoom).toBeCloseTo(1.6)
     fireEvent.click(zoomIn)
-    expect(lastSeries()).toMatchObject({ zoom: 2.56, center: [110, -7] })
+    expect(fake.actions.at(-1)?.zoom).toBeCloseTo(2.56 / 1.6)
     expect(zoomOut).toBeEnabled()
 
+    // Back to the whole country, wherever a drag left the map: its middle in the middle.
     fireEvent.click(whole)
-    expect(lastSeries()).toMatchObject({ zoom: 1, roam: false })
-    expect(lastSeries()?.center).toBeUndefined()
+    const back = fake.actions.at(-1) ?? {}
+    expect(back.zoom).toBeCloseTo(1 / 2.56)
+    const { west, south, east, north } = shapes.bounds
+    expect(fake.pixelOf).toHaveBeenLastCalledWith({ seriesId: 'map' }, [
+      (west + east) / 2,
+      (south + north) / 2,
+    ])
+    expect(back.dx).toBe(Number(back.originX) - 700)
+    expect(back.dy).toBe(Number(back.originY) - 300)
     expect(whole).toBeDisabled()
+    expect(fake.options).toHaveLength(drawings)
   })
 
   it('chooses the province that is clicked, as a filter', () => {

@@ -101,9 +101,6 @@ export function TwoFactorSection({ user }: { user: CurrentUser }) {
         {!status.available && (
           <p className="text-sm text-ink-muted">{t('twoFactor.unavailableNote')}</p>
         )}
-        {status.enabled && status.required && (
-          <p className="text-sm text-ink-muted">{t('twoFactor.requiredNote')}</p>
-        )}
         {status.available && (
           <div className="flex flex-wrap gap-2">
             {!status.enabled && (
@@ -119,11 +116,9 @@ export function TwoFactorSection({ user }: { user: CurrentUser }) {
                 <Button variant="secondary" icon={Smartphone} onClick={() => setCheck('move')}>
                   {t('twoFactor.move')}
                 </Button>
-                {!status.required && (
-                  <Button variant="secondary" icon={ShieldOff} onClick={() => setCheck('off')}>
-                    {t('twoFactor.turnOff')}
-                  </Button>
-                )}
+                <Button variant="secondary" icon={ShieldOff} onClick={() => setCheck('off')}>
+                  {t('twoFactor.turnOff')}
+                </Button>
               </>
             )}
           </div>

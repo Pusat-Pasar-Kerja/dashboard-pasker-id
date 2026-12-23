@@ -73,8 +73,8 @@ export async function backupCodesLeft(db: Db, userId: string): Promise<number> {
 }
 
 /**
- * What the pages need to know. Administrators must have it (except where the server cannot
- * keep keys: they are never locked out by a missing setting); editors are reminded.
+ * What the pages need to know. Nobody has to use it (the owner's choice); administrators and
+ * editors without it are reminded until they close the reminder.
  */
 export async function twoFactorStatus(
   db: Db,
@@ -86,13 +86,10 @@ export async function twoFactorStatus(
   const enabledAt = row?.enabled_at ?? null
   const enabled = enabledAt !== null
   const available = config.connectionKey() !== null
-  const required = role.isAdmin && config.requireAdminTwoFactor
   return {
     enabled,
     enabled_at: iso(enabledAt),
-    required,
-    must_set_up: required && !enabled && available,
-    remind: !enabled && !role.isAdmin && role.isEditor && available,
+    remind: !enabled && (role.isAdmin || role.isEditor) && available,
     available,
     backup_codes_left: enabled ? await backupCodesLeft(db, userId) : null,
   }

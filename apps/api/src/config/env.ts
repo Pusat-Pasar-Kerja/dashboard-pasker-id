@@ -89,11 +89,6 @@ export interface AppConfig {
   webDist: string
   dataCacheBytes: number
   jobsEnabled: boolean
-  /**
-   * Administrators work only after they set up two-step verification. Always on; only tests
-   * that are not about it switch it off.
-   */
-  requireAdminTwoFactor: boolean
   /** Passwords of source databases, by the name a connection refers to. Never sent out. */
   sourceSecret(name: string): string | null
   /** The key for typed connection passwords, or null when the server has none yet. */
@@ -208,8 +203,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     webDist: resolve(values.WEB_DIST ?? resolve(REPO_ROOT, 'apps/web/dist')),
     dataCacheBytes: values.DATA_CACHE_MB * 1024 * 1024,
     jobsEnabled: values.JOBS_ENABLED ?? values.NODE_ENV !== 'test',
-    // Not a setting: no server can let its administrators work without it.
-    requireAdminTwoFactor: true,
     // Only names that start with SOURCE_: a connection can never point at DB_PASSWORD.
     sourceSecret: (name) =>
       /^SOURCE_[A-Z0-9_]{2,50}$/.test(name) && env[name] ? (env[name] as string) : null,

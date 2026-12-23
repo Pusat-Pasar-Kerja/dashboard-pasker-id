@@ -176,3 +176,24 @@ _What was asked, what changed and what was approved, oldest first; details are i
 - **Catatan / Notes:** Safari tidak diperiksa, karena WebKit tidak terpasang dan memasangnya butuh unduhan yang belum
   diizinkan.
   _Safari was not checked: WebKit is not installed and installing it needs a download that was not allowed._
+
+## v0.4.1 - 2026-12-24
+
+- **Permintaan / Request:** Pemilik tidak mau verifikasi dua langkah diwajibkan untuk siapa pun, termasuk Admin, dan
+  meminta dua usulan yang disimpannya ikut dikerjakan: peta kabupaten/kota yang lebih cepat diperbesar, serta jadwal
+  data yang dipulihkan dan tulisan WIB dalam bahasa Inggris.
+  _The owner wants two-step verification required for nobody, administrators included, and asked for the two saved
+  proposals in the same release._
+- **Perubahan / Change:** verifikasi dua langkah menjadi pilihan setiap orang, dengan pengingat yang bisa ditutup untuk
+  Admin dan Penyunting; peta diperbesar dan digeser tanpa digambar ulang (sekitar 0,1 detik per langkah, sebelumnya
+  0,4 detik atau lebih); data yang dipulihkan kembali diperbarui sesuai jadwalnya; jam dalam bahasa Inggris tertulis
+  WIB. Database tidak berubah sejak v0.4.0.
+  _Two-step verification is optional, with a reminder that can be closed; the map zooms and moves without a redraw
+  (about 0.1 s a step, from 0.4 s or more); a restored dataset refreshes on schedule again; English times read WIB; no
+  database change since v0.4.0._
+- **Persetujuan / Approval:** Pemilik memilih "Pilihan Setiap Orang", "Sekali, Bisa Ditutup", dan "Ya, Langsung Rilis".
+  _The owner chose the suggested answers and allowed the release._
+- **Catatan / Notes:** server belum memasang v0.4.0, jadi `update.sh v0.4.1` tetap menjalankan migrasi `0006` dan
+  meminta YA serta akun admin MariaDB. Safari dan perangkat sungguhan belum diperiksa.
+  _The server never installed v0.4.0, so update.sh v0.4.1 still runs migration 0006 and asks for YA and the MariaDB
+  admin; Safari and real devices are not checked._

@@ -100,7 +100,7 @@
     },
     "twoFactor": {
       "title": "Verifikasi Dua Langkah",
-      "intro": "Setelah kata sandi, website meminta kode 6 angka dari aplikasi autentikator di ponsel. Wajib untuk Admin, dan disarankan untuk $t(codes.role.EDITOR).",
+      "intro": "Setelah kata sandi, website meminta kode 6 angka dari aplikasi autentikator di ponsel. Tidak wajib: setiap orang boleh memasang atau mematikannya sendiri, dan verifikasi ini disarankan untuk $t(codes.systemRole.ADMIN) dan $t(codes.role.EDITOR).",
       "steps": [
         "Pasang aplikasi autentikator yang gratis di ponsel, misalnya Google Authenticator atau Microsoft Authenticator.",
         "Buka **$t(nav.profile)**, lalu tekan **$t(twoFactor.setUp)**.",
@@ -111,6 +111,7 @@
         "Setiap kali masuk, ketik kata sandi lalu kode dari aplikasi. Kodenya berganti setiap 30 detik dan hanya bisa dipakai sekali.",
         "Ponsel hilang? Tekan **$t(twoFactor.signIn.useBackup)** saat masuk. Setiap kode cadangan hanya bisa dipakai sekali.",
         "Ganti ponsel atau kode cadangan tinggal sedikit? Pakai **$t(twoFactor.move)** atau **$t(twoFactor.newCodes)** di **$t(nav.profile)**.",
+        "Ingin berhenti memakainya? Tekan **$t(twoFactor.turnOff)** di **$t(nav.profile)**, lalu ketik kata sandi dan kode dari aplikasi atau satu kode cadangan.",
         "Bila ponsel dan kode cadangan sama-sama hilang, minta Admin menekan **$t(twoFactor.admin.reset)** di **$t(nav.users)** setelah memastikan identitas Anda. Akun Admin di-reset oleh $t(codes.systemRole.SUPER_ADMIN)."
       ]
     },

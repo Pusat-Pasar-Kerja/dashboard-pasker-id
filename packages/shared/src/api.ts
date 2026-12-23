@@ -17,7 +17,6 @@ export const API_ERROR_CODES = [
   'UNAUTHENTICATED',
   'FORBIDDEN',
   /** An administrator without two-step verification: nothing works until it is set up. */
-  'TWO_FACTOR_REQUIRED',
   'NOT_FOUND',
   'CONFLICT',
   'PAYLOAD_TOO_LARGE',

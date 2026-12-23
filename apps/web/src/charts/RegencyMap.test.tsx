@@ -16,10 +16,21 @@ import { chartTheme } from './theme'
 const fake = vi.hoisted(() => {
   const handlers = new Map<string, (params: unknown) => void>()
   const options: unknown[] = []
+  const actions: Record<string, unknown>[] = []
+  const zr = { handlers: new Map<string, (event: unknown) => void>(), cursor: '' }
+  const pixelOf = vi.fn(() => [700, 300])
   const instance = {
     on: (name: string, handler: (params: unknown) => void) => handlers.set(name, handler),
     off: (name: string) => handlers.delete(name),
     setOption: (option: unknown) => options.push(option),
+    dispatchAction: (payload: Record<string, unknown>) => actions.push(payload),
+    convertToPixel: pixelOf,
+    getZr: () => ({
+      on: (name: string, handler: (event: unknown) => void) => zr.handlers.set(name, handler),
+      setCursorStyle: (cursor: string) => {
+        zr.cursor = cursor
+      },
+    }),
     resize: () => undefined,
     dispose: () => undefined,
     isDisposed: () => false,
@@ -28,6 +39,9 @@ const fake = vi.hoisted(() => {
   return {
     handlers,
     options,
+    actions,
+    zr,
+    pixelOf,
     instance,
     load: vi.fn(),
     now: vi.fn(),
@@ -40,6 +54,7 @@ vi.mock('./echarts', () => ({
   echarts: {
     init: () => fake.instance,
     registerMap: (name: string) => fake.registered.push(name),
+    zrUtil: { setAsPrimitive: () => undefined },
   },
 }))
 vi.mock('./geo', async (importOriginal) => ({
@@ -101,7 +116,7 @@ const spread = {
 } as unknown as QueryResult
 
 function show({ locale = 'id' as Locale, onPick = vi.fn(), result = answer } = {}) {
-  render(
+  const page = (selected: ReadonlySet<string | null> | null) => (
     <I18nextProvider i18n={createI18n(locale)}>
       <RegionMap
         result={result}
@@ -114,12 +129,24 @@ function show({ locale = 'id' as Locale, onPick = vi.fn(), result = answer } = {
         height={400}
         label="Peta Lowongan Kerja. Peta Kabupaten/Kota."
         onPick={onPick}
-        selected={null}
+        selected={selected}
         level="REGENCY"
       />
-    </I18nextProvider>,
+    </I18nextProvider>
   )
-  return { onPick }
+  const view = render(page(null))
+  return { onPick, choose: (selected: ReadonlySet<string | null>) => view.rerender(page(selected)) }
+}
+
+/** What the drawing surface of ECharts hears: a press, a move, a release. */
+function drag(button = 0) {
+  const move = { preventDefault: vi.fn() }
+  const send = (name: string, event: object) => fake.zr.handlers.get(name)?.(event)
+  send('mousedown', { offsetX: 100, offsetY: 100, event: { button } })
+  send('mousemove', { offsetX: 130, offsetY: 110, event: move })
+  const during = fake.zr.cursor
+  send('mouseup', { offsetX: 130, offsetY: 110, event: {} })
+  return { move, during }
 }
 
 const lastSeries = () =>
@@ -141,7 +168,10 @@ const credit = (text: string) =>
 
 beforeEach(() => {
   fake.options.length = 0
+  fake.actions.length = 0
   fake.handlers.clear()
+  fake.zr.handlers.clear()
+  fake.zr.cursor = ''
   fake.load.mockReset()
   fake.now.mockReset()
   fake.provinces.mockReset()
@@ -214,12 +244,18 @@ describe('the regency map on a page', () => {
     expect(screen.queryByRole('button', { name: 'Tampilkan Seluruh Indonesia' })).toBeNull()
     expect(back).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Perbesar Peta' }))
-    expect(lastSeries()).toMatchObject({ zoom: 2, roam: 'move' })
+    expect(fake.actions.at(-1)).toMatchObject({ type: 'geoRoam', seriesId: 'map', zoom: 2 })
     fireEvent.click(back)
-    expect(lastSeries()).toMatchObject({ zoom: 1, roam: false })
+    // The middle of that province goes back to the middle of the box.
+    expect(fake.actions.at(-1)).toMatchObject({ zoom: 0.5 })
+    expect(fake.pixelOf).toHaveBeenLastCalledWith({ seriesId: 'map' }, [
+      ((around?.west ?? 0) + (around?.east ?? 0)) / 2,
+      ((around?.south ?? 0) + (around?.north ?? 0)) / 2,
+    ])
+    expect(back).toBeDisabled()
   })
 
-  it('zooms in doubles up to its limit, and moves only once zoomed in', () => {
+  it('zooms in doubles up to its limit, moving what is drawn instead of drawing it again', () => {
     fake.now.mockReturnValue(shapes)
     show({ result: spread })
     const zoomIn = screen.getByRole('button', { name: 'Perbesar Peta' })
@@ -228,22 +264,57 @@ describe('the regency map on a page', () => {
     const whole = screen.getByRole('button', { name: 'Tampilkan Seluruh Indonesia' })
     expect(lastSeries()).toMatchObject({ zoom: 1, roam: false })
     expect(zoomOut).toBeDisabled()
+    const drawings = fake.options.length
 
     fireEvent.click(zoomIn)
-    expect(lastSeries()).toMatchObject({ zoom: 2, roam: 'move' })
-    // A drag tells where the map went; the next step starts there.
-    act(() => fake.handlers.get('georoam')?.({}))
     fireEvent.click(zoomIn)
-    expect(lastSeries()).toMatchObject({ zoom: 4, center: [110.3, -6.5] })
+    expect(fake.actions.map((action) => action.zoom)).toEqual([2, 2])
     // About 175 pixels per degree on this box: four times is already close enough.
     expect(zoomIn).toBeDisabled()
 
     fireEvent.click(zoomOut)
-    expect(lastSeries()).toMatchObject({ zoom: 2 })
+    expect(fake.actions.at(-1)).toMatchObject({ zoom: 0.5, dx: 0, dy: 0 })
     fireEvent.click(whole)
-    expect(lastSeries()).toMatchObject({ zoom: 1, roam: false })
-    expect(lastSeries()?.center).toBeUndefined()
+    expect(fake.actions.at(-1)).toMatchObject({ zoom: 0.5 })
     expect(whole).toBeDisabled()
+    expect(fake.options).toHaveLength(drawings)
+  })
+
+  it('moves under a drag only once zoomed in, so a finger can still scroll the page past it', () => {
+    fake.now.mockReturnValue(shapes)
+    show({ result: spread })
+    const still = drag()
+    expect(still.move.preventDefault).not.toHaveBeenCalled()
+    expect(fake.actions).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Perbesar Peta' }))
+    const moved = drag()
+    expect(moved.move.preventDefault).toHaveBeenCalled()
+    expect(fake.actions.at(-1)).toEqual({
+      type: 'geoRoam',
+      componentType: 'series',
+      seriesId: 'map',
+      dx: 30,
+      dy: 10,
+    })
+    // The closed hand while dragging, the open one on the sea after it.
+    expect(moved.during).toBe('grabbing')
+    expect(fake.zr.cursor).toBe('grab')
+    // Only the main button moves it.
+    drag(2)
+    expect(fake.actions).toHaveLength(2)
+  })
+
+  it('keeps the zoom and the place a drag left when it draws again', () => {
+    fake.now.mockReturnValue(shapes)
+    const { choose } = show({ result: spread })
+    fireEvent.click(screen.getByRole('button', { name: 'Perbesar Peta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Perbesar Peta' }))
+    const drawings = fake.options.length
+    // A chosen unit draws the map again; ECharts knows where the reader left it.
+    choose(new Set(['Kota Bandung']))
+    expect(fake.options.length).toBeGreaterThan(drawings)
+    expect(lastSeries()).toMatchObject({ zoom: 4, center: [110.3, -6.5], roam: false })
   })
 
   it('chooses the unit that is clicked, as a filter, by the name the data wrote', () => {

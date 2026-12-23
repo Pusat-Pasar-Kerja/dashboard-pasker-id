@@ -10,7 +10,7 @@ import {
 import { Hono, type Context } from 'hono'
 import type { Pool } from 'mysql2/promise'
 import { loginSucceeded, startLoginAttempt } from '../auth/login-attempts.js'
-import { requireAuth, requireSession } from '../auth/middleware.js'
+import { requireAuth } from '../auth/middleware.js'
 import { dummyPasswordHash, hashPassword, verifyPassword } from '../auth/passwords.js'
 import {
   isTwoFactorOn,
@@ -188,7 +188,7 @@ export function authRoutes(pool: Pool, config: AppConfig, settings: SettingsServ
   routes.get('/auth/me', async (c) => {
     // Also for an administrator who still has to set up two-step verification: the page
     // learns from here that the set-up comes first.
-    const auth = requireSession(c)
+    const auth = requireAuth(c)
     c.header('Cache-Control', 'no-store')
     return c.json(await currentUserDto(pool, auth.userId, config))
   })

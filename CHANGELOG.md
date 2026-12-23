@@ -3,6 +3,33 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.4.1] - 2026-12-24
+
+Verifikasi dua langkah kini pilihan setiap orang, peta lebih cepat diperbesar, dan dua perbaikan. Pasang dengan
+`update.sh`. Server yang belum memakai 0.4.0 bisa langsung memasang versi ini: skripnya membuat tiga tabel untuk
+verifikasi dua langkah, jadi ia meminta `YA` lalu akun admin MySQL. Sesudahnya tidak ada yang wajib memasang
+verifikasi dua langkah.
+
+### Berubah
+
+- **Verifikasi dua langkah kini pilihan setiap orang**, termasuk Admin dan Admin Utama. Siapa pun boleh memasang atau
+  mematikannya sendiri di **Profil Saya**. Mematikannya meminta kata sandi dan kode dari aplikasi atau satu kode
+  cadangan. Admin dan Penyunting yang belum memasangnya melihat pengingat kecil di atas halaman kerja. Setelah
+  ditutup, pengingat itu tidak muncul lagi di browser tersebut. Admin tetap bisa me-reset verifikasi akun lain di
+  **Pengguna**.
+- **Peta lebih cepat diperbesar.** Menekan + atau − tidak lagi menggambar ulang seluruh peta; petanya cukup diperbesar
+  dan digeser. Di laptop uji, satu langkah pada peta kabupaten/kota kini sekitar 0,1 detik, sebelumnya 0,4 detik atau
+  lebih. Warna, keterangan, arsiran "Tidak Ada Data", keterangan saat ditunjuk, klik untuk menyaring, dan unduhan tetap
+  sama. Peta provinsi ikut lebih cepat.
+
+### Diperbaiki
+
+- Data yang dipulihkan dari **Tempat Sampah** kembali diperbarui sesuai jadwalnya, pada jam yang sama seperti sebelum
+  dihapus. Sebelumnya pembaruan terjadwalnya berhenti dan **Kesehatan Sistem** menandainya terlambat. Data yang dihapus
+  sebelum versi ini sudah kehilangan jamnya, jadi pembaruan pertamanya satu jangka jadwal setelah dipulihkan, misalnya
+  24 jam kemudian untuk jadwal harian.
+- Dalam bahasa Inggris, jam kini ditulis "WIB", tidak lagi "GMT+7", sama seperti dalam bahasa Indonesia.
+
 ## [0.4.0] - 2026-12-23
 
 Slide PowerPoint, angka otomatis di teks, peta kabupaten/kota, verifikasi dua langkah, dan halaman Kesehatan Sistem.

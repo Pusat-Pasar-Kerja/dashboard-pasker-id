@@ -1,6 +1,6 @@
 import type { Locale, MapLevel, PaletteName, QueryResult, ResultDim } from '@dashboard/shared'
 import { Map as MapIcon, Minus, Plus, RotateCcw, type LucideIcon } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CardMessage } from './CardMessage'
 import { echarts, type EChartsType } from './echarts'
@@ -14,6 +14,7 @@ import {
 } from './geo'
 import { classColors, classLegend, figureValues, mapLook, mapScale } from './map-colors'
 import { registerRegencies, registerShapes } from './map-echarts'
+import { dragToMove, drawnCenter, shareStripes, zoomDrawn } from './map-roam'
 import { MapSkeleton } from './MapSkeleton'
 import {
   isRegencyLayer,
@@ -195,8 +196,8 @@ function MapDrawing({
   const holder = useRef<HTMLDivElement>(null)
   const chart = useRef<EChartsType | null>(null)
   const picks = useRef<(Member | null)[]>([])
-  /** Where the reader dragged the map to. Kept out of state: a drag must not redraw it. */
-  const center = useRef<number[] | undefined>(undefined)
+  /** The zoom of the drawing on screen: a press of + or − moves that drawing there. */
+  const shown = useRef<number | null>(null)
   const { ref: footer, height: footerHeight } = useHeight<HTMLDivElement>()
   const none = missingFigure(result, t)
   const look = mapLook(theme)
@@ -222,15 +223,32 @@ function MapDrawing({
     return classLegend(scale, values, result.measures[0]?.format ?? {}, locale)
   }, [shape, shapes, palette, theme, result, locale])
 
+  // Read when they are needed, so a press of + or − never starts a new drawing.
+  const zoomedIn = useEffectEvent(() => zoom > limits.least)
+  const viewNow = useEffectEvent((instance: EChartsType) => ({
+    zoom,
+    // Not zoomed in, a drawing opens on its home, wherever the map was dragged before.
+    center: zoom > limits.least ? drawnCenter(instance) : undefined,
+  }))
+  const zoomShown = useEffectEvent((next: number) => {
+    const instance = chart.current
+    const from = shown.current
+    if (!instance || from === null || from === next || box.width === 0) return
+    shown.current = next
+    const { west, south, east, north } = frame.home
+    zoomDrawn(instance, {
+      from,
+      to: next,
+      middle: [box.width / 2, box.height / 2],
+      home: next <= limits.least ? [(west + east) / 2, (south + north) / 2] : null,
+    })
+  })
+
   useEffect(() => {
     if (!holder.current) return
     const instance = echarts.init(holder.current, undefined, { renderer: 'svg' })
     chart.current = instance
-    // Remember where a drag left the map, so the next drawing starts there.
-    instance.on('georoam', () => {
-      const series = (instance.getOption() as { series?: { center?: number[] }[] }).series
-      center.current = series?.[0]?.center
-    })
+    dragToMove(instance, () => zoomedIn())
     return () => {
       chart.current = null
       instance.dispose()
@@ -240,6 +258,7 @@ function MapDrawing({
   useEffect(() => {
     const instance = chart.current
     if (!instance || box.width === 0) return
+    const view = viewNow(instance)
     const drawing = regionMapOption({
       result,
       shape,
@@ -253,26 +272,17 @@ function MapDrawing({
       width: box.width,
       height: box.height,
       selected: selected ?? null,
-      view: { zoom, center: center.current },
+      view,
     })
     picks.current = drawing.picks
+    shareStripes(drawing.stripes)
     instance.resize({ width: box.width, height: box.height, silent: true })
-    // A new drawing each time: what the reader moved is in `view`, not in the old one.
+    // A new drawing each time: where the reader zoomed and moved to is in `view`.
     instance.setOption(drawing.option, { notMerge: true })
-  }, [
-    result,
-    shape,
-    palette,
-    theme,
-    locale,
-    words,
-    none,
-    shapes,
-    box.width,
-    box.height,
-    selected,
-    zoom,
-  ])
+    shown.current = view.zoom
+  }, [result, shape, palette, theme, locale, words, none, shapes, box.width, box.height, selected])
+
+  useEffect(() => zoomShown(zoom), [zoom])
 
   const dim = shape.dim
   useEffect(() => {
@@ -290,11 +300,7 @@ function MapDrawing({
     }
   }, [onPick, dim])
 
-  const zoomTo = (next: number) => {
-    // A drag on a map that has since opened somewhere else no longer counts either.
-    if (next === limits.least || view.home !== home) center.current = undefined
-    setView({ home, zoom: next })
-  }
+  const zoomTo = (next: number) => setView({ home, zoom: next })
   const buttons = (
     <div role="group" aria-label={t('chart.map.zoom')} className="flex gap-1">
       <ZoomButton

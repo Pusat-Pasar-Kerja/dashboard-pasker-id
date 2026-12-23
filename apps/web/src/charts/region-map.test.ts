@@ -153,7 +153,7 @@ describe('the drawing of the province map', () => {
   })
 
   it('colours each province by its class and stripes the ones without figures', () => {
-    const { series, picks, theme } = draw()
+    const { series, picks, theme, stripes } = draw()
     const colors = classColors('PASKER', theme)
     expect(byName(series, '32').itemStyle.areaColor).toBe(colors[3])
     expect(byName(series, '34').itemStyle.areaColor).toBe(colors[4])
@@ -162,6 +162,8 @@ describe('the drawing of the province map', () => {
       expect(empty.value).toBeNull()
       expect(empty.itemStyle.areaColor).toBe(mapLook(theme).empty)
       expect(empty.itemStyle.decal?.color).toBe(mapLook(theme).hatch)
+      // One object for all of them, so ECharts makes the stripes once (map-roam.ts).
+      expect(empty.itemStyle.decal).toBe(stripes)
     }
     // Bali is in the figures, if empty, so it can still be chosen; as on the squares.
     expect(byName(series, '51').cursor).toBe('pointer')
@@ -199,7 +201,7 @@ describe('the drawing of the province map', () => {
     expect(byName(draw().series, '32').itemStyle.opacity).toBe(1)
   })
 
-  it('moves only when zoomed in, and starts from where the reader left it', () => {
+  it('starts from where the reader left it, and leaves moving it to the page', () => {
     const whole = draw()
     expect(whole.series.roam).toBe(false)
     expect(whole.series.zoom).toBe(1)
@@ -210,7 +212,9 @@ describe('the drawing of the province map', () => {
       [120, -10],
     ])
     const near = draw({ view: { zoom: 2.56, center: [110, -7] } })
-    expect(near.series.roam).toBe('move')
+    // The page moves the map (map-roam.ts): ECharts' own dragging could not be switched on
+    // without drawing again, and would hold a finger that scrolls the page.
+    expect(near.series.roam).toBe(false)
     expect(near.series.zoom).toBe(2.56)
     expect(near.series.center).toEqual([110, -7])
     // Back to the whole country: a centre left from a drag no longer counts.

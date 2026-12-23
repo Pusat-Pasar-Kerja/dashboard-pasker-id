@@ -25,7 +25,7 @@ import {
 
 // Every server holds its administrators to two-step verification; these tests do too.
 const KEY = randomBytes(32)
-const h = await createHarness({ adminTwoFactor: true, connectionKey: KEY })
+const h = await createHarness({ connectionKey: KEY })
 afterAll(() => h.pool.end())
 
 /** Five and five of the easy letters: no 0, O, 1, I, L or U. */
@@ -103,7 +103,6 @@ describe('set-up and sign-in with a code', () => {
     expect((await client.post('/profile/two-factor/setup')).json.key).toBe(setup.json.key)
     expect((await client.get('/auth/me')).json.two_factor).toMatchObject({
       enabled: false,
-      required: false,
       available: true,
     })
 
@@ -287,50 +286,55 @@ describe('set-up and sign-in with a code', () => {
   })
 })
 
-describe('required for administrators', () => {
-  it('lets an administrator in only to set it up, also in a session opened before', async () => {
+describe('nobody has to use it', () => {
+  it('lets an administrator work without it, reminds them, and lets them switch it off', async () => {
     const space = await createWorkspace(h.pool)
     const { client, user } = await signedIn(h, { name: 'Budi Contoh' })
     await addMember(h.pool, space.id, user.id, 'EDITOR')
     expect((await client.get('/workspaces')).status).toBe(200)
     expect((await client.get('/auth/me')).json.two_factor).toMatchObject({
-      required: false,
-      must_set_up: false,
+      enabled: false,
       remind: true,
     })
 
-    // Made an administrator while signed in: the very next request is held.
+    // Made an administrator while signed in: every page still opens with the password alone.
     await h.pool.query("INSERT INTO user_system_roles (user_id, role_code) VALUES (?, 'ADMIN')", [
       user.id,
     ])
     for (const path of ['/workspaces', '/admin/users', '/profile/sessions']) {
-      const held = await client.get(path)
-      expect(held.status).toBe(403)
-      expect(held.json.error.code).toBe('TWO_FACTOR_REQUIRED')
+      expect((await client.get(path)).status).toBe(200)
     }
-    expect((await client.patch('/profile', { display_name: 'Budi' })).status).toBe(403)
+    expect((await client.patch('/profile', { display_name: 'Budi' })).status).toBe(200)
     const me = await client.get('/auth/me')
-    expect(me.status).toBe(200)
-    expect(me.json.two_factor).toMatchObject({ required: true, must_set_up: true, remind: false })
+    expect(me.json.two_factor).toMatchObject({ enabled: false, remind: true })
+    expect(me.json.two_factor).not.toHaveProperty('must_set_up')
+    expect(me.json.two_factor).not.toHaveProperty('required')
 
-    await setUp(client)
+    const { app } = await setUp(client)
+    expect((await client.get('/auth/me')).json.two_factor).toMatchObject({
+      enabled: true,
+      remind: false,
+    })
+
+    // Their own choice: switched off like anyone's, with the password and a code.
+    const off = await client.post('/profile/two-factor/disable', {
+      password: PASSWORD,
+      code: app(1),
+    })
+    expect(off.status).toBe(200)
+    expect(off.json.two_factor).toMatchObject({ enabled: false, remind: true })
+    expect(await audit(user.id, 'TWO_FACTOR_OFF')).toHaveLength(1)
     expect((await client.get('/admin/users')).status).toBe(200)
-    expect((await client.get('/auth/me')).json.two_factor.must_set_up).toBe(false)
-
-    // Required means it stays on.
-    const off = await client.post('/profile/two-factor/disable', { password: PASSWORD, code: '1' })
-    expect(off.status).toBe(403)
-    expect(off.json.error.details[0].message).toBe('ADMIN_TWO_FACTOR')
   })
 
   it('never locks administrators out when the server has no key', async () => {
-    const keyless = await createHarness({ adminTwoFactor: true, connectionKey: null })
+    const keyless = await createHarness({ connectionKey: null })
     try {
       const { client } = await signedIn(keyless, { siteAdmin: true })
       expect((await client.get('/admin/users')).status).toBe(200)
       expect((await client.get('/auth/me')).json.two_factor).toMatchObject({
-        required: true,
-        must_set_up: false,
+        enabled: false,
+        remind: false,
         available: false,
       })
       const setup = await client.post('/profile/two-factor/setup')
@@ -469,11 +473,14 @@ describe('reset by an administrator', () => {
     expect(byAdmin.status).toBe(403)
     const byLead = await lead.client.post(`/admin/users/${other.user.id}/two-factor/reset`)
     expect(byLead.status).toBe(204)
-    // An administrator without it again sets it up before working.
+    // Back to the password alone, and still at work; setting it up again is their choice.
     const back = new Client(h)
     await back.login(other.user.email)
-    expect((await back.get('/auth/me')).json.two_factor.must_set_up).toBe(true)
-    expect((await back.get('/admin/users')).json.error.code).toBe('TWO_FACTOR_REQUIRED')
+    expect((await back.get('/auth/me')).json.two_factor).toMatchObject({
+      enabled: false,
+      remind: true,
+    })
+    expect((await back.get('/admin/users')).status).toBe(200)
 
     await setPermanentSuperAdmin(h.pool, owner.user.email, true)
     try {

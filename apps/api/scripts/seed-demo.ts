@@ -142,9 +142,7 @@ async function usePassword(db: Db, userId: string, hash: string): Promise<void> 
 // ------------------------------------------------------------------ start
 
 loadEnvironment()
-// Administrators need two-step verification once the server key is set. The script signs in
-// as the sample administrators without a phone, so here, and only here, it is not asked for.
-const config: AppConfig = { ...loadConfig(process.env), requireAdminTwoFactor: false }
+const config: AppConfig = loadConfig(process.env)
 const pool = createPool(localOnly(config))
 const services = createServices(config, pool, createSettingsService(pool, config), (error) =>
   console.error(error),

@@ -68,11 +68,7 @@ export interface TwoFactorStatus {
   enabled: boolean
   /** When it was switched on (UTC); null while it is off. */
   enabled_at: string | null
-  /** Administrators must have it, so they cannot switch it off. */
-  required: boolean
-  /** An administrator without it: no page opens until it is set up. */
-  must_set_up: boolean
-  /** An editor without it: a calm reminder on their pages. */
+  /** An administrator or editor without it: a calm reminder on their pages until closed. */
   remind: boolean
   /** The server holds the key that seals the app keys; without it nothing can be set up. */
   available: boolean
