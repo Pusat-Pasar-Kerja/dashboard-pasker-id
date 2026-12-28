@@ -11,7 +11,7 @@
     "HEATMAP": "Heatmap",
     "TREEMAP": "Treemap",
     "SCATTER": "Scatter Chart",
-    "MAP": "Province Map"
+    "MAP": "Region Map"
   },
   "typeHint": {
     "KPI": "One large figure and how it moved.",

@@ -32,9 +32,15 @@ function hostSite(): string {
 /**
  * Tells the page around the iframe how high this one is, so the frame has no scrollbar and
  * no empty strip. An open list may reach below the page and then counts too. A shrunk
- * dashboard (Muat Semua) asks for the highest frame it may have instead.
+ * dashboard (Muat Semua) asks for the highest frame it may have instead. The heights the
+ * link has in the app go along, so a code installed before they changed follows them.
  */
-function useSendHeight(active: boolean, fixed: number | null = null) {
+function useSendHeight(
+  active: boolean,
+  fixed: number | null = null,
+  min: number | null = null,
+  maks: number | null = null,
+) {
   useEffect(() => {
     if (!active || window.parent === window) return
     let frame = 0
@@ -49,8 +55,9 @@ function useSendHeight(active: boolean, fixed: number | null = null) {
         fixed ?? Math.ceil(Math.max(document.body.getBoundingClientRect().height, ...bottoms))
       if (height === sent || height < 1) return
       sent = height
-      sizeOwnFrame(height)
-      window.parent.postMessage({ jenis: 'pasker-tinggi', tinggi: height }, '*')
+      const link = { ...(min && { min }), ...(maks && { maks }) }
+      sizeOwnFrame(height, undefined, link)
+      window.parent.postMessage({ jenis: 'pasker-tinggi', tinggi: height, ...link }, '*')
     }
     const soon = () => {
       frame ||= window.requestAnimationFrame(measure)
@@ -75,7 +82,7 @@ function useSendHeight(active: boolean, fixed: number | null = null) {
       window.removeEventListener('message', onMessage)
       document.removeEventListener('fullscreenchange', soon)
     }
-  }, [active, fixed])
+  }, [active, fixed, min, maks])
 }
 
 /** A dashboard inside another website: no header, no menu, as wide as its container. */
@@ -86,7 +93,12 @@ export function EmbedPage() {
   // Muat Semua: shrunk until all of it shows, set per link so frames already placed follow.
   const fit = sizing?.fit === 'FIT'
   const [scale, setScale] = useState(1)
-  useSendHeight(!sizing || sizing.code === 'AUTO', fit && scale < 1 ? (sizing?.max ?? null) : null)
+  useSendHeight(
+    !sizing || sizing.code === 'AUTO',
+    fit && scale < 1 ? (sizing?.max ?? null) : null,
+    sizing?.min ?? null,
+    sizing?.max ?? null,
+  )
   // The frame grows with the page and has no scroll bar, so no room is kept for one.
   useEffect(() => {
     const root = document.documentElement

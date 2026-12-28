@@ -112,8 +112,9 @@
     },
     "fitAutoNote": "Dengan Mengikuti Isi, isi baru diperkecil bila lebih tinggi dari Tinggi Maksimum.",
     "minHeight": "Tinggi Minimum (Piksel)",
+    "minHeightHint": "Berlaku juga pada kode yang sudah terpasang.",
     "maxHeight": "Tinggi Maksimum (Piksel)",
-    "maxHeightHint": "Kosongkan bila tidak perlu dibatasi.",
+    "maxHeightHint": "Berlaku juga pada kode yang sudah terpasang. Kosongkan bila tidak perlu dibatasi; kode yang sudah terpasang lalu memakai batas di kodenya sendiri.",
     "ratioWidth": "Lebar",
     "ratioHeight": "Tinggi",
     "height": "Tinggi (Piksel)",
@@ -336,10 +337,11 @@
     "version": {
       "title": "Versi yang Berjalan",
       "note": "Versi aplikasi yang sedang berjalan di server.",
-      "rule": "PERLU bila nomor versinya tidak terbaca.",
+      "rule": "PERLU bila nomor versinya tidak terbaca, atau bila versi tampilan di browser berbeda dengan versi server.",
       "unknown": "Tidak Terbaca",
       "problem": {
-        "UNKNOWN": "Nomor versinya tidak terbaca. Minta tim server memeriksa pemasangannya."
+        "UNKNOWN": "Nomor versinya tidak terbaca. Minta tim server memeriksa pemasangannya.",
+        "MISMATCH": "Tampilan di browser ini versi {{screens}}, sedangkan server versi {{server}}. Muat ulang halaman ini dulu. Bila masih berbeda, minta tim server menjalankan pembaruan sekali lagi dan memeriksa layanannya."
       }
     },
     "backup": {

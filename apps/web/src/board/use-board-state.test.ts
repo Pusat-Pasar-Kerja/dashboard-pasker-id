@@ -129,3 +129,33 @@ describe('a click and the filter at the top', () => {
     expect(result.current.state.filters).toEqual({ provinsi: { values: ['ACEH', 'BALI'] } })
   })
 })
+
+describe('the reference date of the page', () => {
+  const offering: DashboardBundle = {
+    ...bundle,
+    pages: bundle.pages.map((page) => ({
+      ...page,
+      items: page.items.map((i) =>
+        i.config.key === 'provinsi' ? { ...i, config: { ...i.config, reference_choice: true } } : i,
+      ),
+    })),
+  }
+
+  it('moves to today and back, one step each', () => {
+    const { result } = renderHook(() => useBoardState(offering, EMPTY_STATE))
+    act(() => result.current.controls.setReference('TODAY'))
+    expect(result.current.state.reference).toBe('TODAY')
+    expect(result.current.controls.canReset).toBe(true)
+    act(() => result.current.controls.undo())
+    expect(result.current.state).toEqual(EMPTY_STATE)
+    act(() => result.current.controls.redo())
+    act(() => result.current.controls.setReference(null))
+    expect(result.current.state).toEqual(EMPTY_STATE)
+  })
+
+  it('stays the date of the data on a dashboard that does not offer the choice', () => {
+    const { result } = board()
+    act(() => result.current.controls.setReference('TODAY'))
+    expect(result.current.state).toEqual(EMPTY_STATE)
+  })
+})

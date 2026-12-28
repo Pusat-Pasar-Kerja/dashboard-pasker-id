@@ -1,6 +1,6 @@
 import type { DashboardState } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { readState, sameChoices, writeState } from './state-url'
+import { hasChoices, readState, sameChoices, writeState } from './state-url'
 
 const full: DashboardState = {
   page: 'ringkasan',
@@ -38,6 +38,19 @@ describe('dashboard state in the address', () => {
   it('ignores what is not a choice', () => {
     const params = new URLSearchParams('f_NOPE=1&k_x=abc&k_y=1.NEVER:a&k_z=3:&hal=../x&q=1')
     expect(readState(params)).toEqual({ filters: {}, clicks: {} })
+  })
+
+  it('keeps the reference date only when it is today', () => {
+    const params = writeState(
+      { filters: {}, clicks: {}, reference: 'TODAY' },
+      new URLSearchParams(),
+    )
+    expect(params.toString()).toBe('acuan=hari-ini')
+    expect(readState(params).reference).toBe('TODAY')
+    expect(readState(new URLSearchParams('acuan=besok'))).toEqual({ filters: {}, clicks: {} })
+    expect(writeState({ filters: {}, clicks: {} }, params).toString()).toBe('')
+    expect(hasChoices({ filters: {}, clicks: {}, reference: 'TODAY' })).toBe(true)
+    expect(sameChoices(full, { ...full, reference: 'TODAY' })).toBe(false)
   })
 
   it('compares choices without looking at the page', () => {

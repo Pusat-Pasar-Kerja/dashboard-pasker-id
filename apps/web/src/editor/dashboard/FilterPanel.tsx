@@ -5,14 +5,19 @@ import {
   type DateGrain,
   type FilterControl,
 } from '@dashboard/shared'
+import { Calculator, Pencil } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { firstLine } from '../../board/rich-text'
+import { Button } from '../../components/ui/Button'
+import { useSpace } from '../../hooks/use-space'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { Check, Group, Select, TextBox } from '../controls'
 import { isTotalField } from '../fields'
 import { MemberList } from '../worksheet/MemberList'
+import { FormulaFilterDialog, type MadeFilterField } from './FormulaFilterDialog'
 import type { SetConfig } from './ItemPanel'
-import { controlsFor, needsGrain, usedDatasets, type Parts } from './model'
+import { controlsFor, needsGrain, usedDatasets, withParts, type Parts } from './model'
 
 type Target = NonNullable<CanvasItem['config']['targets']>[number]
 
@@ -23,15 +28,20 @@ export function FilterPanel({
   pageKey,
   parts,
   set,
+  onParts,
 }: {
   bundle: DashboardBundle
   item: CanvasItem
   pageKey: string
   parts: Parts
   set: SetConfig
+  onParts: (next: (parts: Parts) => Parts) => void
 }) {
   const { t } = useTranslation()
   const locale = useLocale()
+  const { code, canEdit } = useSpace()
+  /** "Buat Filter dengan Rumus" for a new column, or for the formula of this one. */
+  const [making, setMaking] = useState<'NEW' | 'EDIT' | null>(null)
   const { config } = item
   const targets = config.targets ?? []
   const main = targets[0]
@@ -57,6 +67,43 @@ export function FilterPanel({
     })
   const setDefault = (values: (string | null)[]) =>
     set({ default: values.length > 0 ? { values } : undefined }, 'default')
+  const fitted = (made: MadeFilterField['field']) => {
+    const controls = controlsFor(made)
+    return controls.includes(control) ? control : (controls[0] ?? 'SELECT')
+  }
+  const adopt = (made: MadeFilterField, edited: boolean) => {
+    setMaking(null)
+    onParts((now) => {
+      const dataset = now.datasets[made.datasetId]
+      return dataset
+        ? withParts(now, {
+            worksheets: {},
+            datasets: { [made.datasetId]: { ...dataset, fields: made.fields } },
+          })
+        : now
+    })
+    const next = fitted(made.field)
+    // A changed formula keeps its place; a new column takes over the whole filter.
+    if (edited && next === control) return
+    set({
+      control: next,
+      targets: edited
+        ? withGrain(needsGrain(made.field, next) ? (main.grain ?? 'YEAR') : undefined)
+        : [
+            {
+              dataset: made.datasetId,
+              field: made.field.id,
+              ...(needsGrain(made.field, next) && { grain: main.grain ?? 'YEAR' }),
+            },
+          ],
+      default: undefined,
+    })
+  }
+  const name = inLocale(locale, field.label, field.label_en)
+  const datasetName = (() => {
+    const dataset = bundle.datasets[main.dataset]
+    return dataset ? inLocale(locale, dataset.name, dataset.name_en) : ''
+  })()
 
   const others = usedDatasets(bundle, parts).filter((dataset) => dataset.id !== main.dataset)
   const setTarget = (dataset: string, id: string) =>
@@ -76,12 +123,15 @@ export function FilterPanel({
         (other.type === 'TEXT' && (other.config.figures?.length ?? 0) > 0),
     )
   const withTexts = charts.some((other) => other.type === 'TEXT')
+  // The choice changes nothing until a column counts from TANGGAL_ACUAN().
+  const counted = Object.values(bundle.datasets).some((dataset) =>
+    Object.values(dataset.fields).some((f) =>
+      /\b(TANGGAL_ACUAN|REFERENCE_DATE)\s*\(/i.test(f.formula_text ?? ''),
+    ),
+  )
   return (
     <>
-      <Group
-        title={t('editor.filterItem.how')}
-        hint={inLocale(locale, field.label, field.label_en)}
-      >
+      <Group title={t('editor.filterItem.how')} hint={name}>
         <Select
           label={t('editor.filterItem.control')}
           value={control}
@@ -115,6 +165,58 @@ export function FilterPanel({
             hint={t('editor.filterItem.cascadeHint')}
             checked={config.cascade === true}
             onValue={(on) => set({ cascade: on || undefined })}
+          />
+        )}
+        <Check
+          label={t('editor.filterItem.reference')}
+          hint={t(
+            counted ? 'editor.filterItem.referenceHint' : 'editor.filterItem.referenceUnused',
+          )}
+          checked={config.reference_choice === true}
+          onValue={(on) => set({ reference_choice: on || undefined })}
+        />
+      </Group>
+      <Group title={t('editor.formulaFilter.group')}>
+        {field.formula_text ? (
+          <div className="space-y-1">
+            <p className="text-xs text-ink-muted">
+              {t('editor.formulaFilter.isFormula', { name })}
+            </p>
+            <code className="block rounded-lg bg-canvas px-2.5 py-2 font-mono text-xs break-all">
+              {field.formula_text}
+            </code>
+          </div>
+        ) : (
+          <p className="text-xs text-ink-muted">{t('editor.formulaFilter.fromData', { name })}</p>
+        )}
+        {canEdit && (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {field.formula_text && (
+                <Button variant="secondary" icon={Pencil} onClick={() => setMaking('EDIT')}>
+                  {t('editor.formulaFilter.edit')}
+                </Button>
+              )}
+              <Button variant="secondary" icon={Calculator} onClick={() => setMaking('NEW')}>
+                {t('editor.formulaFilter.open')}
+              </Button>
+            </div>
+            <p className="text-xs text-ink-muted">
+              {t('editor.formulaFilter.openHint')}
+              {targets.length > 1 &&
+                ` ${t('editor.formulaFilter.onlyHere', { name: datasetName })}`}
+            </p>
+          </>
+        )}
+        {making && bundle.datasets[main.dataset] && (
+          <FormulaFilterDialog
+            code={code}
+            datasets={[bundle.datasets[main.dataset]!]}
+            editing={
+              making === 'EDIT' ? { datasetId: main.dataset, fieldId: main.field } : undefined
+            }
+            onClose={() => setMaking(null)}
+            onSaved={(made) => adopt(made, making === 'EDIT')}
           />
         )}
       </Group>

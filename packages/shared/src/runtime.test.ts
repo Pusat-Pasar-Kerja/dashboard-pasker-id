@@ -6,7 +6,15 @@ import type {
   DashboardBundle,
   DashboardState,
 } from './index.js'
-import { chartQueryFor, cleanState, EMPTY_STATE, linkedFilter, optionsQueryFor } from './runtime.js'
+import {
+  chartQueryFor,
+  cleanState,
+  EMPTY_STATE,
+  linkedFilter,
+  optionsQueryFor,
+  referenceOf,
+  rowsFiltersFor,
+} from './runtime.js'
 
 const dataset = (id: string, ...keys: string[]): BundleDataset => ({
   id,
@@ -230,5 +238,63 @@ describe('choices that come from an address', () => {
       op: 'IN',
       values: ['2026'],
     })
+  })
+})
+
+describe('the reference date a reader chooses', () => {
+  const page = bundle.pages[0]!
+  /** The province filter offers "Dihitung per"; the second page has only a chart. */
+  const offering: DashboardBundle = {
+    ...bundle,
+    pages: [
+      {
+        ...page,
+        items: [
+          ...page.items.map((i) =>
+            i.config.key === 'provinsi'
+              ? { ...i, config: { ...i.config, reference_choice: true } }
+              : i,
+          ),
+          item('baris', 'ROWS', { dataset: '1' }),
+        ],
+      },
+      bundle.pages[1]!,
+    ],
+  }
+  const today = choose({ reference: 'TODAY' })
+
+  it('reaches every question of a page that offers it', () => {
+    expect(referenceOf(offering, offering.pages[0]!, today)).toBe('TODAY')
+    expect(chartQueryFor(offering, 'lowongan', today)?.query.reference).toBe('TODAY')
+    expect(optionsQueryFor(offering, 'jabatan', today)?.query.reference).toBe('TODAY')
+    expect(rowsFiltersFor(offering, 'baris', today)?.reference).toBe('TODAY')
+    // The filter is on every page, so its choice is too.
+    expect(chartQueryFor(offering, 'halaman-dua', today)?.query.reference).toBe('TODAY')
+  })
+
+  it('stays the date of the data where nobody offers the choice', () => {
+    expect(referenceOf(bundle, page, today)).toBeUndefined()
+    expect(chartQueryFor(bundle, 'lowongan', today)?.query).not.toHaveProperty('reference')
+    expect(rowsFiltersFor(offering, 'baris', EMPTY_STATE)).not.toHaveProperty('reference')
+    expect(cleanState(bundle, today)).not.toHaveProperty('reference')
+    expect(cleanState(offering, today).reference).toBe('TODAY')
+    expect(chartQueryFor(offering, 'lowongan', EMPTY_STATE)?.query).not.toHaveProperty('reference')
+  })
+
+  it('does not reach another page when the filter offering it stays on its own page', () => {
+    const own: DashboardBundle = {
+      ...offering,
+      pages: [
+        {
+          ...offering.pages[0]!,
+          items: offering.pages[0]!.items.map((i) =>
+            i.config.key === 'provinsi' ? { ...i, config: { ...i.config, all_pages: false } } : i,
+          ),
+        },
+        offering.pages[1]!,
+      ],
+    }
+    expect(chartQueryFor(own, 'lowongan', today)?.query.reference).toBe('TODAY')
+    expect(chartQueryFor(own, 'halaman-dua', today)?.query).not.toHaveProperty('reference')
   })
 })

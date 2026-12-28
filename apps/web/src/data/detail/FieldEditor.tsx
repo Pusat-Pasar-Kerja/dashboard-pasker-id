@@ -252,6 +252,17 @@ export function FieldEditor({
           />
         </div>
         <CheckboxField
+          label={t('data.field.showReaders')}
+          hint={
+            form.description.trim() === ''
+              ? t('data.field.showReadersEmpty')
+              : t('data.field.showReadersHint')
+          }
+          checked={form.description_public && form.description.trim() !== ''}
+          disabled={form.description.trim() === ''}
+          onChange={(event) => set({ description_public: event.target.checked })}
+        />
+        <CheckboxField
           label={t('data.field.hide')}
           hint={t('data.field.hideHint')}
           checked={form.is_hidden}

@@ -24,6 +24,7 @@ export const toInput = (field: DatasetFieldDto): FieldInput => ({
   label_en: field.label_en,
   description: field.description,
   description_en: field.description_en,
+  description_public: field.description_public,
   field_role: field.field_role,
   data_type: field.data_type,
   default_aggregation: field.default_aggregation,
@@ -105,6 +106,8 @@ const PATTERNS: Record<FunctionName, string> = {
   YEAR: 'YEAR([tanggal])',
   MONTH: 'MONTH([tanggal])',
   DAYS_BETWEEN: 'DAYS_BETWEEN([mulai], [selesai])',
+  TODAY: 'HARI_INI()',
+  REFERENCE_DATE: 'TANGGAL_ACUAN()',
 }
 const IN_ENGLISH: Record<string, string> = {
   '[kolom]': '[column]',
@@ -115,6 +118,8 @@ const IN_ENGLISH: Record<string, string> = {
   "'Ya'": "'Yes'",
   "'Tidak'": "'No'",
   "'teks'": "'text'",
+  'HARI_INI()': 'TODAY()',
+  'TANGGAL_ACUAN()': 'REFERENCE_DATE()',
 }
 
 export const functionPattern = (fn: FunctionName, locale: Locale): string =>

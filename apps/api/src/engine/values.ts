@@ -14,6 +14,8 @@ export interface ValueCounts {
   long: number
   /** Small groups shown anyway, because `everything` was asked for. */
   revealed: number
+  /** Rows without a value; left out when too few people stand behind them. */
+  blank: number
 }
 
 export interface ValueOptions {
@@ -63,9 +65,13 @@ export function valueCounts(data: EngineData, fieldId: string, options: ValueOpt
   let left = 0
   let long = 0
   let revealed = 0
+  let blank = 0
   groups.codes[0]?.forEach((code, g) => {
     const value = members.keys[code]
-    if (value === null || value === undefined) return
+    if (value === null || value === undefined) {
+      if (!hidden?.[g] || options.everything) blank += counts[g] as number
+      return
+    }
     if (hidden?.[g]) {
       if (!options.everything) {
         left += 1
@@ -88,5 +94,6 @@ export function valueCounts(data: EngineData, fieldId: string, options: ValueOpt
     hidden: left,
     long,
     revealed,
+    blank,
   }
 }

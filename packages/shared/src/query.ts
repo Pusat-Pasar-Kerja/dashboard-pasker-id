@@ -166,6 +166,11 @@ export const querySchema = z
     limit: limitSchema.nullable().optional(),
     /** Leave out members without a name ("Tanpa Keterangan"). */
     hide_empty: z.boolean().optional(),
+    /**
+     * TANGGAL_ACUAN() is today instead of the date of the data: the reader chose "Hari Ini"
+     * under "Dihitung per" (owner, 28 December 2026).
+     */
+    reference: z.literal('TODAY').optional(),
   })
   .strict()
 export type ChartQuery = z.infer<typeof querySchema>

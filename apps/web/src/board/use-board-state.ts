@@ -25,6 +25,8 @@ export interface BoardControls {
   /** Click on a member of a chart: only that one; the same again: none. */
   pick: (key: string, field: string, grain: DateGrain | null, member: string | null) => void
   clearPick: (key: string) => void
+  /** "Dihitung per": today, or back to the date of the data (null). */
+  setReference: (reference: 'TODAY' | null) => void
   goPage: (key: string) => void
   undo: () => void
   redo: () => void
@@ -116,6 +118,8 @@ export function useBoardState(
           }
         }),
       clearPick: (key: string) => change((now) => dropClick(now, key)),
+      setReference: (reference: 'TODAY' | null) =>
+        change(({ reference: _before, ...now }) => (reference ? { ...now, reference } : now)),
       goPage: (key: string) => setHistory((h) => ({ ...h, now: { ...h.now, page: key } })),
       undo: () =>
         setHistory((h) => {

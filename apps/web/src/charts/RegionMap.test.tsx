@@ -142,7 +142,7 @@ function show({ locale = 'id' as Locale, onPick = vi.fn(), motion = false } = {}
         words={words}
         width={1200}
         height={400}
-        label="Peta Lowongan Kerja. Peta Provinsi."
+        label="Peta Lowongan Kerja. Peta Wilayah."
         onPick={onPick}
         selected={null}
       />

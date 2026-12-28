@@ -420,6 +420,56 @@ _Never reverse a decision without the owner; add new ones to their section._
   disimpan di D: dan dihapus sesudah pemeriksaan.
   _Test browsers may be downloaded to D: and are deleted after the checks._
 
+## Dipilih Sementara untuk v0.6.0, 28 Desember 2026 / Chosen for Now for v0.6.0, 28 December 2026
+
+Pilihan kecil yang diambil sendiri saat membangun v0.6.0, sesudah semua pertanyaan Pemilik dijawab. Semuanya sementara
+sampai Pemilik melihatnya.
+_Small choices taken while building v0.6.0, after the owner's questions were answered; provisional until the owner sees
+them._
+
+- **Kata "filter", bukan "saringan", di teks baru.** Tiga teks baru sempat menulis "saringan"; semuanya diganti
+  "filter", sesuai istilah yang sudah disetujui dan dipakai di seluruh aplikasi.
+  _"Filter" rather than "saringan" in the new texts, as in the agreed list of common terms._
+- **Enam templat rumus.** Status Aktif per Tanggal Acuan, Masih Berlaku Hari Ini, Kelompok Waktu (sampai 7 hari, 8
+  sampai 30 hari, lebih dari 30 hari), Kelompok Angka (Besar 100 atau lebih, Sedang 10 sampai di bawah 100, Kecil di
+  bawah 10 atau kosong), Terisi atau Kosong, dan Mengandung Kata, ditambah Tulis Sendiri. Batas dan kata contohnya bisa
+  diubah di rumus.
+  _Six formula templates plus a blank one; their limits and sample words can be changed in the formula._
+- **Kata pilihan templat selalu berbahasa Indonesia.** Kata seperti Aktif dan Tidak Aktif menjadi isi data dan pilihan
+  filter, jadi tetap Indonesia di layar berbahasa Inggris. Judul filter punya isian Nama Filter (Inggris) sendiri.
+  Keterangan Inggris dari templat dikosongkan begitu penyunting menulis keterangannya sendiri.
+  _Template words stay Indonesian on English screens, as they become data; the filter's name has its own English field;
+  the template's English description is dropped once the editor writes their own._
+- **Filter rumus hanya memakai fungsi per baris.** Dialognya tidak menawarkan SUM, COUNT, AVG, MEDIAN, MIN, dan MAX, dan
+  rumus yang memakainya ditolak untuk filter.
+  _Formula filters offer per-row functions only; totals are left out and refused._
+- **Versi baru sesudah keterangan kolom berubah.** Bila deskripsi atau sakelar Tampilkan ke Pembaca berubah sesudah
+  versi terbaru, dialog tayang menyebut "Ada Perubahan Baru" beserta alasannya dan menawarkan pengajuan; versi barunya
+  dibuat saat diajukan atau ditayangkan. Pembaca ruang kerja tidak melihat tanda itu. Versi yang disimpan sebelum 0.6.0
+  dianggap sama bila tidak ada perubahan lain, supaya dashboard tidak bertanda sesudah pembaruan.
+  _A description or readers-switch change after the newest version shows "Ada Perubahan Baru" with its reason and offers
+  a request; versions saved before 0.6.0 count as the same when nothing else changed._
+- **Tanda (i) seluas jempol.** Tandanya digambar 20 piksel, tetapi di layar sentuh area tekannya 44 x 44 piksel.
+  _The (i) is drawn at 20 px but takes 44 by 44 px on touch screens._
+- **Jatah tabel 20 detik per menit per alamat,** sama besar dengan jatah grafik tetapi terpisah. Halaman mencoba lagi
+  paling banyak enam kali, menunggu selama yang diminta server, paling lama 60 detik sekali tunggu.
+  _A table allowance of 20 s per minute per address, apart from charts; pages retry up to six times, waiting as long as
+  the server says, at most 60 s each._
+- **Catatan sampul menyebut waktu seluruh paparan,** dibulatkan ke atas ke menit penuh, misalnya "Seluruh paparan
+  sekitar 4 menit untuk 4 slide".
+  _The cover's notes give the whole talk's time, rounded up to whole minutes._
+- **Muat Semua tanpa ruang gulir kosong** (perbaikan kecil). Bingkai hanya bisa digulir bila isinya tetap lebih tinggi
+  pada ukuran terkecil, dan hanya sejauh isinya.
+  _A small fix: a fitted embed scrolls only while its content is still too tall at the smallest size, and only as far as
+  it reaches._
+- **Pengisian keterangan kolom sumber hanya di langkah internal.** `pasang.sh --isi-keterangan` disebut di `internal/`,
+  tidak di Panduan Admin publik, karena skripnya ada di folder internal.
+  _The one-time description fill is described in internal/ only, where its script lives._
+- **Browser lain diperiksa Pemilik.** Firefox dan WebKit dari Playwright diblokir Smart App Control Windows; pengaturan
+  itu tidak dilemahkan dan browser unduhannya dihapus. Safari, Firefox, dan perangkat sungguhan menunggu Pemilik.
+  _Playwright's Firefox and WebKit were blocked by Windows Smart App Control, which stays on; the downloads were
+  deleted; real browsers and devices are for the owner._
+
 ## Dipilih Sementara untuk v0.5.0, 28 Desember 2026 / Chosen for Now for v0.5.0, 28 December 2026
 
 **Disetujui Pemilik pada 28 Desember 2026.** _Approved by the owner on 28 December 2026._
@@ -548,13 +598,15 @@ owner approves or changes them._
   figures are never cut and long names end in "…"; chart figures are written as text exactly as on the dashboard,
   because PowerPoint's number formats follow Windows settings and may write 5,382 for 5.382, so labels do not follow data
   edited in PowerPoint; speaker notes have no time estimates._
-- **Peta kabupaten/kota:** jenis grafiknya tetap bernama "Peta Provinsi", dengan pilihan **Tingkat Wilayah** (Otomatis,
-  Provinsi, Kabupaten/Kota) di tab **Tampilan**. Nama tanpa "Kab." atau "Kota" dibaca sebagai kabupaten, dan sebagai kota
-  bila hanya kotanya yang ada. **Kotak Sama Besar** hanya untuk provinsi. Tautan sumber di bawah peta menuju
-  `https://tanahair.indonesia.go.id/`. Dashboard contoh "Kebutuhan Tenaga Kerja" mendapat satu peta kabupaten/kota.
-  _Regency map: the chart type keeps its name "Peta Provinsi" with a Region Level choice in the Look tab; a name without
-  "Kab." or "Kota" is the regency, or the city when only that exists; equal squares are for provinces only; the source
-  links to BIG's Tanah Air page; the sample dashboard gets one regency map._
+- **Peta kabupaten/kota:** jenis grafiknya tetap bernama "Peta Provinsi" (diganti Pemilik pada 28 Desember 2026 menjadi
+  "Peta Wilayah"), dengan pilihan **Tingkat Wilayah** (Otomatis, Provinsi, Kabupaten/Kota) di tab **Tampilan**. Nama
+  tanpa "Kab." atau "Kota" dibaca sebagai kabupaten, dan sebagai kota bila hanya kotanya yang ada. **Kotak Sama Besar**
+  hanya untuk provinsi. Tautan sumber di bawah peta menuju `https://tanahair.indonesia.go.id/`. Dashboard contoh
+  "Kebutuhan Tenaga Kerja" mendapat satu peta kabupaten/kota.
+  _Regency map: the chart type keeps its name "Peta Provinsi" (renamed "Peta Wilayah" by the owner on 28 December 2026)
+  with a Region Level choice in the Look tab; a name without "Kab." or "Kota" is the regency, or the city when only that
+  exists; equal squares are for provinces only; the source links to BIG's Tanah Air page; the sample dashboard gets one
+  regency map._
 - **Angka di heatmap** yang tidak muat di kotaknya dibulatkan dulu ("1,2 jt", lalu "1 jt"), dan tidak ditulis bila tetap
   tidak muat. Angka yang bukan nol tidak pernah ditulis "0 jt".
   _Heatmap figures that do not fit their box are rounded further, then left out; a figure that is not zero never reads

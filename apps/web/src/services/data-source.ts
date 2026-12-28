@@ -22,6 +22,7 @@ import type {
   DraftListInput,
   FieldValuesDto,
   FileDto,
+  FormulaValuesDto,
   GalleryItem,
   GrantDto,
   ImportPreview,
@@ -255,6 +256,8 @@ export function createDataSource(api: ApiClient) {
       api.get<DatasetSchemaDto>(`${space(code)}/datasets/${id}/schema`),
     getFieldValues: (code: string, id: string, field: string) =>
       api.get<FieldValuesDto>(`${space(code)}/datasets/${id}/fields/${field}/values`),
+    tryFormula: (code: string, id: string, formula: string) =>
+      api.post<FormulaValuesDto>(`${space(code)}/datasets/${id}/formula/values`, { formula }),
     uploadData: (code: string, file: File, onProgress?: (fraction: number) => void) =>
       api.upload<UploadPreview>(`${space(code)}/uploads`, withFile(file), { onProgress }),
     previewUpload: (code: string, id: string, input: { sheet?: string; header_row?: number }) =>

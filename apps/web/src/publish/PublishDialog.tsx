@@ -108,7 +108,9 @@ function PublishPanel({
 
   const closed = bundleDatasetsOf(detail.bundle).filter((d) => d.classification !== 'TERBUKA')
   const isPublic = visibility === 'PUBLIC'
-  const upToDate = detail.published_version === version
+  // A column underneath changed: the next step makes a new version, so there is something to do.
+  const ahead = detail.changed_since_version === true
+  const upToDate = detail.published_version === version && !ahead
   const { pending, rejected } = detail
 
   return (
@@ -129,6 +131,9 @@ function PublishPanel({
                 ? t('board.publish.versionNone', { version })
                 : t('board.publish.versions', { version, published: detail.published_version })}
             </p>
+            {ahead && (
+              <p className="text-sm text-ink-muted">{t('board.publish.ahead', { version })}</p>
+            )}
           </div>
           <CloseButton onClick={onClose} />
         </header>

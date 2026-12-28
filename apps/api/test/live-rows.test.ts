@@ -39,6 +39,7 @@ const field = (id: string, key: string, type: FieldType = 'TEXT'): FieldMeta => 
   dataset_id: '5',
   description: null,
   description_en: null,
+  description_public: false,
   role: 'DIMENSION',
   aggregation: 'NONE',
   formula_text: null,

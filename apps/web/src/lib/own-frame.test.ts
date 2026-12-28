@@ -28,6 +28,20 @@ describe('the height of a frame on the same website', () => {
     expect(frame.style.height).toBe('20000px')
   })
 
+  it('follows the heights of the link in the app over those of an installed code', () => {
+    const frame = frameOf({ 'data-dashboard-pasker': '', 'data-min': '427', 'data-maks': '900' })
+    sizeOwnFrame(300, frame, { min: 240, maks: 1400 })
+    expect(frame.style.height).toBe('300px')
+    sizeOwnFrame(1200, frame, { min: 240, maks: 1400 })
+    expect(frame.style.height).toBe('1200px')
+    // No maximum in the app: the one in the code stays.
+    sizeOwnFrame(1200, frame, { min: 240 })
+    expect(frame.style.height).toBe('900px')
+    // A minimum above that maximum wins, as it does in a new code.
+    sizeOwnFrame(300, frame, { min: 1000 })
+    expect(frame.style.height).toBe('1000px')
+  })
+
   it('leaves a frame of a fixed height alone, and a page that is not in a frame', () => {
     const fixed = frameOf({})
     sizeOwnFrame(512, fixed)

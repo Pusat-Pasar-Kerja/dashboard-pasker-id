@@ -53,7 +53,12 @@ async function offeredState(
     values: (string | null)[],
     always: (string | null)[] = [],
   ) => {
-    const offered = await data.offered(datasetId, dim, dashboard.datasets[datasetId]?.fields)
+    const offered = await data.offered(
+      datasetId,
+      dim,
+      dashboard.datasets[datasetId]?.fields,
+      state.reference,
+    )
     const kept = [...new Set(values)].filter((v) => offered?.has(v) || always.includes(v))
     return kept.length > 0 ? kept.sort() : [UNKNOWN]
   }
@@ -92,14 +97,26 @@ export async function rowsPageFilters(
   bundle: ContentBundle,
   body: { item: string; slide?: string | undefined; state: DashboardState },
   visitor: boolean,
-): Promise<{ item: CanvasItem; datasetId: string; filters: QueryFilter[] } | null> {
+): Promise<{
+  item: CanvasItem
+  datasetId: string
+  filters: QueryFilter[]
+  reference?: 'TODAY'
+} | null> {
   const dashboard = asDashboard(bundle, body.slide)
   const item = findItem(dashboard, body.item)
   if (item?.type !== 'ROWS') return null
   const cleaned = cleanState(dashboard, body.state)
   const state = visitor ? await offeredState(data, dashboard, cleaned) : cleaned
   const bound = rowsFiltersFor(dashboard, body.item, state)
-  return bound ? { item, datasetId: bound.dataset_id, filters: bound.filters } : null
+  if (!bound) return null
+  const { reference } = bound
+  return {
+    item,
+    datasetId: bound.dataset_id,
+    filters: bound.filters,
+    ...(reference && { reference }),
+  }
 }
 
 /**

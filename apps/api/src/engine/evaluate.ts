@@ -16,6 +16,7 @@ const toDay = (value: Value): Value => {
 /** Whether a part of a formula is a day: a date column, or a choice between dates. */
 function isDate(node: FormulaNode): boolean {
   if (node.t === 'field') return node.type === 'date'
+  if (node.t === 'day') return true
   if (node.t !== 'call') return false
   if (node.fn === 'IF') return node.args.slice(1).some(isDate)
   return node.fn === 'COALESCE' && node.args.some(isDate)
@@ -132,6 +133,11 @@ function scalar(node: FormulaNode, child: (n: FormulaNode) => RowFunction): RowF
     case 'text': {
       const { v } = node
       return () => v
+    }
+    case 'day': {
+      // TODAY() and REFERENCE_DATE() arrive written out as the day the question was asked.
+      const day = toDay(node.v)
+      return () => day
     }
     case 'null':
       return () => null

@@ -68,6 +68,21 @@ export function filtersFor(bundle: DashboardBundle, page: CanvasPage): CanvasIte
   )
 }
 
+/**
+ * TANGGAL_ACUAN() is today on this page when a reader chose "Hari Ini" under a filter that offers
+ * "Dihitung per". A page without that choice keeps the date of the data, whatever an address says.
+ */
+export function referenceOf(
+  bundle: DashboardBundle,
+  page: CanvasPage,
+  state: DashboardState,
+): 'TODAY' | undefined {
+  return state.reference === 'TODAY' &&
+    filtersFor(bundle, page).some((item) => item.config.reference_choice === true)
+    ? 'TODAY'
+    : undefined
+}
+
 /** The field of another dataset that means the same: equal key. */
 function sameField(
   bundle: DashboardBundle,
@@ -193,10 +208,15 @@ export function chartQueryFor(
     key: itemKey,
     isFilter: false,
   })
+  const reference = referenceOf(bundle, page, state)
   return {
     worksheet,
     dataset_id: worksheet.dataset_id,
-    query: { ...worksheet.query, filters: [...worksheet.query.filters, ...extra] },
+    query: {
+      ...worksheet.query,
+      filters: [...worksheet.query.filters, ...extra],
+      ...(reference && { reference }),
+    },
   }
 }
 
@@ -239,11 +259,16 @@ export function figureQueryFor(
     key: item.config.key,
     isFilter: false,
   })
+  const reference = referenceOf(bundle, page, state)
   return {
     worksheet,
     figure,
     dataset_id: worksheet.dataset_id,
-    query: { ...worksheet.query, filters: [...worksheet.query.filters, ...extra] },
+    query: {
+      ...worksheet.query,
+      filters: [...worksheet.query.filters, ...extra],
+      ...(reference && { reference }),
+    },
   }
 }
 
@@ -252,14 +277,16 @@ export function rowsFiltersFor(
   bundle: DashboardBundle,
   itemKey: string,
   state: DashboardState,
-): { dataset_id: string; filters: QueryFilter[] } | null {
+): { dataset_id: string; filters: QueryFilter[]; reference?: 'TODAY' } | null {
   const page = pageOf(bundle, itemKey)
   const item = page?.items.find((i) => i.config.key === itemKey)
   const datasetId = item?.type === 'ROWS' ? item.config.dataset : undefined
   if (!page || !datasetId) return null
+  const reference = referenceOf(bundle, page, state)
   return {
     dataset_id: datasetId,
     filters: stateFilters(bundle, page, datasetId, state, { key: itemKey, isFilter: false }),
+    ...(reference && { reference }),
   }
 }
 
@@ -276,6 +303,7 @@ export function optionsQueryFor(
   const filters = item.config.cascade
     ? stateFilters(bundle, page, target.dataset, state, { key: filterKey, isFilter: true })
     : []
+  const reference = referenceOf(bundle, page, state)
   return {
     dataset_id: target.dataset,
     query: {
@@ -284,6 +312,7 @@ export function optionsQueryFor(
       filters,
       sort: { by: 'LABEL', dir: 'ASC', measure: 0 },
       hide_empty: true,
+      ...(reference && { reference }),
     },
   }
 }
@@ -315,7 +344,12 @@ export function cleanState(bundle: DashboardBundle, state: DashboardState): Dash
     if (chosen.length > 0 && !sameMembers(chosen, click.values)) delete clicks[key]
   }
   const page = bundle.pages.some((p) => p.key === state.page) ? state.page : undefined
-  return { ...(page && { page }), filters, clicks }
+  // "Hari Ini" stays only on a dashboard that offers the choice somewhere.
+  const offered = [...items.values()].some(
+    (item) => item.type === 'FILTER' && item.config.reference_choice === true,
+  )
+  const reference = offered && state.reference === 'TODAY' ? state.reference : undefined
+  return { ...(page && { page }), filters, clicks, ...(reference && { reference }) }
 }
 
 /** Show one chart with the same viewer as a dashboard. */

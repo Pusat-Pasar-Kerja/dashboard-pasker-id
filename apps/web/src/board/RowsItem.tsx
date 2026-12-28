@@ -3,6 +3,7 @@ import {
   PUBLIC_ROW_PAGES,
   publicSearchOf,
   rowsFiltersFor,
+  type BundleField,
   type CanvasItem,
   type QueryFilter,
   type RowsPage,
@@ -32,6 +33,7 @@ import { siteBase } from '../lib/download'
 import { formatNumber } from '../lib/format'
 import { useBoard } from './board-context'
 import { cardFrame, useCardTint } from './card-look'
+import { FieldInfo } from './FieldInfo'
 import { layoutHeight, LEAVE_OUT, NeedsContext } from './measure'
 import { fitKey } from './place'
 
@@ -57,7 +59,7 @@ export function RowsItem({ item }: { item: CanvasItem }) {
   const [asking, setAsking] = useState(false)
   const frame = cardFrame(useCardTint(item))
   // Another choice on the page starts the table at its first page again.
-  const choice = JSON.stringify(bound?.filters ?? null)
+  const choice = JSON.stringify([bound?.filters ?? null, bound?.reference ?? null])
   const [seen, setSeen] = useState(choice)
   if (seen !== choice) {
     setSeen(choice)
@@ -172,6 +174,7 @@ export function RowsItem({ item }: { item: CanvasItem }) {
     body = (
       <RowsBody
         data={data}
+        fields={dataset?.fields}
         isPublic={isPublic}
         // Visitors search only when the editor left it on; the server holds them to it.
         canSearch={!isPublic || publicSearchOf(item.config)}
@@ -264,6 +267,7 @@ export function RowsItem({ item }: { item: CanvasItem }) {
 /** What the table holds once it has come: who sees what, the filters, the rows and pages. */
 function RowsBody({
   data,
+  fields,
   isPublic,
   canSearch,
   signIn,
@@ -280,6 +284,8 @@ function RowsBody({
   reveal,
 }: {
   data: RowsPage
+  /** The columns as the page knows them, with what each one means. */
+  fields: Record<string, BundleField> | undefined
   isPublic: boolean
   canSearch: boolean
   /** On a public page: its address, for the way in to every row. */
@@ -375,6 +381,12 @@ function RowsBody({
               caption={caption}
               faded={faded}
               bounded={false}
+              info={(column) => (
+                <FieldInfo
+                  field={fields?.[column.id]}
+                  name={inLocale(locale, column.label, column.label_en)}
+                />
+              )}
             />
           </HeldRows>
           <Pagination

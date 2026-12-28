@@ -120,6 +120,7 @@ export async function saveFields(
       field.label_en ?? null,
       field.description ?? null,
       field.description_en ?? null,
+      field.description_public ? 1 : 0,
       field.field_role,
       field.data_type,
       field.default_aggregation,
@@ -133,9 +134,10 @@ export async function saveFields(
       await execute(
         db,
         `INSERT INTO dataset_fields
-           (label, label_en, description, description_en, field_role, data_type,
-            default_aggregation, formula, format_json, is_hidden, sort_order, dataset_id, field_key)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (label, label_en, description, description_en, description_public, field_role,
+            data_type, default_aggregation, formula, format_json, is_hidden, sort_order,
+            dataset_id, field_key)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [...values, meta.id, field.field_key],
       )
       continue
@@ -146,6 +148,7 @@ export async function saveFields(
       same(old.label_en, field.label_en) &&
       same(old.description, field.description) &&
       same(old.description_en, field.description_en) &&
+      old.description_public === (field.description_public ?? false) &&
       old.role === field.field_role &&
       old.type === field.data_type &&
       old.aggregation === field.default_aggregation &&
@@ -157,8 +160,8 @@ export async function saveFields(
     await execute(
       db,
       `UPDATE dataset_fields
-          SET label = ?, label_en = ?, description = ?, description_en = ?, field_role = ?,
-              data_type = ?, default_aggregation = ?, formula = ?, format_json = ?,
+          SET label = ?, label_en = ?, description = ?, description_en = ?,
+              description_public = ?, field_role = ?, data_type = ?, default_aggregation = ?, formula = ?, format_json = ?,
               is_hidden = ?, sort_order = ?
         WHERE id = ? AND dataset_id = ?`,
       [...values, old.id, meta.id],

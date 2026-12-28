@@ -8,6 +8,8 @@ export type ValueType = 'number' | 'text' | 'date' | 'bool'
 export type FormulaNode =
   | { t: 'num'; v: number }
   | { t: 'text'; v: string }
+  /** A day written out (YYYY-MM-DD): what TODAY() and REFERENCE_DATE() are on the day asked. */
+  | { t: 'day'; v: string }
   | { t: 'null' }
   | { t: 'field'; id: string; type: ValueType }
   | { t: 'neg'; a: FormulaNode }
@@ -42,6 +44,8 @@ export const SCALAR_FUNCTIONS = [
   'YEAR',
   'MONTH',
   'DAYS_BETWEEN',
+  'TODAY',
+  'REFERENCE_DATE',
 ] as const
 export type AggregateFunction = (typeof AGGREGATE_FUNCTIONS)[number]
 export type ScalarFunction = (typeof SCALAR_FUNCTIONS)[number]
@@ -49,6 +53,64 @@ export type FunctionName = AggregateFunction | ScalarFunction
 
 export const isAggregate = (fn: FunctionName): fn is AggregateFunction =>
   (AGGREGATE_FUNCTIONS as readonly string[]).includes(fn)
+
+/**
+ * Indonesian names of functions, written as the guide teaches them; the English name means the
+ * same. Formulas are stored as typed, so both keep working.
+ */
+export const FUNCTION_ALIASES: Readonly<Record<string, FunctionName>> = {
+  HARI_INI: 'TODAY',
+  TANGGAL_ACUAN: 'REFERENCE_DATE',
+}
+
+/** Functions whose value depends on the day a question is asked, not only on the data. */
+export const DATE_FUNCTIONS = [
+  'TODAY',
+  'REFERENCE_DATE',
+] as const satisfies readonly ScalarFunction[]
+export type DateFunction = (typeof DATE_FUNCTIONS)[number]
+
+/** Which of the day functions a formula uses. */
+export function datesIn(node: FormulaNode): Set<DateFunction> {
+  const out = new Set<DateFunction>()
+  const walk = (n: FormulaNode): void => {
+    if (n.t === 'neg' || n.t === 'not') walk(n.a)
+    if (n.t === 'bin') {
+      walk(n.a)
+      walk(n.b)
+    }
+    if (n.t === 'call') {
+      if ((DATE_FUNCTIONS as readonly string[]).includes(n.fn)) out.add(n.fn as DateFunction)
+      n.args.forEach(walk)
+    }
+  }
+  walk(node)
+  return out
+}
+
+/**
+ * The formula with the day functions written out as days (YYYY-MM-DD), so it can be worked out,
+ * kept and compared like any other: the same formula on another day is another formula.
+ */
+export function withDays(
+  node: FormulaNode,
+  days: Readonly<Record<DateFunction, string>>,
+): FormulaNode {
+  switch (node.t) {
+    case 'neg':
+    case 'not':
+      return { ...node, a: withDays(node.a, days) }
+    case 'bin':
+      return { ...node, a: withDays(node.a, days), b: withDays(node.b, days) }
+    case 'call':
+      if ((DATE_FUNCTIONS as readonly string[]).includes(node.fn)) {
+        return { t: 'day', v: days[node.fn as DateFunction] }
+      }
+      return { ...node, args: node.args.map((a) => withDays(a, days)) }
+    default:
+      return node
+  }
+}
 
 /** Why a formula cannot be used; the screens translate the code. */
 export const FORMULA_ERRORS = [
@@ -160,6 +222,8 @@ const ARITY: Record<FunctionName, [number, number]> = {
   YEAR: [1, 1],
   MONTH: [1, 1],
   DAYS_BETWEEN: [2, 2],
+  TODAY: [0, 0],
+  REFERENCE_DATE: [0, 0],
 }
 
 const PRECEDENCE: Record<string, number> = {
@@ -282,7 +346,7 @@ export function parseFormula(
       if (token.k === 'name') {
         if (token.v === 'NULL') return made({ t: 'null' }, 'null')
         if (!isOp('(')) throw new Problem('UNEXPECTED', token.at, token.v)
-        const fn = token.v as FunctionName
+        const fn = (FUNCTION_ALIASES[token.v] ?? token.v) as FunctionName
         if (!(fn in ARITY)) throw new Problem('UNKNOWN_FUNCTION', token.at, token.v)
         next()
         const args: FormulaNode[] = []
@@ -362,6 +426,9 @@ export function parseFormula(
           need(arg(0), 'date', at)
           need(arg(1), 'date', at)
           return made(node, 'number')
+        case 'TODAY':
+        case 'REFERENCE_DATE':
+          return made(node, 'date')
       }
     }
 

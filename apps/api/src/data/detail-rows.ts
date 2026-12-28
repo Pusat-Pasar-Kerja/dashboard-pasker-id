@@ -16,16 +16,32 @@ import { cellValue, gather, makeTable, type Column, type Table } from '../engine
 import type { AppConfig } from '../config/env.js'
 import type { Db } from '../db/tx.js'
 import type { LiveRowsReader } from './live-rows.js'
-import { liveId, liveWhere, type LiveColumn, type LiveWhere } from './live-rows.js'
+import {
+  formulaColumns,
+  liveId,
+  liveWhere,
+  type LiveColumn,
+  type LiveDays,
+  type LiveWhere,
+} from './live-rows.js'
 import { DataProblem } from './raw.js'
 import { sourceAccess } from './refresh.js'
-import { usedFields, type DataService, type DatasetMeta, type FieldMeta } from './service.js'
+import {
+  daysOf,
+  usedFields,
+  type DataService,
+  type DatasetMeta,
+  type FieldMeta,
+  type Meter,
+} from './service.js'
 
 export interface RowsContext {
   pool: Db
   config: AppConfig
   data: DataService
   live: LiveRowsReader
+  /** The work a visitor may cause; answers that are already known cost nothing. */
+  meter?: Meter | undefined
 }
 
 /** Who looks: how far they may see, and who they are (null = a visitor of a public page). */
@@ -40,6 +56,8 @@ export interface RowsAsk {
   sort: { field: string; dir: 'ASC' | 'DESC' } | null
   /** Filters of the page the table sits on (a dashboard), made by the server itself. */
   pageFilters: QueryFilter[]
+  /** The reader chose "Hari Ini" under "Dihitung per": REFERENCE_DATE() is today. */
+  reference?: 'TODAY' | undefined
   page: number
   pageSize: number
   /** Level 2: names and NIK shown too. */
@@ -127,7 +145,7 @@ export async function detailRows(
   const page: RowsPage = {
     ...(meta.live
       ? await liveRows(ctx, meta, meta.live, viewer, ask)
-      : await memoryRows(ctx, meta, viewer, ask)),
+      : await metered(ctx.meter, () => memoryRows(ctx, meta, viewer, ask))),
     people: meta.is_people,
     ...(ask.limit !== undefined && { reach: ask.limit }),
   }
@@ -138,6 +156,17 @@ export async function detailRows(
     )
   }
   return page
+}
+
+/** Rows worked out from a copy of the data: asked of the meter first, charged afterwards. */
+async function metered<T>(meter: Meter | undefined, work: () => Promise<T>): Promise<T> {
+  meter?.check()
+  const started = Date.now()
+  try {
+    return await work()
+  } finally {
+    meter?.spend(Date.now() - started)
+  }
 }
 
 // ---------------------------------------------------------------------------- in memory
@@ -158,7 +187,7 @@ async function prepareMemory(
   ctx: RowsContext,
   meta: DatasetMeta,
   viewer: RowsViewer,
-  ask: Pick<RowsAsk, 'search' | 'sort' | 'pageFilters' | 'columns' | 'order'>,
+  ask: Pick<RowsAsk, 'search' | 'sort' | 'pageFilters' | 'columns' | 'order' | 'reference'>,
 ): Promise<Prepared> {
   const rules = await ctx.data.rulesFor(meta.id, viewer.userId)
   const shown = chosen(shownFields(meta), meta, ask.columns)
@@ -173,6 +202,7 @@ async function prepareMemory(
   const full = await ctx.data.engine(
     meta,
     usedFields({ dims: [], measures: [], filters: narrowing }),
+    { reference: ask.reference },
   )
   if (!full) throw new DataProblem('EMPTY')
   if (!masks(meta, viewer)) {
@@ -342,15 +372,16 @@ async function maskedTable(
   plan: LivePlan,
   pageFilters: QueryFilter[],
   columns?: string[],
+  days: LiveDays = daysOf(meta, undefined, ctx.data.now()),
 ): Promise<{ table: Table; fields: EngineField[]; withheld: number; where: LiveWhere }> {
   const open = plan.columns.filter((c) => !c.identity && meta.mask_order.includes(c.key))
   const by = open.length > 0 ? chosen(open, meta, columns) : open
   if (by.length === 0) throw new DataProblem('MISSING_COLUMNS', meta.mask_order.join(', '))
-  const where = liveWhere(meta, plan.columns, pageFilters, plan.rules)
+  const where = liveWhere(meta, plan.columns, pageFilters, plan.rules, days)
   const keys = by.map((c) => c.key)
   // The groups go through the dataset's clean-up, so merged names count as one group.
   const groups = applySteps(
-    await ctx.live.groups(plan.access, live, by, where, WEIGHT),
+    await ctx.live.groups(plan.access, live, by, where, WEIGHT, ctx.meter),
     meta.prep_steps.filter((s) => s.step !== 'KEEP' && keys.includes(s.field)),
   )
   const people = { column: WEIGHT, min: Math.max(10, meta.min_cell_size) }
@@ -382,6 +413,7 @@ async function liveRows(
 ): Promise<OnePage> {
   const plan = await planLive(ctx, meta, live, viewer)
   const stamp = meta.snapshot?.stamp ?? EMPTY_STAMP
+  const days = daysOf(meta, ask.reference, ctx.data.now())
   // Visitors never ask for a file, nor learn which columns the table keeps back.
   const holds = viewer.userId !== null && plan.columns.some((c) => c.identity)
 
@@ -393,6 +425,7 @@ async function liveRows(
       plan,
       ask.pageFilters,
       ask.columns,
+      days,
     )
     const open = new Set(fields.map((f) => f.id))
     const asked = [...ask.search.map((f) => f.field), ...(ask.sort ? [ask.sort.field] : [])]
@@ -444,7 +477,10 @@ async function liveRows(
   const { revealed, hidden } = fullColumns(plan.columns, viewer, ask.reveal)
   const closed = new Set(hidden.map((c) => c.id))
   const shown = chosen(
-    plan.columns.filter((c) => viewer.userId !== null || !c.identity),
+    [
+      ...plan.columns.filter((c) => viewer.userId !== null || !c.identity),
+      ...formulaColumns(meta, plan.columns, days),
+    ],
     meta,
     ask.columns,
   )
@@ -454,7 +490,7 @@ async function liveRows(
   )
   if (unknown) throw new QueryProblem('UNKNOWN_FIELD', unknown.field)
   if (ask.sort) throw new QueryProblem('UNKNOWN_FIELD', ask.sort.field)
-  const where = liveWhere(meta, plan.columns, [...ask.search, ...ask.pageFilters], plan.rules)
+  const where = liveWhere(meta, plan.columns, [...ask.search, ...ask.pageFilters], plan.rules, days)
   // Names and NIK never order the rows: the order would tell them.
   const order = orderAmong(
     plan.columns.filter((c) => !c.identity),
@@ -464,7 +500,7 @@ async function liveRows(
   const by = order ? plan.columns.find((c) => c.id === order.field) : undefined
   const offset = (ask.page - 1) * ask.pageSize
   const count = Math.min(ask.pageSize, (ask.limit ?? Infinity) - offset)
-  const total = await ctx.live.count(plan.access, live, where)
+  const total = await ctx.live.count(plan.access, live, where, ctx.meter)
   const rows =
     total === 0 || count <= 0
       ? []
@@ -475,6 +511,7 @@ async function liveRows(
           where,
           { offset, count },
           by && order ? { column: by, dir: order.dir } : null,
+          ctx.meter,
         )
   // Cells are shown after the same clean-up a copy of the data gets.
   const changes = shown.map((c) =>
@@ -532,7 +569,8 @@ export async function countRows(
     const { table, where } = await maskedTable(ctx, meta, meta.live, plan, filters)
     return { rows: table.rows, ignored: where.ignored }
   }
-  const where = liveWhere(meta, plan.columns, filters, plan.rules)
+  const days = daysOf(meta, undefined, ctx.data.now())
+  const where = liveWhere(meta, plan.columns, filters, plan.rules, days)
   return { rows: await ctx.live.count(plan.access, meta.live, where), ignored: where.ignored }
 }
 
@@ -594,7 +632,13 @@ export async function writeRows(
   }
   const open = realIdentity && viewer.level === 'FULL'
   const columns = plan.columns.filter((c) => open || !c.identity)
-  const where = liveWhere(meta, plan.columns, filters, plan.rules)
+  const where = liveWhere(
+    meta,
+    plan.columns,
+    filters,
+    plan.rules,
+    daysOf(meta, undefined, ctx.data.now()),
+  )
   await head(columns.map((c) => labelled(meta, c).label))
   // The same clean-up the screen shows.
   const changes = columns.map((c) =>

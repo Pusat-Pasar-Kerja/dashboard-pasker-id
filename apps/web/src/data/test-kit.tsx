@@ -104,6 +104,7 @@ export const field = (more: Partial<DatasetFieldDto> = {}): DatasetFieldDto => (
   label_en: null,
   description: null,
   description_en: null,
+  description_public: false,
   field_role: 'DIMENSION',
   data_type: 'TEXT',
   default_aggregation: 'NONE',

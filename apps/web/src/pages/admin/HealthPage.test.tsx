@@ -29,7 +29,8 @@ const dataset = (parts: Partial<DatasetHealthDto> = {}): DatasetHealthDto => ({
 const HEALTHY: SystemHealthDto = {
   // 14.30 WIB.
   checked_at: '2026-12-23T07:30:00.000Z',
-  version: { state: 'OK', problem: null, value: '0.4.0' },
+  // The server runs the version of these screens.
+  version: { state: 'OK', problem: null, value: __APP_VERSION__ },
   backup: {
     state: 'OK',
     problem: null,
@@ -102,7 +103,7 @@ describe.each(LOCALES)('system health (%s)', (locale) => {
     }
     expect(screen.getAllByText(state.OK).length).toBeGreaterThanOrEqual(6)
     expect(screen.queryByText(state.PERLU)).toBeNull()
-    expect(screen.getByText('0.4.0')).toBeVisible()
+    expect(screen.getByText(__APP_VERSION__)).toBeVisible()
     expect(screen.getByText('20261223-024500-nightly')).toBeVisible()
     expectSoundPage()
   })
@@ -175,6 +176,23 @@ describe('system health in Indonesian', () => {
       expect(screen.getByText(`bash ops/dashboard.sh ${command}`)).toBeVisible()
     }
     expect(screen.getByText(/^4 dari 5 hal perlu dilihat/)).toBeVisible()
+    expectSoundPage()
+  })
+
+  it('asks for a look when the screens and the server run different versions', async () => {
+    const behind: SystemHealthDto = {
+      ...HEALTHY,
+      version: { state: 'OK', problem: null, value: '0.1.0' },
+    }
+    page({ source: { getSystemHealth: () => Promise.resolve(behind) } })
+    expect(
+      await screen.findByText(
+        `Tampilan di browser ini versi ${__APP_VERSION__}, sedangkan server versi 0.1.0. Muat ulang halaman ini dulu. Bila masih berbeda, minta tim server menjalankan pembaruan sekali lagi dan memeriksa layanannya.`,
+      ),
+    ).toBeVisible()
+    expect(screen.getByText('0.1.0')).toBeVisible()
+    expect(screen.getByText('bash ops/dashboard.sh status')).toBeVisible()
+    expect(screen.getByText('1 dari 5 hal perlu dilihat: Versi yang Berjalan.')).toBeVisible()
     expectSoundPage()
   })
 

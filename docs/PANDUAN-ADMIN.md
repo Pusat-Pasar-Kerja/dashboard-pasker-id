@@ -92,10 +92,15 @@ lain sebaiknya tidak tampil di galeri: matikan **Tampil di Galeri** di tab **Aks
 | **Muat Semua** | Seluruh isi, termasuk tulisan, diperkecil sampai muat di bingkai tanpa digulir, paling kecil seperlima ukuran aslinya. Cocok untuk kotak setinggi tetap di website lain |
 
 Pilihan ini tersimpan per tautan setelah **Simpan**, jadi kode yang sudah terpasang di website lain ikut berubah tanpa
-disalin ulang. Ukuran bingkainya tidak begitu: pilihan di bagian **Tinggi Embed**, termasuk **Tinggi Minimum** dan
-**Tinggi Maksimum**, ikut tertulis di kode saat disalin, jadi perubahannya baru berlaku setelah kodenya disalin dan
-dipasang ulang. Dengan **Mengikuti Isi**, isi baru diperkecil bila lebih tinggi dari Tinggi Maksimum di kode yang
-terpasang; tanpa Tinggi Maksimum, bingkainya memanjang dan isinya tidak pernah diperkecil.
+disalin ulang. Begitu juga **Tinggi Minimum** dan **Tinggi Maksimum** pada **Mengikuti Isi**: angka yang diisi di
+aplikasi berlaku juga pada kode yang sudah terpasang. Bila Tinggi Maksimum dikosongkan, kode yang sudah terpasang tetap
+memakai batas yang tertulis di kodenya. Pilihan lain di bagian **Tinggi Embed**, yaitu cara mengatur tingginya serta
+angka **Perbandingan Tetap** dan **Tinggi Tetap**, ikut tertulis di kode saat disalin, jadi perubahannya baru berlaku
+setelah kodenya disalin dan dipasang ulang.
+
+Dengan **Mengikuti Isi**, isi baru diperkecil bila lebih tinggi dari Tinggi Maksimum. Tanpa Tinggi Maksimum, isinya
+tidak pernah diperkecil: bingkai dari kode baru memanjang mengikuti isi, sedangkan kode lama berhenti di batas yang
+tertulis di kodenya.
 
 Periksa hasilnya dengan **Lihat Tampilan Embed**. Halaman itu memakai tinggi jendela browser, jadi kecilkan jendelanya
 setinggi bingkai di website tadi. Tulisan yang terlalu kecil berarti bingkainya perlu dibuat lebih tinggi.
@@ -117,6 +122,9 @@ memakainya.
   Bila **Angka Tepat tanpa Penyamaran** dinyalakan, tombolnya muncul lagi.
 
 Hanya Admin yang bisa mengurangi perlindungan ini.
+
+Data pencari kerja diperbarui setiap ada data baru dari tim data, tidak menunggu jadwal bulanan. Dashboard dari data
+tentang orang cukup disetujui Admin lewat **Pengajuan Tayang**, sama seperti dashboard lain.
 
 **Angka tepat tanpa penyamaran.** Bila sumber resminya sudah menayangkan angka persis, misalnya dashboard pencari kerja di
 Tableau, Admin bisa menyalakan **Angka Tepat tanpa Penyamaran** di **Ubah: Perlindungan Data**. Selama sakelar ini
@@ -147,9 +155,51 @@ susunan bawaan Excel, jumlah tiap provinsi berada di antara rinciannya tanpa tan
 penyunting menyatukannya lewat **Gabungkan Nilai** di tab **Kolom**. Nilai yang kemungkinan sama disarankan untuk
 diperiksa, dan isi sumbernya tidak berubah.
 
+**Keterangan kolom.** Deskripsi yang ditulis penyunting di tab **Kolom** tampil di tanda (i) pada filter dan judul kolom
+tabel baris rinci. Anggota ruang kerja selalu melihatnya, beserta rumusnya bila kolom itu kolom hitungan. Pengunjung
+halaman publik hanya melihat deskripsi kolom yang **Tampilkan ke Pembaca**-nya dinyalakan, sesudah dashboard-nya
+disetujui lagi. Rumusnya tidak pernah tampil ke publik. Baca deskripsinya saat memeriksa pengajuan, karena teksnya ikut
+tayang. Sesudah deskripsi atau sakelarnya diubah, dashboard yang memakai data itu bertanda **Ada Perubahan Baru**, dan
+pengajuan berikutnya membuat versi barunya.
+
 **Data yang ditahan.** Bila barisnya berkurang 10% atau lebih, data baru ditahan dan grafiknya tetap memakai angka lama.
 Buka datanya, tab **Pembaruan**, lalu pilih **Pakai Data Ini** atau **Buang**. Tanyakan dulu kepada pemilik datanya kenapa
 jumlahnya berkurang.
+
+**Rumus untuk kolom hitungan dan filter.** Kolom hitungan dibuat penyunting di tab **Kolom** (**Tambah Kolom Hitungan**)
+atau langsung dari dashboard lewat **Buat Filter dengan Rumus** di pengaturan filter. Keduanya menawarkan contoh yang
+bisa langsung dipakai, lalu kolom dan katanya diganti. Nama kolom ditulis di dalam kurung siku, teks di dalam tanda kutip
+tunggal, dan desimal memakai titik. Dua fungsi punya nama Indonesia; nama Inggrisnya juga dikenali.
+
+| Fungsi | Isinya |
+|---|---|
+| `HARI_INI()` (`TODAY()`) | Tanggal hari ini dalam WIB |
+| `TANGGAL_ACUAN()` (`REFERENCE_DATE()`) | Tanggal data (**Data per**), atau hari ini bila pembaca memilih **Hari Ini** di **Dihitung per** |
+| `IF(syarat, bila ya, bila tidak)` | Memilih hasil |
+| `DAYS_BETWEEN(awal, akhir)` | Banyaknya hari dari tanggal awal ke tanggal akhir |
+| `CONTAINS(teks, kata)` | Apakah teksnya berisi kata itu, tanpa membedakan huruf besar dan kecil |
+| `COALESCE(isi, pengganti)` | Mengganti isi yang kosong |
+
+Contoh yang sering dipakai:
+
+| Untuk | Rumus |
+|---|---|
+| Status lowongan per tanggal data | `IF([tanggal_berakhir] >= TANGGAL_ACUAN(), 'Aktif', 'Tidak Aktif')` |
+| Masih berlaku hari ini | `IF([tanggal_berakhir] >= HARI_INI(), 'Masih Berlaku', 'Sudah Berakhir')` |
+| Umur lowongan | `IF(DAYS_BETWEEN([tanggal_terbit], TANGGAL_ACUAN()) <= 7, 'Sampai 7 Hari', IF(DAYS_BETWEEN([tanggal_terbit], TANGGAL_ACUAN()) <= 30, '8 sampai 30 Hari', 'Lebih dari 30 Hari'))` |
+| Kelompok angka | `IF([kuota] >= 100, 'Besar', IF([kuota] >= 10, 'Sedang', 'Kecil'))` |
+| Terisi atau kosong | `IF(TRIM(COALESCE([nama_perusahaan], '')) = '', 'Kosong', 'Terisi')` |
+| Mengandung kata | `IF(CONTAINS([judul], 'perawat'), 'Ada', 'Tidak Ada')` |
+
+Filter memilih baris, jadi rumusnya dihitung per baris. Rumus yang menjumlahkan, misalnya `SUM([kuota])`, ditolak
+untuk filter. **Lihat Pilihan** menunjukkan pilihan filternya beserta jumlah barisnya sebelum disimpan. Kolom hitungan
+yang dibuat dari dashboard tersimpan di datanya, jadi bisa dipakai juga oleh grafik lain. Hanya penyunting ruang kerja
+yang bisa membuat dan mengubahnya.
+
+**Dihitung per.** Bawaannya `TANGGAL_ACUAN()` adalah tanggal data, jadi lowongan yang berakhir sesudah tanggal itu
+terhitung **Aktif** walau datanya lama. Bila pembaca perlu melihat keadaan hari ini, penyunting menyalakan **Tampilkan
+Pilihan Dihitung per** di pengaturan filter. Pilihan **Tanggal Data** dan **Hari Ini** lalu muncul di bawah filter itu
+dan berlaku untuk semua grafik dan tabel di halaman tersebut.
 
 ## 7. Baris Rinci untuk Pimpinan
 
@@ -289,7 +339,9 @@ bisa melihat tabel lain di sana ditolak.
 tidak mengubah apa pun. Tekan **Periksa Lagi** untuk memeriksa ulang. Setiap baris bertanda OK atau PERLU, beserta
 langkah berikutnya dan perintah untuk tim server bila perlu:
 
-- **Versi yang Berjalan**: versi aplikasi di server. Sesudah pembaruan, pastikan nomornya sudah yang baru.
+- **Versi yang Berjalan**: versi aplikasi di server. Sesudah pembaruan, pastikan nomornya sudah yang baru. PERLU juga
+  bila versi tampilan di browser berbeda dengan versi server. Muat ulang halamannya dulu. Bila masih berbeda, minta tim
+  server menjalankan pembaruan sekali lagi.
 - **Backup Terakhir**: waktu (WIB), nama, dan ukuran backup terakhir yang selesai. PERLU bila belum ada, atau yang
   terakhir sudah 2 hari atau lebih. **Tidak Terbaca** berarti tim server perlu memeriksa pemilik dan izin folder backup.
 - **Ruang Disk Kosong**: ruang kosong di disk tempat data disimpan. PERLU bila kurang dari 5 GB, karena backup dan
@@ -310,7 +362,9 @@ langkah berikutnya dan perintah untuk tim server bila perlu:
 | Tulisan "Dashboard Tidak Ditayangkan" | Tayangannya dimatikan, sudah berakhir, atau datanya tidak lagi **Terbuka** |
 | Tulisan "Angkanya Disamarkan", atau catatan tentang kelompok kecil | Orangnya terlalu sedikit untuk ditampilkan. Kurangi filternya, atau pakai kelompok yang lebih besar, misalnya provinsi dan bukan kabupaten |
 | Angka di halaman publik sedikit berbeda dengan di ruang kerja | Wajar untuk data tentang orang, karena untuk publik dibulatkan ke kelipatan 5 |
-| Tulisan "Terlalu banyak permintaan" | Satu jaringan meminta terlalu banyak hitungan baru dalam satu menit. Tunggu sebentar. Bila sering muncul, minta tim server mengulang Langkah 8 di panduan server |
+| Tulisan "Terlalu banyak permintaan" | Halaman menunggu lalu mencoba lagi sendiri, jadi biasanya tulisan ini hilang sendiri. Angka yang sudah pernah dihitung tidak ikut dibatasi, dan tabel baris rinci punya batasnya sendiri. Bila tetap muncul, satu jaringan meminta terlalu banyak hitungan baru dalam satu menit: tunggu sebentar. Bila sering muncul, minta tim server mengulang Langkah 8 di panduan server |
+| Status **Aktif** tidak sama dengan keadaan hari ini | Status dihitung per tanggal data. Nyalakan **Tampilkan Pilihan Dihitung per** di pengaturan filter, lalu pilih **Hari Ini** |
+| Penyunting bingung maksud sebuah filter | Tekan tanda (i) di filternya untuk melihat deskripsi dan rumusnya. Bila belum ada, tulis deskripsinya di tab **Kolom** |
 | Di bawah peta tertulis "nama tidak dikenali sebagai kabupaten/kota" | Nama itu tidak berwarna di peta. Tulis namanya seperti "Kab. Bogor" atau "Kota Bandung", atau pakai kode Kemendagri seperti "32.01". Bila peta memilih tingkat yang salah, pilih sendiri di **Tingkat Wilayah**, tab **Tampilan** |
 | Angka grafik di slide PowerPoint tidak ikut berubah setelah datanya diubah di PowerPoint | Angkanya ditulis seperti di dashboard. Ubah juga label angkanya, atau unduh ulang slidenya dari dashboard |
 | Angkanya tidak berubah padahal datanya baru | Buka datanya, tab **Pembaruan**. Mungkin ditahan atau gagal diambil |

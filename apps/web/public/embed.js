@@ -7,7 +7,9 @@
  *   <script src="https://.../dashboard/embed.js" async></script>
  *
  * Without this file an iframe keeps the height written in its own tag, so nothing breaks.
- * It listens only to messages from the website this file came from.
+ * It listens only to messages from the website this file came from. The heights a link has
+ * in the app come with each message and count over the numbers in the tag, which stay in use
+ * where the app has none.
  */
 ;(function () {
   if (window.daftarDashboardPasker) return
@@ -32,8 +34,9 @@
     if (!isFinite(height) || height <= 0) return
     var frame = frameOf(event.source)
     if (!frame) return
-    var least = Number(frame.getAttribute('data-min')) || 160
-    var most = Number(frame.getAttribute('data-maks')) || 20000
+    var least = Number(data.min) || Number(frame.getAttribute('data-min')) || 160
+    var most = Number(data.maks) || Number(frame.getAttribute('data-maks')) || 20000
+    if (most < least) most = least
     frame.style.height = Math.min(most, Math.max(least, Math.ceil(height))) + 'px'
   })
 

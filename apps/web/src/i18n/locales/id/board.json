@@ -65,6 +65,17 @@
     "from": "Dari Tanggal",
     "to": "Sampai Tanggal"
   },
+  "reference": {
+    "label": "Dihitung per",
+    "data": "Tanggal Data",
+    "today": "Hari Ini"
+  },
+  "info": {
+    "label": "Keterangan {{name}}",
+    "formula": "Rumus",
+    "none": "Belum ada deskripsi. Tulis di pengaturan data, bagian Kolom.",
+    "membersOnly": "Deskripsi ini hanya terlihat oleh anggota ruang kerja. Nyalakan \"Tampilkan ke Pembaca\" di pengaturan data supaya pembaca halaman publik juga melihatnya."
+  },
   "toolbar": {
     "label": "Alat Dashboard",
     "UNDO": "Urungkan",
@@ -96,7 +107,13 @@
     "part": "{{title}} ({{part}}/{{count}})",
     "reference": "Garis Acuan",
     "referenceNamed": "Garis acuan {{name}}: {{value}}.",
-    "referenceValue": "Garis acuan: {{value}}."
+    "referenceValue": "Garis acuan: {{value}}.",
+    "seconds_one": "(Sekitar {{count}} detik)",
+    "seconds_other": "(Sekitar {{count}} detik)",
+    "minutes_one": "(Sekitar {{count}} menit)",
+    "minutes_other": "(Sekitar {{count}} menit)",
+    "total_one": "Seluruh paparan sekitar {{count}} menit untuk {{slides}} slide.",
+    "total_other": "Seluruh paparan sekitar {{count}} menit untuk {{slides}} slide."
   },
   "share": {
     "title": "Bagikan Dashboard",
@@ -207,7 +224,8 @@
     "unpublish": "Hentikan Tayangan Publik",
     "unpublishTitle": "Hentikan Tayangan Publik?",
     "offBody": "Tautan, kode QR, dan tampilannya di website lain langsung berhenti menampilkan isi. Alamatnya tetap disimpan bila nanti ditayangkan lagi.",
-    "unpublished": "Tayangan publiknya sudah berhenti."
+    "unpublished": "Tayangan publiknya sudah berhenti.",
+    "ahead": "Kolom di datanya berubah sesudah versi {{version}}, misalnya keterangan atau sakelar Tampilkan ke Pembaca. Versi baru dibuat saat diajukan atau ditayangkan."
   },
   "view": {
     "version": "Anda sedang melihat versi {{version}}, bukan versi terbaru.",

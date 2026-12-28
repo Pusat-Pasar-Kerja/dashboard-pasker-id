@@ -399,7 +399,9 @@ function DashboardEditor({
       )}
       {dialog === 'FILTER' && (
         <FieldDialog
+          code={code}
           datasets={usedDatasets(draft, parts)}
+          onParts={setParts}
           onClose={() => setDialog(null)}
           onPick={(dataset, field) => {
             setDialog(null)

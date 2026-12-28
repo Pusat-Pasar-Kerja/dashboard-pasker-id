@@ -1,9 +1,10 @@
-import type { DatasetFieldDto, FormulaResult } from '@dashboard/shared'
+import { isAggregate, type DatasetFieldDto, type FormulaResult } from '@dashboard/shared'
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { functionPattern, FUNCTIONS, insertText, isTotal } from '../fields'
+import { columnsFor, TEMPLATES, templateFormula, templateWordKey } from '../formula-templates'
 import { QuickSearch } from '../sql/TableTree'
 
 /** The text around the place that is wrong, so nobody has to count characters. */
@@ -20,6 +21,8 @@ export function FormulaInput({
   fields,
   self,
   tried,
+  examples = true,
+  perRow = false,
 }: {
   value: string
   onChange: (value: string) => void
@@ -29,8 +32,12 @@ export function FormulaInput({
   self: string | null
   /** Someone tried to save: an empty formula is a problem now. */
   tried: boolean
+  /** Ready-made formulas to start from while the box is empty. */
+  examples?: boolean
+  /** For a filter, which picks rows: the functions that add rows up are left out. */
+  perRow?: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const locale = useLocale()
   const id = useId()
   const text = useRef<HTMLTextAreaElement>(null)
@@ -47,6 +54,17 @@ export function FormulaInput({
           .includes(words.toLowerCase())),
   )
   const place = !checked.ok ? near(value, checked.at) : ''
+  // Each example uses the likeliest column of its kind; there is none for a kind it lacks.
+  const starts =
+    examples && empty
+      ? TEMPLATES.flatMap((key) => {
+          const column = columnsFor(key, fields).find((field) => field.field_key !== self)
+          if (!column) return []
+          // The words become values in the data, shown as they are in both languages.
+          const say = (word: string) => i18n.getFixedT('id')(templateWordKey(key, word))
+          return [{ key, formula: templateFormula(key, column.field_key, say, locale) }]
+        })
+      : []
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="min-w-0">
@@ -69,7 +87,9 @@ export function FormulaInput({
           aria-required
           aria-invalid={wrong || undefined}
           aria-describedby={`${id}-state ${id}-hint`}
-          placeholder="SUM([diterima]) / SUM([lamaran])"
+          placeholder={
+            perRow ? "IF([jumlah] >= 10, 'Besar', 'Kecil')" : 'SUM([diterima]) / SUM([lamaran])'
+          }
           onChange={(event) => onChange(event.target.value)}
           className={`w-full rounded-lg border bg-surface px-3 py-2 font-mono text-sm leading-6 text-ink placeholder:text-ink-muted/70 focus:border-brand-500 ${
             wrong ? 'border-danger' : 'border-line-strong'
@@ -103,6 +123,30 @@ export function FormulaInput({
         <p id={`${id}-hint`} className="mt-1 text-xs text-ink-muted">
           {t('data.formula.hint')}
         </p>
+        {starts.length > 0 && (
+          <div className="mt-3">
+            <h4 className="text-sm font-medium">{t('data.formula.examples')}</h4>
+            <p className="mb-1.5 text-xs text-ink-muted">{t('data.formula.examplesHint')}</p>
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {starts.map(({ key, formula }) => (
+                <li key={key}>
+                  <button
+                    type="button"
+                    onClick={() => onChange(formula)}
+                    className="block min-h-11 w-full rounded-lg border border-line px-2.5 py-1.5 text-left hover:bg-brand-50"
+                  >
+                    <span className="block text-sm font-semibold break-words">
+                      {t(`editor.formulaFilter.template.${key}.title`)}
+                    </span>
+                    <code className="block font-mono text-xs break-all text-ink-muted">
+                      {formula}
+                    </code>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-1">
@@ -134,7 +178,7 @@ export function FormulaInput({
         <div className="min-w-0">
           <h4 className="mb-1.5 text-sm font-medium">{t('data.formula.functions')}</h4>
           <ul className="max-h-56 overflow-y-auto rounded-lg border border-line p-1">
-            {FUNCTIONS.map((fn) => (
+            {FUNCTIONS.filter((fn) => !perRow || !isAggregate(fn)).map((fn) => (
               <li key={fn}>
                 <button
                   type="button"

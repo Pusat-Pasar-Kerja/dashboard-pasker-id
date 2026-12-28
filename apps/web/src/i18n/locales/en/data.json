@@ -455,6 +455,9 @@
     "formatExampleEn": "In English:",
     "affixEnHint": "The English prefix and suffix are used on English pages and in English files. When empty, the Indonesian ones are used.",
     "descriptionHint": "What this column means or how it is worked out, for colleagues who use it.",
+    "showReaders": "Show to Readers",
+    "showReadersHint": "The description shows behind the (i) on filters and column headings of public pages once the dashboard is approved again. Without it, only members of the workspace see it.",
+    "showReadersEmpty": "Write the description first.",
     "frozen": "Public pages keep the names and formulas that were approved. Changes appear there once the next request is approved.",
     "delete": "Delete This Column",
     "deleteTitle": "Delete column {{name}}?",
@@ -478,7 +481,9 @@
     "perRow": "Worked out for every row.",
     "columns": "Insert Column",
     "searchColumns": "Search Columns",
-    "functions": "Insert Function"
+    "functions": "Insert Function",
+    "examples": "Formula Examples",
+    "examplesHint": "Pick one to start with. Its column and words can be changed afterwards."
   },
   "functions": {
     "SUM": "Adds up all values.",
@@ -502,7 +507,9 @@
     "CONTAINS": "Does it contain a certain text?",
     "YEAR": "Takes the year.",
     "MONTH": "Takes the month, 1 to 12.",
-    "DAYS_BETWEEN": "The number of days between two dates."
+    "DAYS_BETWEEN": "The number of days between two dates.",
+    "TODAY": "Today's date (Western Indonesia Time). Its Indonesian name is HARI_INI().",
+    "REFERENCE_DATE": "The reference date: the date of the data (Data per), or today when the reader picks Today under the filter. Its Indonesian name is TANGGAL_ACUAN()."
   },
   "steps": {
     "title": "Automatic Corrections",

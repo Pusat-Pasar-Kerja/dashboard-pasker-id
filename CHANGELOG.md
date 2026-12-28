@@ -3,6 +3,70 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.6.0] - 2026-12-28
+
+Penyunting kini bisa menjelaskan dan menyusun sendiri rumus di balik filter, pembaca bisa memilih status dihitung per
+tanggal data atau hari ini, dan tabel yang dibaca langsung tidak lagi membuat grafik lain ditolak. Pasang dengan
+`update.sh`. Versi ini menambah satu kolom di tabel kolom data (migrasi 0008), jadi skripnya meminta `YA` lalu akun
+admin MySQL. Server yang belum memakai 0.5.0 sekaligus mendapat migrasi 0007, dan 0006 bila belum memakai 0.4.0.
+
+### Baru
+
+- **Keterangan kolom di tanda (i).** Deskripsi yang ditulis di tab **Kolom** tampil di tanda (i) di samping nama filter
+  dan judul kolom tabel baris rinci. Anggota ruang kerja selalu melihatnya, beserta rumusnya bila kolom itu kolom
+  hitungan, termasuk filter yang hanya terlihat di penyusun. Pengunjung halaman publik hanya melihat deskripsi kolom
+  yang sakelar **Tampilkan ke Pembaca**-nya dinyalakan, sesudah dashboard-nya disetujui lagi; rumusnya tidak pernah
+  tampil ke publik. Sesudah deskripsi atau sakelar itu diubah, dashboard yang memakai datanya bertanda **Ada Perubahan
+  Baru**, dan pengajuan berikutnya membuat versi baru.
+- **Buat Filter dengan Rumus.** Di pengaturan filter penyusun dashboard, penyunting menyusun filter dari rumus, mulai
+  dari enam templat (**Status Aktif per Tanggal Acuan**, **Masih Berlaku Hari Ini**, **Kelompok Waktu**, **Kelompok
+  Angka**, **Terisi atau Kosong**, dan **Mengandung Kata**) atau dari rumus kosong. **Lihat Pilihan** menunjukkan
+  pilihan yang akan muncul beserta jumlah barisnya sebelum disimpan. Rumusnya tersimpan sebagai kolom hitungan di data
+  itu, jadi grafik dan filter lain bisa memakainya, dan **Ubah Rumus** mengubahnya lagi. Kata pilihan dari templat,
+  misalnya **Aktif** dan **Tidak Aktif**, selalu berbahasa Indonesia karena menjadi isi data. Hanya yang boleh mengubah
+  data itu yang bisa membuat dan mengubah rumusnya.
+- **Contoh Rumus.** Selama rumus kolom hitungan di tab **Kolom** masih kosong, **Contoh Rumus** menawarkan rumus yang
+  bisa langsung dipakai; kolom dan katanya diganti sesudahnya. Panduan Admin memuat contoh serupa.
+- **Fungsi `HARI_INI()` dan `TANGGAL_ACUAN()`.** `HARI_INI()` memberi tanggal hari ini dalam WIB. `TANGGAL_ACUAN()`
+  memberi tanggal data (**Data per**), atau hari ini bila pembaca memilih **Hari Ini**. Nama Inggrisnya, `TODAY()` dan
+  `REFERENCE_DATE()`, juga dikenali.
+- **Dihitung per: Tanggal Data atau Hari Ini.** Penyunting menyalakan **Tampilkan Pilihan Dihitung per** di pengaturan
+  filter. Pilihannya lalu muncul di bawah filter itu, berlaku untuk semua grafik dan tabel di halaman tersebut, dan ikut
+  tersimpan di alamat halamannya. Bawaannya tetap **Tanggal Data**.
+- **Kolom hitungan di tabel yang dibaca langsung.** Tabel baris rinci yang membaca tabel sumber secara langsung kini
+  bisa menampilkan dan menyaring kolom hitungan; rumusnya dihitung per baris di database. Rumus yang menjumlahkan,
+  mengambil kolom dari data lain, atau memakai kolom yang nilainya diubah saat dirapikan (selain merapikan spasi) belum
+  bisa dihitung di sana. Tabel dari data tentang orang tetap tanpa kolom hitungan.
+
+### Berubah
+
+- **Galat "Terlalu banyak permintaan" jarang muncul.** Tabel yang dibaca langsung punya jatah waktu kerja server
+  sendiri, 20 detik per menit untuk setiap alamat, terpisah dari jatah grafik. Jawaban yang sudah pernah dihitung tidak
+  memotong jatah. Bila server meminta menunggu, halaman menunggu selama yang diminta lalu mencoba lagi sendiri, paling
+  banyak enam kali, tanpa menampilkan galat.
+- **Daftar Lowongan lebih cepat disaring.** Filter dari rumus dengan dua pilihan, misalnya **Aktif** atau **Tidak
+  Aktif**, dibaca langsung sebagai syaratnya di tabel sumber, misalnya tanggal berakhir sama dengan atau sesudah tanggal
+  acuan, jadi database bisa memakai indeks kolom itu. Skrip view lowongan versi baru, yang dijalankan pengelola server
+  dan disimpan di luar repositori ini, menyimpan status dan tanggal berakhir lowongan di kolom bantu berindeks tanpa
+  mengubah isi data lain.
+- **Tinggi embed dari aplikasi berlaku pada kode yang sudah terpasang.** **Tinggi Minimum** dan **Tinggi Maksimum** di
+  **Tayangan Publik**, **Atur**, tab **Kode Embed**, kini berlaku juga pada kode **Mengikuti Isi** yang sudah terpasang,
+  tanpa disalin ulang. Bila Tinggi Maksimum dikosongkan, kode yang sudah terpasang tetap memakai batas di kodenya
+  sendiri. Di website lain, kodenya perlu memuat baris skrip, seperti sebelumnya.
+- **Peta Provinsi menjadi Peta Wilayah.** Jenis grafik peta kini bernama **Peta Wilayah**, karena bisa menampilkan
+  provinsi atau kabupaten/kota. Grafik yang sudah ada tidak berubah.
+- **Perkiraan waktu di catatan pembicara.** Slide PowerPoint kini menulis perkiraan waktu di catatan pembicara: sekitar
+  30 detik untuk sampul dan sekitar 1 menit untuk setiap slide sesudahnya. Catatan sampul juga menyebut perkiraan waktu
+  seluruh paparan.
+- **Kesehatan Sistem memeriksa versi tampilan.** Baris **Versi yang Berjalan** bertanda PERLU bila versi tampilan di
+  browser berbeda dengan versi server, misalnya bila halamannya belum dimuat ulang sesudah pembaruan.
+
+### Diperbaiki
+
+- **Muat Semua tanpa ruang gulir kosong.** Pada embed dengan **Muat Semua**, isi yang sudah diperkecil masih menyisakan
+  ruang kosong yang bisa digulir di dalam bingkai, sehingga batang gulir tampil walau seluruh isi sudah terlihat. Kini
+  bingkai hanya bisa digulir bila isinya tetap lebih tinggi pada ukuran terkecil, dan hanya sejauh isinya.
+
 ## [0.5.0] - 2026-12-28
 
 Tabel baris rinci di halaman publik kini diatur penyusunnya: jumlah baris, kolom, urutan, pencarian, dan tautan ke iklan

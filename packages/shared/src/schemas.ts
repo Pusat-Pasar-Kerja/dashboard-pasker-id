@@ -271,6 +271,8 @@ export const fieldInputSchema = z
     label_en: optionalText(150),
     description: optionalText(500),
     description_en: optionalText(500),
+    /** The description shows behind the (i) of public pages too (owner, 28 December 2026). */
+    description_public: z.boolean().default(false),
     field_role: z.enum(FIELD_ROLES),
     data_type: z.enum(FIELD_TYPES),
     default_aggregation: z.enum(['NONE', ...AGGREGATIONS]).default('NONE'),
@@ -612,11 +614,18 @@ export const rowsQuerySchema = z.object({
  */
 export const datasetRowsSchema = rowsQuerySchema.extend({
   page_filters: querySchema.shape.filters,
+  /** The page's "Dihitung per: Hari Ini", for a table in the editor before it is saved. */
+  reference: querySchema.shape.reference,
   columns: z.array(idString).max(60).optional(),
   /** The table's own order, while the reader has chosen none. */
   order: rowOrderSchema.optional(),
   /** The column whose web addresses link to the original ad. */
   link_column: idString.optional(),
+})
+
+/** A formula tried out before it is saved: which choices it would give a filter. */
+export const formulaValuesSchema = z.object({
+  formula: z.string().trim().min(1).max(2000),
 })
 
 /** Detail rows of a table on a dashboard: the page's choices are turned into filters there. */

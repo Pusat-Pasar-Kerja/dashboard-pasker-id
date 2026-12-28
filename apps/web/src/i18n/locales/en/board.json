@@ -65,6 +65,17 @@
     "from": "From Date",
     "to": "To Date"
   },
+  "reference": {
+    "label": "Reference Date",
+    "data": "Data Date",
+    "today": "Today"
+  },
+  "info": {
+    "label": "About {{name}}",
+    "formula": "Formula",
+    "none": "No description yet. Write one in the data settings, under Columns.",
+    "membersOnly": "Only members of the workspace see this description. Switch on \"Show to Readers\" in the data settings so readers of the public page see it too."
+  },
   "toolbar": {
     "label": "Dashboard Tools",
     "UNDO": "Undo",
@@ -96,7 +107,13 @@
     "part": "{{title}} ({{part}}/{{count}})",
     "reference": "Reference Line",
     "referenceNamed": "Reference line {{name}}: {{value}}.",
-    "referenceValue": "Reference line: {{value}}."
+    "referenceValue": "Reference line: {{value}}.",
+    "seconds_one": "(About {{count}} second)",
+    "seconds_other": "(About {{count}} seconds)",
+    "minutes_one": "(About {{count}} minute)",
+    "minutes_other": "(About {{count}} minutes)",
+    "total_one": "The whole talk takes about {{count}} minute for {{slides}} slides.",
+    "total_other": "The whole talk takes about {{count}} minutes for {{slides}} slides."
   },
   "share": {
     "title": "Share Dashboard",
@@ -207,7 +224,8 @@
     "unpublish": "Stop Public Access",
     "unpublishTitle": "Stop Public Access?",
     "offBody": "Its link, QR code and embeds stop showing content at once. The address is kept in case it is published again.",
-    "unpublished": "Public access has stopped."
+    "unpublished": "Public access has stopped.",
+    "ahead": "A column of the data changed after version {{version}}, for example its description or the Show to Readers switch. A new version is made when it is submitted or published."
   },
   "view": {
     "version": "You are looking at version {{version}}, not the newest one.",

@@ -12,6 +12,8 @@ export class ApiClientError extends Error {
   readonly code: ApiErrorCode
   readonly requestId: string | null
   readonly details: ApiErrorDetail[]
+  /** Seconds the server asked to wait before asking again, when it said so. */
+  readonly retryAfter: number | null
 
   constructor(
     status: number,
@@ -19,6 +21,7 @@ export class ApiClientError extends Error {
     message: string,
     requestId: string | null,
     details: ApiErrorDetail[] = [],
+    retryAfter: number | null = null,
   ) {
     super(message)
     this.name = 'ApiClientError'
@@ -26,6 +29,7 @@ export class ApiClientError extends Error {
     this.code = code
     this.requestId = requestId
     this.details = details
+    this.retryAfter = retryAfter
   }
 
   /** Per-field messages from a 422/409 response, keyed by field name. */
@@ -37,6 +41,12 @@ export class ApiClientError extends Error {
 }
 
 const isApiErrorCode = isOneOf(API_ERROR_CODES)
+
+/** A Retry-After header in whole seconds; dates and nonsense count as not said. */
+export function secondsOf(header: string | null): number | null {
+  if (header === null || !/^\d{1,5}$/.test(header.trim())) return null
+  return Number(header.trim())
+}
 
 function parseErrorBody(value: unknown): ApiErrorBody['error'] | null {
   if (typeof value !== 'object' || value === null || !('error' in value)) return null
@@ -113,6 +123,7 @@ export function createApiClient(
       parsed?.message ?? response.statusText,
       parsed?.request_id ?? response.headers.get('X-Request-Id'),
       parsed?.details ?? [],
+      secondsOf(response.headers.get('Retry-After')),
     )
   }
 

@@ -177,7 +177,7 @@ function FrameTab({
               'min',
               t('admin.share.minHeight'),
               { min: 120, max: 10_000 },
-              { error: errors.min },
+              { hint: t('admin.share.minHeightHint'), error: errors.min },
             )}
             {field(
               'max',

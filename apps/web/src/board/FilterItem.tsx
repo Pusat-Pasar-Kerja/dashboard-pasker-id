@@ -5,14 +5,16 @@ import {
   type FilterValue,
 } from '@dashboard/shared'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
-import { useId, useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatDay, wibDay } from '@dashboard/shared'
 import { memberText } from '../charts/shape'
 import { useChartWords } from '../charts/words'
 import { Popover } from '../components/ui/Popover'
 import { useLocale } from '../i18n/use-locale'
 import { useBoard, useFilterOptions } from './board-context'
 import { cardFrame, useCardTint } from './card-look'
+import { FieldInfo } from './FieldInfo'
 import { useNeededHeight } from './measure'
 import { hasFigures } from './source'
 import { useFilterTitle } from './names'
@@ -64,7 +66,11 @@ export function FilterItem({ item, inline = false }: { item: CanvasItem; inline?
   const value = filterChoice(item, state)
   const set = (next: FilterValue) => controls.setFilter(item.config.key, next)
   const control = item.config.control ?? 'SELECT'
-  const shared = { item, title, value, set }
+  const target = item.config.targets?.[0]
+  const { bundle } = useBoard()
+  const field = target && bundle.datasets[target.dataset]?.fields[target.field]
+  const info = <FieldInfo field={field} name={title} />
+  const shared = { item, title, value, set, info }
   const body = useRef<HTMLDivElement>(null)
   useNeededHeight(item.config.key, body)
   // A filter in the bar above the page stands on the bar, which has its own ground.
@@ -89,6 +95,56 @@ export function FilterItem({ item, inline = false }: { item: CanvasItem; inline?
         ) : (
           <SelectControl {...shared} searching={control === 'SEARCH'} />
         )}
+        {item.config.reference_choice === true && <ReferenceChoice item={item} />}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * "Dihitung per": whether TANGGAL_ACUAN() is the date of the data or today, for every chart and
+ * table of the page (owner, 28 December 2026). The date of the data stays the default.
+ */
+function ReferenceChoice({ item }: { item: CanvasItem }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const id = useId()
+  const { state, controls, stamps } = useBoard()
+  const target = item.config.targets?.[0]
+  const dataDay = (target && stamps[target.dataset]?.as_of) ?? null
+  const today = state.reference === 'TODAY'
+  // The day the page was opened, in WIB: what the server takes for today too.
+  const [day] = useState(() => wibDay(Date.now()))
+  const pill = (active: boolean) =>
+    `inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-left text-xs pointer-coarse:min-h-11 ${
+      active
+        ? 'border-brand-700 bg-brand-50 font-semibold text-brand-800'
+        : 'border-line-strong bg-surface text-ink hover:border-brand-500 hover:bg-brand-50'
+    }`
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span id={id} className="text-xs text-ink-muted">
+        {t('board.reference.label')}
+      </span>
+      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          aria-pressed={!today}
+          onClick={() => controls.setReference(null)}
+          className={pill(!today)}
+        >
+          {t('board.reference.data')}{' '}
+          {dataDay && <span className="font-normal">· {formatDay(dataDay, locale)}</span>}
+        </button>
+        <button
+          type="button"
+          aria-pressed={today}
+          onClick={() => controls.setReference('TODAY')}
+          className={pill(today)}
+        >
+          {t('board.reference.today')}{' '}
+          <span className="font-normal">· {formatDay(day, locale)}</span>
+        </button>
       </div>
     </div>
   )
@@ -97,14 +153,19 @@ export function FilterItem({ item, inline = false }: { item: CanvasItem; inline?
 interface ControlProps {
   item: CanvasItem
   title: string
+  /** The (i) with what the column means, where it has a description. */
+  info: ReactNode
   value: FilterValue
   set: (value: FilterValue) => void
 }
 
-const Label = ({ children, id }: { children: string; id?: string }) => (
-  <p id={id} className="mb-1 text-xs leading-4 font-semibold break-words text-ink-muted">
-    {children}
-  </p>
+const Label = ({ children, id, info }: { children: string; id?: string; info?: ReactNode }) => (
+  <div className="mb-1 flex items-start gap-1">
+    <p id={id} className="min-w-0 text-xs leading-4 font-semibold break-words text-ink-muted">
+      {children}
+    </p>
+    {info}
+  </div>
 )
 
 function SelectControl({
@@ -112,6 +173,7 @@ function SelectControl({
   title,
   value,
   set,
+  info,
   searching,
 }: ControlProps & { searching: boolean }) {
   const { t } = useTranslation()
@@ -127,7 +189,7 @@ function SelectControl({
         : names.join(', ')
   return (
     <>
-      <Label>{title}</Label>
+      <Label info={info}>{title}</Label>
       <Popover
         label={title}
         block
@@ -304,7 +366,7 @@ function Option({
   )
 }
 
-function ButtonsControl({ item, title, value, set }: ControlProps) {
+function ButtonsControl({ item, title, value, set, info }: ControlProps) {
   const { t } = useTranslation()
   const id = useId()
   const { choices } = useChoices(item)
@@ -318,7 +380,9 @@ function ButtonsControl({ item, title, value, set }: ControlProps) {
     }`
   return (
     <>
-      <Label id={id}>{title}</Label>
+      <Label id={id} info={info}>
+        {title}
+      </Label>
       <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1.5">
         <button
           type="button"
@@ -356,7 +420,7 @@ function ButtonsControl({ item, title, value, set }: ControlProps) {
 }
 
 /** One step at a time through ordered members (years, months); the far left means "all". */
-function SliderControl({ item, title, value, set }: ControlProps) {
+function SliderControl({ item, title, value, set, info }: ControlProps) {
   const { t } = useTranslation()
   const id = useId()
   const { choices } = useChoices(item)
@@ -372,9 +436,12 @@ function SliderControl({ item, title, value, set }: ControlProps) {
   return (
     <>
       <div className="mb-0.5 flex flex-wrap items-baseline justify-between gap-x-2">
-        <label htmlFor={id} className="text-xs font-semibold break-words text-ink-muted">
-          {title}
-        </label>
+        <span className="flex min-w-0 items-start gap-1">
+          <label htmlFor={id} className="text-xs font-semibold break-words text-ink-muted">
+            {title}
+          </label>
+          {info}
+        </span>
         <output
           htmlFor={id}
           className="max-w-full truncate text-sm leading-5 font-bold text-brand-800"
@@ -417,7 +484,7 @@ function SliderControl({ item, title, value, set }: ControlProps) {
   )
 }
 
-function DateRange({ title, value, set }: ControlProps) {
+function DateRange({ title, value, set, info }: ControlProps) {
   const { t } = useTranslation()
   const id = useId()
   // 12 px inside, like the lists beside it: the dates start where their names start.
@@ -427,7 +494,9 @@ function DateRange({ title, value, set }: ControlProps) {
   return (
     <div role="group" aria-labelledby={id}>
       <div className="flex items-start justify-between gap-2">
-        <Label id={id}>{title}</Label>
+        <Label id={id} info={info}>
+          {title}
+        </Label>
         {active && (
           <button
             type="button"

@@ -106,12 +106,26 @@ function Panel({
   const exitRef = useExitRef<HTMLDivElement>()
   const inner = useRef<HTMLDivElement>(null)
   const [side, setSide] = useState(align)
+  const [shift, setShift] = useState(0)
   useLayoutEffect(() => {
-    const box = inner.current?.parentElement?.getBoundingClientRect()
-    if (!box) return
-    if (box.right > document.documentElement.clientWidth - 4) setSide('end')
-    else if (box.left < 4) setSide('start')
-  }, [])
+    const panel = inner.current?.parentElement
+    const anchor = panel?.parentElement?.getBoundingClientRect()
+    if (!panel || !anchor) return
+    const room = document.documentElement.clientWidth
+    const width = panel.offsetWidth
+    const next =
+      align === 'start' && anchor.left + width > room - 4
+        ? 'end'
+        : align === 'end' && anchor.right - width < 4
+          ? 'start'
+          : align
+    // A small button in the middle of a phone has room on neither side: the panel slides
+    // until all of it is on the screen.
+    const left = next === 'start' ? anchor.left : anchor.right - width
+    const over = left < 8 ? 8 - left : left + width > room - 8 ? room - 8 - (left + width) : 0
+    setSide(next)
+    setShift(Math.round(over))
+  }, [align])
   return (
     <div
       ref={exitRef}
@@ -123,6 +137,7 @@ function Panel({
       className={`absolute top-full z-40 mt-1.5 min-w-full max-w-[calc(100vw-1.5rem)] animate-pop-in rounded-xl border border-line-strong bg-surface p-1.5 text-left shadow-lg ${
         side === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
       } ${className}`}
+      style={shift === 0 ? undefined : { translate: `${shift}px 0` }}
     >
       <div ref={inner}>{children}</div>
     </div>

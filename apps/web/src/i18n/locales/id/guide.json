@@ -48,7 +48,9 @@
       ],
       "facts": [
         "Pilihan Anda ikut tersimpan di alamat halaman, jadi orang yang menerima tautannya melihat tampilan yang sama.",
-        "Yang punya akun bisa menyimpan filter favorit di **$t(board.view.mine)**."
+        "Yang punya akun bisa menyimpan filter favorit di **$t(board.view.mine)**.",
+        "Tanda (i) di samping nama filter atau judul kolom menampilkan keterangannya.",
+        "Bila ada pilihan **$t(board.reference.label)**, **$t(board.reference.data)** menghitung status seperti **Aktif** menurut tanggal datanya, dan **$t(board.reference.today)** menurut tanggal hari ini. Pilihannya berlaku untuk seluruh halaman."
       ]
     },
     "buttons": {
@@ -131,7 +133,9 @@
         "Nilai yang sama artinya, misalnya \"JAWA TENGAH\" dan \"Jateng\", disatukan lewat **$t(data.merge.open)** di tab **$t(data.tab.fields)**. Nilai yang kemungkinan sama disarankan untuk diperiksa.",
         "Data dari database diperbarui sesuai jadwal. Data dari berkas diperbarui dengan mengirim berkas baru. Keduanya diatur di tab **$t(data.tab.updates)**.",
         "Bila barisnya berkurang 10% atau lebih, data barunya ditahan sampai ada yang memutuskan. Batas ini bisa diubah untuk setiap data.",
-        "Batasnya 3.000.000 baris dan 300 kolom."
+        "Batasnya 3.000.000 baris dan 300 kolom.",
+        "Kolom hitungan dibuat lewat **$t(data.field.add)** di tab **$t(data.tab.fields)**. Selama rumusnya masih kosong, **$t(data.formula.examples)** menawarkan rumus yang bisa langsung dipakai. HARI_INI() dan TANGGAL_ACUAN() juga dikenali dengan nama Inggrisnya, TODAY() dan REFERENCE_DATE().",
+        "Deskripsi kolom tampil ke anggota ruang kerja di tanda (i), beserta rumusnya. Nyalakan **$t(data.field.showReaders)** supaya pengunjung halaman publik juga membaca deskripsinya, sesudah dashboard-nya disetujui lagi. Rumusnya tidak tampil ke publik."
       ]
     },
     "rows": {
@@ -184,7 +188,9 @@
         "**$t(editor.item.kind.ROWS)** mengikuti filter dan klik pada grafik. Setiap orang melihatnya sesuai izinnya, dan pengunjung halaman publik hanya bila **$t(editor.rowsItem.public)** dinyalakan. Penyunting memilih jumlah baris dan kolom yang dibaca pengunjung, urutan bawaannya, dan kolom alamat web yang tampil sebagai tautan **$t(board.rows.openAd)**.",
         "Untuk membawa grafik, dashboard, atau cerita data ke ruang kerja lain, pilih **$t(board.transfer.download)** di menunya pada daftar, lalu tekan **$t(board.transfer.import)** di daftar ruang kerja tujuan.",
         "Setiap kali disimpan terbentuk versi baru. Versi lama bisa dikembalikan lewat **$t(editor.versions.title)**.",
-        "Yang dihapus masuk ke **$t(nav.trash)** dan masih bisa dipulihkan untuk sementara."
+        "Yang dihapus masuk ke **$t(nav.trash)** dan masih bisa dipulihkan untuk sementara.",
+        "Di pengaturan filter, **$t(editor.formulaFilter.open)** membuat kolom hitungan baru dari templat atau rumus sendiri, lalu memakainya untuk filter itu. **$t(editor.formulaFilter.preview)** menunjukkan pilihannya sebelum disimpan, dan kolomnya tersimpan di datanya.",
+        "Nyalakan **$t(editor.filterItem.reference)** di pengaturan filter supaya pembaca bisa memilih **$t(board.reference.data)** atau **$t(board.reference.today)** untuk rumus TANGGAL_ACUAN()."
       ]
     },
     "story": {
@@ -264,7 +270,7 @@
       "title": "Memeriksa Kesehatan Sistem",
       "intro": "Buka **$t(nav.health)** untuk melihat lima hal sekaligus. Setiap hal bertanda OK atau PERLU, dan halaman ini hanya membaca, tidak mengubah apa pun.",
       "facts": [
-        "**$t(admin.health.version.title)**: versi aplikasi di server. Sesudah server diperbarui, nomornya ikut berganti.",
+        "**$t(admin.health.version.title)**: versi aplikasi di server. Sesudah server diperbarui, nomornya ikut berganti. PERLU juga bila versi tampilan di browser berbeda dengan versi server; muat ulang halamannya dulu.",
         "**$t(admin.health.backup.title)**: PERLU bila belum ada, atau yang terakhir sudah 2 hari atau lebih. Minta tim server membuat backup baru.",
         "**$t(admin.health.disk.title)**: PERLU bila kurang dari 5 GB. Minta tim server melonggarkan ruang, misalnya dengan memindahkan backup lama.",
         "**$t(admin.health.database.title)**: data dan indeks database aplikasi ini saja, untuk memantau pertumbuhannya.",
@@ -286,7 +292,7 @@
       "facts": [
         "**$t(admin.share.sizing.AUTO)**: skrip di baris kedua menyesuaikan tingginya setiap kali isinya berubah. Di website yang sama dengan dashboard ini, tingginya tetap menyesuaikan walau baris skrip itu tidak ikut terpasang.",
         "**$t(admin.share.sizing.RATIO)** dan **$t(admin.share.sizing.FIXED)**: tanpa skrip, untuk website yang tidak mengizinkannya.",
-        "**data-min** dan **data-maks** adalah batas tingginya dalam piksel.",
+        "**data-min** dan **data-maks** adalah batas tingginya dalam piksel. **$t(admin.share.minHeight)** dan **$t(admin.share.maxHeight)** yang diisi di aplikasi berlaku juga pada kode yang sudah terpasang.",
         "Tambahkan **?bahasa=en** atau **?tema=gelap** di ujung alamatnya bila bahasa atau temanya harus tetap. Pakai **&** di antara keduanya."
       ]
     },

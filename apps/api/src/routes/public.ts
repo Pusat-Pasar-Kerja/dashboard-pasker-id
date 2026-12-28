@@ -36,6 +36,11 @@ import { listWorkspaces } from './workspaces.js'
 const MAX_BUSY = 60
 /** Working time for one address per minute: hundreds of new questions, a third of the server. */
 const WORK_MS = 20_000
+/**
+ * The same for tables read straight from a source, kept apart: one count of millions of rows can
+ * take as long as all the charts of a page, and must not leave those charts waiting.
+ */
+const ROWS_WORK_MS = 20_000
 /** Counted visits and downloads for one address per minute. */
 const MAX_EVENTS = 600
 const MAX_HOSTS = 50
@@ -54,6 +59,7 @@ export function publicRoutes(services: Services, shares: PublicShares) {
   const { pool, data, config, settings } = services
   const routes = new Hono<AppEnv>()
   const work = new Budget(WORK_MS)
+  const rowsWork = new Budget(ROWS_WORK_MS)
   const events = new Budget(MAX_EVENTS)
   let busy = 0
 
@@ -74,25 +80,33 @@ export function publicRoutes(services: Services, shares: PublicShares) {
 
   routes.get('/shares/:slug', async (c) => c.json(await shares.dto(await open(c))))
 
-  /** Work for one visitor: refused while the server is very busy, metered per address. */
-  const asVisitor = async <T>(c: Context<AppEnv>, ask: (visitor: Meter) => Promise<T>) => {
-    if (busy >= MAX_BUSY) {
-      c.header('Retry-After', '3')
-      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Very busy. Please try again shortly.')
-    }
+  /** The working time of one address in one budget; the page is told how long to wait. */
+  const meterOf = (c: Context<AppEnv>, budget: Budget): Meter => {
     const address = clientIp(c) ?? ''
-    const visitor: Meter = {
+    return {
       check: () => {
-        const wait = work.wait(address)
+        const wait = budget.wait(address)
         if (wait === 0) return
         c.header('Retry-After', String(wait))
         throw new AppError(429, 'RATE_LIMITED', 'Too many new questions. Please wait a moment.')
       },
-      spend: (ms: number) => work.spend(address, ms),
+      spend: (ms: number) => budget.spend(address, ms),
+    }
+  }
+
+  /** Work for one visitor: refused while the server is very busy, metered per address. */
+  const asVisitor = async <T>(
+    c: Context<AppEnv>,
+    ask: (visitor: Meter) => Promise<T>,
+    budget: Budget = work,
+  ) => {
+    if (busy >= MAX_BUSY) {
+      c.header('Retry-After', '3')
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Very busy. Please try again shortly.')
     }
     busy += 1
     try {
-      return await ask(visitor)
+      return await ask(meterOf(c, budget))
     } finally {
       busy -= 1
     }
@@ -156,47 +170,40 @@ export function publicRoutes(services: Services, shares: PublicShares) {
         { field: 'filters', message: 'SEARCH_OFF' },
       ])
     }
-    if (busy >= MAX_BUSY) {
-      c.header('Retry-After', '3')
-      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Very busy. Please try again shortly.')
-    }
-    const address = clientIp(c) ?? ''
-    const wait = work.wait(address)
-    if (wait > 0) {
-      c.header('Retry-After', String(wait))
-      throw new AppError(429, 'RATE_LIMITED', 'Too many new questions. Please wait a moment.')
-    }
-    busy += 1
-    const started = Date.now()
-    try {
-      const page = await detailRows(
-        { pool, config, data, live: services.live },
-        meta,
-        { level: 'MASKED', userId: null },
-        {
-          search: body.filters,
-          sort: body.sort ?? null,
-          pageFilters: bound.filters,
-          page: body.page,
-          pageSize: body.page_size,
-          reveal: false,
-          columns,
-          order: table.order,
-          limit,
-          link: table.link_column,
-        },
-      )
-      return c.json({
-        ...page,
-        sortable: page.sortable && searchable,
-        page_filters: bound.filters,
-      } satisfies RowsPage)
-    } catch (error) {
-      throw rowsError(error)
-    } finally {
-      work.spend(address, Date.now() - started)
-      busy -= 1
-    }
+    // Charged only for what the source is asked; a kept count or page costs nothing.
+    const page = await asVisitor(
+      c,
+      async (meter) => {
+        try {
+          return await detailRows(
+            { pool, config, data, live: services.live, meter },
+            meta,
+            { level: 'MASKED', userId: null },
+            {
+              search: body.filters,
+              sort: body.sort ?? null,
+              pageFilters: bound.filters,
+              reference: bound.reference,
+              page: body.page,
+              pageSize: body.page_size,
+              reveal: false,
+              columns,
+              order: table.order,
+              limit,
+              link: table.link_column,
+            },
+          )
+        } catch (error) {
+          throw rowsError(error)
+        }
+      },
+      rowsWork,
+    )
+    return c.json({
+      ...page,
+      sortable: page.sortable && searchable,
+      page_filters: bound.filters,
+    } satisfies RowsPage)
   })
 
   /**

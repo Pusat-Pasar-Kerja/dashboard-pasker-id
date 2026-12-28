@@ -26,6 +26,8 @@ export interface FieldForm {
   label_en: string
   description: string
   description_en: string
+  /** The description shows behind the (i) of public pages too. */
+  description_public: boolean
   field_role: FieldRole
   data_type: FieldType
   default_aggregation: Aggregation | 'NONE'
@@ -47,6 +49,7 @@ export const NEW_FIELD: FieldForm = {
   label_en: '',
   description: '',
   description_en: '',
+  description_public: false,
   field_role: 'MEASURE',
   data_type: 'DECIMAL',
   default_aggregation: 'NONE',
@@ -65,6 +68,7 @@ export const formOf = (field: DatasetFieldDto): FieldForm => ({
   label_en: field.label_en ?? '',
   description: field.description ?? '',
   description_en: field.description_en ?? '',
+  description_public: field.description_public,
   field_role: field.field_role,
   data_type: field.data_type,
   default_aggregation: field.default_aggregation,
@@ -117,6 +121,8 @@ const inputOf = (form: FieldForm) => ({
   label_en: orNull(form.label_en),
   description: orNull(form.description),
   description_en: orNull(form.description_en),
+  // Nothing to show without a description, so the switch goes off with it.
+  description_public: form.description_public && form.description.trim() !== '',
   field_role: form.field_role,
   data_type: form.data_type,
   default_aggregation: form.field_role === 'MEASURE' ? form.default_aggregation : ('NONE' as const),

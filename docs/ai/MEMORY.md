@@ -5,27 +5,26 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-28 (v0.5.0 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2026-12-28 (v0.6.0 dirilis / released)._
 
 ## Status
 
-- **Versi / Version:** v0.5.0 dirilis 28 Desember 2026: penyusun mengatur yang dibaca pengunjung tabel Baris Data
-  (batas baris, kolom, pencarian), urutan bawaan, dan tautan ke iklan asli; kode embed bisa Muat Semua; kartu tabel
-  setinggi isinya tanpa celah bekas tabel yang tidak tayang; tombol Galeri di bilah atas. Isi v0.4.3 sampai v0.4.0
-  ikut di dalamnya. Server menjalankan versi lama sampai Pemilik menjalankan `update.sh v0.5.0`, yang meminta YA dan
-  akun admin MariaDB untuk migrasi `0007` (dan `0006` bila belum). Sepuluh data, empat dashboard besar, dan 18
-  dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang /
-  v0.5.0 lets editors set what visitors of a public table read, a default order and a link to the ad; embeds may fit
-  everything; table cards fit their rows with no gaps; a Galeri button in the top bar. It carries v0.4.3 to v0.4.0. The
-  server runs the older version until the owner runs update.sh v0.5.0, which asks for YA and the MariaDB admin for
-  migration 0007 (and 0006 if missing).
-- **Berikutnya / Next:** belum ada versi yang disetujui sesudah v0.5.0. Usulan yang masih menunggu ada di
-  `HANDOFF.md` / no version is approved after v0.5.0; open proposals are in HANDOFF.md.
+- **Versi / Version:** v0.6.0 dirilis 28 Desember 2026: keterangan kolom di tanda (i) dengan sakelar Tampilkan ke
+  Pembaca, filter dari rumus dengan templat, `HARI_INI()` dan `TANGGAL_ACUAN()`, pilihan Dihitung per, kolom hitungan di
+  tabel yang dibaca langsung, jatah tabel terpisah dengan coba lagi otomatis, dan tinggi embed dari aplikasi untuk kode
+  yang sudah terpasang. Server menjalankan v0.5.0 sampai Pemilik menjalankan `update.sh v0.6.0`, yang meminta YA dan
+  akun admin MariaDB untuk migrasi `0008`. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman
+  Informasi Pasar Kerja sudah tayang / v0.6.0 adds column descriptions behind (i) with a readers switch, formula filters
+  from templates, two date functions, the reference choice, calculated columns in live tables, a separate table
+  allowance with retries, and app heights for installed embed codes. The server runs v0.5.0 until the owner runs
+  update.sh v0.6.0, which asks for YA and the MariaDB admin for migration 0008.
+- **Berikutnya / Next:** belum ada versi yang disetujui sesudah v0.6.0. Langkah server dan usulan yang masih menunggu
+  ada di `HANDOFF.md` / no version is approved after v0.6.0; server steps and open proposals are in HANDOFF.md.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
-- **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0), `0006` (v0.4.0, verifikasi dua langkah), dan `0007`
-  (v0.5.0, Muat Semua per tautan); nomor berikutnya `0008` / 0001 to 0005, 0006 for two-step verification and 0007 for
-  the per-link fit choice; the next is 0008.
+- **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0), `0006` (v0.4.0, verifikasi dua langkah), `0007` (v0.5.0, Muat
+  Semua per tautan), dan `0008` (v0.6.0, Tampilkan ke Pembaca); nomor berikutnya `0009` / 0001 to 0005, 0006 for
+  two-step verification, 0007 for the per-link fit choice and 0008 for the readers switch; the next is 0009.
 
 ## Peta Proyek / Project Map
 
@@ -50,6 +49,13 @@ _Terakhir diperbarui / Last updated: 2026-12-28 (v0.5.0 dirilis / released)._
 | Tabel baris rinci di dashboard / the dashboard table | `apps/web/src/board/RowsItem.tsx`, `editor/dashboard/RowsSettings.tsx`, aturan pengunjung / visitor rules `packages/shared/src/rows-item.ts`, jalan masuk / the way in `apps/web/src/pages/ShareInsidePage.tsx` |
 | Kartu setinggi isinya dan celah yang ditutup / cards fitting their content, closed gaps | `apps/web/src/board/place.ts` (`fitRowsCards`, `heldNeeds`), `board/measure.ts` (`layoutHeight`), `packages/shared/src/layout.ts` (`closeItemRows`), `apps/api/src/content/bundle.ts` (`publicPage`) |
 | Muat Semua di embed / fitting an embed | `apps/web/src/pages/FitBox.tsx`, `lib/fit.ts`, migrasi / migration `0007` |
+| Keterangan kolom di tanda (i) / column descriptions behind (i) | `apps/web/src/board/FieldInfo.tsx`, `components/ui/Popover.tsx`, `data/detail/FieldEditor.tsx`, migrasi / migration `0008` |
+| Filter dari rumus dan templat / formula filters and templates | `apps/web/src/editor/dashboard/FormulaFilterDialog.tsx`, `data/formula-templates.ts`, `data/detail/FormulaInput.tsx`, API `routes/datasets.ts` (`/formula/values`) dan / and `data/service.ts` (`withDraftField`) |
+| Fungsi tanggal dan Dihitung per / date functions and the reference choice | `packages/shared/src/{formula,runtime}.ts`, `apps/web/src/board/FilterItem.tsx`, `board/state-url.ts` (`acuan=hari-ini`), `apps/api/src/data/service.ts` (`daysOf`) |
+| Kolom hitungan di tabel langsung / calculated columns in live tables | `apps/api/src/data/live-rows.ts` (`formulaSql`, `formulaColumns`, `formulaFilter`) |
+| Jatah tabel dan coba lagi / table allowance and retries | `apps/api/src/routes/public.ts` (`ROWS_WORK_MS`), `lib/budget.ts`, `apps/web/src/services/retry.ts` |
+| Versi baru saat data berubah / a new version when the data changes | `apps/api/src/content/bundle.ts` (`showsTheSame`), `routes/content.ts` (`changedSince`), `apps/web/src/publish/{PublishDialog,StatusBadges}.tsx` |
+| Tinggi embed dari aplikasi / embed heights from the app | `apps/web/src/lib/own-frame.ts` (`limitsOf`), `pages/EmbedPage.tsx` (`useSendHeight`), `public/embed.js` |
 | Peta provinsi / province map | `apps/web/src/charts/{RegionMap.tsx,region-map.ts,geo.ts}`, `public/geo/`, `scripts/make-neighbour-map.mjs` |
 | Unduh dan impor berkas / file transfer | `apps/api/src/content/transfer.ts`, `apps/web/src/transfer/`, `packages/shared/src/content-file.ts` |
 | Gabungkan Nilai / merging values | `apps/web/src/data/detail/{MergeDialog.tsx,merge.ts}`, `packages/shared/src/similar.ts`, `apps/api/src/engine/values.ts` |
@@ -77,8 +83,16 @@ _Terakhir diperbarui / Last updated: 2026-12-28 (v0.5.0 dirilis / released)._
   _Every save is a complete version; the public reads the published one and only names the chart it wants, never a query._
 - Saringan, klik, dan halaman dashboard tersimpan di alamat: `?hal=`, `f_...`, `r_...`, `k_...`.
   _Filters, clicks and pages live in the address._
-- Iframe melaporkan tingginya lewat `postMessage`; `apps/web/public/embed.js` di halaman pemasang yang mengaturnya.
-  _The frame reports its height; embed.js on the host page applies it._
+- Iframe melaporkan tingginya lewat `postMessage`, beserta Tinggi Minimum dan Tinggi Maksimum dari aplikasi.
+  `apps/web/public/embed.js` di halaman pemasang yang mengaturnya, dan angka dari aplikasi menang atas `data-min` dan
+  `data-maks` bila diisi. Di website yang sama, halaman embed mengatur tinggi bingkainya sendiri (`lib/own-frame.ts`).
+  _The frame reports its height with the app's minimum and maximum; embed.js applies it, the app's numbers winning over
+  the code's when filled in; on the same website the embed sizes its own frame._
+- Keterangan kolom ikut versi dashboard, jadi pembaca publik melihat keterangan dari versi yang disetujui. Bila
+  keterangan atau sakelar Tampilkan ke Pembaca berubah sesudah versi terbaru, `changed_since_version` memberi tahu
+  penyunting, dan versi barunya dibuat saat diajukan.
+  _Column descriptions travel with a dashboard's version; when they change after the newest one, changed_since_version
+  tells editors, and submitting makes the new version._
 
 - Data tentang orang selalu lewat `engine/people.ts`: kelompok kecil tidak disebut, pengunjung melihat kelipatan 5, dan
   pilihan yang terlalu sempit dijawab seperti kosong. Bila Admin menyalakan Angka Tepat tanpa Penyamaran, penyamaran
@@ -111,6 +125,10 @@ _Terakhir diperbarui / Last updated: 2026-12-28 (v0.5.0 dirilis / released)._
 
 - Repo ini publik. Alamat server, nama database sumber, dan `internal/` tetap di luar.
   _The repo is public; server addresses, source names and internal/ stay out._
+- Skrip view lowongan sejak v0.6.0 menyimpan status dan tanggal berakhir di kolom bantu berindeks, jadi harus dijalankan
+  ulang setiap kali data lowongan baru dimuat.
+  _Since v0.6.0 the vacancy view script keeps status and end date in indexed helper columns; run it again after every
+  new vacancy load._
 - Kecepatan baru diukur dengan 2,4 juta baris karangan di komputer pengembang, belum di server.
   _Speed was measured with 2.4 million made-up rows on a developer's computer, not on the server._
 - `CONNECTION_PASSWORD_KEY` di `api.env` server tidak boleh diganti dan tidak ikut cadangan; tanpa kunci itu kata sandi

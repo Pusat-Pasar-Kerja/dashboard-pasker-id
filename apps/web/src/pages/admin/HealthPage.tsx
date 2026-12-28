@@ -33,6 +33,20 @@ import { formatBytes, formatNumber } from '../../lib/format'
 import { ADMIN_HOME, spacePath } from '../../lib/home'
 import { useDataSource } from '../../services/use-data-source'
 
+type VersionLine = Omit<SystemHealthDto['version'], 'problem'> & {
+  problem: SystemHealthDto['version']['problem'] | 'MISMATCH'
+}
+
+/**
+ * The version line as this page sees it. The screens come from the browser's copy and the
+ * figures from the server, so a page loaded before an update, or a server left running the
+ * old version after one, shows here as PERLU.
+ */
+function seenVersion(line: SystemHealthDto['version'], screens: string): VersionLine {
+  if (line.problem || line.value === screens) return line
+  return { state: 'PERLU', problem: 'MISMATCH', value: line.value }
+}
+
 /** The five lines of the page, in the order they stand on it. */
 const LINES = ['version', 'backup', 'disk', 'database', 'datasets'] as const
 
@@ -108,8 +122,10 @@ export function HealthPage() {
 function Report({ health }: { health: SystemHealthDto }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const needs = LINES.filter((line) => health[line].state === 'PERLU')
-  const { version, backup, disk, database } = health
+  const version = seenVersion(health.version, __APP_VERSION__)
+  const lines = { ...health, version }
+  const needs = LINES.filter((line) => lines[line].state === 'PERLU')
+  const { backup, disk, database } = health
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5">
@@ -129,10 +145,16 @@ function Report({ health }: { health: SystemHealthDto }) {
           icon={PackageCheck}
           title={t('admin.health.version.title')}
           state={version.state}
-          value={version.problem ? t('admin.health.version.unknown') : version.value}
+          value={version.problem === 'UNKNOWN' ? t('admin.health.version.unknown') : version.value}
           detail={t('admin.health.version.note')}
           rule={t('admin.health.version.rule')}
-          advice={version.problem && t(`admin.health.version.problem.${version.problem}`)}
+          advice={
+            version.problem &&
+            t(`admin.health.version.problem.${version.problem}`, {
+              screens: __APP_VERSION__,
+              server: version.value,
+            })
+          }
           command={version.problem && COMMAND.status}
         />
         <Card

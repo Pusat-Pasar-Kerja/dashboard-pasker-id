@@ -101,6 +101,7 @@ export function ItemPanel({
           pageKey={pageKey}
           parts={parts}
           set={set}
+          onParts={onParts}
         />
       )}
       {item.type === 'TEXT' && (

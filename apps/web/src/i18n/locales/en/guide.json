@@ -48,7 +48,9 @@
       ],
       "facts": [
         "Your choices are part of the address of the page, so people who get the link see the same view.",
-        "People with an account can keep their favourite filters in **$t(board.view.mine)**."
+        "People with an account can keep their favourite filters in **$t(board.view.mine)**.",
+        "The (i) next to a filter name or a column heading shows what it means.",
+        "Where there is a **$t(board.reference.label)** choice, **$t(board.reference.data)** works out a status such as **Active** from the date of the data, and **$t(board.reference.today)** from today. The choice applies to the whole page."
       ]
     },
     "buttons": {
@@ -131,7 +133,9 @@
         "Values that mean the same, such as \"JAWA TENGAH\" and \"Jateng\", become one with **$t(data.merge.open)** on the tab **$t(data.tab.fields)**. Values that are probably the same are suggested for you to check.",
         "Data from a database is refreshed on a schedule. Data from a file is refreshed by sending a new file. Both are managed in the tab **$t(data.tab.updates)**.",
         "When 10% or more of the rows are missing, the new data is held back until someone decides. This limit can be changed for each dataset.",
-        "The limit is 3,000,000 rows and 300 columns."
+        "The limit is 3,000,000 rows and 300 columns.",
+        "A calculated column is made with **$t(data.field.add)** on the tab **$t(data.tab.fields)**. While the formula is still empty, **$t(data.formula.examples)** offers formulas ready to use. TODAY() and REFERENCE_DATE() are also known by their Indonesian names, HARI_INI() and TANGGAL_ACUAN().",
+        "A column description shows to workspace members behind the (i), with its formula. Turn on **$t(data.field.showReaders)** so that visitors of the public page read the description too, once the dashboard is approved again. The formula never shows to the public."
       ]
     },
     "rows": {
@@ -184,7 +188,9 @@
         "A **$t(editor.item.kind.ROWS)** follows the filters and the clicks on charts. Everybody sees it as far as their permission goes, and visitors of the public page only when **$t(editor.rowsItem.public)** is on. The editor chooses how many rows and which columns visitors read, the default order, and a column of web addresses that shows as a **$t(board.rows.openAd)** link.",
         "To take a chart, dashboard or data story to another workspace, choose **$t(board.transfer.download)** in its menu in the list, then press **$t(board.transfer.import)** in the list of the other workspace.",
         "Every save makes a new version. Older versions can be restored in the **$t(editor.versions.title)**.",
-        "What you delete goes to the **$t(nav.trash)** and can be restored for a while."
+        "What you delete goes to the **$t(nav.trash)** and can be restored for a while.",
+        "In the settings of a filter, **$t(editor.formulaFilter.open)** makes a new calculated column from a template or a formula of your own, then uses it for that filter. **$t(editor.formulaFilter.preview)** shows its choices before saving, and the column is kept with its data.",
+        "Turn on **$t(editor.filterItem.reference)** in the settings of a filter so that readers can choose **$t(board.reference.data)** or **$t(board.reference.today)** for the formula REFERENCE_DATE()."
       ]
     },
     "story": {
@@ -264,7 +270,7 @@
       "title": "Checking the System Health",
       "intro": "Open **$t(nav.health)** to see five things at once. Each one says OK or ATTENTION, and the page only reads, it changes nothing.",
       "facts": [
-        "**$t(admin.health.version.title)**: the version of the application on the server. After the server is updated, the number changes with it.",
+        "**$t(admin.health.version.title)**: the version of the application on the server. After the server is updated, the number changes with it. ATTENTION also when the screens in the browser and the server run different versions; reload the page first.",
         "**$t(admin.health.backup.title)**: ATTENTION when there is none, or the last one is 2 days old or more. Ask the server team to make a new backup.",
         "**$t(admin.health.disk.title)**: ATTENTION when less than 5 GB is free. Ask the server team to free some space, for example by moving old backups.",
         "**$t(admin.health.database.title)**: data and indexes of this application's own database only, to follow how it grows.",
@@ -286,7 +292,7 @@
       "facts": [
         "**$t(admin.share.sizing.AUTO)**: the script on the second line adapts the height whenever the content changes. On the same website as this dashboard, the height adapts even when that line is left out.",
         "**$t(admin.share.sizing.RATIO)** and **$t(admin.share.sizing.FIXED)**: without a script, for websites that do not allow one.",
-        "**data-min** and **data-maks** are the limits of the height in pixels.",
+        "**data-min** and **data-maks** are the limits of the height in pixels. The **$t(admin.share.minHeight)** and **$t(admin.share.maxHeight)** filled in the app also apply to codes already installed.",
         "Add **?bahasa=en** or **?tema=gelap** (dark) to the end of the address for a fixed language or theme. Use **&** between the two."
       ]
     },

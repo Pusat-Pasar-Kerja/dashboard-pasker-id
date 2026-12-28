@@ -145,6 +145,8 @@ interface Deck {
   charts: SlideChart[]
   /** Several pages: each slide names its page. */
   paged: boolean
+  /** Slides made so far, for the time the whole talk takes. */
+  slides: number
 }
 
 const inch = (points: number) => points / 72
@@ -225,6 +227,19 @@ const logosText = (t: TFunction) => `${t('board.logos.kemnaker')} · ${t('board.
 
 const notesOf = (lines: (string | null | undefined)[]) =>
   lines.filter((line): line is string => Boolean(line && line.trim())).join('\n')
+
+/** How long a presenter needs, as the owner set it: half a minute for the cover, a minute a slide. */
+const COVER_SECONDS = 30
+const SLIDE_SECONDS = 60
+
+/** A new slide, counted so the cover can say how long the whole talk takes. */
+function newSlide(deck: Deck): PptxGenJS.Slide {
+  deck.slides += 1
+  return deck.pptx.addSlide()
+}
+
+/** The last line of the notes of a slide after the cover. */
+const slideTime = (t: TFunction) => t('board.slides.minutes', { count: SLIDE_SECONDS / 60 })
 
 // ------------------------------------------------------------------------------- the frame
 
@@ -390,7 +405,7 @@ function addCover(deck: Deck) {
   const { input, look } = deck
   const { board, locale, t, words } = input
   const { bundle } = board
-  const slide = deck.pptx.addSlide()
+  const slide = newSlide(deck)
   slide.background = { color: hex(look.ground) }
   const title = inLocale(locale, bundle.title, bundle.title_en)
   const about = bundle.description
@@ -481,7 +496,8 @@ function addCover(deck: Deck) {
     addText(deck, slide, fact.text, { x: card.x + 0.35, y: top, w: cardRoom, h }, fact)
     top += h + 0.06
   }
-  slide.addNotes(notesOf([title, about, picked, ...sources, stamp]))
+  // Written once every slide is made, with the time the whole talk takes.
+  return { slide, lines: [title, about, picked, ...sources, stamp] }
 }
 
 // ----------------------------------------------------------------------------- key figures
@@ -761,7 +777,7 @@ function addKpiSlide(
 ) {
   const { input } = deck
   const { locale, t, words } = input
-  const slide = deck.pptx.addSlide()
+  const slide = newSlide(deck)
   const name = t('board.slides.kpi')
   const layout = layoutOf({
     kicker: deck.paged ? inLocale(locale, page.title, page.title_en) : null,
@@ -811,6 +827,7 @@ function addKpiSlide(
       ...withheld,
       choices.length ? t('board.download.picked', { list: choices.join('; ') }) : null,
       ...layout.sources,
+      slideTime(t),
     ]),
   )
 }
@@ -1170,11 +1187,13 @@ async function addChartSlides(deck: Deck, page: PlannedPage['page'], entry: Plan
     notes,
   })
   const speak = (slide: PptxGenJS.Slide, more: (string | null)[]) =>
-    slide.addNotes(notesOf([chart.subtitle, own, ...withheld, ...more, picked, ...sources]))
+    slide.addNotes(
+      notesOf([chart.subtitle, own, ...withheld, ...more, picked, ...sources, slideTime(t)]),
+    )
 
   const nothing = nothingIn(chart, t)
   if (nothing || !result) {
-    const slide = deck.pptx.addSlide()
+    const slide = newSlide(deck)
     const layout = layoutOf(parts([own ?? '', ...withheld]))
     drawLayout(deck, slide, layout)
     addMessage(deck, slide, layout.frame, nothing ?? '')
@@ -1183,7 +1202,7 @@ async function addChartSlides(deck: Deck, page: PlannedPage['page'], entry: Plan
   }
 
   if (type === 'TABLE') {
-    const slide = deck.pptx.addSlide()
+    const slide = newSlide(deck)
     const layout = layoutOf(parts([own ?? '', ...withheld]))
     drawLayout(deck, slide, layout)
     const cut = addTable(deck, slide, chart, result, layout.frame)
@@ -1192,7 +1211,7 @@ async function addChartSlides(deck: Deck, page: PlannedPage['page'], entry: Plan
   }
 
   if (!isNative(type)) {
-    const slide = deck.pptx.addSlide()
+    const slide = newSlide(deck)
     const layout = layoutOf(parts([own ?? '', ...withheld]))
     drawLayout(deck, slide, layout)
     const { frame } = layout
@@ -1237,7 +1256,7 @@ async function addChartSlides(deck: Deck, page: PlannedPage['page'], entry: Plan
       ? partsOf(spec, mostCategories(spec, first.frame.w * 72, first.frame.h * 72))
       : [spec]
   pieces.forEach((piece, i) => {
-    const slide = deck.pptx.addSlide()
+    const slide = newSlide(deck)
     const name =
       pieces.length > 1
         ? t('board.slides.part', { title, part: i + 1, count: pieces.length })
@@ -1297,12 +1316,27 @@ export async function buildDeck(input: DeckInput, pictures: DeckPictures): Promi
     pictures,
     charts: [],
     paged: board.bundle.pages.length > 1,
+    slides: 0,
   }
+  let cover: ReturnType<typeof addCover> | null = null
   for (const slide of deckPlan(input.pages, input.cover)) {
-    if (slide.kind === 'COVER') addCover(deck)
+    if (slide.kind === 'COVER') cover = addCover(deck)
     else if (slide.kind === 'KPI')
       addKpiSlide(deck, slide.page, slide.cards, slide.part, slide.parts)
     else await addChartSlides(deck, slide.page, slide.entry)
+  }
+  if (cover) {
+    const { t } = input
+    const seconds = COVER_SECONDS + (deck.slides - 1) * SLIDE_SECONDS
+    cover.slide.addNotes(
+      notesOf([
+        ...cover.lines,
+        deck.slides > 1
+          ? t('board.slides.total', { count: Math.ceil(seconds / 60), slides: deck.slides })
+          : null,
+        t('board.slides.seconds', { count: COVER_SECONDS }),
+      ]),
+    )
   }
   const written = await pptx.write({ outputType: 'arraybuffer' })
   return finishDeck(written, deck)

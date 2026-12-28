@@ -32,7 +32,11 @@ export function useLiveDataset(code: string, id: string) {
 export type DatasetChange = Parameters<DataSource['updateDataset']>[2]
 
 /** Save some settings of a dataset. The answer is shown at once, the rest is asked again. */
-export function useSaveDataset(code: string, id: string, onSaved?: () => void) {
+export function useSaveDataset(
+  code: string,
+  id: string,
+  onSaved?: (dataset: DatasetDetail) => void,
+) {
   const { t } = useTranslation()
   const ds = useDataSource()
   const client = useQueryClient()
@@ -53,7 +57,7 @@ export function useSaveDataset(code: string, id: string, onSaved?: () => void) {
       client.setQueryData(['dataset', code, id], dataset)
       void changed()
       toast.show(refresh ? t('data.savedReading') : t('data.saved'))
-      onSaved?.()
+      onSaved?.(dataset)
     },
   })
 }

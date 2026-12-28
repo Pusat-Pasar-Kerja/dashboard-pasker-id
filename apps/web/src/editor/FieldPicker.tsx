@@ -148,6 +148,12 @@ function Choices({
                       {inLocale(locale, field.description, field.description_en)}
                     </span>
                   )}
+                  {/* A calculated column without words says at least what it counts. */}
+                  {!field.description && field.formula_text && (
+                    <span className="line-clamp-2 block font-mono text-xs break-all text-ink-muted">
+                      {field.formula_text}
+                    </span>
+                  )}
                 </span>
               </button>
             ))}

@@ -23,6 +23,7 @@ export function RowsTable({
   bounded = true,
   own = page.order ?? null,
   link = page.link ?? null,
+  info,
 }: {
   page: RowsPage
   sort: RowSort | null
@@ -40,6 +41,8 @@ export function RowsTable({
   own?: RowSort | null
   /** The column whose web addresses open the original ad in a new tab. */
   link?: string | null
+  /** The (i) of a heading, beside its sort button: a button may not hold another. */
+  info?: (column: RowsPage['columns'][number]) => ReactNode
 }) {
   const { t } = useTranslation()
   const locale = useLocale()
@@ -95,12 +98,16 @@ export function RowsTable({
       >
         {cards ? (
           <ul className="space-y-2">
-            {page.rows.map((row, at) => (
-              <li key={at} className="rounded-lg border border-line bg-surface p-3">
+            {page.rows.map((row, n) => (
+              <li key={n} className="rounded-lg border border-line bg-surface p-3">
                 <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1 text-sm">
                   {page.columns.map((column, i) => (
                     <div key={column.id} className="contents">
-                      <dt className="text-ink-muted">{name(column)}</dt>
+                      <dt className="flex items-start gap-1 text-ink-muted">
+                        {name(column)}
+                        {/* Once, in the first card: every card has the same headings. */}
+                        {n === 0 && info?.(column)}
+                      </dt>
                       <dd
                         className={`break-words ${i === 0 ? 'font-semibold' : ''} ${
                           isNumber(column.type) ? 'tabular-nums' : ''
@@ -134,24 +141,27 @@ export function RowsTable({
                       }
                       className="sticky top-0 z-10 border-b border-line-strong bg-brand-50 p-0"
                     >
-                      {sortable ? (
-                        <button
-                          type="button"
-                          onClick={() => onSort(nextSort(column.id, sort, own))}
-                          className={`${HEAD} hover:bg-brand-100 pointer-coarse:min-h-11 ${right}`}
-                        >
-                          {label}
-                          <Arrow
-                            aria-hidden="true"
-                            className={`size-3.5 shrink-0 ${active ? '' : 'opacity-0'}`}
-                          />
-                        </button>
-                      ) : (
-                        <span className={`${HEAD} ${right}`}>
-                          {label}
-                          {active && <Arrow aria-hidden="true" className="size-3.5 shrink-0" />}
-                        </span>
-                      )}
+                      <div className="flex items-center">
+                        {sortable ? (
+                          <button
+                            type="button"
+                            onClick={() => onSort(nextSort(column.id, sort, own))}
+                            className={`${HEAD} min-w-0 flex-1 hover:bg-brand-100 pointer-coarse:min-h-11 ${right}`}
+                          >
+                            {label}
+                            <Arrow
+                              aria-hidden="true"
+                              className={`size-3.5 shrink-0 ${active ? '' : 'opacity-0'}`}
+                            />
+                          </button>
+                        ) : (
+                          <span className={`${HEAD} min-w-0 flex-1 ${right}`}>
+                            {label}
+                            {active && <Arrow aria-hidden="true" className="size-3.5 shrink-0" />}
+                          </span>
+                        )}
+                        {info && <span className="-ml-2 flex shrink-0 pr-1.5">{info(column)}</span>}
+                      </div>
                     </th>
                   )
                 })}

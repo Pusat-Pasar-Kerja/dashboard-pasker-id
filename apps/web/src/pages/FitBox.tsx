@@ -31,6 +31,8 @@ export function FitBox({
   const inner = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
   const [shown, setShown] = useState(false)
+  // The content's own height and the frame's, as last measured.
+  const [size, setSize] = useState({ height: 0, room: 0 })
 
   useLayoutEffect(() => {
     const element = inner.current
@@ -58,6 +60,7 @@ export function FitBox({
       first = false
       const height = element?.offsetHeight ?? 0
       const room = window.innerHeight
+      setSize((old) => (old.height === height && old.room === room ? old : { height, room }))
       if (phase.kind === 'rest') {
         // Only another content or another frame makes it look again.
         if (Math.abs(phase.height - height) <= 1 && Math.abs(phase.room - room) <= 1) return
@@ -97,23 +100,43 @@ export function FitBox({
   }, [scale, onScale])
 
   const shrunk = scale < 1
+  const scaled = size.height * scale
   return (
     <div
       data-fit={scale}
       className={shrunk ? 'h-dvh overflow-x-hidden overflow-y-auto' : undefined}
     >
+      {/*
+        A transform keeps the full height in the layout, which would scroll into empty space.
+        This keeps the frame when the shrunk content fits, or just the height it takes.
+      */}
       <div
-        ref={inner}
         style={
           shrunk
-            ? { width: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: '0 0' }
+            ? {
+                height: scaled > size.room + 1 ? `${Math.ceil(scaled)}px` : '100%',
+                overflow: 'hidden',
+              }
             : undefined
         }
-        className={`motion-safe:transition-opacity motion-safe:duration-300 ${
-          shown ? 'opacity-100' : 'opacity-0'
-        }`}
       >
-        {children}
+        <div
+          ref={inner}
+          style={
+            shrunk
+              ? {
+                  width: `${100 / scale}%`,
+                  transform: `scale(${scale})`,
+                  transformOrigin: '0 0',
+                }
+              : undefined
+          }
+          className={`motion-safe:transition-opacity motion-safe:duration-300 ${
+            shown ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          {children}
+        </div>
       </div>
     </div>
   )

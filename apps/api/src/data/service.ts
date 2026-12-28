@@ -1,7 +1,11 @@
 import {
+  datesIn,
   EMPTY_STAMP,
   liveRowsSchema,
   parseFormula,
+  wibDay,
+  withDays,
+  type DateFunction,
   type BundleField,
   type ChartList,
   type ChartQuery,
@@ -37,6 +41,7 @@ export interface FieldMeta extends EngineField {
   dataset_id: string
   description: string | null
   description_en: string | null
+  description_public: boolean
   role: FieldRole
   aggregation: Aggregation | 'NONE'
   formula_text: string | null
@@ -122,6 +127,7 @@ interface FieldRow extends FormulaRow {
   label_en: string | null
   description: string | null
   description_en: string | null
+  description_public: number
   field_role: FieldRole
   default_aggregation: Aggregation | 'NONE'
   format_json: unknown
@@ -138,6 +144,8 @@ export interface AskOptions {
   version?: Record<string, BundleField>
   /** Limits the work one visitor may cause. Answers that are already known cost nothing. */
   meter?: Meter
+  /** The reader chose "Hari Ini": REFERENCE_DATE() is today. */
+  reference?: 'TODAY' | undefined
 }
 
 export interface Meter {
@@ -220,6 +228,48 @@ export function compileFormulas(fields: FormulaRow[]): Map<string, EngineField['
   return done
 }
 
+/** The id a formula goes by while it is tried out, before it is saved. */
+export const DRAFT_FIELD = 'draft'
+
+/**
+ * The dataset with one more calculated field that is not saved, read exactly as a saved one
+ * would be, so what it shows is what saving it brings. Null when the formula cannot be read.
+ */
+export function withDraftField(
+  meta: DatasetMeta,
+  text: string,
+): { meta: DatasetMeta; field: FieldMeta } | null {
+  // No saved field can have this key, so the formula can never point at itself.
+  const key = ' draft'
+  const rows: FormulaRow[] = [...meta.fields.values()].map((f) => ({
+    id: f.id,
+    field_key: f.key,
+    data_type: f.type,
+    formula: f.formula_text,
+  }))
+  rows.push({ id: DRAFT_FIELD, field_key: key, data_type: 'TEXT', formula: text })
+  const formula = compileFormulas(rows).get(DRAFT_FIELD)
+  if (!formula) return null
+  const field: FieldMeta = {
+    id: DRAFT_FIELD,
+    dataset_id: meta.id,
+    key,
+    label: '',
+    label_en: null,
+    description: null,
+    description_en: null,
+    description_public: false,
+    type: 'TEXT',
+    role: 'DIMENSION',
+    aggregation: 'NONE',
+    format: {},
+    formula,
+    formula_text: text,
+    is_hidden: true,
+  }
+  return { meta: { ...meta, fields: new Map([...meta.fields, [DRAFT_FIELD, field]]) }, field }
+}
+
 /** Datasets as the engine needs them, and every answer a chart gets. */
 export class DataService {
   private readonly metas = new Map<string, Promise<DatasetMeta | null>>()
@@ -228,6 +278,8 @@ export class DataService {
   constructor(
     readonly pool: Pool,
     readonly store: TableStore,
+    /** The clock TODAY() reads; tests set the day. */
+    readonly now: () => number = Date.now,
   ) {}
 
   /** Call after every change to a dataset, its fields, relations or snapshots. */
@@ -251,7 +303,11 @@ export class DataService {
   async engine(
     meta: DatasetMeta,
     fieldIds: Iterable<string>,
-    { visitor = false, version }: Pick<AskOptions, 'visitor' | 'version'> = {},
+    {
+      visitor = false,
+      version,
+      reference,
+    }: Pick<AskOptions, 'visitor' | 'version' | 'reference'> = {},
   ): Promise<EngineData | null> {
     if (!meta.snapshot) return null
     const table = await this.store.table(meta.snapshot.path)
@@ -260,6 +316,17 @@ export class DataService {
       const now = fields.get(id) ?? (await this.relatedField(meta, table, id))
       if (!now) throw new QueryProblem('UNKNOWN_FIELD', id)
       fields.set(id, version?.[id] ? asSaved(now, version[id]) : now)
+    }
+    const now = this.now()
+    const days = daysOf(meta, reference, now)
+    const usual = daysOf(meta, undefined, now)
+    forgetOldDays(table, [usual.TODAY, usual.REFERENCE_DATE])
+    for (const [id, field] of fields) {
+      if (!field.formula || datesIn(field.formula.node).size === 0) continue
+      fields.set(id, {
+        ...field,
+        formula: { ...field.formula, node: withDays(field.formula.node, days) },
+      })
     }
     const rule = peopleRule(meta, visitor)
     return {
@@ -327,11 +394,12 @@ export class DataService {
     datasetId: string,
     dim: { field: string; grain?: DateGrain },
     version?: AskOptions['version'],
+    reference?: AskOptions['reference'],
   ): Promise<ReadonlySet<string | null> | null> {
     const meta = await this.meta(datasetId)
     if (!meta || meta.deleted) return null
     try {
-      const data = await this.engine(meta, [dim.field], { visitor: true, version })
+      const data = await this.engine(meta, [dim.field], { visitor: true, version, reference })
       return data && offeredMembers(data, dim)
     } catch (error) {
       if (error instanceof QueryProblem) return null
@@ -394,7 +462,7 @@ export class DataService {
   private async worked<T>(
     datasetId: string,
     query: ChartQuery,
-    { rules = [], visitor = false, version, meter }: AskOptions,
+    { rules = [], visitor = false, version, meter, reference }: AskOptions,
     kind: string | null,
     run: (data: EngineData, query: ChartQuery) => T,
     bytes: (value: T | null) => number,
@@ -413,16 +481,22 @@ export class DataService {
       return field && [field.label, field.label_en, field.format, field.formula]
     })
     const protection = peopleRule(meta, visitor)
+    // An answer that counts from today is another answer tomorrow; the others keep theirs.
+    const asked = full.reference ?? reference
+    const days = usesDays(meta, fieldIds, version) ? daysOf(meta, asked, this.now()) : null
+    const { reference: _choice, ...plain } = full
     // A fingerprint: whatever somebody sends, the name it is kept under stays this short.
     const question = sha256Hex(
-      JSON.stringify(kind ? [kind, full, protection, saved] : [full, protection, saved]),
+      JSON.stringify(
+        kind ? [kind, plain, protection, saved, days] : [plain, protection, saved, days],
+      ),
     )
     const key = `${generation}|${meta.snapshot.id}|${question}`
     if (meter && !this.store.knows(key)) meter.check()
     return this.store.answer(
       key,
       async () => {
-        const data = await this.engine(meta, fieldIds, { visitor, version })
+        const data = await this.engine(meta, fieldIds, { visitor, version, reference: asked })
         if (!data) return null
         const started = performance.now()
         const result = run(data, full)
@@ -438,6 +512,50 @@ export class DataService {
     if (!meta?.snapshot) return EMPTY_STAMP
     return { ...meta.snapshot.stamp, people: shownRule(peopleRule(meta, visitor)) }
   }
+}
+
+/**
+ * What TODAY() and REFERENCE_DATE() are for a question asked now, in WIB: the date of the data
+ * ("Data per") unless the reader chose "Hari Ini" (owner, 28 December 2026).
+ */
+export function daysOf(
+  meta: Pick<DatasetMeta, 'snapshot'>,
+  reference: 'TODAY' | undefined,
+  now: number,
+): Record<DateFunction, string> {
+  const today = wibDay(now)
+  const dataDay = meta.snapshot?.stamp.as_of?.slice(0, 10) ?? null
+  return { TODAY: today, REFERENCE_DATE: reference === 'TODAY' || !dataDay ? today : dataDay }
+}
+
+/** Which days each table's worked-out columns were last checked against. */
+const checkedDays = new WeakMap<Table, string>()
+
+/**
+ * Columns worked out for TODAY() of a day that has passed are never asked for again: let them
+ * go, once a day, so a server that runs for weeks does not keep one copy per day.
+ */
+function forgetOldDays(table: Table, keep: readonly string[]): void {
+  const mark = keep.join('|')
+  if (checkedDays.get(table) === mark) return
+  checkedDays.set(table, mark)
+  for (const key of [...table.cache.keys()]) {
+    const days = [...key.matchAll(/"t":"day","v":"(\d{4}-\d{2}-\d{2})"/g)].map((m) => m[1])
+    if (days.some((day) => day !== undefined && !keep.includes(day))) table.cache.delete(key)
+  }
+}
+
+/** Whether a question reads a column whose formula counts from a day. */
+function usesDays(
+  meta: DatasetMeta,
+  fieldIds: Iterable<string>,
+  version: AskOptions['version'],
+): boolean {
+  for (const id of fieldIds) {
+    const formula = version?.[id]?.formula ?? meta.fields.get(id)?.formula
+    if (formula && datesIn(formula.node).size > 0) return true
+  }
+  return false
 }
 
 /** What protects the people in a dataset; null = it is not about people. */
@@ -514,8 +632,8 @@ export async function loadMeta(db: Db, id: string): Promise<DatasetMeta | null> 
   const [fieldRows, relationRows] = [
     await select<FieldRow>(
       db,
-      `SELECT id, field_key, label, label_en, description, description_en, field_role, data_type,
-              default_aggregation, formula, format_json, is_hidden
+      `SELECT id, field_key, label, label_en, description, description_en, description_public,
+              field_role, data_type, default_aggregation, formula, format_json, is_hidden
          FROM dataset_fields WHERE dataset_id = ? ORDER BY sort_order, id`,
       [id],
     ),
@@ -543,6 +661,7 @@ export async function loadMeta(db: Db, id: string): Promise<DatasetMeta | null> 
       label_en: f.label_en,
       description: f.description,
       description_en: f.description_en,
+      description_public: Number(f.description_public) === 1,
       type: f.data_type,
       role: f.field_role,
       aggregation: f.default_aggregation,

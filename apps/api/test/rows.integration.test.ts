@@ -511,6 +511,73 @@ describe('rows read straight from a source table', () => {
     expect(await total({ op: 'IN', values: ['Tidak Aktif'] })).toBe(15)
   })
 
+  it('works calculated columns out in the source, for cells, searches and counts', async () => {
+    const { id } = await liveDataset(false)
+    await admin.patch(`${ws}/datasets/${id}`, {
+      live_rows: { table: 'uji_lowongan', key: 'id' },
+      row_access_code: 'GRANTED',
+    })
+    const detail = await editor.get(`${ws}/datasets/${id}`)
+    const fields = detail.json.fields.map(
+      ({ used_by: _used, ...f }: Record<string, unknown>) => f,
+    ) as { id: string; field_key: string }[]
+    const saved = await editor.patch(`${ws}/datasets/${id}`, {
+      fields: [
+        ...fields,
+        {
+          field_key: 'ukuran',
+          label: 'Ukuran',
+          field_role: 'DIMENSION',
+          data_type: 'TEXT',
+          formula: "IF([jumlah] >= 20, 'Besar', 'Kecil')",
+        },
+        {
+          field_key: 'masa',
+          label: 'Masa',
+          field_role: 'DIMENSION',
+          data_type: 'TEXT',
+          // Made-up dates fall on the 15th of January to June 2026.
+          formula: "IF([tanggal] >= TANGGAL_ACUAN(), 'Aktif', 'Tidak Aktif')",
+        },
+        {
+          field_key: 'label_status',
+          label: 'Label Status',
+          field_role: 'DIMENSION',
+          data_type: 'TEXT',
+          formula: "CONCAT(UPPER([status]), ' / ', [jumlah])",
+        },
+      ],
+    })
+    expect(saved.status, JSON.stringify(saved.json)).toBe(200)
+    const ids = await fieldsOf(editor, id)
+
+    const page = await admin.post(`${ws}/datasets/${id}/rows`, { page_size: 30 })
+    expect(page.status, JSON.stringify(page.json)).toBe(200)
+    const at = (key: string) =>
+      page.json.columns.findIndex((c: { id: string }) => c.id === ids(key))
+    const cells = (key: string) => page.json.rows.map((row: unknown[]) => row[at(key)])
+    expect(at('ukuran')).toBeGreaterThan(-1)
+    expect(cells('ukuran').filter((v: unknown) => v === 'Besar')).toHaveLength(10)
+    expect(cells('label_status')).toContain('DIBUKA / 1')
+
+    const count = async (body: Record<string, unknown>) => {
+      const found = await admin.post(`${ws}/datasets/${id}/rows`, body)
+      expect(found.status, JSON.stringify(found.json)).toBe(200)
+      expect(found.json.ignored).toEqual([])
+      return found.json.total as number
+    }
+    const on = (key: string, values: string[]) => ({
+      filters: [{ field: ids(key), op: 'IN', values }],
+    })
+    expect(await count(on('ukuran', ['Besar']))).toBe(10)
+    expect(await count(on('ukuran', ['Kecil']))).toBe(20)
+    expect(await count(on('label_status', ['DIBUKA / 1']))).toBe(1)
+    // The date of the data is the latest date in it, so only its own rows are still open.
+    expect(await count(on('masa', ['Aktif']))).toBe(5)
+    // Counted from today, every made-up date has passed.
+    expect(await count({ ...on('masa', ['Aktif']), reference: 'TODAY' })).toBe(0)
+  })
+
   it('shows rows about people below level 2 only as groups of at least ten', async () => {
     const { id, field } = await liveDataset(true)
     const on = await admin.patch(`${ws}/datasets/${id}`, {

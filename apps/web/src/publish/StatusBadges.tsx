@@ -11,7 +11,10 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Badge, type Tone } from '../components/ui/Badge'
 
-type State = ContentState & { share?: { is_active: boolean } | null }
+type State = ContentState & {
+  share?: { is_active: boolean } | null
+  changed_since_version?: boolean
+}
 
 /** Where something stands between draft and public, in words and icons. */
 export function StatusBadges({ state, editor }: { state: State; editor: boolean }) {
@@ -35,7 +38,7 @@ export function StatusBadges({ state, editor }: { state: State; editor: boolean 
       )}
       {editor &&
         state.published_version !== null &&
-        state.current_version > state.published_version && (
+        (state.current_version > state.published_version || state.changed_since_version) && (
           <Badge tone="muted" icon={PencilLine} label={t('board.status.changed')} />
         )}
     </>

@@ -45,6 +45,8 @@ describe('an embed set to Muat Semua', () => {
     expect(box).not.toBeNull()
     // Everything fits here, so it stays at full size and comes into sight.
     expect(box).toHaveAttribute('data-fit', '1')
-    await waitFor(() => expect(box?.firstElementChild).toHaveClass('opacity-100'))
+    await waitFor(() =>
+      expect(box?.firstElementChild?.firstElementChild).toHaveClass('opacity-100'),
+    )
   })
 })

@@ -445,6 +445,116 @@ describe('what visitors of a public table see, as the editor chose', () => {
   })
 })
 
+describe('what a column means, behind its (i)', () => {
+  it('reaches visitors only where an editor switched it on, and the formula never', async () => {
+    const own = await newDataset(editor)
+    await admin.patch(`${ws}/datasets/${own}`, {
+      classification_code: 'TERBUKA',
+      row_access_code: 'MEMBERS',
+    })
+    const detail = await editor.get(`${ws}/datasets/${own}`)
+    const fields = detail.json.fields.map(
+      ({ used_by: _used, ...f }: Record<string, unknown>) => f,
+    ) as { id: string; field_key: string }[]
+    expect(
+      fields.every((f) => (f as { description_public?: boolean }).description_public === false),
+    ).toBe(true)
+    const described = fields.map((f) =>
+      f.field_key === 'sektor'
+        ? { ...f, description: 'Lapangan usaha pemberi kerja.', description_public: true }
+        : f.field_key === 'provinsi'
+          ? { ...f, description: 'Catatan untuk penyunting saja.' }
+          : f,
+    )
+    const saved = await editor.patch(`${ws}/datasets/${own}`, {
+      fields: [
+        ...described,
+        {
+          field_key: 'ukuran',
+          label: 'Ukuran Lowongan',
+          description: 'Besar bila lebih dari 100 orang.',
+          description_public: true,
+          field_role: 'DIMENSION',
+          data_type: 'TEXT',
+          formula: "IF([lowongan] > 100, 'Besar', 'Kecil')",
+        },
+      ],
+    })
+    expect(saved.status, JSON.stringify(saved.json)).toBe(200)
+    const after = (await editor.get(`${ws}/datasets/${own}`)).json.fields as Record<
+      string,
+      unknown
+    >[]
+    const byKey = (key: string) => after.find((f) => f.field_key === key) ?? {}
+    expect(byKey('sektor').description_public).toBe(true)
+    expect(byKey('provinsi').description_public).toBe(false)
+    const ids = Object.fromEntries(after.map((f) => [f.field_key, String(f.id)]))
+
+    const made = await editor.post(`${ws}/worksheets`, {
+      title: 'Lowongan per Ukuran',
+      dataset_id: own,
+      chart_type: 'BAR',
+      query: { dims: [{ field: ids.ukuran }], measures: [{ field: ids.lowongan, agg: 'SUM' }] },
+    })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    const filter = (key: string, target: string, x: number) => ({
+      type: 'FILTER',
+      config: { key, control: 'SELECT', targets: [{ dataset: own, field: target }] },
+      layout: { lg: { x, y: 0, w: 3, h: 2 } },
+    })
+    const board = await editor.post(`${ws}/dashboards`, {
+      title: unique('Keterangan Kolom '),
+      pages: [
+        {
+          key: 'p1',
+          title: 'Ringkasan',
+          items: [
+            filter('f1', ids.sektor ?? '', 0),
+            filter('f2', ids.provinsi ?? '', 3),
+            filter('f3', ids.ukuran ?? '', 6),
+            {
+              type: 'WORKSHEET',
+              worksheet_id: made.json.id,
+              config: { key: 'c1' },
+              layout: place(2, 8),
+            },
+          ],
+        },
+      ],
+    })
+    expect(board.status, JSON.stringify(board.json)).toBe(201)
+    const path = `${ws}/dashboards/${board.json.id}`
+    // Members read every description, and the editor the formula behind a calculated column.
+    const inside = await editor.get(path)
+    const insideFields = inside.json.bundle.datasets[own].fields
+    expect(insideFields[ids.provinsi ?? ''].description).toBe('Catatan untuk penyunting saja.')
+    expect(insideFields[ids.ukuran ?? ''].formula_text).toBe(
+      "IF([lowongan] > 100, 'Besar', 'Kecil')",
+    )
+
+    expect((await editor.post(`${path}/request`, { request_note: 'Siap tayang' })).status).toBe(200)
+    const request = (await admin.get('/admin/requests')).json.find(
+      (r: { content: { id: string } }) => r.content.id === board.json.id,
+    )
+    const slug = unique('keterangan-').toLowerCase()
+    const approved = await admin.post(`/admin/requests/${request.id}/decision`, {
+      decision: 'APPROVED',
+      slug,
+    })
+    expect(approved.status, JSON.stringify(approved.json)).toBe(200)
+    const shared = await anyone.get(`/public/shares/${slug}`)
+    expect(shared.status).toBe(200)
+    const out = shared.json.bundle.datasets[own].fields
+    expect(out[ids.sektor ?? ''].description).toBe('Lapangan usaha pemberi kerja.')
+    expect(out[ids.ukuran ?? ''].description).toBe('Besar bila lebih dari 100 orang.')
+    expect(out[ids.provinsi ?? ''].description).toBeNull()
+    const text = JSON.stringify(shared.json)
+    expect(text).not.toContain('Catatan untuk penyunting saja.')
+    expect(text).not.toContain('formula_text')
+    expect(text).not.toContain('[lowongan]')
+  })
+})
+
 it('left no unexpected error behind', () => {
   expect(h.errors).toEqual([])
 })

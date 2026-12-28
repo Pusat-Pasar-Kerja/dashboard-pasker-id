@@ -4,6 +4,7 @@ import {
   datasetRowsSchema,
   datasetUpdateSchema,
   draftListSchema,
+  formulaValuesSchema,
   previewQuerySchema,
   refreshSchema,
   relationCreateSchema,
@@ -14,6 +15,7 @@ import {
   uploadPreviewSchema,
   VALUE_LIST_LIMITS,
   type FieldValuesDto,
+  type FormulaValuesDto,
   type GrantDto,
   type ItemsAnswer,
   type ListAnswer,
@@ -44,7 +46,7 @@ import { neededBy, visibleVersions } from '../content/in-use.js'
 import { sqlProblem } from '../data/mariadb.js'
 import { nextRefresh } from '../data/jobs.js'
 import { listSnapshots, sourceAccess, type RefreshOptions } from '../data/refresh.js'
-import type { DatasetMeta } from '../data/service.js'
+import { DRAFT_FIELD, withDraftField, type DatasetMeta } from '../data/service.js'
 import { Uploads } from '../data/uploads.js'
 import {
   execute,
@@ -68,6 +70,9 @@ import { requireEditor } from '../workspaces/access.js'
 
 /** Wait this long for a small refresh, so most people never see a spinner. */
 const QUICK_MS = 6000
+
+/** Choices shown while a formula is tried out: enough to see what it does. */
+const FORMULA_VALUES = 50
 
 const refuse = (field: string, message: string) =>
   new AppError(422, 'VALIDATION_ERROR', 'The submitted data is invalid.', [{ field, message }])
@@ -735,6 +740,42 @@ export function datasetRoutes(services: Services) {
     }
   })
 
+  /**
+   * The choices a formula would give a filter, before it is saved as a calculated column
+   * ("Buat Saringan dengan Rumus"). Small groups of people stay hidden as among the choices
+   * of a filter, for everyone, so nothing here needs writing down.
+   */
+  routes.post('/datasets/:id/formula/values', async (c) => {
+    const workspace = requireEditor(c)
+    const auth = requireAuth(c)
+    const meta = await datasetOf(data, workspace, idParam(c, 'id'))
+    const { formula } = await parseBody(c, formulaValuesSchema)
+    const draft = withDraftField(meta, formula)
+    if (!draft) throw refuse('formula', 'FORMULA')
+    // A filter offers values of rows; a total has one value for the whole data.
+    if (draft.field.formula?.aggregate) throw refuse('formula', 'TOTAL')
+    try {
+      const rules = await data.rulesFor(meta.id, auth.userId)
+      const engine = await data.engine(draft.meta, [
+        DRAFT_FIELD,
+        ...rules.map((rule) => rule.field),
+      ])
+      if (!engine) throw new AppError(409, 'CONFLICT', 'This dataset has no figures yet.')
+      // Worked out beside what is remembered about the table: a formula that is only tried
+      // out leaves nothing behind in memory.
+      const tried = { ...engine, table: { ...engine.table, cache: new Map(engine.table.cache) } }
+      const { values, total, hidden, blank } = valueCounts(tried, DRAFT_FIELD, {
+        rules,
+        everything: false,
+        limit: FORMULA_VALUES,
+        longest: Number.POSITIVE_INFINITY,
+      })
+      return c.json({ values, total, hidden, blank } satisfies FormulaValuesDto)
+    } catch (error) {
+      throw asQuestionError(error)
+    }
+  })
+
   // ------------------------------------------------------------------ relations
 
   routes.post('/relations', async (c) => {
@@ -862,6 +903,7 @@ export function datasetRoutes(services: Services) {
       search: body.filters,
       sort: body.sort ?? null,
       pageFilters: body.page_filters,
+      reference: body.reference,
       page: body.page,
       pageSize: body.page_size,
       reveal: body.reveal,

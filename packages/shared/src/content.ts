@@ -218,6 +218,11 @@ export const itemConfigSchema = z
     /** Only offer members that exist under the other filters. */
     cascade: z.boolean().optional(),
     all_pages: z.boolean().optional(),
+    /**
+     * Readers choose under this filter whether TANGGAL_ACUAN() is the date of the data or today,
+     * for every chart and table of the page ("Dihitung per", owner, 28 December 2026).
+     */
+    reference_choice: z.boolean().optional(),
     exclude: z.array(keySchema).max(100).optional(),
     /** Text. */
     text: text(5000).optional(),
@@ -358,6 +363,8 @@ export const dashboardStateSchema = z
           .strict(),
       )
       .default({}),
+    /** "Dihitung per: Hari Ini"; left out, TANGGAL_ACUAN() is the date of the data. */
+    reference: z.literal('TODAY').optional(),
   })
   .strict()
 export type DashboardState = z.infer<typeof dashboardStateSchema>
@@ -380,6 +387,13 @@ export interface BundleField {
   format: NumberFormat
   description: string | null
   description_en: string | null
+  /**
+   * Visitors read the description too. Missing in versions saved before 0.6.0, whose public
+   * pages therefore keep their descriptions to editors.
+   */
+  description_public?: boolean
+  /** The formula of a calculated field in words an editor typed; never sent to visitors. */
+  formula_text?: string | null
   /** A calculated field as it was when this version was saved; stays on the server. */
   formula?: { node: FormulaNode; aggregate: boolean } | null
 }

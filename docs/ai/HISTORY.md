@@ -263,3 +263,38 @@ _What was asked, what changed and what was approved, oldest first; details are i
   _The browser check found two defects, now fixed and tested: the pager rose on a shorter last page, and a table card
   shrank in a fitted embed after sorting. Signed-in pages were checked in a headless Edge; Safari and live pages wait
   for the server._
+
+## v0.6.0 - 2026-12-28
+
+- **Permintaan / Request:** Pemilik meminta nomor 6, 11 sampai 16, dan 23 sampai 25 dari daftar kerja 27 nomor untuk
+  rilis berikutnya, melewati nomor 7, meminta nomor 18 sampai 22 ditanyakan dengan bahasa awam, dan meminta sisanya
+  tetap dicatat. Pemilik juga meminta keterangan untuk filter yang hanya terlihat di penyusun, filter rumus yang disusun
+  penyunting sendiri, dan templatnya; bertanya kenapa "Terlalu banyak permintaan" masih muncul padahal sudah ada
+  snapshot; lalu meminta semuanya dirilis tanpa menunggu.
+  _Items 6, 11 to 16 and 23 to 25 of the to-do list, 7 skipped, 18 to 22 asked in plain words, the rest noted;
+  descriptions for filters editors see, formula filters editors build from templates; why "too many requests" still
+  shows; release it all without waiting._
+- **Perubahan / Change:** keterangan kolom di tanda (i) dengan sakelar **Tampilkan ke Pembaca** (migrasi `0008`, kolom
+  `dataset_fields.description_public`); **Buat Filter dengan Rumus** dengan enam templat dan **Lihat Pilihan**; **Contoh
+  Rumus**; `HARI_INI()` dan `TANGGAL_ACUAN()`; pilihan **Dihitung per** (`acuan=hari-ini` di alamat); kolom hitungan di
+  tabel yang dibaca langsung, dihitung di SQL; jatah tabel terpisah, jawaban yang sudah diketahui tidak memotong jatah,
+  dan coba lagi otomatis; tinggi embed dari aplikasi untuk kode yang sudah terpasang; **Peta Wilayah**; perkiraan waktu
+  di catatan pembicara; PERLU untuk versi tampilan yang berbeda; Muat Semua tanpa ruang gulir kosong. Di luar git: skrip
+  view lowongan dengan kolom bantu berindeks, `pasang.sh --isi-keterangan`, dan `periksa-kabkota.sql`.
+  _Column descriptions behind (i) with a readers switch (migration 0008), formula filters from six templates with a
+  preview, formula examples, two date functions, the reference choice in the address, calculated columns in live tables
+  worked out in SQL, a separate table allowance with free known answers and retries, app heights for installed embed
+  codes, Region Map, speaking times in slide notes, a PERLU for differing versions, and no empty scroll in fitted
+  embeds; outside git, the vacancy view script with indexed helper columns, the description fill and the regency check._
+- **Persetujuan / Approval:** Pemilik, 28 Desember 2026: nomor-nomor di atas, "Kerjakan 13 Juga (Disarankan)", jawaban
+  tujuh putaran pertanyaan (`DECISIONS.md`), dan izin unduhan browser uji.
+  _The owner, 28 December 2026._
+- **Catatan / Notes:** pemeriksaan di Chromium pada 1536 x 776, 1920 x 1080, 768, dan 375 px, dengan tema terang, gelap,
+  dan kontras tinggi, menemukan tiga cacat yang lalu diperbaiki dan dijaga tes. Pertama, dialog tayang tidak menawarkan
+  versi baru sesudah keterangan kolom berubah. Kedua, kata pilihan templat menjadi Inggris di layar berbahasa Inggris.
+  Ketiga, Muat Semua menyisakan ruang gulir kosong di bingkai situs lain. Firefox dan WebKit dari Playwright diunduh ke
+  D: tetapi diblokir Smart App Control Windows, lalu dihapus; Safari, Firefox, dan perangkat sungguhan menunggu Pemilik.
+  _The Chromium check found three defects, now fixed and tested: no new version offered after a description change,
+  template words turning English on English screens, and an empty scroll in fitted frames on other sites. Playwright's
+  Firefox and WebKit were blocked by Windows Smart App Control and deleted; Safari, Firefox and real devices wait for
+  the owner._

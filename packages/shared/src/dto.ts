@@ -196,6 +196,8 @@ export interface DatasetFieldDto {
   label_en: string | null
   description: string | null
   description_en: string | null
+  /** Visitors read the description behind the (i) of public pages too. */
+  description_public: boolean
   field_role: FieldRole
   data_type: FieldType
   default_aggregation: Aggregation | 'NONE'
@@ -252,6 +254,21 @@ export interface RefreshAnswer {
 export interface FieldValue {
   value: string
   rows: number
+}
+
+/**
+ * The choices a formula that is not saved yet would give a filter, from the data in use.
+ * Editors only; small groups of people stay hidden as among the choices of a filter.
+ */
+export interface FormulaValuesDto {
+  /** Most rows first; at most fifty. */
+  values: FieldValue[]
+  /** Values there are, before that limit. */
+  total: number
+  /** Values left out because too few people stand behind them. */
+  hidden: number
+  /** Rows for which the formula gives nothing. */
+  blank: number
 }
 
 /**
@@ -457,6 +474,11 @@ export interface ContentDetail<B extends ContentBundle = ContentBundle> extends 
   id: IdString
   kind: ContentKind
   workspace_id: IdString
+  /**
+   * Editors only: a column of the data changed after the newest version was saved, for example
+   * its description, so publishing makes a new version first.
+   */
+  changed_since_version?: boolean
   bundle: B
   created_at: string
   updated_at: string

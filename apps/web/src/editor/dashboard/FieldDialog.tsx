@@ -1,26 +1,56 @@
 import type { BundleDataset, BundleField } from '@dashboard/shared'
+import { Calculator } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../../components/ui/Button'
 import { CloseButton } from '../../components/ui/CloseButton'
 import { Overlay } from '../../board/Overlay'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { FieldIcon } from '../FieldPicker'
 import { isTotalField } from '../fields'
+import { FormulaFilterDialog } from './FormulaFilterDialog'
+import { withParts, type Parts } from './model'
 
-/** Which column readers may filter by. */
+/** Which column readers may filter by, or a new one worked out with a formula. */
 export function FieldDialog({
+  code,
   datasets,
   onClose,
   onPick,
+  onParts,
 }: {
+  code: string
   datasets: BundleDataset[]
   onClose: () => void
   onPick: (datasetId: string, field: BundleField) => void
+  onParts: (next: (parts: Parts) => Parts) => void
 }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const [words, setWords] = useState('')
+  const [making, setMaking] = useState(false)
   const asked = words.trim().toLowerCase()
+  if (making) {
+    return (
+      <FormulaFilterDialog
+        code={code}
+        datasets={datasets}
+        onClose={() => setMaking(false)}
+        onSaved={(made) => {
+          onParts((now) => {
+            const dataset = now.datasets[made.datasetId]
+            return dataset
+              ? withParts(now, {
+                  worksheets: {},
+                  datasets: { [made.datasetId]: { ...dataset, fields: made.fields } },
+                })
+              : now
+          })
+          onPick(made.datasetId, made.field)
+        }}
+      />
+    )
+  }
   return (
     <Overlay
       label={t('editor.pickField.title')}
@@ -77,6 +107,14 @@ export function FieldDialog({
           )
         })}
       </div>
+      {datasets.length > 0 && (
+        <footer className="shrink-0 space-y-1 border-t border-line pt-3">
+          <Button variant="secondary" icon={Calculator} onClick={() => setMaking(true)}>
+            {t('editor.formulaFilter.open')}
+          </Button>
+          <p className="text-xs text-ink-muted">{t('editor.formulaFilter.openHint')}</p>
+        </footer>
+      )}
     </Overlay>
   )
 }

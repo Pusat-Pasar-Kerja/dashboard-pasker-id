@@ -16,6 +16,7 @@ import { webEnv } from './lib/env'
 import { createAppRouter } from './router'
 import { createApiClient } from './services/api-client'
 import { createDataSource } from './services/data-source'
+import { retryDelay, retryQuestion } from './services/retry'
 import { DataSourceContext } from './services/use-data-source'
 import './styles.css'
 
@@ -23,7 +24,15 @@ startA11y()
 startAccordionAnimations()
 const i18n = createI18n(readStoredLocale() ?? webEnv.defaultLocale)
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } },
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      // A question the server asked to wait for is asked again by itself, without an error.
+      retry: retryQuestion,
+      retryDelay,
+    },
+  },
 })
 const dataSource = createDataSource(createApiClient(webEnv.apiBaseUrl))
 const router = createAppRouter()

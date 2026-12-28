@@ -455,6 +455,9 @@
     "formatExampleEn": "Dalam bahasa Inggris:",
     "affixEnHint": "Awalan dan akhiran Inggris dipakai di halaman dan berkas berbahasa Inggris. Bila kosong, dipakai yang Indonesia.",
     "descriptionHint": "Arti kolom ini atau cara menghitungnya, untuk rekan yang memakainya.",
+    "showReaders": "Tampilkan ke Pembaca",
+    "showReadersHint": "Deskripsi tampil di tanda (i) pada filter dan judul kolom di halaman publik, sesudah dashboard-nya disetujui lagi. Tanpa ini, hanya anggota ruang kerja yang melihatnya.",
+    "showReadersEmpty": "Tulis deskripsinya dulu.",
     "frozen": "Halaman publik tetap memakai nama dan rumus yang disetujui. Perubahannya ikut tayang setelah pengajuan berikutnya disetujui.",
     "delete": "Hapus Kolom Ini",
     "deleteTitle": "Hapus kolom {{name}}?",
@@ -478,7 +481,9 @@
     "perRow": "Dihitung untuk setiap baris.",
     "columns": "Sisipkan Kolom",
     "searchColumns": "Cari Kolom",
-    "functions": "Sisipkan Fungsi"
+    "functions": "Sisipkan Fungsi",
+    "examples": "Contoh Rumus",
+    "examplesHint": "Pilih salah satu untuk memulai. Kolom dan kata di dalamnya bisa diganti sesudahnya."
   },
   "functions": {
     "SUM": "Menjumlahkan semua isinya.",
@@ -502,7 +507,9 @@
     "CONTAINS": "Apakah berisi teks tertentu?",
     "YEAR": "Mengambil tahunnya.",
     "MONTH": "Mengambil bulannya, 1 sampai 12.",
-    "DAYS_BETWEEN": "Banyaknya hari di antara dua tanggal."
+    "DAYS_BETWEEN": "Banyaknya hari di antara dua tanggal.",
+    "TODAY": "Tanggal hari ini (WIB). Nama Inggrisnya TODAY().",
+    "REFERENCE_DATE": "Tanggal acuan: tanggal data (Data per), atau hari ini bila pembaca memilih Hari Ini di bawah filter. Nama Inggrisnya REFERENCE_DATE()."
   },
   "steps": {
     "title": "Rapikan Otomatis",

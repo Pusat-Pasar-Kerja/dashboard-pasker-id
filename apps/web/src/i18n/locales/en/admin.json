@@ -112,8 +112,9 @@
     },
     "fitAutoNote": "With Follow the Content, the content is made smaller only when it is taller than the Largest Height.",
     "minHeight": "Smallest Height (Pixels)",
+    "minHeightHint": "Also applies to codes already installed.",
     "maxHeight": "Largest Height (Pixels)",
-    "maxHeightHint": "Leave empty for no limit.",
+    "maxHeightHint": "Also applies to codes already installed. Leave empty for no limit; codes already installed then keep the limit written in them.",
     "ratioWidth": "Width",
     "ratioHeight": "Height",
     "height": "Height (Pixels)",
@@ -336,10 +337,11 @@
     "version": {
       "title": "Running Version",
       "note": "The version of the application now running on the server.",
-      "rule": "ATTENTION when the version number cannot be read.",
+      "rule": "ATTENTION when the version number cannot be read, or when the screens in the browser and the server run different versions.",
       "unknown": "Unreadable",
       "problem": {
-        "UNKNOWN": "The version number cannot be read. Ask the server team to check the installation."
+        "UNKNOWN": "The version number cannot be read. Ask the server team to check the installation.",
+        "MISMATCH": "The screens in this browser are version {{screens}}, while the server runs version {{server}}. Reload this page first. If they still differ, ask the server team to run the update again and check the service."
       }
     },
     "backup": {

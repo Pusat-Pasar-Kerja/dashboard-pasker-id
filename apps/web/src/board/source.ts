@@ -35,6 +35,8 @@ export type RowsTableChoice = Pick<ItemConfig, 'columns' | 'order' | 'link_colum
 export interface RowsBound {
   dataset_id: string
   filters: QueryFilter[]
+  /** "Dihitung per: Hari Ini" on this page. */
+  reference?: 'TODAY'
 }
 
 /** What "Lihat Semua" asks besides the chart: a search in the reader's language, and a page. */
@@ -124,7 +126,7 @@ function inBatches(
 }
 
 const choices = (state: DashboardState) =>
-  JSON.stringify({ filters: state.filters, clicks: state.clicks })
+  JSON.stringify({ filters: state.filters, clicks: state.clicks, reference: state.reference })
 
 /** Published to the public: the server rebuilds every question from the approved version. */
 export function publicSource(ds: DataSource, slug: string, slide?: string): BoardSource {
@@ -194,6 +196,7 @@ export function draftSource(ds: DataSource, code: string): BoardSource {
       ds.getRows(code, bound.dataset_id, {
         ...ask,
         page_filters: bound.filters,
+        ...(bound.reference && { reference: bound.reference }),
         ...(table.columns?.length && { columns: table.columns }),
         ...(table.order && { order: table.order }),
         ...(table.link_column && { link_column: table.link_column }),

@@ -64,6 +64,18 @@ _Technical traps found in this project, and their fixes._
 - **`Intl` menulis zona Jakarta "WIB" dalam bahasa Indonesia, tetapi "GMT+7" dalam bahasa Inggris.**
   `formatDateTime()` di `lib/format.ts` mengganti bagian zonanya dengan "WIB" untuk kedua bahasa.
   _Intl names the Jakarta zone WIB in Indonesian but GMT+7 in English; formatDateTime() writes WIB for both._
+- **`transform: scale()` tidak mengecilkan ruang tata letak.** Kotak gulir di sekelilingnya tetap bisa digulir sejauh
+  tinggi aslinya, jadi embed Muat Semua menampilkan batang gulir walau isinya sudah muat. Bungkus isi yang diperkecil
+  dengan kotak setinggi hasil skalanya dan `overflow: hidden` (`pages/FitBox.tsx`).
+  _A transform keeps the full layout size, so the scroll box around a fitted embed scrolled into empty space; wrap the
+  scaled content in a box as tall as the scaled height with overflow hidden._
+- **Kata yang menjadi isi data jangan mengikuti bahasa layar.** Templat rumus menulis kata pilihan seperti "Aktif" ke
+  dalam rumus, jadi kata itu menjadi nilai data dan pilihan filter di kedua bahasa. Ambil kata itu dengan
+  `i18n.getFixedT('id')`, bukan `t()`.
+  _Words that become data values must not follow the screen language; take them with i18n.getFixedT('id')._
+- **Di mode Atur penyusun dashboard, kontrol di dalam kartu tidak bisa diklik.** Untuk mencoba tanda (i), filter, atau
+  tabel seperti anggota, buka **Lihat Hasil**.
+  _In the editor's Arrange mode controls inside cards ignore clicks; use View Result to try them as a member._
 
 ## Grafik / Charts
 
@@ -130,6 +142,9 @@ _Technical traps found in this project, and their fixes._
   terpotong ("161....") dan label yang menempel ke ujung batang hanya terlihat di gambar.
   _Check slides in PowerPoint itself by exporting each to PNG; cut table figures and labels touching bar ends only show
   in the pictures._
+- **Di XML catatan pembicara, `<a:t>` terakhir adalah nomor slide.** Tes yang membaca catatan dari berkas `.pptx` harus
+  mengambil teks catatan sebelum kolom nomor slide itu.
+  _In a notes slide's XML the last a:t is the slide number; tests read the notes before it._
 
 ## Data dan API / Data and API
 
@@ -186,6 +201,17 @@ _Technical traps found in this project, and their fixes._
   _What a delete clears does not come back on restore: deleting a dataset emptied next_refresh_at, so a restored one
   never refreshed again. Since v0.4.1 the schedule stays, as the scheduler and System Health skip the trash, and
   resumeSchedule() moves a missed time to the next round._
+- **Kunci baru di bundle versi membuat versi lama tampak berubah.** `showsTheSame` membandingkan bundle versi terakhir
+  dengan bundle sekarang. Versi yang disimpan sebelum 0.6.0 tidak punya `description_public` dan `formula_text`,
+  sehingga tanpa penyamaan semua dashboard akan bertanda "Ada Perubahan Baru" sesudah pembaruan. Samakan dulu kunci yang
+  hilang (`comparable()` di `content/bundle.ts`), dan uji dengan bundle tanpa kunci baru (`test/same-version.test.ts`).
+  _New keys in a version bundle make old versions look changed; normalize missing keys before comparing and test with an
+  old bundle._
+- **Perubahan di data tidak menaikkan nomor versi dashboard.** Keterangan kolom ikut snapshot versi, tetapi versi
+  barunya baru dibuat saat diajukan atau ditayangkan (`settleVersion`). Dialog tayang perlu `changed_since_version`;
+  tanpa itu ia menyebut dashboard sudah tayang dan tidak menawarkan pengajuan.
+  _A change in the data does not raise a dashboard's version number; the publish dialog needs changed_since_version, or
+  it offers nothing to submit._
 
 ## Server
 
@@ -301,3 +327,15 @@ _Technical traps found in this project, and their fixes._
   jalankan Prettier sesudahnya; periksa dengan menghitung `\r` lewat Python, karena `grep` di dalam perulangan Git Bash
   bisa salah hitung.
   _pathlib.write_text() writes CRLF on Windows; write bytes or run Prettier, and count carriage returns with Python._
+- **Smart App Control Windows memblokir Firefox dan WebKit dari Playwright** di komputer pengembang. Itu kebijakan
+  keamanan Windows, bukan bug, dan tidak dilemahkan. Periksa Safari dan Firefox di perangkat sungguhan, dan hapus
+  browser unduhannya sesudah dicoba.
+  _Windows Smart App Control blocks Playwright's Firefox and WebKit; it stays on; check on real devices and delete the
+  downloads._
+- **Panel browser yang tersembunyi menghentikan `requestAnimationFrame`.** Embed tidak melaporkan tingginya, dan
+  tangkapan layarnya terpotong atau salah skala. Tampilkan panelnya dulu sebelum memeriksa.
+  _A hidden browser pane pauses requestAnimationFrame: embeds report no height and screenshots come out cropped; show
+  the pane first._
+- **jsdom tidak punya `ResizeObserver`.** `onALaptop()` menyediakannya untuk satu berkas tes; komponen yang diuji
+  sendiri, seperti `FitBox`, perlu stub sendiri (`pages/fit-box.test.tsx`).
+  _jsdom has no ResizeObserver; onALaptop() stubs it, or stub it in the test itself._

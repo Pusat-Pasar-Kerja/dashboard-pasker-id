@@ -25,7 +25,7 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { requireAdmin, requireAuth } from '../auth/middleware.js'
 import { answerItems, listItem, rowsPageFilters } from '../content/answer.js'
-import { bundleDatasets, liveBundle, withoutFormulas } from '../content/bundle.js'
+import { bundleDatasets, liveBundle, showsTheSame, withoutFormulas } from '../content/bundle.js'
 import { figureUses } from '../content/in-use.js'
 import {
   cancelRequest,
@@ -94,6 +94,21 @@ export function contentRoutes(services: Services, shares: PublicShares) {
     return bundle
   }
 
+  /**
+   * Whether publishing makes a new version first, as settleVersion does: a column underneath
+   * changed after the newest version was saved, for example its description.
+   */
+  async function changedSince(
+    c: Context<AppEnv>,
+    kind: ContentKind,
+    row: ContentRow,
+    bundle: ContentBundle,
+  ): Promise<boolean> {
+    if (c.get('workspace').role !== 'EDITOR' || c.req.query('version')) return false
+    const last = await revisionBundle(pool, kind, row.id, row.current_version)
+    return last !== null && !showsTheSame(last, bundle)
+  }
+
   async function detail(c: Context<AppEnv>, kind: ContentKind, id: string): Promise<ContentDetail> {
     const workspace = c.get('workspace')
     const row = await contentRow(pool, kind, id, workspace.id)
@@ -108,6 +123,7 @@ export function contentRoutes(services: Services, shares: PublicShares) {
       kind,
       workspace_id: row.workspace_id,
       ...(await contentState(pool, kind, row)),
+      changed_since_version: await changedSince(c, kind, row, bundle),
       bundle: withoutFormulas(bundle),
       created_at: iso(row.created_at) as string,
       updated_at: iso(row.updated_at) as string,
@@ -271,6 +287,7 @@ export function contentRoutes(services: Services, shares: PublicShares) {
         search: body.filters,
         sort: body.sort ?? null,
         pageFilters: bound.filters,
+        reference: bound.reference,
         page: body.page,
         pageSize: body.page_size,
         reveal: body.reveal,

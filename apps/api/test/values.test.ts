@@ -48,6 +48,8 @@ describe('values of a column', () => {
       hidden: 0,
       long: 0,
       revealed: 0,
+      // The four rows without a province are counted, not offered.
+      blank: 4,
     })
   })
 

@@ -11,7 +11,7 @@
     "HEATMAP": "Heatmap",
     "TREEMAP": "Treemap",
     "SCATTER": "Grafik Sebar",
-    "MAP": "Peta Provinsi"
+    "MAP": "Peta Wilayah"
   },
   "typeHint": {
     "KPI": "Satu angka besar, dengan perubahannya.",

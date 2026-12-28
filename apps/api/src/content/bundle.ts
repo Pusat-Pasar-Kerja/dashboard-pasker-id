@@ -340,12 +340,30 @@ export function showsTheSame(a: ContentBundle, b: ContentBundle): boolean {
         datasets: Object.fromEntries(
           Object.entries(part.datasets).map(([id, dataset]) => [
             id,
-            { ...dataset, classification: 'TERBUKA' as const },
+            {
+              ...dataset,
+              classification: 'TERBUKA' as const,
+              fields: Object.fromEntries(
+                Object.entries(dataset.fields).map(([key, f]) => [key, comparable(f)]),
+              ),
+            },
           ]),
         ),
       })),
     )
   return shown(a) === shown(b)
+}
+
+/**
+ * A field as it counts for "shows the same". Versions saved before 0.6.0 have neither key; the
+ * formula itself is compared already, and a description that stays with editors changes nothing.
+ */
+function comparable({
+  formula_text: _,
+  description_public: open,
+  ...field
+}: BundleField): BundleField {
+  return open === true ? { ...field, description_public: true } : field
 }
 
 /** A bundle as it goes out: the checked formulas are only there to work the figures out. */
@@ -390,6 +408,16 @@ function publicPage(page: CanvasPage): CanvasPage {
   return { ...page, items: gone.length > 0 ? closeItemRows(kept, gone) : kept }
 }
 
+/**
+ * A field as visitors get it: never its formula in words, and its description only where an
+ * editor switched "Tampilkan ke Pembaca" on (owner, 28 December 2026).
+ */
+function forVisitors({ formula_text: _, ...field }: BundleField): BundleField {
+  return field.description_public === true
+    ? field
+    : { ...field, description: null, description_en: null }
+}
+
 /** Leave out fields nobody sees and internal names before a bundle goes to the public. */
 export function publicBundle(bundle: ContentBundle): ContentBundle {
   return eachPart(bundle, (part) => {
@@ -414,7 +442,9 @@ export function publicBundle(bundle: ContentBundle): ContentBundle {
           name: dataset.source_label,
           name_en: dataset.source_label_en,
           fields: Object.fromEntries(
-            Object.entries(dataset.fields).filter(([, f]) => used.has(f.id) || keys.has(f.key)),
+            Object.entries(dataset.fields)
+              .filter(([, f]) => used.has(f.id) || keys.has(f.key))
+              .map(([key, f]) => [key, forVisitors(f)]),
           ),
         },
       ]),

@@ -150,6 +150,7 @@ const toField = (field: FieldMeta, used: Map<string, number>): DatasetFieldDto =
   label_en: field.label_en,
   description: field.description,
   description_en: field.description_en,
+  description_public: field.description_public,
   field_role: field.role,
   data_type: field.type,
   default_aggregation: field.aggregation,
@@ -272,6 +273,8 @@ export const toBundleField = (field: FieldMeta) => ({
   format: field.format,
   description: field.description,
   description_en: field.description_en,
+  description_public: field.description_public,
+  formula_text: field.formula_text,
   ...(field.formula && { formula: field.formula }),
 })
 

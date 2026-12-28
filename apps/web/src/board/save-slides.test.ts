@@ -168,6 +168,23 @@ describe('the PowerPoint download', () => {
     expect(notes[2]).not.toContain('lang="en-US"')
   })
 
+  it('ends the notes with the time each slide takes, and the cover with the whole talk', async () => {
+    // The first text of a notes slide is what the presenter reads; the last, its number.
+    const said = (xml = '') => /<a:t>([^<]*)<\/a:t>/.exec(xml)?.[1] ?? ''
+    const { notes } = await deck()
+    const cover = said(notes[0])
+    // Half a minute for the cover and a minute for each of the twelve others: 12.5, so 13.
+    expect(cover).toContain('Seluruh paparan sekitar 13 menit untuk 13 slide.')
+    expect(cover.endsWith('(Sekitar 30 detik)')).toBe(true)
+    for (const note of notes.slice(1)) {
+      expect(said(note).endsWith('(Sekitar 1 menit)')).toBe(true)
+    }
+    const english = await deck('en')
+    expect(said(english.notes[0])).toContain('The whole talk takes about 13 minutes for 13 slides.')
+    expect(said(english.notes[0]).endsWith('(About 30 seconds)')).toBe(true)
+    expect(said(english.notes[1]).endsWith('(About 1 minute)')).toBe(true)
+  })
+
   it('names its maker as the other downloads do', async () => {
     const { read } = await deck()
     const core = await read('docProps/core.xml')

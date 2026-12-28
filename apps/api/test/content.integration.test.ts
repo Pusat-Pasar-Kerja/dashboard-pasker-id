@@ -710,6 +710,53 @@ describe('the way to the public', () => {
     expect(await seen()).toEqual(['Dua Kali', 660])
   })
 
+  it('offers a new version when only a description underneath changed', async () => {
+    const data = await newDataset(editor, 'Keterangan')
+    const path = `${ws}/datasets/${data}`
+    const fields = ((await editor.get(path)).json.fields as Record<string, unknown>[]).map(
+      ({ used_by: _used, ...rest }) => rest,
+    )
+    const id = (key: string) => String(fields.find((f) => f.field_key === key)?.id)
+    const chart = await made(
+      editor,
+      'worksheets',
+      worksheet('Keterangan', {
+        dataset_id: data,
+        query: {
+          dims: [{ field: id('provinsi') }],
+          measures: [{ field: id('lowongan'), agg: 'SUM' }],
+        },
+      }),
+    )
+    const chartPath = `${ws}/worksheets/${chart.id}`
+    await admin.patch(path, { classification_code: 'TERBUKA' })
+    const slug = unique('keterangan-').toLowerCase()
+    expect((await admin.post(`${chartPath}/publish`, { slug })).status).toBe(200)
+    const shown = async () => JSON.stringify((await anyone.get(`/public/shares/${slug}`)).json)
+    expect((await editor.get(chartPath)).json.changed_since_version).toBe(false)
+
+    // Only the column changes: it gets a description for readers, the chart stays as it was.
+    const changed = await editor.patch(path, {
+      fields: fields.map((f) =>
+        f.field_key === 'provinsi'
+          ? { ...f, description: 'Provinsi tempat kerja.', description_public: true }
+          : f,
+      ),
+    })
+    expect(changed.status, JSON.stringify(changed.json)).toBe(200)
+    const before = (await editor.get(chartPath)).json
+    expect(before.changed_since_version).toBe(true)
+    expect((await viewer.get(chartPath)).json.changed_since_version).toBe(false)
+    expect(await shown()).not.toContain('Provinsi tempat kerja.')
+
+    const asked = await editor.post(`${chartPath}/request`, {})
+    expect(asked.status, JSON.stringify(asked.json)).toBe(200)
+    expect(asked.json.pending.version_number).toBe(before.current_version + 1)
+    await admin.post(`/admin/requests/${asked.json.pending.id}/decision`, { decision: 'APPROVED' })
+    expect(await shown()).toContain('Provinsi tempat kerja.')
+    expect((await editor.get(chartPath)).json.changed_since_version).toBe(false)
+  })
+
   it('looks behind a relation: closed data does not come along with open data', async () => {
     const left = await newDataset(editor, 'Kiri')
     const up = await editor.upload(`${ws}/uploads`, {
