@@ -92,9 +92,13 @@ lain sebaiknya tidak tampil di galeri: matikan **Tampil di Galeri** di tab **Aks
 | **Muat Semua** | Seluruh isi, termasuk tulisan, diperkecil sampai muat di bingkai tanpa digulir, paling kecil seperlima ukuran aslinya. Cocok untuk kotak setinggi tetap di website lain |
 
 Pilihan ini tersimpan per tautan setelah **Simpan**, jadi kode yang sudah terpasang di website lain ikut berubah tanpa
-disalin ulang. Dengan **Mengikuti Isi**, isi baru diperkecil bila lebih tinggi dari **Tinggi Maksimum**; bila Tinggi
-Maksimum dikosongkan, bingkainya memanjang dan isinya tidak pernah diperkecil. Periksa hasilnya dengan **Lihat Tampilan
-Embed**: tulisan yang terlalu kecil berarti bingkainya perlu dibuat lebih tinggi.
+disalin ulang. Ukuran bingkainya tidak begitu: pilihan di bagian **Tinggi Embed**, termasuk **Tinggi Minimum** dan
+**Tinggi Maksimum**, ikut tertulis di kode saat disalin, jadi perubahannya baru berlaku setelah kodenya disalin dan
+dipasang ulang. Dengan **Mengikuti Isi**, isi baru diperkecil bila lebih tinggi dari Tinggi Maksimum di kode yang
+terpasang; tanpa Tinggi Maksimum, bingkainya memanjang dan isinya tidak pernah diperkecil.
+
+Periksa hasilnya dengan **Lihat Tampilan Embed**. Halaman itu memakai tinggi jendela browser, jadi kecilkan jendelanya
+setinggi bingkai di website tadi. Tulisan yang terlalu kecil berarti bingkainya perlu dibuat lebih tinggi.
 
 ## 6. Menjaga Data
 

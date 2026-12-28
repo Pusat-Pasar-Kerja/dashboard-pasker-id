@@ -46,14 +46,39 @@ _Diperbarui / Updated: 2026-12-28 · versi / version v0.5.0 · cabang / branch `
    _Run the DBeaver script from the v0.4.0 release chat to check the server's regency names against BIG's list._
 5. Bila Pemilik ingin tombol atau teks pekat kembali ke biru lama (`#17569A`), pilih "Biru Tua", bukan "Biru".
    _The old blue is the Biru Tua swatch._
+6. Tabel Daftar Lowongan di dashboard Kebutuhan Tenaga Kerja dibaca langsung dari view sumber. Di situs, saringan
+   Status Lowongan = Aktif memberi 193.818 baris, dan muat pertamanya sekitar 20 detik karena status lowongan dihitung
+   di view untuk sekitar 1,3 juta baris (diperiksa 28 Desember 2026, masih v0.4.3); jumlahnya lalu disimpan 10 menit.
+   Saran untuk penyuntingnya sesudah v0.5.0 terpasang:
+   - **Tautan ke Iklan Asli:** pilih kolom Tautan Lowongan. Bila **Kolom untuk Pengunjung** dipilih, centang juga kolom
+     itu di sana. Hanya isi yang diawali `http://` atau `https://` yang menjadi tautan; isi lain tetap teks biasa.
+   - **Urutan Bawaan:** biarkan kosong, atau pilih kolom yang punya indeks di tabel sumber dengan arah terbaru atau
+     terbesar dulu. Urutan lain membaca seluruh view sekali lagi sesudah jumlah barisnya dihitung.
+   - Bila waktu tunggunya mengganggu pengunjung, **Cari di Tabel untuk Publik** bisa dimatikan untuk tabel ini, supaya
+     pengunjung tidak memicu pencarian dan urutan baru.
+   _The vacancy table reads a source view live and first loads in about 20 s on the site; pick the link column and tick
+   it for visitors when visitor columns are chosen, keep the default order empty or newest first on an indexed column,
+   and consider switching visitor search off for this table._
 
 ## Menunggu Pemilik / Waiting for the Owner
 
 - Memperbarui server ke v0.5.0.
   _Update the server to v0.5.0._
-- iFrame di halaman Informasi Pasar Kerja: tetap setinggi isinya, atau diganti **Muat Semua** di **Tayangan Publik**,
-  **Atur**, tab **Kode Embed**. Kodenya di website itu tidak perlu diganti.
-  _The labour-market frame: keep it at its content's height, or switch it to Muat Semua; its code needs no change._
+- CSS halaman Informasi Pasar Kerja di situs Pasker ID, `.market-dashboard-embed { min-width: 400px }`, membuat
+  dashboard harus digeser ke samping di HP: di layar 375 px kotaknya 400 px di dalam wadah 298 px. Perbaikannya satu
+  baris di situs itu, bukan di repo ini, misalnya
+  `.market-dashboard-embed:has(> iframe[data-dashboard-pasker]) { min-width: 0; }`. Pemilik memilih "nanti dulu" pada
+  28 Desember 2026 dan minta dicatat. Tanyakan dulu letak repo atau template situs itu sebelum mengubah apa pun.
+  _The Pasker ID page's CSS makes the dashboard scroll sideways on phones; the fix is one line on that site, not in
+  this repo; the owner chose to wait on 28 December 2026 and asked for this note._
+- Di halaman yang sama, kartu "Top 10 Lowongan Kerja Berdasarkan Provinsi" setinggi isinya (583 px di laptop),
+  sedangkan kartu Tableau di sebelahnya 427 px. Memilih **Muat Semua** saja tidak mengubahnya, karena kode Mengikuti Isi
+  di sana membiarkan bingkainya memanjang. Supaya setinggi 427 px, kode di situs itu perlu diberi `data-maks="427"`
+  dan tautannya diberi **Muat Semua**; isinya lalu diperkecil sampai sekitar tiga perempat ukuran aslinya di laptop, dan
+  lebih kecil lagi di HP. Bisa dikerjakan bersama perbaikan CSS di atas.
+  _Muat Semua alone changes nothing there, as the installed auto-height code lets the frame grow; matching the 427 px
+  Tableau card needs data-maks="427" in that page's code plus Muat Semua, which shrinks the content to about three
+  quarters on laptops and more on phones._
 - Pilihan sementara v0.5.0 di `DECISIONS.md`, misalnya pencarian publik yang mati ikut mematikan pengurutan, dan Muat
   Semua paling kecil seperlima.
   _The provisional v0.5.0 choices in DECISIONS.md._
@@ -81,6 +106,17 @@ _Diperbarui / Updated: 2026-12-28 · versi / version v0.5.0 · cabang / branch `
   baris. Urutan dari yang terbaru atau terbesar cepat bila kolomnya punya indeks.
   _Ascending default orders on very large live tables cannot use an index (about 4 s on 1.4 million rows locally);
   results are kept 10 minutes; descending orders are fast with an index._
+- Jumlah baris dihitung lebih dulu, baru barisnya dibaca. Pada tabel yang saringannya dihitung di view, seperti status
+  lowongan di Daftar Lowongan, menghitung jumlahnya saja sudah sekitar 20 detik di situs, dan urutan tanpa indeks
+  menambah satu bacaan lagi. Muat pertama bisa jauh lebih cepat bila kolom itu disimpan sebagai kolom biasa yang diberi
+  indeks di tabel sumber; itu perubahan skrip view di server, jadi perlu keputusan Pemilik.
+  _The count comes first, then the rows; where the filter is worked out in a view, counting alone takes about 20 s on
+  the site and an unindexed order adds another reading; a stored, indexed column in the source table would be much
+  faster, a change to the view script that the owner decides._
+- Ukuran bingkai embed (tinggi, Tinggi Minimum, Tinggi Maksimum) tertulis di kode saat disalin. Dari pengaturan ukuran,
+  hanya pilihan Bisa Di-scroll atau Muat Semua yang ikut berubah di kode yang sudah terpasang.
+  _Frame sizes are written into the code when it is copied; of the size settings only the scroll or fit choice follows
+  installed codes._
 - Kartu tabel yang setinggi isinya mengikuti baris kanvas, jadi di bawah tabel bisa tersisa sampai sekitar 43 piksel.
   Di penyusun dashboard, kartu tabel tetap seukuran yang diatur.
   _A fitted table card follows the canvas rows, so up to about 43 px may remain below it; in the editor it keeps its
