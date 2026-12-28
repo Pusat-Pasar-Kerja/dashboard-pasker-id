@@ -20,6 +20,11 @@ _Technical traps found in this project, and their fixes._
   _A fieldset needs min-w-0, or long content widens the page on phones._
 - **Penyimpanan browser bisa melempar galat di dalam iframe website lain.** Selalu lewat `lib/storage.ts`.
   _Browser storage can throw inside a third-party iframe; always go through lib/storage.ts._
+- **Editor halaman sering membuang baris `<script>` dari kode embed.** Di website yang sama, iframe bisa mengatur
+  tingginya sendiri lewat `window.frameElement` (`lib/own-frame.ts`). Elemen itu milik dokumen lain, jadi periksa
+  `localName`, bukan `instanceof HTMLIFrameElement`. Di website lain nilainya `null`, dan `embed.js` tetap dibutuhkan.
+  _Page editors often strip the script line; on the same origin the frame sizes itself through window.frameElement,
+  checked by localName because the element belongs to the other document; other sites still need embed.js._
 - **Teks berukuran px tidak ikut membesar** saat Ukuran Teks diubah, dan titik ganti susunan dalam px tidak tahu teksnya
   membesar. Pakai rem, dan bagi lebarnya dengan ukuran teks seperti di `board/Canvas.tsx`.
   _Text in px ignores the reader's text size, and so do breakpoints in px; use rem and divide the width by the text size._
@@ -117,6 +122,15 @@ _Technical traps found in this project, and their fixes._
 
 ## Data dan API / Data and API
 
+- **View bisa menulis teks dengan susunan huruf lain.** View yang dibuat sesudah
+  `SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci` menulis kata miliknya sendiri, misalnya `CASE ... 'Aktif'`, dengan
+  susunan huruf itu. MariaDB lalu menolak membandingkannya dengan nilai dari koneksi `utf8mb4_general_ci` ("Illegal mix
+  of collations ... COERCIBLE"). Kolom tabel biasa tidak kena, karena kolom menang atas nilai. Beri nilainya `COLLATE`
+  milik kolom (dari `information_schema.columns.collation_name`), bukan kolomnya, supaya indeks tetap terpakai. Tesnya
+  memakai view `uji_lowongan_status` di `global-setup.ts`.
+  _A view made under another collation writes its own words in it, and MariaDB refuses to compare two coercible texts
+  of different collations; real columns win and are fine. Give the value the column's collation, not the column, so
+  indexes stay in use._
 - **Angka tepat butuh batas kelompok 0, bukan 1.** Dengan batas 1, kelompok yang jumlahnya tidak diketahui dan
   tetangganya tetap tersembunyi. Sakelar Angka Tepat melewati penyamaran sama sekali.
   _Exact figures need a group minimum of 0, not 1, or groups of unknown size and their neighbours stay hidden; the switch

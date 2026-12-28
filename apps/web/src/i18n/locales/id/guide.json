@@ -284,7 +284,7 @@
       "title": "Mengatur Tinggi dan Tampilannya",
       "intro": "Pilihannya ada di **$t(admin.share.title)**, bagian **$t(admin.share.tab.frame)**. Penyunting dan Admin bisa mengubahnya.",
       "facts": [
-        "**$t(admin.share.sizing.AUTO)**: skrip di baris kedua menyesuaikan tingginya setiap kali isinya berubah.",
+        "**$t(admin.share.sizing.AUTO)**: skrip di baris kedua menyesuaikan tingginya setiap kali isinya berubah. Di website yang sama dengan dashboard ini, tingginya tetap menyesuaikan walau baris skrip itu tidak ikut terpasang.",
         "**$t(admin.share.sizing.RATIO)** dan **$t(admin.share.sizing.FIXED)**: tanpa skrip, untuk website yang tidak mengizinkannya.",
         "**data-min** dan **data-maks** adalah batas tingginya dalam piksel.",
         "Tambahkan **?bahasa=en** atau **?tema=gelap** di ujung alamatnya bila bahasa atau temanya harus tetap. Pakai **&** di antara keduanya."

@@ -3,6 +3,24 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.4.3] - 2026-12-28
+
+Dua perbaikan: tabel baris rinci bisa disaring lagi, dan kode embed di website yang sama tampil utuh. Pasang dengan
+`update.sh`. Versi ini tidak menambah tabel. Server yang belum memakai 0.4.0 tetap diminta `YA` dan akun admin MySQL,
+karena skripnya membuat tiga tabel verifikasi dua langkah dari 0.4.0.
+
+### Diperbaiki
+
+- **Tabel baris rinci bisa disaring lagi.** Menyaring tabel yang membaca view sumber langsung, misalnya **Status
+  Lowongan** = **Aktif**, sempat gagal dengan pesan "Illegal mix of collations". View seperti itu membuat kata
+  "Aktif" dengan susunan huruf `utf8mb4_unicode_ci`, sedangkan website ini memakai `utf8mb4_general_ci`, dan MariaDB
+  menolak membandingkan keduanya. Kini nilai saringan, pencarian di tabel, dan pengecekan sel kosong memakai susunan
+  huruf kolomnya sendiri. View di server tidak perlu diubah.
+- **Kode embed di website yang sama tampil utuh.** Kode **Mengikuti Isi** yang dipasang tanpa baris skripnya sempat
+  tertahan setinggi 640 piksel: isi yang pendek menyisakan ruang kosong, isi yang panjang harus digulir. Bila halaman
+  itu ada di website yang sama dengan dashboard, tingginya kini mengikuti isinya tanpa baris skrip, tetap di antara
+  `data-min` dan `data-maks`. Website lain tetap memerlukan baris skrip itu.
+
 ## [0.4.2] - 2026-12-24
 
 Peta kembali bergerak halus saat diperbesar, tanpa kehilangan kecepatannya. Pasang dengan `update.sh`. Versi ini tidak

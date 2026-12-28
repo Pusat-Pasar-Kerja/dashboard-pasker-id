@@ -76,8 +76,9 @@ Jumlah dilihat dan diunduh dihitung per hari, tanpa menyimpan data pengunjung.
 2. Buka **Tayangan Publik**, tekan **Atur**, tab **Kode Embed**, lalu salin kodenya.
 3. Tempel kode itu sebagai HTML di halaman website. Di WordPress, pakai blok HTML Khusus.
 
-Dengan pilihan **Mengikuti Isi**, lebarnya mengikuti tempatnya dan tingginya mengikuti isinya, termasuk di HP. Bila
-website itu tidak mengizinkan skrip, pilih **Perbandingan Tetap** atau **Tinggi Tetap**.
+Dengan pilihan **Mengikuti Isi**, lebarnya mengikuti tempatnya dan tingginya mengikuti isinya, termasuk di HP. Di
+website yang sama dengan dashboard ini, tingginya tetap mengikuti isi walau baris skripnya tidak ikut terpasang. Bila
+website lain tidak mengizinkan skrip, pilih **Perbandingan Tetap** atau **Tinggi Tetap**.
 
 Untuk menggantikan grafik lain yang tingginya tetap, misalnya dari Tableau, isi **Tinggi Minimum (Piksel)** dengan
 tinggi kotak lamanya, supaya susunan halaman itu tidak bergeser. Dashboard yang dibuat khusus untuk dipasang di website

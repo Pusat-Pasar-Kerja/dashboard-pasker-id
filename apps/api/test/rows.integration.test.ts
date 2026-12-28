@@ -471,6 +471,46 @@ describe('rows read straight from a source table', () => {
     expect((await viewer.post(`${ws}/datasets/${id}/rows`, {})).json.total).toBe(12)
   })
 
+  it('filters words a view writes under another collation', async () => {
+    const made = await editor.post(`${ws}/datasets`, {
+      name: unique('Status Lowongan '),
+      source_label: 'Data Uji',
+      connection_id: connection,
+      source: { kind: 'TABLE', table: 'uji_lowongan_status' },
+      is_people: false,
+    })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    const id = made.json.dataset_id as string
+    const live = await admin.patch(`${ws}/datasets/${id}`, {
+      live_rows: { table: 'uji_lowongan_status', key: 'id' },
+      row_access_code: 'GRANTED',
+    })
+    expect(live.status, JSON.stringify(live.json)).toBe(200)
+    const first = await admin.post(`${ws}/datasets/${id}/rows`, { page_size: 10 })
+    expect(first.status, JSON.stringify(first.json)).toBe(200)
+    const status = first.json.columns.find((c: { label: string }) =>
+      c.label.toLowerCase().includes('status'),
+    ).id as string
+    const total = async (filter: Record<string, unknown>) => {
+      const found = await admin.post(`${ws}/datasets/${id}/rows`, {
+        filters: [{ field: status, ...filter }],
+      })
+      expect(found.status, JSON.stringify(found.json)).toBe(200)
+      return found.json.total as number
+    }
+    // Half of the 30 made-up rows are open.
+    expect(await total({ op: 'IN', values: ['Aktif'] })).toBe(15)
+    expect(await total({ op: 'NOT_IN', values: ['Aktif'] })).toBe(15)
+    expect(await total({ op: 'IN', values: [null] })).toBe(0)
+    expect(await total({ op: 'CONTAINS', values: ['Tidak'] })).toBe(15)
+    // Tidied spaces are compared in the collation of the view too.
+    const tidy = await editor.patch(`${ws}/datasets/${id}`, {
+      prep_steps: [{ step: 'TRIM', field: 'status_lowongan' }],
+    })
+    expect(tidy.status, JSON.stringify(tidy.json)).toBe(200)
+    expect(await total({ op: 'IN', values: ['Tidak Aktif'] })).toBe(15)
+  })
+
   it('shows rows about people below level 2 only as groups of at least ten', async () => {
     const { id, field } = await liveDataset(true)
     const on = await admin.patch(`${ws}/datasets/${id}`, {

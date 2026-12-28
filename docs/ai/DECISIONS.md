@@ -285,6 +285,34 @@ _Never reverse a decision without the owner; add new ones to their section._
   _Chosen without asking, so provisional: when the new picture's first frame holds, the map waits and then glides the
   whole way instead of leaping part of it, so the regency map pauses briefly before zooming in._
 
+## Diputuskan Pemilik, 28 Desember 2026 / Decided by the Owner, 28 December 2026
+
+- **Galat saringan tabel diperbaiki di aplikasi (v0.4.3).** Tim data melaporkan tabel Daftar Lowongan gagal saat
+  disaring Status Lowongan = Aktif ("Illegal mix of collations"). Pemilik memilih "Perbaiki di Aplikasi": nilai
+  saringan memakai susunan huruf kolomnya sendiri, dan view di server tidak diubah.
+  _The owner chose the fix in the application; the server's views stay as they are._
+- **Batas baris untuk publik dipilih per tabel, bawaannya 20 (v0.5.0).** Penyunting memilih 10, 20, 50, 100, atau
+  10.000 baris di panel Baris Data. Di bawah tabel tertulis jumlah seluruhnya dan ajakan Masuk untuk melihat semuanya.
+  Ajukan Akses bagi pengunjung tanpa akun tidak dipilih, karena menyimpan data pribadi pemohon.
+  _A public row limit per table, 20 by default, with the total and an invitation to sign in below the table; access
+  requests from visitors without an account were not chosen._
+- **Empat pilihan baru di panel Baris Data (v0.5.0):** Kolom Khusus Publik, Urutan Bawaan, Cari di Tabel untuk Publik
+  (nyala atau mati), dan Tautan ke Iklan Asli (kolom alamat web tampil sebagai tautan "Lihat Iklan"). Pilihannya ada di
+  penyusun saat tabel dipilih; pembaca hanya melihat hasilnya.
+  _Four new choices in the table panel: public columns, a default order, public search on or off, and a link to the
+  original ad; set in the editor, readers only see the result._
+- **Pilihan Muat Semua untuk kode embed (v0.5.0).** Pengelola website memilih Bisa Di-scroll atau Muat Semua. Muat Semua
+  memperkecil seluruh isi sampai terlihat tanpa gulir, jadi tulisannya ikut mengecil.
+  _An embed choice between scrolling and fitting everything in by shrinking it, text included._
+- **iFrame yang sudah terpasang dibuat tampil utuh (v0.4.3).** Pemilik meminta iFrame di halaman Informasi Pasar Kerja
+  "dibuat fit semua ... muncul kelihatan semua isinya". Kode di sana adalah Mengikuti Isi tanpa baris skrip, jadi
+  tingginya tertahan 640 piksel. Sebagai perbaikan kecil, iFrame di website yang sama kini mengatur tingginya sendiri,
+  sehingga seluruh isinya terlihat tanpa gulir dan tanpa diperkecil. Bila Pemilik tetap ingin versi yang diperkecil,
+  pilihan Muat Semua datang di v0.5.0.
+  _The owner asked for the frame on the labour-market page to show everything. Its code is auto height without the
+  script line, so as a small fix a frame on the same website now sizes itself; the shrinking choice comes in v0.5.0 if
+  still wanted._
+
 ## Dipilih Sementara untuk v0.4.0, 23 Desember 2026 / Chosen for Now for v0.4.0, 23 December 2026
 
 Pemilik meminta v0.4.0 dikerjakan langsung tanpa berhenti. Pilihan kecil di bawah ini diambil tanpa bertanya, jadi

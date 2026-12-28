@@ -11,6 +11,7 @@ import { useShareLook } from '../hooks/use-share-look'
 import { useLocale } from '../i18n/use-locale'
 import { siteBase } from '../lib/download'
 import { embedCode } from '../lib/embed-code'
+import { sizeOwnFrame } from '../lib/own-frame'
 import { useDataSource } from '../services/use-data-source'
 import { bundleTitle, isGone, useCountedShare, useShare } from './share'
 import { NotShown } from './SharePage'
@@ -45,6 +46,7 @@ function useSendHeight(active: boolean) {
       const height = Math.ceil(Math.max(document.body.getBoundingClientRect().height, ...bottoms))
       if (height === sent || height < 1) return
       sent = height
+      sizeOwnFrame(height)
       window.parent.postMessage({ jenis: 'pasker-tinggi', tinggi: height }, '*')
     }
     const soon = () => {

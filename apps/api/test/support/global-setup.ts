@@ -70,6 +70,16 @@ export default async function setup() {
       `CREATE TABLE ${TEST_SOURCE}.uji_pelamar (kode BIGINT UNSIGNED NULL, provinsi VARCHAR(80) NULL)
          ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
     )
+    // A view that writes words of its own under another collation than this website's, as
+    // views on a server may: its status cannot be compared without naming the collation.
+    await conn.query(
+      `SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+       CREATE VIEW ${TEST_SOURCE}.uji_lowongan_status AS
+         SELECT id, provinsi,
+                CASE WHEN status = 'Dibuka' THEN 'Aktif' ELSE 'Tidak Aktif' END AS status_lowongan
+           FROM ${TEST_SOURCE}.uji_lowongan;
+       SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;`,
+    )
     await conn.query(`DROP DATABASE IF EXISTS ${TEST_COPY}`)
     await conn.query(`CREATE DATABASE ${TEST_COPY} CHARACTER SET utf8mb4`)
     for (const name of ['user_sessions', 'content_revisions', 'share_links']) {

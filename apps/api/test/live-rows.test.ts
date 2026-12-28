@@ -173,6 +173,33 @@ describe('a filter written as SQL', () => {
     expect(filterSql(umur, { field: umur.id, op: 'GTE', from: 18 }, trim)?.sql).toBe('`umur` >= ?')
   })
 
+  it('compares text in the collation of its column, which a view may set apart', () => {
+    const status: LiveColumn = {
+      ...column('status_lowongan', 'TEXT', 3),
+      collation: 'utf8mb4_unicode_ci',
+    }
+    const own = '? COLLATE utf8mb4_unicode_ci'
+    const part = filterSql(status, { field: status.id, op: 'IN', values: ['Aktif', null] }, [])
+    expect(part?.sql).toBe(
+      `(\`status_lowongan\` IN (${own}) OR (\`status_lowongan\` IS NULL OR ` +
+        `TRIM(\`status_lowongan\`) IN (${Array(NOTHING_MARKS).fill(own).join(', ')})))`,
+    )
+    expect(part?.values).toEqual(['Aktif', '', '-', '–', '—', 'n/a', 'null'])
+    expect(filterSql(status, { field: status.id, op: 'CONTAINS', values: ['Tidak'] }, [])).toEqual({
+      sql: `\`status_lowongan\` LIKE ${own}`,
+      values: ['%Tidak%'],
+    })
+    // The words the tidying adds are compared in the same collation.
+    const trim: PrepStep[] = [{ step: 'TRIM', field: 'status_lowongan' }]
+    expect(
+      filterSql(status, { field: status.id, op: 'NOT_IN', values: ['Aktif'] }, trim)?.sql,
+    ).toBe(
+      'NOT COALESCE((TRIM(REGEXP_REPLACE(`status_lowongan`, ' +
+        "'[[:space:]]+' COLLATE utf8mb4_unicode_ci, ' ' COLLATE utf8mb4_unicode_ci)) " +
+        `IN (${own})), 0)`,
+    )
+  })
+
   it('refuses what it cannot follow', () => {
     expect(filterSql(provinsi, { field: provinsi.id, op: 'GTE', from: 3 }, [])).toBeNull()
     expect(filterSql(umur, { field: umur.id, op: 'LAST', count: 3 }, [])).toBeNull()

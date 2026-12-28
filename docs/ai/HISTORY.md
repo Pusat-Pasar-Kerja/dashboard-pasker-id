@@ -215,3 +215,23 @@ _What was asked, what changed and what was approved, oldest first; details are i
   sungguhan belum diperiksa.
   _Zooming in on the regency map holds 0.1 to 0.35 s before the glide; measured in Chromium at four widths; Safari,
   Firefox and real devices are not checked._
+
+## v0.4.3 - 2026-12-28
+
+- **Permintaan / Request:** tim data melaporkan tabel Daftar Lowongan gagal saat disaring Status Lowongan = Aktif
+  ("Illegal mix of collations"). Pemilik juga meminta iFrame di halaman Informasi Pasar Kerja tampil utuh, tanpa gulir.
+  _The data team reported the vacancy table failing when filtered on an active status; the owner also asked for the
+  frame on the labour-market page to show everything without scrolling._
+- **Perubahan / Change:** saringan, pencarian, dan pengecekan sel kosong pada tabel yang membaca view sumber langsung
+  memakai susunan huruf kolomnya sendiri. Kode embed Mengikuti Isi di website yang sama mengatur tingginya sendiri walau
+  baris skripnya tidak terpasang. Database tidak berubah.
+  _Filters, searches and empty-cell checks on live tables use the column's own collation; a same-site auto-height embed
+  sizes itself without the script line; no database change._
+- **Persetujuan / Approval:** Pemilik, 28 Desember 2026 ("Perbaiki di Aplikasi (Disarankan)", yang menyebut rilis
+  v0.4.3, dan "iFrame yang ada sekarang tolong dibuat fit semua").
+  _The owner, 28 December 2026._
+- **Catatan / Notes:** galatnya ditiru di MariaDB 10.4.32 lokal dengan pesan yang sama persis, lalu dijaga tes
+  integrasi. Tinggi iFrame diukur di Chromium pada lebar 343, 900, dan 1.400 piksel. Safari dan halaman yang sudah
+  tayang baru bisa diperiksa sesudah server memasang v0.4.3.
+  _The error was reproduced word for word on local MariaDB 10.4.32 and is guarded by an integration test; the frame
+  height was measured in Chromium at three widths; Safari and the live page wait for the server update._

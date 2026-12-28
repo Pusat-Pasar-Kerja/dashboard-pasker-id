@@ -284,7 +284,7 @@
       "title": "Setting the Height and Look",
       "intro": "You find the choices in **$t(admin.share.title)**, under **$t(admin.share.tab.frame)**. Editors and Admins can change them.",
       "facts": [
-        "**$t(admin.share.sizing.AUTO)**: the script on the second line adapts the height whenever the content changes.",
+        "**$t(admin.share.sizing.AUTO)**: the script on the second line adapts the height whenever the content changes. On the same website as this dashboard, the height adapts even when that line is left out.",
         "**$t(admin.share.sizing.RATIO)** and **$t(admin.share.sizing.FIXED)**: without a script, for websites that do not allow one.",
         "**data-min** and **data-maks** are the limits of the height in pixels.",
         "Add **?bahasa=en** or **?tema=gelap** (dark) to the end of the address for a fixed language or theme. Use **&** between the two."

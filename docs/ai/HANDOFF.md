@@ -3,51 +3,55 @@
 Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
 _One page, overwritten whenever work closes. No credentials or personal data._
 
-_Diperbarui / Updated: 2026-12-24 · versi / version v0.4.2 · cabang / branch `main`._
+_Diperbarui / Updated: 2026-12-28 · versi / version v0.4.3 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
-- v0.4.2 dirilis 24 Desember 2026 atas izin Pemilik ("Yes, Bring It Back"): peta kembali bergeser halus sekitar 0,3
-  detik saat diperbesar, tanpa digambar ulang. Server belum dilaporkan memasang v0.4.0 atau v0.4.1; dari versi mana pun
-  Pemilik cukup menjalankan `update.sh v0.4.2`. Selama migrasi `0006` belum terpasang, skripnya meminta `YA` lalu akun
-  admin MariaDB.
-  _v0.4.2 is out with the owner's leave: the map glides again for about 0.3 s without a redraw. From any version the
-  owner runs update.sh v0.4.2, which asks for YA and the MariaDB admin while migration 0006 is missing._
-- Isi v0.4.1, yang ikut di v0.4.2: verifikasi dua langkah menjadi pilihan setiap orang, termasuk Admin, dengan pengingat yang bisa ditutup;
-  peta diperbesar dan digeser tanpa digambar ulang (sekitar 0,1 detik per langkah); data yang dipulihkan dari Tempat
-  Sampah kembali diperbarui sesuai jadwalnya; jam dalam bahasa Inggris tertulis WIB. Isi v0.4.0 (slide, angka di teks,
-  tampilan HP, peta kabupaten/kota, Kesehatan Sistem, Samakan Tinggi) ikut di dalamnya.
-  _In v0.4.1: optional two-step verification with a reminder that can be closed, a faster map, restored datasets on
-  schedule again, and WIB in English; everything of v0.4.0 comes with it._
-- Untuk v0.4.2, `npm run check` lolos dan gerakan kedua peta diukur di browser pada 1536, 1920, 768, dan 375 px, juga
-  di tema gelap dan kontras tinggi. Pilihan kecil yang diambil tanpa bertanya ada di `DECISIONS.md`, bagian "Dipilih
-  Sementara untuk v0.4.1" dan "Diputuskan Pemilik, 24 Desember 2026".
-  _For v0.4.2 the check passes and both maps' glides were measured at four widths and in the dark and high-contrast
-  themes; the small choices made without asking are recorded as provisional._
+- v0.4.3 dirilis 28 Desember 2026 atas izin Pemilik ("Perbaiki di Aplikasi (Disarankan)"). Pertama, saringan tabel
+  baris rinci yang membaca view sumber langsung tidak lagi gagal dengan "Illegal mix of collations". Kedua, kode embed
+  Mengikuti Isi di website yang sama mengatur tingginya sendiri walau baris skripnya dibuang editor halaman; halaman
+  Informasi Pasar Kerja ternyata memasang iFrame tanpa baris itu. Database tidak berubah.
+  _v0.4.3 is out with the owner's leave: live detail-row filters no longer fail on views with another collation, and a
+  same-site auto-height embed sizes itself without the script line, which the labour-market page had lost._
+- Server belum dilaporkan memasang v0.4.0 sampai v0.4.2; dari versi mana pun Pemilik cukup menjalankan
+  `update.sh v0.4.3`. Selama migrasi `0006` belum terpasang, skripnya meminta `YA` lalu akun admin MariaDB.
+  _From any version the owner runs update.sh v0.4.3, which asks for YA and the MariaDB admin while 0006 is missing._
+- Untuk v0.4.3, `npm run check` dan `npm run test:integration` lolos. Galatnya ditiru di MariaDB 10.4.32 lokal dengan
+  pesan yang sama persis. Tinggi iFrame tanpa baris skrip diukur di Chromium: 603 px pada lebar 900, 942 px pada 343,
+  dan tanpa gulir di dalamnya.
+  _Both checks pass; the error was reproduced word for word locally, and the frame height was measured in Chromium._
 
 ## Sedang Dikerjakan / In Progress
 
-- Tidak ada. Pembaruan server ke v0.4.2 dijalankan Pemilik.
-  _Nothing; the owner updates the server._
+- v0.5.0, sesuai keputusan Pemilik 28 Desember 2026 di `DECISIONS.md`: batas baris publik per tabel (10, 20, 50, 100,
+  atau 10.000; bawaan 20) dengan jumlah seluruhnya dan ajakan Masuk di bawah tabel; Kolom Khusus Publik; Urutan Bawaan;
+  Cari di Tabel untuk Publik; Tautan ke Iklan Asli; dan pilihan Bisa Di-scroll atau Muat Semua untuk kode embed. Belum
+  ada kodenya; disarankan dikerjakan di sesi baru.
+  _v0.5.0 per the owner's decisions of 28 December 2026; no code yet, best started in a new session._
 
 ## Langkah Berikutnya / Next Steps
 
 1. Sesudah pembaruan, buka **Kesehatan Sistem** dan pastikan kelima barisnya OK. Bila backup bertanda PERLU, jalankan
-   `bash ops/dashboard.sh backup`.
-   _After the update, open System Health and make sure all five rows read OK._
-2. Verifikasi dua langkah tidak wajib. Admin dan Penyunting yang belum memasangnya melihat pengingat yang bisa ditutup.
-   Yang memasangnya menyiapkan aplikasi autentikator di ponsel dan menyimpan 10 kode cadangannya di tempat aman.
+   `bash ops/dashboard.sh backup`. Lalu buka halaman Informasi Pasar Kerja: kartu "Top 10 Lowongan Kerja Berdasarkan
+   Provinsi" harus setinggi isinya, dan tabel Daftar Lowongan harus bisa disaring Status Lowongan = Aktif.
+   _After the update, check System Health, the embedded card's height and the vacancy table's active filter._
+2. Bangun v0.5.0 (lihat Sedang Dikerjakan). Batas baris dan kolom publik harus dijaga API, bukan hanya layar. Urutan
+   Bawaan pada view besar bisa lambat karena `ORDER BY` kolom tanpa indeks; ukur dulu.
+   _Build v0.5.0; the API must enforce the row limit and public columns; measure ordering on large views first._
+3. Verifikasi dua langkah tidak wajib. Yang memasangnya menyimpan 10 kode cadangannya di tempat aman.
    _Two-step verification is optional; whoever sets it up keeps the ten backup codes safe._
-3. Jalankan skrip DBeaver dari chat rilis v0.4.0 untuk memeriksa nama kabupaten/kota di data server terhadap daftar BIG
+4. Jalankan skrip DBeaver dari chat rilis v0.4.0 untuk memeriksa nama kabupaten/kota di data server terhadap daftar BIG
    sebelum membuat peta kabupaten/kota dari data itu.
    _Run the DBeaver script from the v0.4.0 release chat to check the server's regency names against BIG's list._
-4. Bila Pemilik ingin tombol atau teks pekat kembali ke biru lama (`#17569A`), pilih "Biru Tua", bukan "Biru".
+5. Bila Pemilik ingin tombol atau teks pekat kembali ke biru lama (`#17569A`), pilih "Biru Tua", bukan "Biru".
    _The old blue is the Biru Tua swatch._
 
 ## Menunggu Pemilik / Waiting for the Owner
 
-- Memperbarui server ke v0.4.2.
-  _Update the server to v0.4.2._
+- Memperbarui server ke v0.4.3.
+  _Update the server to v0.4.3._
+- Setelah melihat iFrame yang kini setinggi isinya: tetap begitu, atau diganti Muat Semua (diperkecil) setelah v0.5.0.
+  _After seeing the frame at its content's height: keep it, or switch to the shrinking choice once v0.5.0 is out._
 - Jawaban atas pertanyaan terbuka v0.4.0 di `DECISIONS.md`: batas ukuran database, versi tampilan dan API yang berbeda,
   kata "ATTENTION", nama aplikasi autentikator, logo di setiap slide, peringkat panjang di slide, kalimat "ada di berkas
   Excel", perkiraan waktu di catatan pembicara, nama "Peta Wilayah", dan tautan BIG. Juga dua pilihan kecil v0.4.1 dan

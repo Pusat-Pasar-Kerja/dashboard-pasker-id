@@ -5,19 +5,23 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-24 (v0.4.2 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2026-12-28 (v0.4.3 dirilis / released)._
 
 ## Status
 
-- **Versi / Version:** v0.4.2 dirilis 24 Desember 2026: peta kembali bergeser halus sekitar 0,3 detik saat
-  diperbesar, tanpa digambar ulang. Isi v0.4.1 (verifikasi dua langkah sebagai pilihan, peta lebih cepat diperbesar,
-  jadwal data yang dipulihkan, WIB dalam bahasa Inggris) dan v0.4.0 (slide PowerPoint, angka di teks, tampilan HP, peta
-  kabupaten/kota, verifikasi dua langkah, Kesehatan Sistem, Samakan Tinggi) ikut di dalamnya. Server menjalankan versi
-  lama sampai Pemilik menjalankan `update.sh v0.4.2`, yang meminta YA dan akun admin MariaDB selama migrasi `0006` belum
-  terpasang. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman Informasi Pasar Kerja sudah
-  tayang / v0.4.2 is out and carries v0.4.1 and v0.4.0; the server runs the older version until the owner runs
-  update.sh v0.4.2, which asks for YA and the MariaDB admin while migration 0006 is missing; ten datasets, four
-  dashboards and 18 small ones are public.
+- **Versi / Version:** v0.4.3 dirilis 28 Desember 2026: saringan tabel baris rinci yang membaca view sumber langsung
+  tidak lagi gagal karena susunan huruf, dan kode embed Mengikuti Isi di website yang sama mengatur tingginya sendiri
+  walau baris skripnya tidak terpasang. Isi v0.4.2 (peta bergeser halus), v0.4.1 (verifikasi dua langkah sebagai
+  pilihan, peta lebih cepat, jadwal data yang dipulihkan, WIB) dan v0.4.0 (slide PowerPoint, angka di teks, tampilan
+  HP, peta kabupaten/kota, Kesehatan Sistem, Samakan Tinggi) ikut di dalamnya. Server menjalankan versi lama sampai
+  Pemilik menjalankan `update.sh v0.4.3`, yang meminta YA dan akun admin MariaDB selama migrasi `0006` belum terpasang.
+  Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang /
+  v0.4.3 fixes filtering live detail rows from views with another collation and lets a same-site auto-height embed
+  size itself without the script line; it carries v0.4.2 to v0.4.0. The server runs the older version until the owner
+  runs update.sh v0.4.3, which asks for YA and the MariaDB admin while migration 0006 is missing.
+- **Berikutnya / Next:** v0.5.0 sesuai keputusan Pemilik 28 Desember 2026 di `DECISIONS.md`: batas baris publik per
+  tabel (bawaan 20), empat pilihan baru di panel Baris Data, dan pilihan Muat Semua untuk kode embed / v0.5.0 per the
+  owner's decisions of 28 December 2026.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
 - **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0) dan `0006` (v0.4.0, verifikasi dua langkah); nomor

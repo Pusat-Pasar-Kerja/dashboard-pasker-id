@@ -26,7 +26,12 @@ export interface LiveColumn {
   id: string
   /** A name or a NIK: hidden until somebody with level 2 opens it. */
   identity: boolean
+  /** The collation of a text column, when it is one the connection can name. */
+  collation?: string
 }
+
+/** Collations of the character set this website talks to a source in. */
+const OWN_SET_COLLATION = /^utf8mb4_[a-z0-9_]+$/i
 
 /** Ids of source columns start far above any id the database hands out. */
 const BASE = 90_000_000_000_000_000_000n
@@ -83,15 +88,19 @@ export class LiveRowsReader {
     const name = `${access.config.host}:${access.config.port}/${access.config.database}/${live.table}`
     const kept = this.known.get(name)
     if (kept && this.now() - kept.at < 10 * MINUTE) return kept.columns
-    const found: { name: string; type: string }[] = []
+    const found: { name: string; type: string; collation: string | null }[] = []
     await streamQuery(
       access,
-      `SELECT column_name, column_type FROM information_schema.columns
+      `SELECT column_name, column_type, collation_name FROM information_schema.columns
         WHERE table_schema = DATABASE() AND table_name = ? ORDER BY ordinal_position`,
       [live.table],
       30,
       (row) => {
-        found.push({ name: String(row[0]), type: String(row[1]) })
+        found.push({
+          name: String(row[0]),
+          type: String(row[1]),
+          collation: row[2] === null ? null : String(row[2]),
+        })
       },
     )
     if (found.length === 0) throw new DataProblem('LIVE_TABLE_GONE', live.table)
@@ -111,6 +120,9 @@ export class LiveRowsReader {
         // Marked by the administrator, or a column whose name only ever holds such things.
         identity:
           marked.has(column.name.toLowerCase()) || privacyOfName(key, aboutPeople) === 'PERSONAL',
+        ...(type === 'TEXT' &&
+          column.collation &&
+          OWN_SET_COLLATION.test(column.collation) && { collation: column.collation }),
       })
     })
     if (!columns.some((c) => c.name.toLowerCase() === live.key.toLowerCase())) {
@@ -299,10 +311,18 @@ export function sourceMembers(
 const changesValues = (steps: PrepStep[]) =>
   steps.some((s) => s.step === 'REPLACE' || s.step === 'FILL' || s.step === 'MERGE')
 
+/**
+ * Text to compare with a column, in the column's own collation. A view may make its words under
+ * another collation than this connection's, and MariaDB refuses to compare two such texts
+ * ("Illegal mix of collations"). Naming the column's collation also keeps its index in use.
+ */
+const asColumn = (column: LiveColumn, text = '?') =>
+  column.collation ? `${text} COLLATE ${column.collation}` : text
+
 function nothing(column: LiveColumn): string {
   const name = quote(column.name)
   return column.type === 'TEXT'
-    ? `(${name} IS NULL OR TRIM(${name}) IN (${NOTHING.map(() => '?').join(', ')}))`
+    ? `(${name} IS NULL OR TRIM(${name}) IN (${NOTHING.map(() => asColumn(column)).join(', ')}))`
     : `${name} IS NULL`
 }
 const nothingValues = (column: LiveColumn) => (column.type === 'TEXT' ? NOTHING : [])
@@ -337,7 +357,7 @@ export function filterSql(column: LiveColumn, filter: QueryFilter, steps: PrepSt
   // Tidied spaces show as one space and no edge, so the source is compared the same way.
   const tidied = column.type === 'TEXT' && steps.some((s) => s.step === 'TRIM')
   const value = tidied
-    ? `TRIM(REGEXP_REPLACE(${name}, '[[:space:]]+', ' '))`
+    ? `TRIM(REGEXP_REPLACE(${name}, ${asColumn(column, "'[[:space:]]+'")}, ${asColumn(column, "' '")}))`
     : column.type === 'DATETIME' && !filter.grain
       ? `DATE(${name})`
       : name
@@ -367,7 +387,12 @@ export function filterSql(column: LiveColumn, filter: QueryFilter, steps: PrepSt
       const filled = [...new Set(members.filter((m): m is string => m !== null))]
       const parts: Part[] = [
         ...(filled.length
-          ? [{ sql: `${value} IN (${filled.map(() => '?').join(', ')})`, values: filled }]
+          ? [
+              {
+                sql: `${value} IN (${filled.map(() => asColumn(column)).join(', ')})`,
+                values: filled,
+              },
+            ]
           : []),
         ...(members.includes(null)
           ? [{ sql: nothing(column), values: nothingValues(column) }]
@@ -380,7 +405,7 @@ export function filterSql(column: LiveColumn, filter: QueryFilter, steps: PrepSt
     case 'CONTAINS': {
       const text = filter.values?.[0]
       if (typeof text !== 'string' || changesValues(steps)) return null
-      return { sql: `${value} LIKE ?`, values: [likeText(text)] }
+      return { sql: `${value} LIKE ${asColumn(column)}`, values: [likeText(text)] }
     }
     case 'BETWEEN':
     case 'GTE':
