@@ -279,7 +279,7 @@ _Never reverse a decision without the owner; add new ones to their section._
   v0.4.0, tetap tanpa digambar ulang, dan langsung pindah bila Kurangi Gerakan menyala.
   _Asked whether to bring the map's glide back as v0.4.2, the owner said yes: about 0.3 s with v0.4.0's easing, still
   without a redraw, and none with reduced motion._
-- **Dipilih tanpa bertanya, jadi sementara:** bila bingkai pertama gambar baru tertahan, peta menunggu lalu bergerak
+- **Dipilih tanpa bertanya, disetujui Pemilik pada 28 Desember 2026:** bila bingkai pertama gambar baru tertahan, peta menunggu lalu bergerak
   penuh, bukan melompat sebagian jalannya. Akibatnya peta kabupaten/kota diam sesaat (0,1 sampai 0,35 detik di laptop
   uji) sebelum bergerak saat diperbesar.
   _Chosen without asking, so provisional: when the new picture's first frame holds, the map waits and then glides the
@@ -356,8 +356,73 @@ _Never reverse a decision without the owner; add new ones to their section._
   dibiarkan apa adanya.
   _The load time of the data team's tables is read from when each table was created, as every load rebuilds them; no
   new column, and the empty created_date stays as it is._
+- **Rilis berikutnya mengerjakan nomor 6, 11 sampai 16, dan 23 sampai 25 dari daftar PR; nomor 7 dilewati.** Pemilik:
+  "KERJAKAN SEKARANG UNTUK NEXT VERSION RELEASE NOMOR: 11, 12, 14, 14, 15, 16 / 23, 24, 25 / ... / 6 / INI SKIP SAJA:
+  7", dan "selain yang disebutkan tolong tetap di-notes". Ditanya soal angka 14 yang tertulis dua kali, Pemilik memilih
+  "Kerjakan 13 Juga (Disarankan)". Pemilik minta semua pertanyaan diajukan dulu, lalu langsung dikerjakan dan dirilis di
+  GitHub tanpa menunggu.
+  _The next release does items 6, 11 to 16 and 23 to 25 of the to-do list, 13 included once confirmed; 7 is skipped;
+  every question first, then build and release without waiting._
+- **Galat "Terlalu banyak permintaan": jatah tabel dipisah.** Pemilik bertanya kenapa galat itu muncul padahal sudah ada
+  snapshot. Penyebabnya: tabel Daftar Lowongan membaca 2,4 juta baris langsung dari sumber, bukan dari salinan, dan
+  sekali buka memakai seluruh jatah 20 detik kerja server per menit milik satu alamat, sehingga grafik sesudahnya ikut
+  ditolak. Pemilik memilih "Jatah Tabel Dipisah (Disarankan)": tabel punya jatah sendiri, jawaban tabel yang sudah
+  diketahui tidak memotong jatah, dan halaman menunggu sendiri lalu mencoba lagi tanpa tulisan galat.
+  _The live table used the whole per-address allowance, so the charts after it were refused; the owner chose a separate
+  allowance for tables, known table answers for free, and pages that wait and retry by themselves._
+- **Nomor 11: keterangan kolom untuk pembaca hanya yang dinyalakan.** Pemilik memilih "Hanya yang Dinyalakan
+  (Disarankan)": penyunting menyalakan "Tampilkan ke Pembaca" per kolom, jadi halaman publik tidak berubah sampai ada
+  yang dinyalakan.
+  _Readers see a column's description only where an editor switches it on._
+- **Penyunting mendapat keterangan, saringan rumus, dan templat.** Pemilik: "rumus atau filter yang sekarang ada di
+  penyunting ... gak ada keterangannya, jadinya kami pun yang menyunting bingung", lalu "serta juga ada filter rumus yang
+  bisa disusun oleh penyunting sesuka hati mereka" dan "berikan template juga". Pemilik memilih ketiganya: tanda (i) di
+  penyusun dashboard yang selalu menampilkan keterangan dan rumusnya, keterangan untuk kolom dari ketiga view sumber
+  beserta cara mengisinya sekali jalan, dan contoh rumus di Panduan Admin. Saringan rumus disusun "Langsung di Penyusun
+  Dashboard (Disarankan)" dan tersimpan sebagai kolom hitungan di data itu, hanya untuk yang boleh mengubah data itu.
+  _Editors get (i) marks with descriptions and formulas, descriptions for the source views' columns, formula examples
+  in the guide, and formula filters built in the dashboard editor from templates, kept as calculated columns._
+- **Nomor 12 dan 14: fungsi tanggal dan pilihan pembanding.** Nama fungsi Indonesia dan Inggris: `HARI_INI()` sama
+  dengan `TODAY()`, dan `TANGGAL_ACUAN()` sama dengan `REFERENCE_DATE()`. Pilihan "Dihitung per: Tanggal Data | Hari
+  Ini" tampil di bawah tombol saringan status ("Di Saringan Status (Disarankan)"), dinyalakan penyunting di pengaturan
+  saringan, dan berlaku untuk semua grafik dan tabel di halaman itu. Bawaannya tetap tanggal data.
+  _Indonesian and English function names; the reader's choice sits under the status filter, is switched on by an
+  editor and applies to the whole page; the data date stays the default._
+- **Nomor 15: skrip view lowongan diberi kolom bantu berindeks.** Pemilik memilih "Ubah Skrip View (Disarankan)":
+  skrip view versi baru menambah kolom bantu berindeks untuk status dan tanggal berakhir, dan dijalankan Pemilik
+  sesudah pembaruan serta setiap kali data lowongan baru dimuat. Isi datanya tidak diubah.
+  _The vacancy view script gains indexed helper columns, run by the owner after the update and every new load; no value
+  changes._
+- **Nomor 16: ukuran dari aplikasi menang bila diisi.** Pemilik memilih "Aplikasi Menang Bila Diisi (Disarankan)":
+  Tinggi Minimum dan Tinggi Maksimum yang diisi di aplikasi berlaku juga pada kode yang sudah terpasang; bila tidak
+  diisi, angka di kode situs lain tetap dipakai.
+  _Heights filled in the app override installed codes; otherwise each code keeps its own numbers._
+- **Pilihan sementara v0.5.0, v0.4.1, v0.4.2, dan sesi 22 Desember malam disetujui.** Pemilik menyetujui tabel publik
+  (pengurutan ikut mati bersama pencarian, halaman di luar batas ditolak, kolom terakhir untuk pengunjung tidak bisa
+  dilepas), Muat Semua paling kecil seperlima, tampilan dan label v0.5.0, pengingat verifikasi per akun, jam jadwal data
+  yang dipulihkan, peta yang menunggu sesaat lalu bergerak, dan keputusan 22 Desember malam. Pilihan sementara v0.4.0
+  yang tidak ditanyakan (judul tombol baru, kartu angka di HP, batas 600 piksel, angka di heatmap) tetap sementara.
+  _The provisional choices of v0.5.0, v0.4.1, v0.4.2 and the evening of 22 December are approved; the v0.4.0 ones that
+  were not asked stay provisional._
+- **Pertanyaan terbuka v0.4.0 dijawab.** Ukuran database tidak diberi tanda PERLU ("Cukup Sisa Disk (Disarankan)");
+  versi tampilan dan API yang berbeda diberi tanda PERLU; "ATTENTION" tetap; Google Authenticator dan Microsoft
+  Authenticator boleh disebut; logo tetap di setiap slide; peringkat panjang tetap dibagi ke beberapa slide; catatan
+  "ada di berkas Excel" tetap; catatan pembicara diberi perkiraan waktu; "Peta Provinsi" diganti "Peta Wilayah"; tautan
+  BIG tetap.
+  _The open v0.4.0 questions are answered as listed._
+- **Data tentang orang.** Celah grafik tiga kolom dan "Lainnya" dicatat untuk nanti dan ditutup sebelum ada data orang
+  tanpa Angka Tepat yang tayang ke publik. Batas 10 orang dan pembulatan kelipatan 5 tetap. Data pencari kerja
+  diperbarui "Setiap Ada Data Baru", bukan sebulan sekali (saran sebulan sekali tidak dipilih). Izin penayangan:
+  "Cukup Admin Aplikasi".
+  _The remaining masking gaps wait; the ten-person limit and rounding stay; job-seeker data is refreshed whenever new
+  data comes, not monthly; an administrator's approval in the app is enough to publish._
+- **Unduhan browser uji diizinkan.** Paket playwright dari npm serta Firefox dan WebKit dari server resmi Playwright,
+  disimpan di D: dan dihapus sesudah pemeriksaan.
+  _Test browsers may be downloaded to D: and are deleted after the checks._
 
 ## Dipilih Sementara untuk v0.5.0, 28 Desember 2026 / Chosen for Now for v0.5.0, 28 December 2026
+
+**Disetujui Pemilik pada 28 Desember 2026.** _Approved by the owner on 28 December 2026._
 
 Pilihan kecil di bawah ini diambil tanpa bertanya, karena Pemilik meminta v0.5.0 langsung dirilis. Semuanya berlaku
 sementara sampai Pemilik menyetujui atau mengubahnya.
@@ -494,7 +559,7 @@ owner approves or changes them._
   tidak muat. Angka yang bukan nol tidak pernah ditulis "0 jt".
   _Heatmap figures that do not fit their box are rounded further, then left out; a figure that is not zero never reads
   "0 jt"._
-- **Pertanyaan yang belum dijawab Pemilik:** apakah ukuran database perlu bertanda PERLU di atas batas tertentu, apakah
+- **Pertanyaan yang dijawab Pemilik pada 28 Desember 2026** (jawabannya di bagian 28 Desember): apakah ukuran database perlu bertanda PERLU di atas batas tertentu, apakah
   versi perlu bertanda PERLU bila versi tampilan dan API berbeda, apakah "ATTENTION" sudah tepat, dan apakah nama kedua
   aplikasi autentikator boleh disebut. Untuk slide: logo di setiap slide atau hanya di sampul, peringkat panjang dibagi
   atau cukup yang teratas di satu slide, kalimat "ada di berkas Excel" di slide, dan perkiraan waktu di catatan
@@ -506,6 +571,8 @@ owner approves or changes them._
   maps, renaming the type "Peta Wilayah", and the BIG link. The closed reminder is answered: the whole browser._
 
 ## Dipilih Sementara untuk v0.4.1, 24 Desember 2026 / Chosen for Now for v0.4.1, 24 December 2026
+
+**Disetujui Pemilik pada 28 Desember 2026.** _Approved by the owner on 28 December 2026._
 
 Pilihan kecil di bawah ini diambil tanpa bertanya saat mengerjakan v0.4.1, jadi berlaku sementara sampai Pemilik
 menyetujui atau mengubahnya.
@@ -524,6 +591,8 @@ changes them._
   the next round; datasets deleted before v0.4.1 lost their hour and refresh one interval after they come back._
 
 ## Dipilih atas Permintaan Pemilik, 22 Desember 2026 / Chosen at the Owner's Request, 22 December 2026
+
+**Disetujui Pemilik pada 28 Desember 2026.** _Approved by the owner on 28 December 2026._
 
 Pemilik meminta sesi ini memutuskan sendiri tanpa bertanya, lalu melaporkan alasannya.
 _The owner asked this session to decide without asking, then report the reasons._
