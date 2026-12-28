@@ -72,6 +72,9 @@ describe('activity log in sentences', () => {
       `${t('admin.audit.field.minCell')}: 10 > 1.000`,
       `${t('admin.audit.field.people')}: Tidak > Ya`,
     ])
+    expect(
+      details({ entity_type: 'share_link', changes: [change('fit_code', 'FIT', 'SCROLL')] }),
+    ).toEqual(['Isi Lebih Tinggi dari Bingkai: Bisa Di-scroll > Muat Semua'])
   })
 
   it('says that the password of a connection changed, never what it is', () => {

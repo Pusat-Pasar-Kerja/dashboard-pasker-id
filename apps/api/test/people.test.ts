@@ -719,6 +719,21 @@ describe('detail rows about people', () => {
     expect(found.length).toBe(0)
   })
 
+  it('lets a visitor read only the first rows the editor opened', () => {
+    const ask = (page: number) =>
+      rowsPage(
+        on,
+        [...on.fields.values()],
+        { filters: [], sort: null, page, pageSize: 10, limit: 15 },
+        null,
+      )
+    expect(ask(1).rows).toHaveLength(10)
+    // The rest of the second page is for members who sign in.
+    expect(ask(2).rows).toHaveLength(5)
+    expect(ask(3).rows).toHaveLength(0)
+    expect(ask(1).total).toBe(25)
+  })
+
   it('judges sameness among the rows somebody is limited to', () => {
     // Limited to law students: six rows, too few whatever is left blank.
     const six = { name: 'hukum', rows: Uint32Array.from({ length: 6 }, (_, i) => 12 + i) }

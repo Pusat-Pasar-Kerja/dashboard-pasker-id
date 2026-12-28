@@ -84,6 +84,18 @@ Untuk menggantikan grafik lain yang tingginya tetap, misalnya dari Tableau, isi 
 tinggi kotak lamanya, supaya susunan halaman itu tidak bergeser. Dashboard yang dibuat khusus untuk dipasang di website
 lain sebaiknya tidak tampil di galeri: matikan **Tampil di Galeri** di tab **Akses**.
 
+**Isi yang lebih tinggi dari bingkainya.** Di tab **Kode Embed**, bagian **Isi Lebih Tinggi dari Bingkai**:
+
+| Pilihan | Yang terjadi |
+|---|---|
+| **Bisa Di-scroll** | Isi tetap berukuran asli, dan pembaca menggulirnya di dalam bingkai. Ini bawaannya |
+| **Muat Semua** | Seluruh isi, termasuk tulisan, diperkecil sampai muat di bingkai tanpa digulir, paling kecil seperlima ukuran aslinya. Cocok untuk kotak setinggi tetap di website lain |
+
+Pilihan ini tersimpan per tautan setelah **Simpan**, jadi kode yang sudah terpasang di website lain ikut berubah tanpa
+disalin ulang. Dengan **Mengikuti Isi**, isi baru diperkecil bila lebih tinggi dari **Tinggi Maksimum**; bila Tinggi
+Maksimum dikosongkan, bingkainya memanjang dan isinya tidak pernah diperkecil. Periksa hasilnya dengan **Lihat Tampilan
+Embed**: tulisan yang terlalu kecil berarti bingkainya perlu dibuat lebih tinggi.
+
 ## 6. Menjaga Data
 
 **Klasifikasi.** Data baru selalu dimulai sebagai **Terbatas**. Hanya Admin yang bisa menandainya **Terbuka**, dan hanya
@@ -179,6 +191,31 @@ ada.
 **Terbuka** yang bukan data orang dan yang baris rincinya dibuka untuk **Semua Anggota**. Sakelarnya ikut Anda setujui
 bersama dashboardnya di **Pengajuan Tayang**. Pengunjung melihat tabelnya per halaman tanpa unduhan, dan nomor HP serta
 email di dalamnya disamarkan. Data pencari kerja tidak pernah tampil ke publik.
+
+Setelah sakelarnya menyala, penyunting mengatur yang dibaca pengunjung. Pengaturan ini ikut versi dashboard, jadi
+berlaku setelah versinya Anda setujui. Anggota ruang kerja yang masuk tetap melihat semua baris dan semua kolom.
+
+| Pengaturan | Untuk pengunjung |
+|---|---|
+| **Baris untuk Pengunjung** | Hanya baris teratas sesuai urutan tabel: 10, 20, 50, 100, atau 10.000. Bawaannya 20. Di bawah tabel tertulis jumlah seluruh barisnya, dengan tautan **Masuk untuk Melihat Semua** |
+| **Kolom untuk Pengunjung** | Hanya kolom yang dicentang. Hilangkan centang **Semua Kolom Tabel** untuk memilihnya; pilihannya hanya dari kolom tabel itu sendiri |
+| **Cari di Tabel untuk Publik** | Pencarian dan pengurutan oleh pengunjung. Bawaannya menyala |
+
+Dua pengaturan lain berlaku untuk semua pembaca:
+
+- **Urutan Bawaan**: satu kolom dan arahnya saat tabel dibuka. Pada tabel sumber yang sangat besar dan dibaca langsung,
+  urutan dari yang terbaru atau terbesar cepat bila kolomnya punya indeks. Urutan dari yang terlama, terkecil, atau A ke
+  Z bisa memakan beberapa detik; hasilnya disimpan 10 menit.
+- **Tautan ke Iklan Asli**: kolom berisi alamat web. Alamat yang diawali `http://` atau `https://` tampil sebagai tautan
+  **Lihat Iklan** yang membuka tab baru. Hanya kolom teks yang bisa dipilih.
+
+Kartu tabel di halaman publik, embed, dan Ruang Kerja setinggi isinya: tidak ada ruang kosong di bawah baris terakhir,
+dan tabel yang tidak tampil ke publik tidak meninggalkan celah. Di penyusun dashboard, kartunya tetap seukuran yang
+diatur.
+
+**Masuk untuk Melihat Semua.** Tautan ini membawa anggota ruang kerja ke dashboard yang sama di ruang kerjanya setelah
+masuk, dengan semua barisnya. Orang yang bukan anggota melihat halaman **Belum Menjadi Anggota Ruang Kerja** dengan tombol
+kembali ke dashboard publik.
 
 ## 8. Akun
 

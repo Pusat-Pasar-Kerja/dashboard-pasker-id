@@ -143,12 +143,14 @@ export type PlainRowsPage = Omit<
 export function rowsPage(
   data: EngineData,
   fields: EngineField[],
-  question: RowsQuestion & { page: number; pageSize: number },
+  question: RowsQuestion & { page: number; pageSize: number; limit?: number | undefined },
   safe: SafeRows | null,
 ): PlainRowsPage {
   const rows = pickRows(data, question, safe)
   const columns = fields.map((field) => columnFor(data, field.id))
   const start = (question.page - 1) * question.pageSize
+  // A visitor reads only so far from the top; the total still counts every row.
+  const end = Math.max(start, Math.min(start + question.pageSize, question.limit ?? Infinity))
   return {
     columns: fields.map((f) => ({
       id: f.id,
@@ -157,7 +159,7 @@ export function rowsPage(
       type: f.type,
       format: f.format,
     })),
-    rows: Array.from(rows.subarray(start, start + question.pageSize), (row) =>
+    rows: Array.from(rows.subarray(start, end), (row) =>
       columns.map((column) => cellValue(column, row)),
     ),
     total: rows.length,

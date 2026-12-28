@@ -16,7 +16,9 @@ import {
   canvasHeight,
   dropEmptyRows,
   fitKpiRows,
+  fitRowsCards,
   growToFit,
+  heldNeeds,
   mapRows,
   rowHeightFor,
   withRows,
@@ -55,8 +57,11 @@ export function Canvas({
     const laid = layoutFor(shown, size, rules)
     const kept = shown.length < items.length ? dropEmptyRows(laid) : laid
     // A phone shows key figures as tall as their content, not as tall as on a laptop.
-    const base = size === 'sm' ? fitKpiRows(kept, needs, row, rules.isKpi) : kept
-    return growToFit(base, size === 'lg' ? needs : withRows(base, needs, row), row)
+    const figures = size === 'sm' ? fitKpiRows(kept, needs, row, rules.isKpi) : kept
+    // A table's card as tall as its rows, on every screen.
+    const base = fitRowsCards(figures, needs, row)
+    const held = heldNeeds(needs)
+    return growToFit(base, size === 'lg' ? held : withRows(base, held, row), row)
   }, [items, size, width, room, bundle, needs, row])
   const rows = canvasRows(placed.map((p) => p.box))
 

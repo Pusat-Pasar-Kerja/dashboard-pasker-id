@@ -3,6 +3,52 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.5.0] - 2026-12-28
+
+Tabel baris rinci di halaman publik kini diatur penyusunnya: jumlah baris, kolom, urutan, pencarian, dan tautan ke iklan
+asli. Kode embed bisa memperkecil isinya sampai muat di bingkai, kartu tabel setinggi isinya, dan halaman kerja punya
+tombol ke Galeri. Pasang dengan `update.sh`. Versi ini menambah satu kolom di tabel tautan publik (migrasi 0007), jadi
+skripnya meminta `YA` lalu akun admin MySQL. Server yang belum memakai 0.4.0 sekaligus mendapat tiga tabel verifikasi
+dua langkah (migrasi 0006).
+
+### Baru
+
+- **Baris untuk Pengunjung.** Di pengaturan **Tabel Baris Rinci**, penyunting memilih berapa baris teratas yang bisa
+  dibaca pengunjung halaman publik: 10, 20, 50, 100, atau 10.000. Bawaannya 20, termasuk untuk tabel yang sudah tayang.
+  Di bawah tabel, pengunjung membaca jumlah seluruh barisnya dan tautan **Masuk untuk Melihat Semua**, yang membawa
+  anggota ruang kerja ke dashboard yang sama setelah masuk. Anggota ruang kerja melihat semua baris. Server menolak
+  halaman di luar batas itu.
+- **Kolom untuk Pengunjung.** Pengunjung hanya melihat kolom yang dicentang, sedangkan anggota tetap melihat semua kolom
+  tabel. Server ikut menyaring kolomnya, jadi kolom lain tidak terkirim ke browser pengunjung.
+- **Urutan Bawaan.** Satu kolom dan arahnya, misalnya **Tayang**, **Terbaru Dulu**. Pembaca tetap bisa mengurutkan lewat
+  judul kolom. Pada tabel sumber yang dibaca langsung, urutan dari yang terbaru atau terbesar tetap cepat bila kolomnya
+  punya indeks di tabel sumber. Urutan dari yang terlama, terkecil, atau A ke Z bisa lambat pada tabel yang sangat
+  besar: sekitar 4 detik untuk 1,4 juta baris di komputer uji. Setiap 50 baris hasil urutan disimpan 10 menit.
+- **Cari di Tabel untuk Publik.** Sakelar pencarian untuk pengunjung, bawaannya menyala. Bila dimatikan, pengunjung juga
+  tidak bisa mengurutkan, dan server menolak pencarian serta urutan dari pengunjung.
+- **Tautan ke Iklan Asli.** Penyunting memilih kolom berisi alamat web. Alamat yang diawali `http://` atau `https://`
+  tampil sebagai tautan **Lihat Iklan** yang membuka tab baru. Isi lain tetap tampil sebagai teks biasa.
+- **Muat Semua di kode embed.** Di **Tayangan Publik**, **Atur**, tab **Kode Embed**, bagian **Isi Lebih Tinggi dari
+  Bingkai**, pilih **Bisa Di-scroll** atau **Muat Semua**. **Muat Semua** memperkecil seluruh isi, termasuk tulisan,
+  sampai muat di bingkai tanpa digulir, paling kecil seperlima ukuran aslinya. Pilihan ini tersimpan per tautan, jadi
+  kode yang sudah terpasang di website lain ikut berubah tanpa disalin ulang. Dengan **Mengikuti Isi**, isi baru
+  diperkecil bila lebih tinggi dari **Tinggi Maksimum**.
+- **Tombol Galeri di halaman kerja.** Bilah atas Ruang Kerja dan Administrasi kini punya tombol **Galeri** di sebelah
+  Panduan. Di HP, Galeri dan Panduan ada di menu, pada bagian **Menu Utama**.
+
+### Berubah
+
+- **Kartu tabel setinggi isinya.** Saat dashboard dibuka, atau saat filter dan pencarian berubah, tinggi kartu tabel
+  mengikuti isi tabelnya. Saat pindah halaman tabel, kartu hanya memanjang bila perlu, dan tombol **Berikutnya** tetap di
+  tempatnya walau halaman terakhir lebih pendek. Berlaku di halaman publik, embed, dan Ruang Kerja. Bila di sampingnya
+  ada kartu lain, tingginya mengikuti kartu itu. Di penyusun dashboard, kartu tabel tetap seukuran yang diatur.
+
+### Diperbaiki
+
+- **Tidak ada lagi ruang kosong bekas tabel yang tidak tayang.** Tabel yang tidak ditampilkan ke publik sempat
+  meninggalkan celah besar di halaman publik dan embed. Kini kartu di bawahnya naik menutup celah itu. Dashboard yang
+  sudah tayang ikut rapi tanpa diajukan ulang.
+
 ## [0.4.3] - 2026-12-28
 
 Dua perbaikan: tabel baris rinci bisa disaring lagi, dan kode embed di website yang sama tampil utuh. Pasang dengan

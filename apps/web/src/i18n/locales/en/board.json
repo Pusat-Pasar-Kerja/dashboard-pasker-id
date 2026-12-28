@@ -298,8 +298,11 @@
     "titlePublic": "Detail Rows",
     "following": "Following the choices on this page: {{filters}}.",
     "search": "Search the Table",
-    "publicDepth": "The public page shows at most the first {{rows}} rows. Narrow them down with a search to see the others.",
     "publicNote": "Phone numbers and email addresses are masked.",
-    "draft": "Editor's preview. Every reader sees the rows their own permission allows."
+    "draft": "Editor's preview. Every reader sees the rows their own permission allows.",
+    "publicReach": "The public page shows the first {{shown}} of {{total}} rows.",
+    "signIn": "Sign In to See All",
+    "openAd": "View Ad",
+    "newTab": "(opens in a new tab)"
   }
 }

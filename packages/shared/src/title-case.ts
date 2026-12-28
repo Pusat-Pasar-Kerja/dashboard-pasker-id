@@ -123,6 +123,8 @@ const PREFIXES = new Set([
   ...'abcdefghijklmnopqrstuvwxyz',
   'anti',
   'co',
+  // Indonesian di- before a foreign word: "Bisa Di-scroll".
+  'di',
   'inter',
   'multi',
   'non',
@@ -167,6 +169,8 @@ interface Place {
   last: boolean
   /** A later part of a hyphenated word ("masing-masing", "follow-up"). */
   joined: boolean
+  /** Another part of the word follows after a hyphen. */
+  hyphened: boolean
   previous: string
 }
 
@@ -178,7 +182,9 @@ function caseWord(piece: string, locale: TitleCaseLocale, place: Place): string 
   const [, lead = '', core = '', trail = ''] = match
   if (!core || keep(core)) return piece
   const lower = core.toLocaleLowerCase()
-  const minor = (locale === 'id' ? ID_MINOR : EN_MINOR).has(lower)
+  // A prefix before a hyphen is part of the word, not a small word of its own ("Di-scroll").
+  const minor =
+    !(place.hyphened && PREFIXES.has(lower)) && (locale === 'id' ? ID_MINOR : EN_MINOR).has(lower)
   let upper: boolean
   if (place.first) upper = true
   // A prefix that is not a word keeps the rest small ("E-mail", "Non-aktif").
@@ -215,6 +221,7 @@ export function titleCase(text: string, locale: TitleCaseLocale): string {
           first: first && n === 0,
           last: index === lastWord && n === pieces.length - 1,
           joined: n > 0,
+          hyphened: n < pieces.length - 1,
           previous: n > 0 ? lettersOf(pieces[n - 1] ?? '') : previous,
         }),
       )

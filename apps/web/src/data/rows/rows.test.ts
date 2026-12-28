@@ -1,6 +1,6 @@
 import { rowsQuerySchema } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { cellText, type RowColumn } from './cell'
+import { cellText, nextSort, type RowColumn } from './cell'
 import { fileName, parseCsv, workbookOf } from './export'
 import { opsFor, rowFilter, type RowFilterDraft } from './filters'
 
@@ -115,3 +115,19 @@ const bytesOf = (blob: Blob) =>
     reader.onerror = () => reject(new Error('unreadable'))
     reader.readAsArrayBuffer(blob)
   })
+
+describe('the order of a table', () => {
+  it('goes up, down and back to the order of the data', () => {
+    expect(nextSort('7', null, null)).toEqual({ field: '7', dir: 'ASC' })
+    expect(nextSort('7', { field: '7', dir: 'ASC' }, null)).toEqual({ field: '7', dir: 'DESC' })
+    expect(nextSort('7', { field: '7', dir: 'DESC' }, null)).toBeNull()
+  })
+
+  it('turns the order the editor chose around, then back to it', () => {
+    const newest = { field: '7', dir: 'DESC' as const }
+    expect(nextSort('7', null, newest)).toEqual({ field: '7', dir: 'ASC' })
+    expect(nextSort('7', { field: '7', dir: 'ASC' }, newest)).toBeNull()
+    // Another column starts from the top while the editor's order waits.
+    expect(nextSort('8', null, newest)).toEqual({ field: '8', dir: 'ASC' })
+  })
+})

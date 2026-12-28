@@ -298,8 +298,11 @@
     "titlePublic": "Baris Rinci",
     "following": "Mengikuti pilihan di halaman ini: {{filters}}.",
     "search": "Cari di Tabel",
-    "publicDepth": "Halaman publik menampilkan paling banyak {{rows}} baris pertama. Persempit dengan pencarian untuk melihat baris lainnya.",
     "publicNote": "Nomor HP dan email disamarkan.",
-    "draft": "Pratinjau penyunting. Setiap pembaca melihat baris sesuai izinnya sendiri."
+    "draft": "Pratinjau penyunting. Setiap pembaca melihat baris sesuai izinnya sendiri.",
+    "publicReach": "Halaman publik menampilkan {{shown}} baris pertama dari {{total}} baris.",
+    "signIn": "Masuk untuk Melihat Semua",
+    "openAd": "Lihat Iklan",
+    "newTab": "(membuka tab baru)"
   }
 }

@@ -132,6 +132,10 @@ const pages: RouteObject[] = [
     children: [
       { path: '/', element: <GalleryPage /> },
       { path: '/lihat/:slug', ...page(async () => (await import('./pages/SharePage')).SharePage) },
+      {
+        path: '/lihat/:slug/semua',
+        ...page(async () => (await import('./pages/ShareInsidePage')).ShareInsidePage),
+      },
       { path: '/panduan', ...page(async () => (await import('./pages/GuidePage')).GuidePage) },
       { path: '/login', ...page(async () => (await import('./pages/SignInPage')).SignInPage) },
       { path: '/recover', ...page(async () => (await import('./pages/RecoverPage')).RecoverPage) },

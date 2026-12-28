@@ -1,6 +1,16 @@
 import type { Box, CanvasItem } from '@dashboard/shared'
 import { describe, expect, it } from 'vitest'
-import { dropEmptyRows, fitKpiRows, growToFit, mapRows, rowsKey, withRows } from './place'
+import {
+  dropEmptyRows,
+  fitKey,
+  fitKpiRows,
+  fitRowsCards,
+  growToFit,
+  heldNeeds,
+  mapRows,
+  rowsKey,
+  withRows,
+} from './place'
 import { blocksOf, firstLine, plainText } from './rich-text'
 
 const item = (key: string, box: Box) => ({
@@ -179,5 +189,80 @@ describe('text boxes', () => {
     expect(plainText('**Penting**: lihat [Karirhub](https://karirhub.kemnaker.go.id)')).toBe(
       'Penting: lihat Karirhub',
     )
+  })
+})
+
+describe('fitRowsCards', () => {
+  const page = [
+    item('judul', { x: 0, y: 0, w: 12, h: 2 }),
+    item('tabel', { x: 0, y: 2, w: 12, h: 20 }),
+    item('catatan', { x: 0, y: 22, w: 12, h: 2 }),
+  ]
+  const shape = (placed: ReturnType<typeof fitRowsCards>) =>
+    placed.map((p) => [p.item.config.key, p.box.y, p.box.h])
+
+  it('makes a table as tall as its rows, and moves what is below up', () => {
+    // 6 rows of 32 and the 5 gaps of 12 between them hold 252 pixels.
+    expect(shape(fitRowsCards(page, { [fitKey('tabel')]: 250 }, 32))).toEqual([
+      ['judul', 0, 2],
+      ['tabel', 2, 6],
+      ['catatan', 8, 2],
+    ])
+  })
+
+  it('gives a long table more rows and moves the rest down', () => {
+    expect(shape(fitRowsCards(page, { [fitKey('tabel')]: 1100 }, 32))).toEqual([
+      ['judul', 0, 2],
+      ['tabel', 2, 26],
+      ['catatan', 28, 2],
+    ])
+  })
+
+  it('is never lower than the card beside it, so the row stays even', () => {
+    const side = [
+      item('tabel', { x: 0, y: 0, w: 8, h: 20 }),
+      item('grafik', { x: 8, y: 4, w: 4, h: 8 }),
+      item('catatan', { x: 0, y: 20, w: 12, h: 2 }),
+    ]
+    expect(shape(fitRowsCards(side, { [fitKey('tabel')]: 250 }, 32))).toEqual([
+      ['tabel', 0, 12],
+      ['grafik', 4, 8],
+      ['catatan', 12, 2],
+    ])
+    // A card beside it as low as the table already: nothing to take away.
+    const even = [
+      item('tabel', { x: 0, y: 0, w: 8, h: 6 }),
+      item('teks', { x: 8, y: 0, w: 4, h: 6 }),
+    ]
+    expect(fitRowsCards(even, { [fitKey('tabel')]: 100 }, 32)).toBe(even)
+  })
+
+  it('makes two tables side by side as tall as the longer one', () => {
+    const pair = [
+      item('kiri', { x: 0, y: 0, w: 6, h: 20 }),
+      item('kanan', { x: 6, y: 0, w: 6, h: 20 }),
+      item('catatan', { x: 0, y: 20, w: 12, h: 2 }),
+    ]
+    const needs = { [fitKey('kiri')]: 250, [fitKey('kanan')]: 500 }
+    expect(shape(fitRowsCards(pair, needs, 32))).toEqual([
+      ['kiri', 0, 12],
+      ['kanan', 0, 12],
+      ['catatan', 12, 2],
+    ])
+  })
+
+  it('waits until the table has its rows', () => {
+    expect(fitRowsCards(page, { tabel: 250 }, 32)).toBe(page)
+  })
+})
+
+describe('heldNeeds', () => {
+  it('keeps a table as tall as it was on an earlier page', () => {
+    expect(heldNeeds({ tabel: 300, [fitKey('tabel')]: 500, judul: 40 })).toMatchObject({
+      tabel: 500,
+      judul: 40,
+    })
+    // A table left out stays out.
+    expect(heldNeeds({ keluar: -1, [fitKey('keluar')]: 200 }).keluar).toBe(-1)
   })
 })

@@ -1,4 +1,4 @@
-import { figureWorksheets } from '@dashboard/shared'
+import { closeItemRows, figureWorksheets, publicColumnsOf } from '@dashboard/shared'
 import type {
   BundleDataset,
   BundleField,
@@ -366,20 +366,37 @@ export function withoutFormulas(bundle: ContentBundle): ContentBundle {
   }))
 }
 
+/**
+ * A page as visitors get it: a table of detail rows only when it was switched on for them, with
+ * only the columns they may see, and no hole where a table was left out (owner, 28 December
+ * 2026). Members keep the page as the editor laid it out.
+ */
+function publicPage(page: CanvasPage): CanvasPage {
+  const kept: CanvasItem[] = []
+  const gone: CanvasItem[] = []
+  for (const item of page.items) {
+    if (item.type !== 'ROWS') {
+      kept.push(item)
+      continue
+    }
+    const columns = item.config.public_rows === true ? publicColumnsOf(item.config) : null
+    if (columns === null) {
+      gone.push(item)
+      continue
+    }
+    const { public_columns: _all, columns: _members, ...config } = item.config
+    kept.push({ ...item, config: { ...config, ...(columns && { columns }) } })
+  }
+  return { ...page, items: gone.length > 0 ? closeItemRows(kept, gone) : kept }
+}
+
 /** Leave out fields nobody sees and internal names before a bundle goes to the public. */
 export function publicBundle(bundle: ContentBundle): ContentBundle {
   return eachPart(bundle, (part) => {
     const used = new Set<string>()
     const worksheets = part.kind === 'WORKSHEET' ? [part.worksheet] : Object.values(part.worksheets)
     for (const w of worksheets) for (const id of usedFields(w.query)) used.add(id)
-    // A table of detail rows goes out only when it was switched on for the public.
-    const pages =
-      part.kind === 'DASHBOARD'
-        ? part.pages.map((page) => ({
-            ...page,
-            items: page.items.filter((i) => i.type !== 'ROWS' || i.config.public_rows === true),
-          }))
-        : []
+    const pages = part.kind === 'DASHBOARD' ? part.pages.map(publicPage) : []
     for (const page of pages) {
       for (const item of page.items) {
         for (const t of item.config.targets ?? []) used.add(t.field)

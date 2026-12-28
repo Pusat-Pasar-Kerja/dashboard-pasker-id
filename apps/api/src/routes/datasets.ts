@@ -866,6 +866,8 @@ export function datasetRoutes(services: Services) {
       pageSize: body.page_size,
       reveal: body.reveal,
       ...(body.columns && { columns: body.columns }),
+      ...(body.order && { order: body.order }),
+      ...(body.link_column && { link: body.link_column }),
     })
     return c.json(preview ? { ...page, page_filters: body.page_filters } : page)
   })

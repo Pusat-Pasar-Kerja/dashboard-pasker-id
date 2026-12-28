@@ -2,6 +2,7 @@ import {
   originSchema,
   slugSchema,
   type ColorMode,
+  type FitCode,
   type Locale,
   type shareLinkUpdateSchema,
   type ShareLinkDto,
@@ -13,6 +14,8 @@ import { DISPLAY_TIME_ZONE } from '../../lib/format'
 /** What the dialog holds while someone types: text for numbers, one website per line. */
 export interface ShareDraft {
   sizing: SizingCode
+  /** Content taller than the frame: scrolled inside it, or shrunk until all of it shows. */
+  fit: FitCode
   ratioWidth: string
   ratioHeight: string
   height: string
@@ -54,6 +57,7 @@ export const dayOf = (iso: string | null): string =>
 
 export const draftOf = (share: ShareLinkDto): ShareDraft => ({
   sizing: share.sizing_code,
+  fit: share.fit_code,
   ratioWidth: text(share.ratio_width ?? 16),
   ratioHeight: text(share.ratio_height ?? 9),
   height: text(share.height_px ?? 800),
@@ -129,6 +133,7 @@ export function problemsOf(
 export function changesOf(share: ShareLinkDto, draft: ShareDraft, asAdmin: boolean): ShareChanges {
   const out: ShareChanges = {}
   if (draft.sizing !== share.sizing_code) out.sizing_code = draft.sizing
+  if (draft.fit !== share.fit_code) out.fit_code = draft.fit
   if (draft.sizing === 'RATIO') {
     if (number(draft.ratioWidth) !== share.ratio_width) out.ratio_width = number(draft.ratioWidth)
     if (number(draft.ratioHeight) !== share.ratio_height)

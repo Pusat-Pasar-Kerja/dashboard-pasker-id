@@ -312,6 +312,87 @@ _Never reverse a decision without the owner; add new ones to their section._
   _The owner asked for the frame on the labour-market page to show everything. Its code is auto height without the
   script line, so as a small fix a frame on the same website now sizes itself; the shrinking choice comes in v0.5.0 if
   still wanted._
+- **v0.5.0 langsung dirilis.** Pemilik bertanya "Ada berapa version lagi? mau semuanya langsung rilis". Hanya v0.5.0
+  yang tersisa, jadi versi itu dibangun dan dirilis tanpa berhenti; pilihan kecilnya dicatat sementara di bawah.
+  _Only v0.5.0 was left, so it was built and released without stopping; its small choices are provisional below._
+- **Celah bekas tabel yang tidak tayang ditutup (v0.5.0).** Pemilik mengirim tangkapan layar halaman publik dengan ruang
+  kosong besar dan memilih "Tutup Celahnya (Disarankan)": kartu di bawahnya naik di halaman publik dan embed, tanpa
+  menayangkan ulang.
+  _Tables kept from the public no longer leave a gap; the cards below move up, with no new approval needed._
+- **Kartu tabel setinggi isinya (v0.5.0).** Pemilik memilih "Setinggi Isinya (Disarankan)": "Saat dashboard dibuka,
+  atau saat filter dan pencarian berubah, tinggi kartu mengikuti isi tabel. Saat pindah halaman tabel, kartu hanya
+  memanjang bila perlu, supaya tombol Berikutnya tidak bergeser dari bawah kursor. Berlaku di halaman publik, embed, dan
+  Ruang Kerja. Bila di sampingnya ada kartu lain, tingginya tetap sama dengan kartu itu."
+  _Table cards as tall as their rows on public pages, embeds and workspaces; paging only grows them so Next stays put;
+  beside another card they keep its height._
+- **Tombol Galeri di bilah atas (v0.5.0).** Pemilik meminta jalan ke `https://paskerid.kemnaker.go.id/dashboard` dari
+  Ruang Kerja ("Mau lihat galeri") dan memilih "Bilah Atas (Disarankan)": tombol berikon di bilah atas di sebelah
+  Panduan, yang pindah ke menu di HP.
+  _A Galeri button with an icon in the top bar next to Panduan, inside the menu on phones._
+
+## Dipilih Sementara untuk v0.5.0, 28 Desember 2026 / Chosen for Now for v0.5.0, 28 December 2026
+
+Pilihan kecil di bawah ini diambil tanpa bertanya, karena Pemilik meminta v0.5.0 langsung dirilis. Semuanya berlaku
+sementara sampai Pemilik menyetujui atau mengubahnya.
+_The small choices below were made without asking, as the owner wanted v0.5.0 released at once; they hold until the
+owner approves or changes them._
+
+- **Pencarian publik mati berarti pengurutan ikut mati.** Bila **Cari di Tabel untuk Publik** dimatikan, pengunjung
+  tidak bisa mencari maupun mengurutkan, dan API menjawab `SEARCH_OFF` untuk keduanya. Catatan "dibaca langsung dari
+  tabel sumber" tidak ditampilkan di tabel itu, karena sumbernya bukan alasannya.
+  _With visitor search off, visitors can neither search nor sort, the API answers SEARCH_OFF, and the "read from the
+  source table" note is not shown there._
+- **Halaman di luar batas ditolak.** Pengunjung yang meminta halaman sesudah batas barisnya mendapat `422
+  BEYOND_PUBLIC_ROWS`. Tabel publik yang semua kolom pengunjungnya tidak ada lagi di tabelnya tidak dikirim ke halaman
+  publik, dan barisnya dijawab 403.
+  _A page beyond the visitor limit is refused with 422; a public table with none of its visitor columns left in the
+  table stays off the public page, and its rows answer 403._
+- **Kolom terakhir untuk pengunjung tidak bisa dilepas dari tabel**, karena pengunjung lalu akan melihat semua kolom.
+  Penyusun menulis "Kolom terakhir untuk pengunjung. Pilih kolom lain untuk pengunjung dulu." Kolom pengunjung, kolom
+  urutan, dan kolom alamat web harus kolom tabel itu sendiri; API menolak yang lain dengan `UNKNOWN_FIELD`.
+  _The last visitor column cannot leave the table; visitor, order and web-address columns must be columns of the table,
+  and the API refuses others._
+- **Urutan Bawaan pada tabel sumber langsung** dibaca per 50 baris dan disimpan 10 menit, paling banyak 60 bagian.
+  Urutan menurun memakai `ORDER BY kolom DESC, kunci DESC` dan bisa memakai indeks. Urutan menaik menaruh sel kosong di
+  akhir (`kolom IS NULL, kolom, kunci`), jadi tidak bisa memakai indeks: sekitar 4 detik untuk 1,4 juta baris di
+  database uji lokal.
+  _A default order on a live source table is read 50 rows at a time and kept 10 minutes, at most 60 windows; descending
+  orders can use an index, ascending ones put empty cells last and cannot: about 4 s on 1.4 million rows locally._
+- **Muat Semua paling kecil seperlima.** Isi yang tetap tidak muat pada skala 0,2 digulir di dalam bingkai. Pilihan ini
+  tersimpan per tautan di `share_links.fit_code` (migrasi 0007), bawaannya `SCROLL`.
+  _Fitting shrinks to one fifth at most; what still does not fit scrolls inside the frame; stored per link, SCROLL by
+  default._
+- **Tinggi diukur sebelum diperkecil.** Kartu melaporkan tinggi tata letaknya, bukan tinggi yang tampak, karena embed
+  Muat Semua menggambar seluruh halaman lebih kecil. Tanpa ini, mengurutkan tabel di embed Muat Semua membuat kartunya
+  menciut dan menimpa kartu di bawahnya (ditemukan saat pemeriksaan browser).
+  _Cards report their layout height, not the drawn one; without it, sorting a table in a fitted embed shrank its card
+  over the next one (found in the browser check)._
+- **Cara kartu tabel setinggi isinya.** Tabel yang berdiri sendiri di barisnya memanjang atau memendek mengikuti isinya.
+  Tabel yang bersebelahan dengan kartu lain memendek paling jauh sampai setinggi kartu sebelahnya, dan memanjang hanya
+  bila berdiri sendiri. Dua tabel bersebelahan setinggi yang lebih panjang. Area barisnya menahan tinggi terbesarnya
+  selama pilihan, pencarian, urutan, dan lebarnya sama, jadi tombol halaman tidak bergeser di halaman terakhir yang lebih
+  pendek. Lebar yang berubah, misalnya HP diputar, membuat kartunya pas lagi. Sisa pembulatan baris kanvas paling banyak
+  sekitar 43 piksel di bawah tabel.
+  _A table alone in its band grows or shrinks to its rows; beside other cards it shrinks no lower than them and grows
+  only when alone; two tables side by side take the longer one's height; the rows hold their tallest while the reading
+  and width stay the same; a new width fits the card again; grid rounding leaves at most about 43 px._
+- **Galeri bernama, Panduan tetap ikon.** Tombol Galeri memakai ikon dan tulisan supaya langsung terlihat, sedangkan
+  Panduan tetap ikon dengan keterangan saat ditunjuk. Di HP keduanya ada di menu, pada bagian **Menu Utama**, untuk
+  Ruang Kerja dan Administrasi.
+  _Galeri shows its name with the icon so it is seen at once; Panduan stays an icon with its tip; on phones both sit in
+  the menu under Menu Utama._
+- **Masuk untuk Melihat Semua** membuka `/lihat/<alamat>/semua`, yang meminta masuk lalu meneruskan anggota ke dashboard
+  yang sama di ruang kerjanya. Bukan anggota melihat halaman **Belum Menjadi Anggota Ruang Kerja** dengan tombol kembali.
+  Di dalam iFrame tautannya membuka tab baru, karena masuk di dalam iFrame website lain tidak bisa.
+  _The sign-in link leads members to the same dashboard in their workspace; others see a not-a-member page with a way
+  back; inside a frame it opens a new tab._
+- **Label baru:** Baris untuk Pengunjung, Kolom untuk Pengunjung, Semua Kolom Tabel, Cari di Tabel untuk Publik, Urutan
+  Bawaan, Kolom Urutan, Terbaru Dulu dan Terlama Dulu, Terbesar Dulu dan Terkecil Dulu, A ke Z dan Z ke A, Tautan ke Iklan
+  Asli, Kolom Alamat Web, Lihat Iklan, Masuk untuk Melihat Semua, Isi Lebih Tinggi dari Bingkai, Bisa Di-scroll, dan Muat
+  Semua. Pembaca layar mendengar "Lihat Iklan (membuka tab baru)". Awalan sebelum tanda hubung ditulis kapital sebagai
+  bagian kata, jadi "Bisa Di-scroll", bukan "Bisa di-scroll".
+  _New labels as listed; screen readers hear that the ad opens a new tab; a prefix before a hyphen is capitalised as part
+  of the word._
 
 ## Dipilih Sementara untuk v0.4.0, 23 Desember 2026 / Chosen for Now for v0.4.0, 23 December 2026
 

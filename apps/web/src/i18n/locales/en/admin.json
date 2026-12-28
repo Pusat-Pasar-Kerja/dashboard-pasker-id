@@ -101,6 +101,16 @@
       "RATIO": "The height follows the width, for example 16:9. Good for websites that do not allow scripts.",
       "FIXED": "The same height on every screen. Longer content can be scrolled."
     },
+    "fit": {
+      "legend": "Content Taller than the Frame",
+      "SCROLL": "Scrollable",
+      "FIT": "Fit All"
+    },
+    "fitHelp": {
+      "SCROLL": "The content keeps its own size. When it is taller than the frame, readers scroll inside the frame.",
+      "FIT": "All of the content, text included, is made smaller until it fits the frame without scrolling. Good for a box of a set height on another website."
+    },
+    "fitAutoNote": "With Follow the Content, the content is made smaller only when it is taller than the Largest Height.",
     "minHeight": "Smallest Height (Pixels)",
     "maxHeight": "Largest Height (Pixels)",
     "maxHeightHint": "Leave empty for no limit.",
@@ -611,6 +621,7 @@
       "trashDays": "Days in the Trash",
       "slug": "Page Address",
       "sizing": "Height of the Embed",
+      "fit": "Content Taller than the Frame",
       "ratioWidth": "Width",
       "ratioHeight": "Height",
       "height": "Height (Pixels)",

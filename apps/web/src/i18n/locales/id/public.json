@@ -29,5 +29,10 @@
   "embed": {
     "full": "Buka Halaman Penuh",
     "home": "DashBoard oleh Pasker ID, buka situsnya di tab baru"
+  },
+  "inside": {
+    "title": "Belum Menjadi Anggota Ruang Kerja",
+    "body": "Semua baris tabel ini hanya untuk anggota ruang kerja pemiliknya. Minta Admin menambahkan akun Anda, lalu buka lagi tautannya.",
+    "back": "Kembali ke Dashboard"
   }
 }

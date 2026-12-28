@@ -689,6 +689,39 @@
     "publicPeople": "Baris data orang tidak pernah tampil ke publik.",
     "publicNotOpen": "Hanya data berklasifikasi Terbuka yang bisa tampil ke publik.",
     "publicClosed": "Baris rinci data ini belum dibuka untuk semua anggota ruang kerja. Admin bisa membukanya di halaman data, bagian Izin Baris Rinci.",
-    "publicOff": "Matikan bila tabel ini tidak perlu tampil ke publik."
+    "publicOff": "Matikan bila tabel ini tidak perlu tampil ke publik.",
+    "order": "Urutan Bawaan",
+    "orderHint": "Urutan baris saat tabel dibuka. Pembaca tetap bisa mengurutkan sendiri lewat judul kolom.",
+    "orderColumn": "Kolom Urutan",
+    "orderNone": "Urutan Data Asli",
+    "orderWay": "Arah Urutan",
+    "dir": {
+      "date": {
+        "ASC": "Terlama Dulu",
+        "DESC": "Terbaru Dulu"
+      },
+      "number": {
+        "ASC": "Terkecil Dulu",
+        "DESC": "Terbesar Dulu"
+      },
+      "text": {
+        "ASC": "A ke Z",
+        "DESC": "Z ke A"
+      }
+    },
+    "orderSlowNote": "Data ini dibaca langsung dari tabel sumber. Pada tabel yang sangat besar, tabel bisa butuh beberapa detik lebih lama saat pertama dibuka.",
+    "link": "Tautan ke Iklan Asli",
+    "linkHint": "Isi kolom berupa alamat web (http atau https) tampil sebagai tautan \"Lihat Iklan\" yang terbuka di tab baru.",
+    "linkColumn": "Kolom Alamat Web",
+    "linkNone": "Tanpa Tautan",
+    "lastForVisitorsHint": "Kolom terakhir untuk pengunjung. Pilih kolom lain untuk pengunjung dulu.",
+    "publicLimit": "Baris untuk Pengunjung",
+    "publicLimitHint": "Pengunjung melihat baris teratas sesuai urutan tabel. Anggota yang masuk melihat semua baris.",
+    "publicLimitRows": "{{rows}} Baris",
+    "publicColumns": "Kolom untuk Pengunjung",
+    "publicAllColumns": "Semua Kolom Tabel",
+    "publicColumnsHint": "Anggota yang masuk tetap melihat semua kolom tabel.",
+    "publicSearch": "Cari di Tabel untuk Publik",
+    "publicSearchHint": "Bila dimatikan, pengunjung tidak bisa mencari atau mengurutkan isi tabel."
   }
 }

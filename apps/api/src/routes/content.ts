@@ -275,6 +275,8 @@ export function contentRoutes(services: Services, shares: PublicShares) {
         pageSize: body.page_size,
         reveal: body.reveal,
         columns: bound.item.config.columns,
+        order: bound.item.config.order,
+        link: bound.item.config.link_column,
       },
       row.title,
     )

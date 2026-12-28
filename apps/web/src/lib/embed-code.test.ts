@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { embedCode, sizingOf, type FrameSizing } from './embed-code'
 
-const auto: FrameSizing = { code: 'AUTO', ratio: null, height: null, min: 200, max: 4000 }
+const auto: FrameSizing = {
+  code: 'AUTO',
+  ratio: null,
+  height: null,
+  min: 200,
+  max: 4000,
+  fit: 'SCROLL',
+}
 const base = {
   siteUrl: 'https://contoh.test/dashboard/',
   slug: 'pasar-kerja',
@@ -75,6 +82,7 @@ describe('sizingOf', () => {
       height_px: null,
       min_height_px: 320,
       max_height_px: null,
+      fit_code: 'FIT' as const,
       toolbar: [],
       allowed_origins: null,
       locale: null,
@@ -91,6 +99,7 @@ describe('sizingOf', () => {
       height: null,
       min: 320,
       max: null,
+      fit: 'FIT',
     })
   })
 })

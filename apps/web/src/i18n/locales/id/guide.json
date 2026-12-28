@@ -181,7 +181,7 @@
         "Di HP, kartu angka setinggi isinya, heatmap yang panjang diputar sehingga daftarnya turun ke bawah, dan tabel yang terlalu lebar menjadi satu kartu per baris.",
         "Warna spanduk, tombol, tab halaman, dan latar halaman mengikuti **$t(editor.palette.title)**. Nyalakan **$t(editor.look.logos)** untuk menampilkan logo di spanduk, dan pilih **$t(editor.look.cardLooks.TINTED)** di **$t(editor.look.cards)** supaya kartu ikut berwarna. Satu kartu bisa diberi warnanya sendiri di **$t(editor.item.tint)**, dan satu tombol di **$t(editor.item.fill.BUTTON)**.",
         "**$t(editor.look.background)** bisa **$t(editor.look.backgrounds.SOFT)**, salah satu dari 12 warna lembut, kode warna sendiri, atau **$t(editor.look.backgrounds.PLAIN)**. Baris sumber di bawah dashboard bisa disembunyikan dengan **$t(editor.look.sources)**, dan unduhan tetap memuatnya.",
-        "**$t(editor.item.kind.ROWS)** mengikuti filter dan klik pada grafik. Setiap orang melihatnya sesuai izinnya, dan pengunjung halaman publik hanya bila **$t(editor.rowsItem.public)** dinyalakan.",
+        "**$t(editor.item.kind.ROWS)** mengikuti filter dan klik pada grafik. Setiap orang melihatnya sesuai izinnya, dan pengunjung halaman publik hanya bila **$t(editor.rowsItem.public)** dinyalakan. Penyunting memilih jumlah baris dan kolom yang dibaca pengunjung, urutan bawaannya, dan kolom alamat web yang tampil sebagai tautan **$t(board.rows.openAd)**.",
         "Untuk membawa grafik, dashboard, atau cerita data ke ruang kerja lain, pilih **$t(board.transfer.download)** di menunya pada daftar, lalu tekan **$t(board.transfer.import)** di daftar ruang kerja tujuan.",
         "Setiap kali disimpan terbentuk versi baru. Versi lama bisa dikembalikan lewat **$t(editor.versions.title)**.",
         "Yang dihapus masuk ke **$t(nav.trash)** dan masih bisa dipulihkan untuk sementara."
@@ -226,7 +226,7 @@
       "intro": "Setiap tayangan punya sakelar di **$t(nav.shares)**.",
       "facts": [
         "Begitu dimatikan, tautan, kode QR, dan semua tampilannya di website lain berhenti menampilkan isi. Persetujuannya tetap tersimpan.",
-        "Tombol **$t(admin.shares.settings)** berisi pilihan tombol, tinggi embed, website yang boleh memasang, dan tanggal berakhir.",
+        "Tombol **$t(admin.shares.settings)** berisi pilihan tombol, tinggi embed, **$t(admin.share.fit.FIT)** untuk isi yang lebih tinggi dari bingkainya, website yang boleh memasang, dan tanggal berakhir.",
         "Tayangan di luar galeri hanya bisa dibuka lewat tautannya.",
         "Sakelar utama untuk semua tayangan ada di **$t(nav.settings)**."
       ]

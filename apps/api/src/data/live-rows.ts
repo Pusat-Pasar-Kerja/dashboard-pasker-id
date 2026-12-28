@@ -70,7 +70,22 @@ interface Part {
   values: unknown[]
 }
 
+type Row = (string | number | null)[]
+
+/** A column the rows are put in order by, other than the key column. */
+export interface LiveOrder {
+  column: LiveColumn
+  dir: 'ASC' | 'DESC'
+}
+
 const MINUTE = 60_000
+/**
+ * Rows read at once in another order than the key's. Without an index that order reads the
+ * whole table (seconds on a million rows), so one reading serves the next pages too.
+ */
+const WINDOW = 50
+/** Windows kept at most: a few megabytes of the latest pages. */
+const MOST_WINDOWS = 60
 
 /**
  * Detail rows read straight from a source table, for tables too large to hold in memory. The
@@ -80,6 +95,7 @@ export class LiveRowsReader {
   private readonly known = new Map<string, { at: number; columns: LiveColumn[] }>()
   private readonly counts = new Map<string, { at: number; count: number }>()
   private readonly grouped = new Map<string, { at: number; table: Promise<Table> }>()
+  private readonly windows = new Map<string, { at: number; rows: Promise<Row[]> }>()
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -151,23 +167,83 @@ export class LiveRowsReader {
     return count
   }
 
-  /** One page of rows, in the order of the key column. */
+  /**
+   * Rows from `offset` on, in the order of the key column, or of another column when the table
+   * has its own order. Those orders are read in windows that are kept a while, and visitors who
+   * ask at the same moment share one reading.
+   */
   async page(
     access: SourceAccess,
     live: LiveRows,
     select: LiveColumn[],
     where: LiveWhere,
-    page: number,
-    size: number,
-  ): Promise<(string | number | null)[][]> {
-    const rows: (string | number | null)[][] = []
+    at: { offset: number; count: number },
+    order: LiveOrder | null = null,
+  ): Promise<Row[]> {
+    if (!order) {
+      return this.read(access, live, select, where, `ORDER BY ${quote(live.key)}`, at, 60)
+    }
+    const first = Math.floor(at.offset / WINDOW) * WINDOW
+    const rows: Row[] = []
+    for (let start = first; start < at.offset + at.count; start += WINDOW) {
+      const part = await this.window(access, live, select, where, order, start)
+      rows.push(...part)
+      if (part.length < WINDOW) break
+    }
+    return rows.slice(at.offset - first, at.offset - first + at.count)
+  }
+
+  private window(
+    access: SourceAccess,
+    live: LiveRows,
+    select: LiveColumn[],
+    where: LiveWhere,
+    order: LiveOrder,
+    start: number,
+  ): Promise<Row[]> {
+    const name = JSON.stringify([
+      access.config.database,
+      live.table,
+      select.map((c) => c.name),
+      where.sql,
+      where.values,
+      order.column.name,
+      order.dir,
+      start,
+    ])
+    const kept = this.windows.get(name)
+    if (kept && this.now() - kept.at < 10 * MINUTE) return kept.rows
+    const by = quote(order.column.name)
+    const key = quote(live.key)
+    // Empty values come last both ways, as when a copy of the data is sorted.
+    const sql =
+      order.dir === 'DESC'
+        ? `ORDER BY ${by} DESC, ${key} DESC`
+        : `ORDER BY ${by} IS NULL, ${by}, ${key}`
+    const rows = this.read(access, live, select, where, sql, { offset: start, count: WINDOW }, 120)
+    // A failed question is not kept: the next visitor asks again.
+    rows.catch(() => this.windows.delete(name))
+    remember(this.windows, name, { at: this.now(), rows }, MOST_WINDOWS)
+    return rows
+  }
+
+  private async read(
+    access: SourceAccess,
+    live: LiveRows,
+    select: LiveColumn[],
+    where: LiveWhere,
+    order: string,
+    at: { offset: number; count: number },
+    seconds: number,
+  ): Promise<Row[]> {
+    const rows: Row[] = []
     await streamQuery(
       access,
       `SELECT ${select.map((c) => quote(c.name)).join(', ')} FROM ${quote(live.table)}` +
-        `${where.sql ? ` WHERE ${where.sql}` : ''} ORDER BY ${quote(live.key)}` +
-        ` LIMIT ${Math.floor(size)} OFFSET ${Math.floor((page - 1) * size)}`,
+        `${where.sql ? ` WHERE ${where.sql}` : ''} ${order}` +
+        ` LIMIT ${Math.floor(at.count)} OFFSET ${Math.floor(at.offset)}`,
       where.values,
-      Math.max(60, Math.min(120, access.config.timeout_seconds)),
+      Math.max(seconds, Math.min(120, access.config.timeout_seconds)),
       (row) => {
         rows.push(row.map((value, i) => cell(value, select[i] as LiveColumn)))
       },
@@ -247,13 +323,14 @@ export class LiveRowsReader {
     this.known.clear()
     this.counts.clear()
     this.grouped.clear()
+    this.windows.clear()
   }
 }
 
-function remember<T>(map: Map<string, T>, name: string, value: T) {
+function remember<T>(map: Map<string, T>, name: string, value: T, most = 200) {
   map.set(name, value)
   // Only the latest questions are kept.
-  while (map.size > 200) map.delete(map.keys().next().value as string)
+  while (map.size > most) map.delete(map.keys().next().value as string)
 }
 
 function cell(value: string | number | null, column: LiveColumn): string | number | null {

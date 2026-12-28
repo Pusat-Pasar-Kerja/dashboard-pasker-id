@@ -3,6 +3,7 @@ import type {
   ChartList,
   ContentKind,
   DashboardState,
+  ItemConfig,
   ItemsAnswer,
   ListAnswer,
   Locale,
@@ -27,6 +28,9 @@ export interface RowsAsk {
   reveal?: boolean
 }
 
+/** What a table chose for itself; only an unsaved draft sends it, a saved page has it already. */
+export type RowsTableChoice = Pick<ItemConfig, 'columns' | 'order' | 'link_column'>
+
 /** The dataset of a table of detail rows and the filters the page's choices make. */
 export interface RowsBound {
   dataset_id: string
@@ -48,18 +52,18 @@ export interface BoardSource {
   /** Part of the cache key: the place and version these figures belong to. */
   id: string
   /** The public page, a page in a workspace, or the editor's unsaved draft. */
-  place: { kind: 'PUBLIC' } | { kind: 'WORKSPACE' | 'DRAFT'; code: string }
+  place: { kind: 'PUBLIC'; slug: string } | { kind: 'WORKSPACE' | 'DRAFT'; code: string }
   ask: (key: string, state: DashboardState, bound: BoundQuery) => Promise<ItemAnswer>
   /**
    * Detail rows of a table on the page. A saved page lets the server rebuild the filters from
-   * its own version; a draft sends them, with the columns chosen.
+   * its own version; a draft sends them, with the columns, order and link chosen.
    */
   rows: (
     key: string,
     state: DashboardState,
     bound: RowsBound,
     ask: RowsAsk,
-    columns: string[] | undefined,
+    table: RowsTableChoice,
   ) => Promise<RowsPage>
   /**
    * The whole list behind a chart that keeps only its largest members. A saved page lets the
@@ -126,7 +130,7 @@ const choices = (state: DashboardState) =>
 export function publicSource(ds: DataSource, slug: string, slide?: string): BoardSource {
   return {
     id: `public:${slug}:${slide ?? ''}`,
-    place: { kind: 'PUBLIC' },
+    place: { kind: 'PUBLIC', slug },
     ask: inBatches(
       (list) =>
         ds.askShare(slug, {
@@ -186,11 +190,13 @@ export function draftSource(ds: DataSource, code: string): BoardSource {
         ),
       () => '',
     ),
-    rows: (_key, _state, bound, ask, columns) =>
+    rows: (_key, _state, bound, ask, table) =>
       ds.getRows(code, bound.dataset_id, {
         ...ask,
         page_filters: bound.filters,
-        ...(columns?.length && { columns }),
+        ...(table.columns?.length && { columns: table.columns }),
+        ...(table.order && { order: table.order }),
+        ...(table.link_column && { link_column: table.link_column }),
       }),
     list: (_key, _state, bound, ask) =>
       ds.seeAllDraft(code, { dataset_id: bound.dataset_id, query: bound.query, ...ask }),

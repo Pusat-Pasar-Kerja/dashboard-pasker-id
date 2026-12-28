@@ -3,6 +3,8 @@ import type { Box, CanvasItem, ItemType } from './index.js'
 import {
   autoLayout,
   CANVAS,
+  closeItemRows,
+  closeRows,
   compact,
   freePlace,
   layoutFor,
@@ -178,5 +180,35 @@ describe('a new filter', () => {
     expect(placed.box).toEqual(box(0, 0, 3, 2))
     expectApart([...placed.boxes, placed.box])
     expect(placed.boxes.map((b) => b.y)).toEqual([2, 2, 3, 4])
+  })
+})
+
+describe('a thing left off a page', () => {
+  it('leaves no hole: what stood below it moves up', () => {
+    const kept = [{ box: box(0, 0, 12, 2) }, { box: box(0, 12, 12, 4) }]
+    // The table stood in rows 2 to 9; rows 10 and 11 the editor left empty on purpose.
+    expect(closeRows(kept, [box(0, 2, 12, 8)]).map((p) => p.box)).toEqual([
+      box(0, 0, 12, 2),
+      box(0, 4, 12, 4),
+    ])
+  })
+
+  it('keeps the rows another thing still stands in', () => {
+    const kept = [{ box: box(6, 2, 6, 4) }, { box: box(0, 10, 12, 2) }]
+    // Rows 2 to 5 hold the chart beside the table; only rows 6 to 9 were the table's alone.
+    expect(closeRows(kept, [box(0, 2, 6, 8)]).map((p) => p.box.y)).toEqual([2, 6])
+    expect(closeRows(kept, [])).toBe(kept)
+  })
+
+  it('closes up every screen size that keeps places of its own', () => {
+    const text = item('teks', 'TEXT', box(0, 0, 12, 2), box(0, 0, 4, 3))
+    const table = item('tabel', 'ROWS', box(0, 2, 12, 8), box(0, 3, 4, 9))
+    const chart = item('grafik', 'WORKSHEET', box(0, 10, 12, 6), box(0, 12, 4, 6))
+    const [first, last] = closeItemRows([text, chart], [table])
+    expect(first?.layout).toEqual(text.layout)
+    expect(last?.layout).toEqual({ lg: box(0, 2, 12, 6), sm: box(0, 3, 4, 6) })
+    // A size without places of its own is laid out afresh, which leaves no hole anyway.
+    const loose = { ...chart, layout: { lg: chart.layout.lg } }
+    expect(closeItemRows([text, loose], [table])[1]?.layout).toEqual({ lg: box(0, 2, 12, 6) })
   })
 })

@@ -1,7 +1,7 @@
 import type { CanvasItem, DashboardBundle, ItemConfig } from '@dashboard/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { person, rowRequest, rowsPage } from '../data/test-kit'
 import { ApiClientError } from '../services/api-client'
 import type { DataSource } from '../services/data-source'
@@ -94,7 +94,7 @@ describe('a table of detail rows on a dashboard', () => {
       expect.objectContaining({ filters: { provinsi: { values: ['Bali'] } } }),
       { dataset_id: '1', filters: BALI },
       { filters: [], sort: null, page: 1, page_size: 10 },
-      undefined,
+      {},
     )
 
     await user.click(within(card).getByRole('button', { name: 'Ajukan Unduhan' }))
@@ -192,19 +192,22 @@ describe('a table of detail rows on a dashboard', () => {
     const rows = vi
       .fn<BoardSource['rows']>()
       .mockResolvedValue(rowsPage({ total: 25_000, page_size: 10 }))
-    open({ kind: 'PUBLIC' }, { rows })
+    open({ kind: 'PUBLIC', slug: 'lowongan-rinci' }, { rows })
     // A public page knows the data only by its source, so the table keeps a plain title.
     const card = await table('Baris Rinci')
-    expect(await within(card).findByText(/paling banyak 10\.000 baris pertama/)).toBeInTheDocument()
+    expect(
+      await within(card).findByText(/menampilkan 10\.000 baris pertama dari 25\.000 baris/),
+    ).toBeInTheDocument()
     expect(within(card).getByText(/Nomor HP dan email disamarkan\./)).toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: 'Ajukan Unduhan' })).not.toBeInTheDocument()
     expect(within(card).queryByText('Tingkat 1')).not.toBeInTheDocument()
   })
 
   it('shows an editor the columns chosen before the dashboard is saved', async () => {
+    const newest = { field: '12', dir: 'DESC' as const }
     const { rows } = open(
       { kind: 'DRAFT', code: 'CONTOH' },
-      { bundle: withRows({ columns: ['12'] }) },
+      { bundle: withRows({ columns: ['12'], order: newest, link_column: '12' }) },
     )
     const card = await table()
     expect(await within(card).findByText(/Pratinjau penyunting/)).toBeInTheDocument()
@@ -213,7 +216,7 @@ describe('a table of detail rows on a dashboard', () => {
       expect.anything(),
       { dataset_id: '1', filters: [] },
       expect.anything(),
-      ['12'],
+      { columns: ['12'], order: newest, link_column: '12' },
     )
     expect(within(card).queryByRole('button', { name: 'Ajukan Unduhan' })).not.toBeInTheDocument()
   })
@@ -241,5 +244,105 @@ describe('a table of detail rows on a dashboard', () => {
       expect(screen.queryByRole('region', { name: 'Baris Rinci Lowongan Contoh' })).toBeNull(),
     )
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the pages under the pointer when the last page is shorter', async () => {
+    // Made-up rows: sixteen in pages of ten, and three once ordered by province.
+    const page = (at: number, count: number, total = 16) =>
+      rowsPage({
+        total,
+        page: at,
+        page_size: 10,
+        rows: Array.from({ length: count }, (_, i) => [`Wilayah ${at}-${i + 1}`, i]),
+      })
+    const rows = vi
+      .fn<BoardSource['rows']>()
+      .mockImplementation((_key, _state, _bound, ask) =>
+        Promise.resolve(ask.sort ? page(1, 3, 3) : ask.page === 2 ? page(2, 6) : page(1, 10)),
+      )
+    // jsdom lays nothing out: forty pixels a row stand in for the browser.
+    const drawn = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const height = this.querySelectorAll('tbody tr').length * 40
+        return DOMRect.fromRect({ x: 0, y: 0, width: 0, height })
+      })
+    onTestFinished(() => drawn.mockRestore())
+    const { user } = open({ kind: 'WORKSPACE', code: 'CONTOH' }, { rows })
+    const card = await table()
+    const held = () => within(card).getByRole('table').closest<HTMLElement>('[style*="min-height"]')
+    await within(card).findByText('Wilayah 1-1')
+    expect(held()).toHaveStyle({ minHeight: '400px' })
+    await user.click(within(card).getByRole('button', { name: 'Berikutnya' }))
+    await within(card).findByText('Wilayah 2-1')
+    // Six rows keep the room of ten.
+    expect(held()).toHaveStyle({ minHeight: '400px' })
+    // Another order fits the rows again.
+    await user.click(within(card).getByRole('button', { name: /Provinsi/ }))
+    await within(card).findByText('Wilayah 1-3')
+    await waitFor(() => expect(held()).toHaveStyle({ minHeight: '120px' }))
+  })
+})
+
+describe('a table of detail rows on a public page', () => {
+  const visitor = { kind: 'PUBLIC' as const, slug: 'lowongan-rinci' }
+
+  it('reads as far as the editor chose, and invites members to sign in for the rest', async () => {
+    const rows = vi
+      .fn<BoardSource['rows']>()
+      .mockResolvedValue(rowsPage({ total: 120, page_size: 10, reach: 20 }))
+    open(visitor, { rows })
+    const card = await table('Baris Rinci')
+    expect(
+      await within(card).findByText(/menampilkan 20 baris pertama dari 120 baris/),
+    ).toBeInTheDocument()
+    // Two pages of ten, not twelve.
+    expect(within(card).getByText('Halaman 1 dari 2')).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Masuk untuk Melihat Semua' })).toHaveAttribute(
+      'href',
+      '/lihat/lowongan-rinci/semua',
+    )
+  })
+
+  it('says nothing more when every row is already shown', async () => {
+    const rows = vi
+      .fn<BoardSource['rows']>()
+      .mockResolvedValue(rowsPage({ total: 15, page_size: 10, reach: 20 }))
+    open(visitor, { rows })
+    const card = await table('Baris Rinci')
+    expect(await within(card).findByText('Nomor HP dan email disamarkan.')).toBeInTheDocument()
+    expect(within(card).queryByText(/baris pertama dari/)).not.toBeInTheDocument()
+    expect(within(card).queryByRole('link', { name: /Masuk/ })).not.toBeInTheDocument()
+  })
+
+  it('offers no search when the editor switched it off for visitors', async () => {
+    // The server answers that such a table cannot be sorted either.
+    const rows = vi.fn<BoardSource['rows']>().mockResolvedValue(rowsPage({ sortable: false }))
+    open(visitor, { bundle: withRows({ public_search: false }), rows })
+    const card = await table('Baris Rinci')
+    expect(await within(card).findByText('Nomor HP dan email disamarkan.')).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Cari di Tabel' })).not.toBeInTheDocument()
+    // Not because of a source table, so nothing is said about one.
+    expect(within(card).queryByText(/dibaca langsung dari tabel sumber/)).not.toBeInTheDocument()
+  })
+
+  it('opens the advertisement itself in a new tab', async () => {
+    const page = rowsPage({ total: 1, page_size: 10 })
+    const rows = vi.fn<BoardSource['rows']>().mockResolvedValue({
+      ...page,
+      columns: [
+        ...page.columns,
+        { id: '19', label: 'Tautan Iklan', label_en: null, type: 'TEXT', format: {} },
+      ],
+      rows: page.rows.slice(0, 1).map((row) => [...row, 'https://contoh.test/iklan/7']),
+      link: '19',
+    })
+    open(visitor, { rows })
+    const card = await table('Baris Rinci')
+    const ad = await within(card).findByRole('link', { name: /Lihat Iklan/ })
+    expect(ad).toHaveAttribute('href', 'https://contoh.test/iklan/7')
+    expect(ad).toHaveAttribute('target', '_blank')
+    expect(ad).toHaveAttribute('rel', 'noopener noreferrer nofollow')
+    expect(ad).toHaveAccessibleName('Lihat Iklan (membuka tab baru)')
   })
 })

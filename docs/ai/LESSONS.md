@@ -18,6 +18,17 @@ _Technical traps found in this project, and their fixes._
   _Padding gives an sr-only element a box again; prefix it with focus:._
 - **`fieldset` butuh `min-w-0`,** kalau tidak isinya yang panjang melebarkan halaman di HP.
   _A fieldset needs min-w-0, or long content widens the page on phones._
+- **`getBoundingClientRect()` mengembalikan ukuran yang tampak, termasuk `transform: scale()` di atasnya.** Embed Muat
+  Semua menggambar seluruh halaman lebih kecil, jadi kartu yang mengukur tingginya dengan cara itu melapor terlalu pendek
+  dan menciut menimpa kartu di bawahnya (terlihat sesudah mengurutkan tabel). Ukur dengan `layoutHeight()` di
+  `board/measure.ts` atau `offsetHeight`. `ResizeObserver` juga tidak berbunyi saat skala berubah.
+  _getBoundingClientRect() returns the drawn size, scaling included; a fitted embed made cards report too little and
+  shrink over the next one; measure with layoutHeight() or offsetHeight; ResizeObserver does not fire on a scale change._
+- **Kartu yang tingginya tetap tidak menahan isi di dalamnya.** Halaman terakhir tabel yang lebih pendek tetap membuat
+  tombol halaman naik walau kartunya tidak memendek. Area barisnya sendiri harus menahan tinggi terbesarnya (`HeldRows`
+  di `board/RowsItem.tsx`).
+  _A card that keeps its height does not hold what is inside; the rows themselves must keep their tallest, or the pager
+  rises on a shorter last page._
 - **Penyimpanan browser bisa melempar galat di dalam iframe website lain.** Selalu lewat `lib/storage.ts`.
   _Browser storage can throw inside a third-party iframe; always go through lib/storage.ts._
 - **Editor halaman sering membuang baris `<script>` dari kode embed.** Di website yang sama, iframe bisa mengatur
@@ -271,6 +282,21 @@ _Technical traps found in this project, and their fixes._
   untuk server selalu memakai nomor yang baru.
   _Restart npm run dev after version:set: web and API read the version only at start, so locally the footer and health
   check keep the old number; server builds always use the new one._
+- **Tangkapan layar panel browser terpotong pada skala 1,25.** Panel browser aplikasi memotret 1024 x 517 piksel CSS
+  saja, jadi tampilan 1536 x 776 terpotong. Untuk melihat seluruhnya, perkecil `document.documentElement` sementara
+  dengan `transform: scale(1024 / innerWidth)` dan titik asal `0 0`, lalu muat ulang halamannya.
+  _The app browser pane captures only 1024 x 517 CSS px at a 1.25 scale; shrink the root element for a moment to see all
+  of 1536 x 776, then reload._
+- **Edge tanpa layar lewat DevTools Protocol untuk halaman sesudah masuk.** Kata sandi akun contoh tidak boleh tampil
+  di layar atau log, jadi skrip Node membacanya sendiri dan mengetiknya dengan `Input.insertText`. Node 24 sudah punya
+  `WebSocket`. Pakai profil sementara dan hapus sesudahnya. Bahasa layar mengikuti profil akun, jadi pencocok teks
+  perlu dua bahasa. Tangkapan satu halaman penuh dengan `captureBeyondViewport` bisa kosong; tinggikan layarnya dulu.
+  _A headless Edge over the DevTools protocol checks signed-in pages without showing the password on screen or in a
+  log; screens follow the account language; full-page captures may come out blank, so make the window as tall as the
+  page first._
+- **Jalankan `npm run db:migrate` di komputer pengembang sesudah menambah migrasi.** API lokal gagal membaca kolom
+  baru (misalnya `share_links.fit_code`) sampai migrasinya terpasang di database lokal.
+  _Run npm run db:migrate locally after adding a migration; the local API fails on the new column until then._
 - **`pathlib.write_text()` di Windows menulis akhir baris CRLF.** Skrip penyunting kode memakai `write_bytes()`, atau
   jalankan Prettier sesudahnya; periksa dengan menghitung `\r` lewat Python, karena `grep` di dalam perulangan Git Bash
   bisa salah hitung.

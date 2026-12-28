@@ -250,6 +250,201 @@ describe('a table of detail rows on a dashboard', () => {
   })
 })
 
+describe('what visitors of a public table see, as the editor chose', () => {
+  let ads = ''
+  let board = ''
+  let slug = ''
+  const id: Record<string, string> = {}
+
+  beforeAll(async () => {
+    // 25 made-up ads, one a day, each with the address of its page.
+    const lines = ['provinsi,lowongan,tayang,tautan']
+    for (let i = 1; i <= 25; i += 1) {
+      const day = String(i).padStart(2, '0')
+      lines.push(
+        `${i % 2 ? 'Bali' : 'Riau'},${i * 10},2026-11-${day},https://contoh.test/iklan/${i}`,
+      )
+    }
+    const up = await editor.upload(`${ws}/uploads`, { name: 'iklan.csv', data: lines.join('\n') })
+    const made = await editor.post(`${ws}/datasets`, {
+      name: unique('Iklan '),
+      source_label: 'Data Uji',
+      source: { kind: 'FILE' },
+      upload_id: up.json.upload_id,
+      is_people: false,
+    })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    ads = made.json.dataset_id as string
+    const detail = await editor.get(`${ws}/datasets/${ads}`)
+    for (const f of detail.json.fields) id[f.field_key] = f.id
+    const open = await admin.patch(`${ws}/datasets/${ads}`, {
+      classification_code: 'TERBUKA',
+      row_access_code: 'MEMBERS',
+    })
+    expect(open.status, JSON.stringify(open.json)).toBe(200)
+  })
+
+  /** A text, the public table, a table for members only, and a text below them. */
+  const page = (config: Record<string, unknown>) => ({
+    title: unique('Iklan Rinci '),
+    pages: [
+      {
+        key: 'p1',
+        title: 'Iklan',
+        items: [
+          {
+            type: 'TEXT',
+            config: { key: 't1', text: 'Iklan lowongan terbaru.' },
+            layout: { lg: { x: 0, y: 0, w: 12, h: 2 } },
+          },
+          {
+            type: 'ROWS',
+            config: { key: 'r1', dataset: ads, ...config },
+            layout: { lg: { x: 0, y: 2, w: 12, h: 10 } },
+          },
+          {
+            type: 'ROWS',
+            config: { key: 'r2', dataset: ads },
+            layout: { lg: { x: 0, y: 12, w: 12, h: 8 } },
+          },
+          {
+            type: 'TEXT',
+            config: { key: 't2', text: 'Sumber: Data Uji.' },
+            layout: { lg: { x: 0, y: 20, w: 12, h: 2 } },
+          },
+        ],
+      },
+    ],
+  })
+  const chosen = () => ({
+    columns: [id.provinsi, id.lowongan, id.tayang, id.tautan],
+    public_rows: true,
+    public_columns: [id.provinsi, id.tayang, id.tautan],
+    order: { field: id.tayang, dir: 'DESC' },
+    link_column: id.tautan,
+    public_search: false,
+  })
+
+  it('is saved only with choices among the columns of the table', async () => {
+    const save = (config: Record<string, unknown>) => editor.post(`${ws}/dashboards`, page(config))
+    const refused = async (config: Record<string, unknown>) => {
+      const res = await save(config)
+      expect(res.status, JSON.stringify(res.json)).toBe(422)
+      return JSON.stringify(res.json.error.details)
+    }
+    const columns = [id.provinsi, id.tayang]
+    expect(await refused({ columns, public_columns: [id.tautan] })).toContain(
+      `UNKNOWN_FIELD|${id.tautan}`,
+    )
+    expect(await refused({ columns, order: { field: id.lowongan, dir: 'ASC' } })).toContain(
+      `UNKNOWN_FIELD|${id.lowongan}`,
+    )
+    expect(await refused({ columns, link_column: id.tautan })).toContain(
+      `UNKNOWN_FIELD|${id.tautan}`,
+    )
+    expect(await refused({ public_limit: 30 })).toContain('public_limit')
+    const ok = await save(chosen())
+    expect(ok.status, JSON.stringify(ok.json)).toBe(201)
+    board = ok.json.id
+  })
+
+  it('shows members every column, newest first, with the ad as a link', async () => {
+    const rows = (body: Record<string, unknown> = {}) =>
+      editor.post(`${ws}/dashboards/${board}/rows`, { item: 'r1', page_size: 10, ...body })
+    const first = await rows()
+    expect(first.status, JSON.stringify(first.json)).toBe(200)
+    expect(first.json.columns.map((c: { id: string }) => c.id)).toEqual([
+      id.provinsi,
+      id.lowongan,
+      id.tayang,
+      id.tautan,
+    ])
+    expect(first.json).toMatchObject({
+      total: 25,
+      order: { field: id.tayang, dir: 'DESC' },
+      link: id.tautan,
+    })
+    expect(first.json.reach).toBeUndefined()
+    expect(first.json.rows[0]?.[3]).toBe('https://contoh.test/iklan/25')
+    // A member may still order it otherwise, and read past the first rows.
+    const fewest = await rows({ sort: { field: id.lowongan, dir: 'ASC' } })
+    expect(fewest.json.rows[0]?.[1]).toBe(10)
+    expect((await rows({ page: 3 })).json.rows).toHaveLength(5)
+  })
+
+  it('holds visitors to their columns, the first rows and no search', async () => {
+    const asked = await editor.post(`${ws}/dashboards/${board}/request`, { request_note: 'Siap' })
+    expect(asked.status, JSON.stringify(asked.json)).toBe(200)
+    const waiting = await admin.get('/admin/requests')
+    const request = waiting.json.find((r: { content: { id: string } }) => r.content.id === board)
+    slug = unique('iklan-').toLowerCase()
+    const approved = await admin.post(`/admin/requests/${request.id}/decision`, {
+      decision: 'APPROVED',
+      slug,
+    })
+    expect(approved.status, JSON.stringify(approved.json)).toBe(200)
+
+    const shared = await anyone.get(`/public/shares/${slug}`)
+    const items = shared.json.bundle.pages[0].items as {
+      config: Record<string, unknown>
+      layout: { lg: { y: number } }
+    }[]
+    // The table kept from visitors leaves no hole: what stood below it moves up.
+    expect(items.map((i) => [i.config.key, i.layout.lg.y])).toEqual([
+      ['t1', 0],
+      ['r1', 2],
+      ['t2', 12],
+    ])
+    expect(items[1]?.config.columns).toEqual([id.provinsi, id.tayang, id.tautan])
+    expect(items[1]?.config.public_columns).toBeUndefined()
+    // A column only members see is not even named on the public page.
+    expect(JSON.stringify(shared.json.bundle)).not.toContain('"key":"lowongan"')
+
+    const rows = (body: Record<string, unknown> = {}) =>
+      anyone.post(`/public/shares/${slug}/rows`, { item: 'r1', page_size: 10, ...body })
+    const first = await rows()
+    expect(first.status, JSON.stringify(first.json)).toBe(200)
+    expect(first.json.columns.map((c: { id: string }) => c.id)).toEqual([
+      id.provinsi,
+      id.tayang,
+      id.tautan,
+    ])
+    expect(first.json).toMatchObject({
+      total: 25,
+      reach: 20,
+      sortable: false,
+      order: { field: id.tayang, dir: 'DESC' },
+      link: id.tautan,
+    })
+    expect(first.json.rows[0]?.[2]).toBe('https://contoh.test/iklan/25')
+    const second = await rows({ page: 2 })
+    expect(second.json.rows).toHaveLength(10)
+    expect(second.json.rows.at(-1)?.[2]).toBe('https://contoh.test/iklan/6')
+    const third = await rows({ page: 3 })
+    expect(third.status).toBe(422)
+    expect(JSON.stringify(third.json.error.details)).toContain('BEYOND_PUBLIC_ROWS|20')
+    // Search is off: neither a search nor another order is read for a visitor.
+    const search = await rows({ filters: [{ field: id.provinsi, op: 'IN', values: ['Bali'] }] })
+    expect(search.status).toBe(422)
+    expect(JSON.stringify(search.json.error.details)).toContain('SEARCH_OFF')
+    expect((await rows({ sort: { field: id.tayang, dir: 'ASC' } })).status).toBe(422)
+    expect((await anyone.post(`/public/shares/${slug}/rows`, { item: 'r2' })).status).toBe(404)
+  })
+
+  it('leads members from the public table to the same dashboard in their workspace', async () => {
+    const inside = (client: Client) => client.get(`/public/shares/${slug}/inside`)
+    expect((await inside(anyone)).status).toBe(401)
+    const member = await inside(editor)
+    expect(member.status, JSON.stringify(member.json)).toBe(200)
+    expect(member.json).toEqual({ path: `/ruang/${ws.split('/').at(-1)}/dashboard/${board}` })
+    const stranger = await signedIn(h)
+    const outside = await inside(stranger.client)
+    expect(outside.status).toBe(403)
+    expect(outside.json.error.details).toEqual([{ field: 'workspace', message: 'NOT_A_MEMBER' }])
+    expect((await editor.get('/public/shares/tidak-ada/inside')).status).toBe(404)
+  })
+})
+
 it('left no unexpected error behind', () => {
   expect(h.errors).toEqual([])
 })

@@ -29,5 +29,10 @@
   "embed": {
     "full": "Open Full Page",
     "home": "DashBoard oleh Pasker ID, open the website in a new tab"
+  },
+  "inside": {
+    "title": "Not a Member of the Workspace",
+    "body": "Every row of this table is for members of the workspace that owns it. Ask an administrator to add your account, then open the link again.",
+    "back": "Back to the Dashboard"
   }
 }

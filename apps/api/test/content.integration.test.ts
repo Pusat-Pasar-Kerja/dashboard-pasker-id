@@ -461,7 +461,15 @@ describe('the way to the public', () => {
       ratio_width: 16,
       ratio_height: 9,
     })
-    expect(frame.json).toMatchObject({ sizing_code: 'RATIO', ratio_width: 16 })
+    expect(frame.json).toMatchObject({ sizing_code: 'RATIO', ratio_width: 16, fit_code: 'SCROLL' })
+    // Muat Semua: what is taller than the frame is shrunk, on sites that have the code already.
+    const fit = await editor.patch(`${path}/share`, { fit_code: 'FIT' })
+    expect(fit.json).toMatchObject({ fit_code: 'FIT' })
+    expect((await anyone.get(`/public/shares/${slug}`)).json.sizing).toMatchObject({
+      code: 'RATIO',
+      fit: 'FIT',
+    })
+    expect((await editor.patch(`${path}/share`, { fit_code: 'ZOOM' })).status).toBe(422)
     expect((await editor.patch(`${path}/share`, { is_active: false })).status).toBe(403)
     expect((await editor.delete(path)).status).toBe(403)
 

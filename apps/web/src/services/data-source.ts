@@ -56,6 +56,7 @@ import type {
   SavedQueryDto,
   SecondStepAnswer,
   SessionDeviceDto,
+  ShareInside,
   ShareLinkDto,
   SiteSettingsDto,
   SiteSettingsUpdate,
@@ -432,6 +433,9 @@ export function createDataSource(api: ApiClient) {
       api.post<ListAnswer>(`/public/shares/${encodeURIComponent(slug)}/list`, input),
     shareRows: (slug: string, input: In<typeof schemas.publicRowsSchema>) =>
       api.post<RowsPage>(`/public/shares/${encodeURIComponent(slug)}/rows`, input),
+    /** For a member who signed in: the same page in its workspace, with every row. */
+    shareInside: (slug: string) =>
+      api.get<ShareInside>(`/public/shares/${encodeURIComponent(slug)}/inside`),
     shareFileUrl: (slug: string, id: string) =>
       api.url(`/public/shares/${encodeURIComponent(slug)}/files/${id}`),
     countUse: (slug: string, event: 'VIEW' | 'DOWNLOAD', host: string) =>

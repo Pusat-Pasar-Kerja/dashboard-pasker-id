@@ -689,6 +689,39 @@
     "publicPeople": "Rows about people are never shown to the public.",
     "publicNotOpen": "Only data classified as Open can be shown to the public.",
     "publicClosed": "The detail rows of this data are not open to every member of the workspace yet. An administrator can open them on the data page, under Access to Detail Rows.",
-    "publicOff": "Switch it off when this table need not be public."
+    "publicOff": "Switch it off when this table need not be public.",
+    "order": "Default Order",
+    "orderHint": "The order of the rows when the table opens. Readers can still sort by a column heading.",
+    "orderColumn": "Order Column",
+    "orderNone": "Order of the Data",
+    "orderWay": "Direction",
+    "dir": {
+      "date": {
+        "ASC": "Oldest First",
+        "DESC": "Newest First"
+      },
+      "number": {
+        "ASC": "Smallest First",
+        "DESC": "Largest First"
+      },
+      "text": {
+        "ASC": "A to Z",
+        "DESC": "Z to A"
+      }
+    },
+    "orderSlowNote": "These rows are read straight from the source table. On a very large table, the table may take a few seconds longer the first time it opens.",
+    "link": "Link to the Original Ad",
+    "linkHint": "Web addresses (http or https) in this column show as a \"View Ad\" link that opens in a new tab.",
+    "linkColumn": "Web Address Column",
+    "linkNone": "No Link",
+    "lastForVisitorsHint": "The last column for visitors. Choose another column for visitors first.",
+    "publicLimit": "Rows for Visitors",
+    "publicLimitHint": "Visitors see the top rows in the table's order. Members who sign in see every row.",
+    "publicLimitRows": "{{rows}} Rows",
+    "publicColumns": "Columns for Visitors",
+    "publicAllColumns": "All Columns of the Table",
+    "publicColumnsHint": "Members who sign in still see every column of the table.",
+    "publicSearch": "Table Search for Visitors",
+    "publicSearchHint": "When off, visitors can neither search nor sort the table."
   }
 }

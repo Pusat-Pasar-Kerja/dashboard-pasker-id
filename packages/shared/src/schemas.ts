@@ -7,6 +7,7 @@ import {
   dashboardStateSchema,
   dashboardThemeSchema,
   keySchema,
+  rowOrderSchema,
 } from './content.js'
 import {
   AGGREGATIONS,
@@ -20,6 +21,7 @@ import {
   ROW_ACCESS,
   ROW_LEVELS,
   SIZING_CODES,
+  FIT_CODES,
   SYSTEM_ROLES,
   TOOLBAR_BUTTONS,
   WORKSPACE_ROLES,
@@ -528,6 +530,7 @@ export const shareLinkUpdateSchema = z
     height_px: z.number().int().min(120).max(10_000).nullable().optional(),
     min_height_px: z.number().int().min(120).max(10_000).optional(),
     max_height_px: z.number().int().min(120).max(20_000).nullable().optional(),
+    fit_code: z.enum(FIT_CODES).optional(),
     toolbar: z.array(z.enum(TOOLBAR_BUTTONS)).max(TOOLBAR_BUTTONS.length).optional(),
     allowed_origins: z.array(originSchema).max(50).nullable().optional(),
     locale: z.enum(LOCALES).nullable().optional(),
@@ -610,6 +613,10 @@ export const rowsQuerySchema = z.object({
 export const datasetRowsSchema = rowsQuerySchema.extend({
   page_filters: querySchema.shape.filters,
   columns: z.array(idString).max(60).optional(),
+  /** The table's own order, while the reader has chosen none. */
+  order: rowOrderSchema.optional(),
+  /** The column whose web addresses link to the original ad. */
+  link_column: idString.optional(),
 })
 
 /** Detail rows of a table on a dashboard: the page's choices are turned into filters there. */

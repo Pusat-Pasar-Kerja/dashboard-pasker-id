@@ -37,6 +37,15 @@ describe('settings of a public link', () => {
     })
   })
 
+  it('sends Muat Semua for an editor too, with any kind of frame', () => {
+    expect(changesOf(share(), edited({ fit: 'FIT' }), false)).toEqual({ fit_code: 'FIT' })
+    const fixed = share({ sizing_code: 'FIXED', height_px: 640, fit_code: 'FIT' })
+    expect(changesOf(fixed, draftOf(fixed), false)).toEqual({})
+    expect(changesOf(fixed, edited({ fit: 'SCROLL' }, fixed), false)).toEqual({
+      fit_code: 'SCROLL',
+    })
+  })
+
   it('never sends for an editor what only an administrator decides', () => {
     const draft = edited({
       active: false,

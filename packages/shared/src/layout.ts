@@ -110,6 +110,43 @@ export function layoutFor(items: CanvasItem[], size: CanvasSize, rules: LayoutRu
 
 export const canvasRows = (boxes: Box[]) => boxes.reduce((max, b) => Math.max(max, b.y + b.h), 0)
 
+/**
+ * Takes out the rows that only the given boxes stood in and moves what was below them up, so
+ * a thing left off a page leaves no hole. Rows the editor left empty elsewhere stay.
+ */
+export function closeRows<T extends { box: Box }>(kept: T[], gone: Box[]): T[] {
+  const freed = new Set<number>()
+  for (const box of gone) {
+    for (let y = box.y; y < box.y + box.h; y += 1) {
+      if (!kept.some(({ box: other }) => other.y <= y && y < other.y + other.h)) freed.add(y)
+    }
+  }
+  if (freed.size === 0) return kept
+  const above = (y: number) => [...freed].filter((row) => row < y).length
+  return kept.map((placed) => ({
+    ...placed,
+    box: { ...placed.box, y: placed.box.y - above(placed.box.y) },
+  }))
+}
+
+/** The same for the items of a page, at every screen size that keeps its own places. */
+export function closeItemRows(kept: CanvasItem[], gone: CanvasItem[]): CanvasItem[] {
+  let out = kept
+  for (const size of ['lg', 'md', 'sm'] as const) {
+    const boxes = gone.flatMap((item) => {
+      const box = item.layout[size]
+      return box ? [box] : []
+    })
+    // A size without places of its own is laid out afresh, which leaves no hole.
+    if (boxes.length === 0 || !out.every((item) => item.layout[size])) continue
+    out = closeRows(
+      out.map((item) => ({ item, box: item.layout[size] as Box })),
+      boxes,
+    ).map(({ item, box }) => ({ ...item, layout: { ...item.layout, [size]: box } }))
+  }
+  return out
+}
+
 /** Move everything up into free space, keeping the order (after a drag or delete). */
 export function compact(boxes: Map<string, Box>, fixed?: string): Map<string, Box> {
   const out = new Map<string, Box>()

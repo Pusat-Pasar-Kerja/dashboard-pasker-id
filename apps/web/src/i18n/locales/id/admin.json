@@ -101,6 +101,16 @@
       "RATIO": "Tingginya mengikuti lebar, misalnya 16:9. Cocok untuk website yang tidak mengizinkan skrip.",
       "FIXED": "Tingginya sama di semua layar. Isi yang lebih panjang bisa digulir."
     },
+    "fit": {
+      "legend": "Isi Lebih Tinggi dari Bingkai",
+      "SCROLL": "Bisa Di-scroll",
+      "FIT": "Muat Semua"
+    },
+    "fitHelp": {
+      "SCROLL": "Isi tetap berukuran asli. Bila lebih tinggi dari bingkai, pembaca menggulirnya di dalam bingkai.",
+      "FIT": "Seluruh isi, termasuk tulisan, diperkecil sampai muat di bingkai tanpa digulir. Cocok untuk kotak setinggi tetap di website lain."
+    },
+    "fitAutoNote": "Dengan Mengikuti Isi, isi baru diperkecil bila lebih tinggi dari Tinggi Maksimum.",
     "minHeight": "Tinggi Minimum (Piksel)",
     "maxHeight": "Tinggi Maksimum (Piksel)",
     "maxHeightHint": "Kosongkan bila tidak perlu dibatasi.",
@@ -611,6 +621,7 @@
       "trashDays": "Lama di Tempat Sampah (Hari)",
       "slug": "Alamat Halaman",
       "sizing": "Tinggi Embed",
+      "fit": "Isi Lebih Tinggi dari Bingkai",
       "ratioWidth": "Lebar",
       "ratioHeight": "Tinggi",
       "height": "Tinggi (Piksel)",

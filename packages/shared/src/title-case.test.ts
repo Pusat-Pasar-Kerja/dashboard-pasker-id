@@ -38,6 +38,7 @@ describe('titleCase', () => {
     expect(titleCase('Kirim ke nama@contoh.go.id', 'id')).toBe('Kirim ke nama@contoh.go.id')
     expect(titleCase('Unduh / impor', 'id')).toBe('Unduh / Impor')
     expect(titleCase('Fase › fitur', 'id')).toBe('Fase › Fitur')
+    expect(titleCase('Bisa di-scroll', 'id')).toBe('Bisa Di-scroll')
     expect(titleCase('1 s.d. 3 Desember', 'id')).toBe('1 s.d. 3 Desember')
     // Already in title case: nothing changes.
     expect(titleCase('Hasil yang Diharapkan', 'id')).toBe('Hasil yang Diharapkan')

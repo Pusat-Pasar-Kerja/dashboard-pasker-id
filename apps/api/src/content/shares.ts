@@ -125,6 +125,7 @@ export class PublicShares {
         height: share.height_px,
         min: share.min_height_px,
         max: share.max_height_px,
+        fit: share.fit_code,
       },
       locale: share.locale,
       color_mode: share.color_mode,

@@ -1,16 +1,21 @@
 import {
   itemListSchema,
   itemsQuerySchema,
+  publicColumnsOf,
+  publicLimitOf,
   publicRowsSchema,
+  publicSearchOf,
   shortCodeOf,
   usageEventSchema,
   wibDay,
   type GalleryItem,
   type ListAnswer,
   type RowsPage,
+  type ShareInside,
 } from '@dashboard/shared'
 import type { Context } from 'hono'
 import { Hono } from 'hono'
+import { requireAuth } from '../auth/middleware.js'
 import { clientIp } from '../auth/sessions.js'
 import { answerItems, listItem, rowsPageFilters } from '../content/answer.js'
 import { bundleFiles } from '../content/bundle.js'
@@ -25,6 +30,7 @@ import { idParam, parseBody } from '../lib/validation.js'
 import type { Services } from '../services.js'
 import type { AppEnv } from '../types.js'
 import { rowsError } from './datasets.js'
+import { listWorkspaces } from './workspaces.js'
 
 /** Questions being worked on for visitors. More than this, and new ones are asked to wait. */
 const MAX_BUSY = 60
@@ -134,6 +140,22 @@ export function publicRoutes(services: Services, shares: PublicShares) {
     ) {
       throw new AppError(403, 'FORBIDDEN', 'These rows are not open.')
     }
+    // What the editor opened to visitors, held here and not only on the screen.
+    const table = bound.item.config
+    const columns = publicColumnsOf(table)
+    if (columns === null) throw new AppError(403, 'FORBIDDEN', 'These rows are not open.')
+    const limit = publicLimitOf(table)
+    if ((body.page - 1) * body.page_size >= limit) {
+      throw new AppError(422, 'VALIDATION_ERROR', 'Visitors read only the first rows.', [
+        { field: 'page', message: `BEYOND_PUBLIC_ROWS|${limit}` },
+      ])
+    }
+    const searchable = publicSearchOf(table)
+    if (!searchable && (body.filters.length > 0 || body.sort)) {
+      throw new AppError(422, 'VALIDATION_ERROR', 'This table cannot be searched here.', [
+        { field: 'filters', message: 'SEARCH_OFF' },
+      ])
+    }
     if (busy >= MAX_BUSY) {
       c.header('Retry-After', '3')
       throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Very busy. Please try again shortly.')
@@ -158,16 +180,42 @@ export function publicRoutes(services: Services, shares: PublicShares) {
           page: body.page,
           pageSize: body.page_size,
           reveal: false,
-          columns: bound.item.config.columns,
+          columns,
+          order: table.order,
+          limit,
+          link: table.link_column,
         },
       )
-      return c.json({ ...page, page_filters: bound.filters } satisfies RowsPage)
+      return c.json({
+        ...page,
+        sortable: page.sortable && searchable,
+        page_filters: bound.filters,
+      } satisfies RowsPage)
     } catch (error) {
       throw rowsError(error)
     } finally {
       work.spend(address, Date.now() - started)
       busy -= 1
     }
+  })
+
+  /**
+   * Where somebody who signed in reads the whole of a public page: the same page in its
+   * workspace, with every row. Only for members of that workspace.
+   */
+  routes.get('/shares/:slug/inside', async (c) => {
+    const auth = requireAuth(c)
+    const { row } = await open(c)
+    const [space] = await listWorkspaces(pool, auth, row.workspace_id)
+    if (!space) {
+      throw new AppError(403, 'FORBIDDEN', 'Not a member of this workspace.', [
+        { field: 'workspace', message: 'NOT_A_MEMBER' },
+      ])
+    }
+    const kind = row.kind.toLowerCase()
+    return c.json({
+      path: `/ruang/${encodeURIComponent(space.workspace_code)}/${kind}/${row.content_id}`,
+    } satisfies ShareInside)
   })
 
   routes.get('/shares/:slug/files/:id', async (c) => {

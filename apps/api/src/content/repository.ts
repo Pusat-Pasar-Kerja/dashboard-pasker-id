@@ -10,6 +10,7 @@ import {
   type Locale,
   type RevisionDto,
   type ShareLinkDto,
+  type FitCode,
   type SizingCode,
   type ToolbarButton,
   type UserRef,
@@ -383,6 +384,7 @@ export interface ShareRow {
   height_px: number | null
   min_height_px: number
   max_height_px: number | null
+  fit_code: FitCode
   toolbar_json: unknown
   allowed_origins_json: unknown
   locale: Locale | null
@@ -399,7 +401,7 @@ export const SHARE_SELECT = `
   SELECT l.id, l.slug, l.short_code, c.kind, c.id AS content_id, c.title, c.title_en,
          c.workspace_id, w.workspace_code, c.visibility_code, c.published_version, c.published_at,
          l.sizing_code, l.ratio_width, l.ratio_height, l.height_px, l.min_height_px,
-         l.max_height_px, l.toolbar_json, l.allowed_origins_json, l.locale, l.color_mode,
+         l.max_height_px, l.fit_code, l.toolbar_json, l.allowed_origins_json, l.locale, l.color_mode,
          l.is_listed, l.is_active, l.expires_at,
          COALESCE((SELECT SUM(y.view_count) FROM usage_daily y WHERE y.share_link_id = l.id
                     AND y.usage_date > CURRENT_DATE - INTERVAL 30 DAY), 0) AS views,
@@ -436,6 +438,7 @@ export const toShareDto = (row: ShareRow): ShareLinkDto => ({
   height_px: num(row.height_px),
   min_height_px: Number(row.min_height_px),
   max_height_px: num(row.max_height_px),
+  fit_code: row.fit_code === 'FIT' ? 'FIT' : 'SCROLL',
   toolbar: toolbarOf(row.toolbar_json),
   allowed_origins: parseJson<string[]>(row.allowed_origins_json),
   locale: row.locale,

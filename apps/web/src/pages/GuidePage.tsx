@@ -97,7 +97,7 @@ function Sample() {
             siteUrl: siteBase(),
             slug: t('guide.sampleSlug'),
             title: t('guide.sampleTitle'),
-            sizing: { code: 'AUTO', ratio: null, height: null, min: 320, max: null },
+            sizing: { code: 'AUTO', ratio: null, height: null, min: 320, max: null, fit: 'SCROLL' },
           })}
         </code>
       </pre>

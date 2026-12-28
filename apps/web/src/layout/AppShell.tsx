@@ -1,4 +1,4 @@
-import { BookOpen, Menu, Settings } from 'lucide-react'
+import { BookOpen, GalleryVerticalEnd, Menu, Settings } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation, useMatches, useParams } from 'react-router'
@@ -8,7 +8,7 @@ import { TwoFactorReminder } from '../components/two-factor/TwoFactorReminder'
 import { useExitRef } from '../components/ui/exit'
 import { useAdminSummary, useCurrentUser, usePublicSettings } from '../hooks/queries'
 import { homeOf } from '../lib/home'
-import { HEADER_ICON } from './header-styles'
+import { HEADER_ICON, HEADER_LINK } from './header-styles'
 import { MobileDrawer } from './MobileDrawer'
 import { rememberPage } from './return-path'
 import { ScrollToTop } from './ScrollToTop'
@@ -100,6 +100,12 @@ export function AppShell({ children }: { children?: ReactNode }) {
         actions={
           <>
             <AccessibilityMenu />
+            {/* The public gallery, one step away from the work (owner, 28 December 2026). On a
+                phone it waits in the menu, with the guide. */}
+            <Link to="/" className={`hidden sm:inline-flex ${HEADER_LINK}`}>
+              <GalleryVerticalEnd aria-hidden="true" className="size-5" />
+              {t('nav.gallery')}
+            </Link>
             <Link
               to="/panduan"
               aria-label={t('nav.guide')}

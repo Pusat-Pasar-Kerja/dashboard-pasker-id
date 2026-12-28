@@ -13,6 +13,7 @@ import { siteBase } from '../lib/download'
 import { embedCode } from '../lib/embed-code'
 import { sizeOwnFrame } from '../lib/own-frame'
 import { useDataSource } from '../services/use-data-source'
+import { FitBox } from './FitBox'
 import { bundleTitle, isGone, useCountedShare, useShare } from './share'
 import { NotShown } from './SharePage'
 
@@ -30,9 +31,10 @@ function hostSite(): string {
 
 /**
  * Tells the page around the iframe how high this one is, so the frame has no scrollbar and
- * no empty strip. An open list may reach below the page and then counts too.
+ * no empty strip. An open list may reach below the page and then counts too. A shrunk
+ * dashboard (Muat Semua) asks for the highest frame it may have instead.
  */
-function useSendHeight(active: boolean) {
+function useSendHeight(active: boolean, fixed: number | null = null) {
   useEffect(() => {
     if (!active || window.parent === window) return
     let frame = 0
@@ -43,7 +45,8 @@ function useSendHeight(active: boolean) {
       const bottoms = [...document.querySelectorAll('[data-popover]')].map(
         (panel) => panel.getBoundingClientRect().bottom + window.scrollY + 12,
       )
-      const height = Math.ceil(Math.max(document.body.getBoundingClientRect().height, ...bottoms))
+      const height =
+        fixed ?? Math.ceil(Math.max(document.body.getBoundingClientRect().height, ...bottoms))
       if (height === sent || height < 1) return
       sent = height
       sizeOwnFrame(height)
@@ -72,14 +75,18 @@ function useSendHeight(active: boolean) {
       window.removeEventListener('message', onMessage)
       document.removeEventListener('fullscreenchange', soon)
     }
-  }, [active])
+  }, [active, fixed])
 }
 
 /** A dashboard inside another website: no header, no menu, as wide as its container. */
 export function EmbedPage() {
   const { slug = '' } = useParams()
   const share = useShare(slug)
-  useSendHeight(!share.data || share.data.sizing.code === 'AUTO')
+  const sizing = share.data?.sizing
+  // Muat Semua: shrunk until all of it shows, set per link so frames already placed follow.
+  const fit = sizing?.fit === 'FIT'
+  const [scale, setScale] = useState(1)
+  useSendHeight(!sizing || sizing.code === 'AUTO', fit && scale < 1 ? (sizing?.max ?? null) : null)
   // The frame grows with the page and has no scroll bar, so no room is kept for one.
   useEffect(() => {
     const root = document.documentElement
@@ -89,7 +96,7 @@ export function EmbedPage() {
     }
   }, [])
   return (
-    <main className="p-1">
+    <main className={fit ? undefined : 'p-1'}>
       {share.isPending ? (
         <div className="p-4">
           <LoadingState rows={6} />
@@ -100,6 +107,12 @@ export function EmbedPage() {
         ) : (
           <ErrorState error={share.error} onRetry={() => void share.refetch()} />
         )
+      ) : fit ? (
+        <FitBox onScale={setScale}>
+          <div className="p-1">
+            <EmbeddedView key={slug} share={share.data} />
+          </div>
+        </FitBox>
       ) : (
         <EmbeddedView key={slug} share={share.data} />
       )}

@@ -8,6 +8,18 @@ export interface RowSort {
   dir: 'ASC' | 'DESC'
 }
 
+/**
+ * A click on a heading: up, then down, then back to the table's own order. On the column the
+ * table is already ordered by, the first click turns that order round.
+ */
+export function nextSort(field: string, sort: RowSort | null, own: RowSort | null): RowSort | null {
+  const now = sort ?? own
+  if (now?.field !== field) return { field, dir: 'ASC' }
+  if (!sort) return { field, dir: now.dir === 'ASC' ? 'DESC' : 'ASC' }
+  if (own?.field === field) return null
+  return now.dir === 'ASC' ? { field, dir: 'DESC' } : null
+}
+
 /** Years and codes are names written in digits: 2026, never 2.026. */
 const DIGITS_ONLY = /(^|[\s_])(tahun|year|kode|code|id|nomor|no)([\s_]|$)/i
 

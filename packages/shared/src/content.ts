@@ -4,6 +4,7 @@ import {
   DATE_GRAINS,
   FILTER_CONTROLS,
   ITEM_TYPES,
+  PUBLIC_ROW_LIMITS,
   type Aggregation,
   type ChartType,
   type Classification,
@@ -188,6 +189,10 @@ export const textFigureSchema = z
   .strict()
 export type TextFigure = z.infer<typeof textFigureSchema>
 
+/** One column and its direction, such as the newest ads first. */
+export const rowOrderSchema = z.object({ field: idString, dir: z.enum(['ASC', 'DESC']) }).strict()
+export type RowOrder = z.infer<typeof rowOrderSchema>
+
 /** What figures are asked for: a thing on a page, or one figure of a text ("teks~1"). */
 export const askKeySchema = z.string().regex(/^[a-z0-9-]{1,40}(~[1-9][0-9]?)?$/)
 
@@ -249,6 +254,20 @@ export const itemConfigSchema = z
     columns: z.array(idString).max(60).optional(),
     /** Visitors of the public page see the rows too; never for rows about people. */
     public_rows: z.boolean().optional(),
+    /** Rows a visitor may page through, from the top. Left out = DEFAULT_PUBLIC_ROWS. */
+    public_limit: z
+      .number()
+      .int()
+      .refine((n) => (PUBLIC_ROW_LIMITS as readonly number[]).includes(n), 'Not a row limit')
+      .optional(),
+    /** The columns of the table a visitor sees. Left out = all of them; members see all. */
+    public_columns: z.array(idString).min(1).max(60).optional(),
+    /** Visitors may search and sort the table. Left out = yes, as before the choice. */
+    public_search: z.boolean().optional(),
+    /** The order the rows come in until a reader sorts them. Left out = the data's own. */
+    order: rowOrderSchema.optional(),
+    /** A column of web addresses, shown as a link to the original ad. */
+    link_column: idString.optional(),
   })
   .strict()
 export type ItemConfig = z.infer<typeof itemConfigSchema>

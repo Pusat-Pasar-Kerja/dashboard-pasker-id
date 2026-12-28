@@ -113,13 +113,42 @@ export function SidebarNav({ code, onNavigate }: { code?: string; onNavigate?: (
       className="flex h-full flex-col overflow-y-auto px-3 pt-3 pb-6"
     >
       {code ? (
-        <SpaceNav code={code} onNavigate={onNavigate} />
+        <>
+          <SpaceNav code={code} onNavigate={onNavigate} />
+          <PhonePublicNav onNavigate={onNavigate} />
+        </>
       ) : pathname.startsWith('/admin') ? (
-        <AdminNav onNavigate={onNavigate} />
+        <>
+          <AdminNav onNavigate={onNavigate} />
+          <PhonePublicNav onNavigate={onNavigate} />
+        </>
       ) : (
         <StartNav onNavigate={onNavigate} />
       )}
     </nav>
+  )
+}
+
+/**
+ * The gallery and the guide on a phone, where the top bar has no room for them; wider screens
+ * keep them in the top bar.
+ */
+function PhonePublicNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="sm:hidden">
+      <GroupTitle>{t('nav.publicMenu')}</GroupTitle>
+      <ul>
+        <Item
+          to="/"
+          end
+          icon={GalleryVerticalEnd}
+          label={t('nav.gallery')}
+          onNavigate={onNavigate}
+        />
+        <Item to="/panduan" icon={BookOpen} label={t('nav.guide')} onNavigate={onNavigate} />
+      </ul>
+    </div>
   )
 }
 

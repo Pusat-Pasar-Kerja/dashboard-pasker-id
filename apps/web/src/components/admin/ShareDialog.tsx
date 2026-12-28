@@ -1,5 +1,6 @@
 import {
   COLOR_MODES,
+  FIT_CODES,
   LOCALES,
   SIZING_CODES,
   TOOLBAR_BUTTONS,
@@ -205,6 +206,20 @@ function FrameTab({
             { error: errors.height },
           )}
       </div>
+      {/* Kept with the link, so frames already on other websites follow without new code. */}
+      <RadioCards
+        legend={t('admin.share.fit.legend')}
+        value={draft.fit}
+        onChange={(fit) => set({ fit })}
+        options={FIT_CODES.map((code) => ({
+          value: code,
+          label: t(`admin.share.fit.${code}`),
+          hint: t(`admin.share.fitHelp.${code}`),
+        }))}
+      />
+      {draft.sizing === 'AUTO' && draft.fit === 'FIT' && (
+        <p className="text-xs leading-snug text-ink-muted">{t('admin.share.fitAutoNote')}</p>
+      )}
       {unsaved ? (
         <p role="status" className="rounded-xl bg-info-soft p-3 text-sm text-info">
           {t('admin.share.saveFirst')}

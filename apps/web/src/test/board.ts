@@ -138,7 +138,7 @@ export const publicDashboard = (more: Partial<PublicShareDto> = {}): PublicShare
   kind: 'DASHBOARD',
   bundle: dashboard(),
   toolbar: ['UNDO', 'REDO', 'RESET', 'SHARE'],
-  sizing: { code: 'AUTO', ratio: null, height: null, min: 320, max: null },
+  sizing: { code: 'AUTO', ratio: null, height: null, min: 320, max: null, fit: 'SCROLL' },
   locale: null,
   color_mode: 'AUTO',
   published_at: '2026-12-01T03:00:00.000Z',

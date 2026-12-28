@@ -236,6 +236,14 @@ export async function saveDashboard(ctx: SaveContext, body: DashboardBody): Prom
       const shown = new Set(shownFields(meta).map((f) => f.id))
       const missing = (item.config.columns ?? []).find((id) => !shown.has(id))
       if (missing) throw refuse('pages', `UNKNOWN_FIELD|${missing}`)
+      // The visitors' columns, the order and the link are all columns of this table.
+      const table = item.config.columns?.length ? new Set(item.config.columns) : shown
+      const outside = [
+        ...(item.config.public_columns ?? []),
+        ...(item.config.order ? [item.config.order.field] : []),
+        ...(item.config.link_column ? [item.config.link_column] : []),
+      ].find((id) => !table.has(id))
+      if (outside) throw refuse('pages', `UNKNOWN_FIELD|${outside}`)
       // Rows about people are never shown to the public, whoever switches it on; other rows
       // only when every member of the workspace may read them already.
       if (item.config.public_rows && meta.is_people) {

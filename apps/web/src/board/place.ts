@@ -1,4 +1,5 @@
 import {
+  closeRows,
   GAP,
   moveBox,
   PROVINCE_COLUMNS,
@@ -147,4 +148,78 @@ export function dropEmptyRows(placed: PlacedItem[]): PlacedItem[] {
   )
   const before = (y: number) => used.slice(0, y).filter((u) => !u).length
   return placed.map(({ item, box }) => ({ item, box: { ...box, y: box.y - before(box.y) } }))
+}
+
+/** Where a table of detail rows reports the height its card should have (Setinggi Isinya). */
+export const fitKey = (key: string) => `${key}#fit`
+
+/**
+ * A card of detail rows is as tall as its table (owner, 28 December 2026), lower or higher than
+ * the editor drew it, and everything below moves with it. A card with others beside it is never
+ * lower than they are, so that the row stays even; it grows with those others (growToFit).
+ */
+export function fitRowsCards(
+  placed: PlacedItem[],
+  needs: Readonly<Record<string, number>>,
+  row: number,
+): PlacedItem[] {
+  const rowsOf = (item: CanvasItem) => {
+    const fit = needs[fitKey(item.config.key)] ?? 0
+    return fit > 0 ? Math.max(1, Math.ceil((fit + GAP) / (row + GAP))) : null
+  }
+  const heights = placed.map(({ item, box }) => {
+    const own = rowsOf(item)
+    if (own === null) return box.h
+    const end = box.y + box.h
+    let beside = false
+    // How far down the cards beside it reach within its rows; a table beside it, as far as
+    // its own rows go.
+    let floor = 0
+    for (const other of placed) {
+      const top = other.box.y
+      const bottom = top + other.box.h
+      if (other.box === box || bottom <= box.y || top >= end) continue
+      beside = true
+      const theirs = rowsOf(other.item)
+      const reach = theirs === null ? bottom : Math.min(bottom, top + theirs)
+      floor = Math.max(floor, Math.min(reach, end) - box.y)
+    }
+    return beside ? Math.min(box.h, Math.max(own, floor)) : own
+  })
+  if (heights.every((h, i) => h === placed[i]?.box.h)) return placed
+
+  // Rows a lower card no longer holds go, unless something else still stands in them.
+  const gone: Box[] = []
+  const lower = placed.map((p, i) => {
+    const h = heights[i] ?? p.box.h
+    if (h >= p.box.h) return p
+    gone.push({ ...p.box, y: p.box.y + h, h: p.box.h - h })
+    return { item: p.item, box: { ...p.box, h } }
+  })
+  const closed = gone.length > 0 ? closeRows(lower, gone) : lower
+  // A card alone in its rows that needs more pushes what is below it down.
+  const grown = closed.flatMap(({ box }, i) => {
+    const by = (heights[i] ?? box.h) - box.h
+    return by > 0 ? [{ i, end: box.y + box.h, by }] : []
+  })
+  if (grown.length === 0) return closed
+  return closed.map(({ item, box }, i) => {
+    const own = grown.find((g) => g.i === i)?.by ?? 0
+    const moved = grown.reduce((sum, g) => sum + (g.end <= box.y ? g.by : 0), 0)
+    return { item, box: { ...box, y: box.y + moved, h: box.h + own } }
+  })
+}
+
+/**
+ * What the cards need, with a table holding on to the height it reached while paging, so that
+ * "Berikutnya" stays under the pointer; other choices or another search start it afresh.
+ */
+export function heldNeeds(needs: Readonly<Record<string, number>>): Record<string, number> {
+  const out: Record<string, number> = { ...needs }
+  for (const [name, height] of Object.entries(needs)) {
+    if (!name.endsWith('#fit')) continue
+    const key = name.slice(0, -'#fit'.length)
+    if ((out[key] ?? 0) >= 0) out[key] = Math.max(out[key] ?? 0, height)
+  }
+  return out
 }

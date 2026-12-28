@@ -1,11 +1,12 @@
-import type { RowsPage } from '@dashboard/shared'
-import { ArrowDown, ArrowUp, EyeOff } from 'lucide-react'
+import { webAddressOf, type RowsPage } from '@dashboard/shared'
+import { ArrowDown, ArrowUp, ExternalLink, EyeOff } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SortChoice } from '../../charts/SortChoice'
 import { useTooWide } from '../../charts/use-too-wide'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { isDate, isNumber } from '../fields'
-import { cellText, type RowSort } from './cell'
+import { cellText, nextSort, type RowColumn, type RowSort } from './cell'
 
 const HEAD =
   'flex min-h-10 w-full min-w-24 items-center gap-1 px-3 py-2 text-xs font-bold text-brand-800'
@@ -20,6 +21,8 @@ export function RowsTable({
   sortable = page.sortable,
   hidden = page.hidden_identity,
   bounded = true,
+  own = page.order ?? null,
+  link = page.link ?? null,
 }: {
   page: RowsPage
   sort: RowSort | null
@@ -33,6 +36,10 @@ export function RowsTable({
   hidden?: readonly string[]
   /** Scrolls inside a set height; off where the page grows with a short table instead. */
   bounded?: boolean
+  /** The table's own order while the reader has chosen none; its heading shows it. */
+  own?: RowSort | null
+  /** The column whose web addresses open the original ad in a new tab. */
+  link?: string | null
 }) {
   const { t } = useTranslation()
   const locale = useLocale()
@@ -51,7 +58,16 @@ export function RowsTable({
       )}
     </span>
   )
-  const at = sort ? page.columns.findIndex((column) => column.id === sort.field) : -1
+  // The order the rows are in: the reader's, or else the table's own.
+  const current = (sortable ? sort : null) ?? own
+  const at = current ? page.columns.findIndex((column) => column.id === current.field) : -1
+  const cell = (
+    value: RowsPage['rows'][number][number] | undefined,
+    column: RowColumn,
+  ): ReactNode => {
+    const address = column.id === link ? webAddressOf(value) : null
+    return address ? <AdLink href={address} /> : cellText(value, column, locale, words)
+  }
   return (
     <>
       {cards && sortable && page.rows.length > 1 && (
@@ -60,7 +76,7 @@ export function RowsTable({
             name: inLocale(locale, column.label, column.label_en),
             kind: isNumber(column.type) ? 'FIGURE' : isDate(column.type) ? 'TIME' : 'NAME',
           }))}
-          value={at >= 0 && sort ? { column: at, down: sort.dir === 'DESC' } : null}
+          value={at >= 0 && current ? { column: at, down: current.dir === 'DESC' } : null}
           onChange={(next) => {
             const column = next ? page.columns[next.column] : undefined
             onSort(column && next ? { field: column.id, dir: next.down ? 'DESC' : 'ASC' } : null)
@@ -90,7 +106,7 @@ export function RowsTable({
                           isNumber(column.type) ? 'tabular-nums' : ''
                         }`}
                       >
-                        {cellText(row[i], column, locale, words)}
+                        {cell(row[i], column)}
                       </dd>
                     </div>
                   ))}
@@ -104,8 +120,8 @@ export function RowsTable({
             <thead>
               <tr>
                 {page.columns.map((column) => {
-                  const active = sortable && sort?.field === column.id
-                  const down = active && sort?.dir === 'DESC'
+                  const active = current?.field === column.id
+                  const down = active && current.dir === 'DESC'
                   const Arrow = down ? ArrowDown : ArrowUp
                   const right = isNumber(column.type) ? 'justify-end text-right' : 'text-left'
                   const label = name(column)
@@ -114,28 +130,14 @@ export function RowsTable({
                       key={column.id}
                       scope="col"
                       aria-sort={
-                        sortable
-                          ? active
-                            ? down
-                              ? 'descending'
-                              : 'ascending'
-                            : 'none'
-                          : undefined
+                        active ? (down ? 'descending' : 'ascending') : sortable ? 'none' : undefined
                       }
                       className="sticky top-0 z-10 border-b border-line-strong bg-brand-50 p-0"
                     >
                       {sortable ? (
                         <button
                           type="button"
-                          onClick={() =>
-                            onSort(
-                              !active
-                                ? { field: column.id, dir: 'ASC' }
-                                : down
-                                  ? null
-                                  : { field: column.id, dir: 'DESC' },
-                            )
-                          }
+                          onClick={() => onSort(nextSort(column.id, sort, own))}
                           className={`${HEAD} hover:bg-brand-100 pointer-coarse:min-h-11 ${right}`}
                         >
                           {label}
@@ -145,7 +147,10 @@ export function RowsTable({
                           />
                         </button>
                       ) : (
-                        <span className={`${HEAD} ${right}`}>{label}</span>
+                        <span className={`${HEAD} ${right}`}>
+                          {label}
+                          {active && <Arrow aria-hidden="true" className="size-3.5 shrink-0" />}
+                        </span>
                       )}
                     </th>
                   )
@@ -162,7 +167,7 @@ export function RowsTable({
                         isNumber(column.type) ? 'text-right whitespace-nowrap tabular-nums' : ''
                       } ${isDate(column.type) ? 'whitespace-nowrap' : ''}`}
                     >
-                      {cellText(row[i], column, locale, words)}
+                      {cell(row[i], column)}
                     </td>
                   ))}
                 </tr>
@@ -172,5 +177,23 @@ export function RowsTable({
         )}
       </div>
     </>
+  )
+}
+
+/** A web address of the original ad: opened in a new tab, never as plain text to copy. */
+function AdLink({ href }: { href: string }) {
+  const { t } = useTranslation()
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      // The words on screen first, then where it opens (as the embed's own links say it).
+      aria-label={`${t('board.rows.openAd')} ${t('board.rows.newTab')}`}
+      className="tap-area inline-flex items-center gap-1 rounded font-semibold whitespace-nowrap text-brand-700 underline underline-offset-2 hover:text-brand-800"
+    >
+      {t('board.rows.openAd')}
+      <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+    </a>
   )
 }

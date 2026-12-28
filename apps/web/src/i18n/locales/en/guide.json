@@ -181,7 +181,7 @@
         "On a phone, key figure cards are as tall as their content, a long heat map turns so that its list runs downwards, and a table that is too wide becomes one card per row.",
         "The banner, buttons, page tabs and page background take the colours of the **$t(editor.palette.title)**. Turn on **$t(editor.look.logos)** to show the logos on the banner, and choose **$t(editor.look.cardLooks.TINTED)** under **$t(editor.look.cards)** to colour the cards. One card can get a colour of its own under **$t(editor.item.tint)**, and one button under **$t(editor.item.fill.BUTTON)**.",
         "The **$t(editor.look.background)** can be **$t(editor.look.backgrounds.SOFT)**, one of 12 soft colours, a colour code of your own, or **$t(editor.look.backgrounds.PLAIN)**. The source lines below a dashboard can be hidden with **$t(editor.look.sources)**; downloads keep them.",
-        "A **$t(editor.item.kind.ROWS)** follows the filters and the clicks on charts. Everybody sees it as far as their permission goes, and visitors of the public page only when **$t(editor.rowsItem.public)** is on.",
+        "A **$t(editor.item.kind.ROWS)** follows the filters and the clicks on charts. Everybody sees it as far as their permission goes, and visitors of the public page only when **$t(editor.rowsItem.public)** is on. The editor chooses how many rows and which columns visitors read, the default order, and a column of web addresses that shows as a **$t(board.rows.openAd)** link.",
         "To take a chart, dashboard or data story to another workspace, choose **$t(board.transfer.download)** in its menu in the list, then press **$t(board.transfer.import)** in the list of the other workspace.",
         "Every save makes a new version. Older versions can be restored in the **$t(editor.versions.title)**.",
         "What you delete goes to the **$t(nav.trash)** and can be restored for a while."
@@ -226,7 +226,7 @@
       "intro": "Every public page has a switch in **$t(nav.shares)**.",
       "facts": [
         "Once switched off, its link, QR code and all embeds stop showing content. The approval is kept.",
-        "**$t(admin.shares.settings)** holds the choice of buttons, the height of the embed, the websites that may embed it and the end date.",
+        "**$t(admin.shares.settings)** holds the choice of buttons, the height of the embed, **$t(admin.share.fit.FIT)** for content taller than its frame, the websites that may embed it and the end date.",
         "A page outside the gallery opens only through its link.",
         "The main switch for all public pages is in **$t(nav.settings)**."
       ]

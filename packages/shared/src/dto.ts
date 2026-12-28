@@ -5,6 +5,7 @@ import type {
   ContentBundle,
   DashboardState,
   DashboardTheme,
+  RowOrder,
 } from './content.js'
 import type {
   Aggregation,
@@ -13,6 +14,7 @@ import type {
   ColorMode,
   ContentKind,
   FieldRole,
+  FitCode,
   FieldType,
   Locale,
   RequestStatus,
@@ -376,6 +378,15 @@ export interface RowsPage {
   has_identity?: boolean
   /** On a dashboard: the filters and clicks of the page that reached the table. */
   page_filters?: QueryFilter[]
+  /**
+   * On a public page: how many rows from the top a visitor may page through. The total still
+   * counts every row, so the page can tell how many more there are.
+   */
+  reach?: number
+  /** The table's own order, by one of the columns above, while the reader has chosen none. */
+  order?: RowOrder | null
+  /** The column above whose web addresses are shown as a link to the original ad. */
+  link?: string | null
 }
 
 /** A request for a file of detail rows, as the requester and the administrators see it. */
@@ -477,6 +488,8 @@ export interface ShareLinkDto {
   height_px: number | null
   min_height_px: number
   max_height_px: number | null
+  /** Content taller than the frame: scrolled, or shrunk until all of it shows. */
+  fit_code: FitCode
   toolbar: ToolbarButton[]
   allowed_origins: string[] | null
   locale: Locale | null
@@ -521,6 +534,11 @@ export interface GalleryItem {
   sketch: ContentListItem['sketch']
 }
 
+/** The page in its workspace behind a public page, for a member who signed in. */
+export interface ShareInside {
+  path: string
+}
+
 export interface PublicShareDto {
   slug: string
   short_code: string
@@ -533,6 +551,7 @@ export interface PublicShareDto {
     height: number | null
     min: number
     max: number | null
+    fit: FitCode
   }
   locale: Locale | null
   color_mode: ColorMode

@@ -6,6 +6,7 @@ import {
   type LiveRows,
   type QueryFilter,
   type RowLevel,
+  type RowOrder,
   type RowsPage,
 } from '@dashboard/shared'
 import { applySteps, maskContacts, stepsOnValue } from '../engine/build.js'
@@ -44,7 +45,16 @@ export interface RowsAsk {
   /** Level 2: names and NIK shown too. */
   reveal: boolean
   /** On a dashboard: the columns chosen for the table, as fields of the dataset, in order. */
-  columns?: string[]
+  columns?: string[] | undefined
+  /**
+   * The table's own order, while the reader has chosen none: a field of the dataset that the
+   * caller checked against the table. Names and NIK never put rows in order.
+   */
+  order?: RowOrder | null | undefined
+  /** A visitor of a public page reads only this many rows from the top. */
+  limit?: number | undefined
+  /** A field of the dataset whose web addresses open the original ad. */
+  link?: string | undefined
 }
 
 /** Key of the column that holds how many people one row stands for. */
@@ -75,6 +85,34 @@ function chosen<T extends { key: string }>(
   return out
 }
 
+/**
+ * The table's own order as one of these columns, by the key of its field; null when it names
+ * none of them, so a column taken off the dataset leaves the rows in their own order.
+ */
+function orderAmong<T extends { id: string; key: string }>(
+  columns: T[],
+  meta: DatasetMeta,
+  order: RowOrder | null | undefined,
+): RowOrder | null {
+  const field = order ? idAmong(columns, meta, order.field) : null
+  return order && field ? { field, dir: order.dir } : null
+}
+
+/** The column of these that holds a field of the dataset, by its key; null when none does. */
+function idAmong<T extends { id: string; key: string }>(
+  columns: T[],
+  meta: DatasetMeta,
+  field: string | undefined,
+): string | null {
+  const key = field === undefined ? undefined : meta.fields.get(field)?.key
+  if (key === undefined) return null
+  return columns.find((c) => c.key === key)?.id ?? null
+}
+
+/** The order to tell the screen: only by a column it shows. */
+const toldOrder = (order: RowOrder | null, columns: { id: string }[]) =>
+  order && columns.some((c) => c.id === order.field) ? order : null
+
 /** Rows about people stay masked below level 2. */
 const masks = (meta: DatasetMeta, viewer: RowsViewer) => meta.is_people && viewer.level === 'MASKED'
 
@@ -91,6 +129,7 @@ export async function detailRows(
       ? await liveRows(ctx, meta, meta.live, viewer, ask)
       : await memoryRows(ctx, meta, viewer, ask)),
     people: meta.is_people,
+    ...(ask.limit !== undefined && { reach: ask.limit }),
   }
   // A public page never shows a contact, also when it hides in a long description.
   if (viewer.userId === null) {
@@ -111,13 +150,15 @@ interface Prepared {
   shown: EngineField[]
   question: { filters: QueryFilter[]; sort: RowsAsk['sort'] }
   safe: SafeRows | null
+  /** The table's own order where it applies to these rows. */
+  order: RowOrder | null
 }
 
 async function prepareMemory(
   ctx: RowsContext,
   meta: DatasetMeta,
   viewer: RowsViewer,
-  ask: Pick<RowsAsk, 'search' | 'sort' | 'pageFilters' | 'columns'>,
+  ask: Pick<RowsAsk, 'search' | 'sort' | 'pageFilters' | 'columns' | 'order'>,
 ): Promise<Prepared> {
   const rules = await ctx.data.rulesFor(meta.id, viewer.userId)
   const shown = chosen(shownFields(meta), meta, ask.columns)
@@ -135,13 +176,18 @@ async function prepareMemory(
   )
   if (!full) throw new DataProblem('EMPTY')
   if (!masks(meta, viewer)) {
+    // Any column a table may show can order it, also one a visitor does not see.
+    const order = orderAmong(shownFields(meta), meta, ask.order)
     return {
       engine: full,
       shown,
-      question: { filters: [...ask.search, ...narrowing], sort: ask.sort },
+      question: { filters: [...ask.search, ...narrowing], sort: ask.sort ?? order },
       safe: null,
+      order,
     }
   }
+  // Masked rows keep only the columns on the screen, so only those can order them.
+  const order = orderAmong(shown, meta, ask.order)
   // Sameness is judged among the rows this person may see on this page.
   const visible = shown.map((f) => f.key)
   const people = { column: meta.people_field_key, min: Math.max(10, meta.min_cell_size) }
@@ -163,15 +209,17 @@ async function prepareMemory(
     return {
       engine: { ...full, table },
       shown,
-      question: { filters: ask.search, sort: ask.sort },
+      question: { filters: ask.search, sort: ask.sort ?? order },
       safe: { level: new Uint8Array(table.rows), withheld: safe.withheld },
+      order,
     }
   }
   return {
     engine: { ...full, table },
     shown,
-    question: { filters: ask.search, sort: ask.sort },
+    question: { filters: ask.search, sort: ask.sort ?? order },
     safe,
+    order,
   }
 }
 
@@ -181,15 +229,17 @@ async function memoryRows(
   viewer: RowsViewer,
   ask: RowsAsk,
 ): Promise<OnePage> {
-  const { engine, shown, question, safe } = await prepareMemory(ctx, meta, viewer, ask)
+  const { engine, shown, question, safe, order } = await prepareMemory(ctx, meta, viewer, ask)
   const page = rowsPage(
     engine,
     shown,
-    { ...question, page: ask.page, pageSize: ask.pageSize },
+    { ...question, page: ask.page, pageSize: ask.pageSize, limit: ask.limit },
     safe,
   )
   return {
     ...page,
+    order: toldOrder(order, shown),
+    link: idAmong(shown, meta, ask.link),
     masked: masks(meta, viewer),
     level: viewer.level,
     hidden_identity: [],
@@ -354,14 +404,32 @@ async function liveRows(
       people: null,
       stamp,
     }
+    // Groups can only be put in order by the columns they are made of.
+    const order = orderAmong(
+      fields.filter((f) => f.key !== WEIGHT),
+      meta,
+      ask.order,
+    )
     const page = rowsPage(
       engine,
       fields,
-      { filters: ask.search, sort: ask.sort, page: ask.page, pageSize: ask.pageSize },
+      {
+        filters: ask.search,
+        sort: ask.sort ?? order,
+        page: ask.page,
+        pageSize: ask.pageSize,
+        limit: ask.limit,
+      },
       null,
     )
     return {
       ...page,
+      order,
+      link: idAmong(
+        fields.filter((f) => f.key !== WEIGHT),
+        meta,
+        ask.link,
+      ),
       withheld,
       masked: true,
       level: viewer.level,
@@ -387,9 +455,27 @@ async function liveRows(
   if (unknown) throw new QueryProblem('UNKNOWN_FIELD', unknown.field)
   if (ask.sort) throw new QueryProblem('UNKNOWN_FIELD', ask.sort.field)
   const where = liveWhere(meta, plan.columns, [...ask.search, ...ask.pageFilters], plan.rules)
+  // Names and NIK never order the rows: the order would tell them.
+  const order = orderAmong(
+    plan.columns.filter((c) => !c.identity),
+    meta,
+    ask.order,
+  )
+  const by = order ? plan.columns.find((c) => c.id === order.field) : undefined
+  const offset = (ask.page - 1) * ask.pageSize
+  const count = Math.min(ask.pageSize, (ask.limit ?? Infinity) - offset)
   const total = await ctx.live.count(plan.access, live, where)
   const rows =
-    total === 0 ? [] : await ctx.live.page(plan.access, live, shown, where, ask.page, ask.pageSize)
+    total === 0 || count <= 0
+      ? []
+      : await ctx.live.page(
+          plan.access,
+          live,
+          shown,
+          where,
+          { offset, count },
+          by && order ? { column: by, dir: order.dir } : null,
+        )
   // Cells are shown after the same clean-up a copy of the data gets.
   const changes = shown.map((c) =>
     c.type === 'TEXT' ? meta.prep_steps.filter((s) => s.field === c.key && s.step !== 'KEEP') : [],
@@ -412,6 +498,12 @@ async function liveRows(
     hidden_identity: shown.filter((c) => closed.has(c.id)).map((c) => c.id),
     revealed,
     sortable: false,
+    order: toldOrder(order, shown),
+    link: idAmong(
+      shown.filter((c) => !c.identity),
+      meta,
+      ask.link,
+    ),
     ignored: where.ignored,
     has_identity: holds,
   }

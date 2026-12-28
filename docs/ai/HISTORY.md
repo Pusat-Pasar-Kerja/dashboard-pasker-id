@@ -235,3 +235,31 @@ _What was asked, what changed and what was approved, oldest first; details are i
   tayang baru bisa diperiksa sesudah server memasang v0.4.3.
   _The error was reproduced word for word on local MariaDB 10.4.32 and is guarded by an integration test; the frame
   height was measured in Chromium at three widths; Safari and the live page wait for the server update._
+
+## v0.5.0 - 2026-12-28
+
+- **Permintaan / Request:** Pemilik ingin tabel Baris Data di halaman publik diatur penyusunnya: batas baris, kolom
+  khusus publik, urutan bawaan, sakelar pencarian publik, dan tautan ke iklan asli; juga pilihan Bisa Di-scroll atau Muat
+  Semua untuk kode embed. Sesudah melihat ruang kosong besar di halaman publik, Pemilik meminta celahnya ditutup dan
+  kartu tabel setinggi isinya. Pemilik juga meminta jalan ke Galeri dari Ruang Kerja, lalu "mau semuanya langsung
+  rilis".
+  _Editors set what visitors of a public table read; embeds may scroll or fit everything; no gaps, table cards as tall
+  as their rows; a way to the gallery from the workspace; release it all at once._
+- **Perubahan / Change:** pengaturan baru di panel **Tabel Baris Rinci** (Baris untuk Pengunjung, Kolom untuk
+  Pengunjung, Cari di Tabel untuk Publik, Urutan Bawaan, Tautan ke Iklan Asli) yang dijaga API; tautan **Masuk untuk
+  Melihat Semua**; pilihan **Muat Semua** per tautan (migrasi `0007`, kolom `share_links.fit_code`); celah bekas tabel
+  yang tidak tayang ditutup saat halaman publik disajikan; kartu tabel setinggi isinya dengan tombol halaman yang tidak
+  bergeser; tombol **Galeri** di bilah atas dan di menu HP.
+  _New table settings enforced by the API, the sign-in link, the per-link fit choice (migration 0007), gaps closed when
+  a public page is served, table cards fitting their rows with a pager that stays put, and a Galeri button._
+- **Persetujuan / Approval:** Pemilik, 28 Desember 2026: enam butir v0.5.0, "Tutup Celahnya (Disarankan)", "Setinggi
+  Isinya (Disarankan)", "Bilah Atas (Disarankan)", dan izin rilis langsung.
+  _The owner, 28 December 2026._
+- **Catatan / Notes:** pemeriksaan browser di 1536 x 776, 1920 x 1080, 768, dan 375 px, dengan tema terang, gelap, dan
+  kontras tinggi, menemukan dua cacat yang lalu diperbaiki dan dijaga tes. Pertama, tombol halaman naik di halaman
+  terakhir yang lebih pendek. Kedua, kartu tabel menciut di embed Muat Semua sesudah diurutkan. Halaman sesudah masuk
+  diperiksa dengan Edge tanpa layar, lewat skrip yang mengetik kata sandi akun contoh tanpa menampilkannya. Safari
+  dan halaman yang sudah tayang menunggu server memasang v0.5.0.
+  _The browser check found two defects, now fixed and tested: the pager rose on a shorter last page, and a table card
+  shrank in a fitted embed after sorting. Signed-in pages were checked in a headless Edge; Safari and live pages wait
+  for the server._

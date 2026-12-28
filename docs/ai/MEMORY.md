@@ -5,27 +5,27 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-28 (v0.4.3 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2026-12-28 (v0.5.0 dirilis / released)._
 
 ## Status
 
-- **Versi / Version:** v0.4.3 dirilis 28 Desember 2026: saringan tabel baris rinci yang membaca view sumber langsung
-  tidak lagi gagal karena susunan huruf, dan kode embed Mengikuti Isi di website yang sama mengatur tingginya sendiri
-  walau baris skripnya tidak terpasang. Isi v0.4.2 (peta bergeser halus), v0.4.1 (verifikasi dua langkah sebagai
-  pilihan, peta lebih cepat, jadwal data yang dipulihkan, WIB) dan v0.4.0 (slide PowerPoint, angka di teks, tampilan
-  HP, peta kabupaten/kota, Kesehatan Sistem, Samakan Tinggi) ikut di dalamnya. Server menjalankan versi lama sampai
-  Pemilik menjalankan `update.sh v0.4.3`, yang meminta YA dan akun admin MariaDB selama migrasi `0006` belum terpasang.
-  Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang /
-  v0.4.3 fixes filtering live detail rows from views with another collation and lets a same-site auto-height embed
-  size itself without the script line; it carries v0.4.2 to v0.4.0. The server runs the older version until the owner
-  runs update.sh v0.4.3, which asks for YA and the MariaDB admin while migration 0006 is missing.
-- **Berikutnya / Next:** v0.5.0 sesuai keputusan Pemilik 28 Desember 2026 di `DECISIONS.md`: batas baris publik per
-  tabel (bawaan 20), empat pilihan baru di panel Baris Data, dan pilihan Muat Semua untuk kode embed / v0.5.0 per the
-  owner's decisions of 28 December 2026.
+- **Versi / Version:** v0.5.0 dirilis 28 Desember 2026: penyusun mengatur yang dibaca pengunjung tabel Baris Data
+  (batas baris, kolom, pencarian), urutan bawaan, dan tautan ke iklan asli; kode embed bisa Muat Semua; kartu tabel
+  setinggi isinya tanpa celah bekas tabel yang tidak tayang; tombol Galeri di bilah atas. Isi v0.4.3 sampai v0.4.0
+  ikut di dalamnya. Server menjalankan versi lama sampai Pemilik menjalankan `update.sh v0.5.0`, yang meminta YA dan
+  akun admin MariaDB untuk migrasi `0007` (dan `0006` bila belum). Sepuluh data, empat dashboard besar, dan 18
+  dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang /
+  v0.5.0 lets editors set what visitors of a public table read, a default order and a link to the ad; embeds may fit
+  everything; table cards fit their rows with no gaps; a Galeri button in the top bar. It carries v0.4.3 to v0.4.0. The
+  server runs the older version until the owner runs update.sh v0.5.0, which asks for YA and the MariaDB admin for
+  migration 0007 (and 0006 if missing).
+- **Berikutnya / Next:** belum ada versi yang disetujui sesudah v0.5.0. Usulan yang masih menunggu ada di
+  `HANDOFF.md` / no version is approved after v0.5.0; open proposals are in HANDOFF.md.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
-- **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0) dan `0006` (v0.4.0, verifikasi dua langkah); nomor
-  berikutnya `0007` / 0001 to 0005, and 0006 for two-step verification; the next is 0007.
+- **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0), `0006` (v0.4.0, verifikasi dua langkah), dan `0007`
+  (v0.5.0, Muat Semua per tautan); nomor berikutnya `0008` / 0001 to 0005, 0006 for two-step verification and 0007 for
+  the per-link fit choice; the next is 0008.
 
 ## Peta Proyek / Project Map
 
@@ -47,7 +47,9 @@ _Terakhir diperbarui / Last updated: 2026-12-28 (v0.4.3 dirilis / released)._
 | Skrip server / server script | `ops/dashboard.sh`, `docs/deploy/vps-deploy.md` |
 | Data contoh / sample data | `apps/api/scripts/demo/`, `scripts/sample-source.sql` |
 | Baris rinci, baris langsung, dan pengajuan unduhan / detail rows, live rows, download requests | `apps/api/src/data/{detail-rows,live-rows,row-requests}.ts`, `routes/row-requests.ts`, `apps/web/src/data/rows/` |
-| Tabel baris rinci di dashboard / the dashboard table | `apps/web/src/board/RowsItem.tsx`, `editor/dashboard/RowsSettings.tsx` |
+| Tabel baris rinci di dashboard / the dashboard table | `apps/web/src/board/RowsItem.tsx`, `editor/dashboard/RowsSettings.tsx`, aturan pengunjung / visitor rules `packages/shared/src/rows-item.ts`, jalan masuk / the way in `apps/web/src/pages/ShareInsidePage.tsx` |
+| Kartu setinggi isinya dan celah yang ditutup / cards fitting their content, closed gaps | `apps/web/src/board/place.ts` (`fitRowsCards`, `heldNeeds`), `board/measure.ts` (`layoutHeight`), `packages/shared/src/layout.ts` (`closeItemRows`), `apps/api/src/content/bundle.ts` (`publicPage`) |
+| Muat Semua di embed / fitting an embed | `apps/web/src/pages/FitBox.tsx`, `lib/fit.ts`, migrasi / migration `0007` |
 | Peta provinsi / province map | `apps/web/src/charts/{RegionMap.tsx,region-map.ts,geo.ts}`, `public/geo/`, `scripts/make-neighbour-map.mjs` |
 | Unduh dan impor berkas / file transfer | `apps/api/src/content/transfer.ts`, `apps/web/src/transfer/`, `packages/shared/src/content-file.ts` |
 | Gabungkan Nilai / merging values | `apps/web/src/data/detail/{MergeDialog.tsx,merge.ts}`, `packages/shared/src/similar.ts`, `apps/api/src/engine/values.ts` |

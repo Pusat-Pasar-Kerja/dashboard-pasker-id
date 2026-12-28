@@ -356,6 +356,82 @@ describe('a dashboard that exists', () => {
     expect(table?.config.public_rows).toBe(true)
   })
 
+  it('sets the order, the link to the ad and what visitors see', async () => {
+    const saveContent = vi.fn(() =>
+      Promise.resolve(detail({ current_version: 4 })),
+    ) as unknown as DataSource['saveContent']
+    // The sample data with a column of web addresses.
+    const bundle = dashboard()
+    const data = bundle.datasets['1']
+    const province = data?.fields['11']
+    if (!data || !province) throw new Error('No sample data')
+    data.fields['14'] = {
+      ...province,
+      id: '14',
+      key: 'tautan',
+      label: 'Tautan Iklan',
+      label_en: null,
+    }
+    const fields = [
+      field({ id: '11', label: 'Provinsi' }),
+      field({ id: '12', label: 'Jumlah Orang', data_type: 'INTEGER' }),
+      field({ id: '14', field_key: 'tautan', label: 'Tautan Iklan' }),
+    ]
+    open('/ruang/CONTOH/dashboard/12/ubah', {
+      saveContent,
+      getContent: (() => Promise.resolve(detail({ bundle }))) as DataSource['getContent'],
+      getRows: () => Promise.resolve(rowsPage()),
+      getDataset: () =>
+        Promise.resolve(
+          dataset({
+            id: '1',
+            classification_code: 'TERBUKA',
+            row_access_code: 'MEMBERS',
+            fields,
+          }),
+        ),
+    })
+    const user = userEvent.setup()
+    await title()
+    await user.click(screen.getByRole('button', { name: 'Tabel Baris Rinci' }))
+    const panel = await settings()
+
+    // A number starts with the smallest; the editor wants the largest first.
+    await user.selectOptions(
+      within(panel).getByRole('combobox', { name: 'Kolom Urutan' }),
+      'Jumlah Orang',
+    )
+    expect(within(panel).getByRole('radio', { name: 'Terkecil Dulu' })).toBeChecked()
+    await user.click(within(panel).getByRole('radio', { name: 'Terbesar Dulu' }))
+    // Only text columns can hold a web address.
+    const link = within(panel).getByRole('combobox', { name: 'Kolom Alamat Web' })
+    expect(within(link).queryByRole('option', { name: 'Jumlah Orang' })).not.toBeInTheDocument()
+    await user.selectOptions(link, 'Tautan Iklan')
+
+    const open_ = await within(panel).findByRole('switch', { name: 'Tampilkan ke Publik' })
+    await waitFor(() => expect(open_).toBeEnabled())
+    await user.click(open_)
+    const limit = within(panel).getByRole('combobox', { name: /^Baris untuk Pengunjung/ })
+    expect(limit).toHaveDisplayValue('20 Baris')
+    await user.selectOptions(limit, '50 Baris')
+    await user.click(within(panel).getByRole('checkbox', { name: /^Semua Kolom Tabel/ }))
+    const visitors = within(panel).getByRole('group', { name: 'Kolom untuk Pengunjung' })
+    await user.click(within(visitors).getByRole('checkbox', { name: 'Jumlah Orang' }))
+    await user.click(within(panel).getByRole('switch', { name: /^Cari di Tabel untuk Publik/ }))
+
+    await user.click(save())
+    expect(await screen.findByText('Tersimpan.')).toBeInTheDocument()
+    const table = sent(vi.mocked(saveContent)).pages[0]?.items.find((i) => i.type === 'ROWS')
+    expect(table?.config).toMatchObject({
+      order: { field: '12', dir: 'DESC' },
+      link_column: '14',
+      public_rows: true,
+      public_limit: 50,
+      public_columns: ['11', '14'],
+      public_search: false,
+    })
+  })
+
   it('does not open for a reader', async () => {
     open('/ruang/CONTOH/dashboard/12/ubah', {}, 'VIEWER')
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()

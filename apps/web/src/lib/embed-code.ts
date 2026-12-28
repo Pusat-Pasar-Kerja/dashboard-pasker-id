@@ -10,6 +10,7 @@ export const sizingOf = (share: ShareLinkDto): FrameSizing => ({
   height: share.height_px,
   min: share.min_height_px,
   max: share.max_height_px,
+  fit: share.fit_code,
 })
 
 /** Height of the frame until the dashboard inside has told its own. */

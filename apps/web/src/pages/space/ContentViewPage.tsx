@@ -125,6 +125,7 @@ function ContentView({
                 height: open.height_px,
                 min: open.min_height_px,
                 max: open.max_height_px,
+                fit: open.fit_code,
               },
             }),
           }

@@ -15,13 +15,23 @@ export const LEAVE_OUT = -1
 export const NeedsContext = createContext<(key: string, height: number) => void>(() => undefined)
 /** The size the canvas is laid out for; outside a canvas, a laptop's. */
 export const CanvasSizeContext = createContext<CanvasSize>('lg')
+/**
+ * The height an element takes in the layout, before any shrinking around it: an embed set to
+ * Muat Semua draws the whole page smaller, while the canvas is still laid out at full size.
+ */
+export function layoutHeight(element: HTMLElement): number {
+  const box = element.getBoundingClientRect()
+  const ratio = element.offsetWidth > 0 ? box.width / element.offsetWidth : 1
+  // offsetWidth is rounded to whole pixels: only a real shrink is undone.
+  return Math.abs(ratio - 1) < 0.01 ? box.height : box.height / ratio
+}
 /** Reports the height the content of `ref` really needs. */
 export function useNeededHeight(key: string, ref: RefObject<HTMLElement | null>) {
   const tell = useContext(NeedsContext)
   useLayoutEffect(() => {
     const element = ref.current
     if (!element) return
-    const measure = () => tell(key, Math.ceil(element.getBoundingClientRect().height))
+    const measure = () => tell(key, Math.ceil(layoutHeight(element)))
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)

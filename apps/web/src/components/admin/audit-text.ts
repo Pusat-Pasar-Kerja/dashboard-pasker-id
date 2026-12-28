@@ -1,6 +1,7 @@
 import {
   CLASSIFICATIONS,
   COLOR_MODES,
+  FIT_CODES,
   isOneOf,
   LOCALES,
   ROW_ACCESS,
@@ -232,6 +233,7 @@ const FIELD_TEXT = {
   days: 'trashDays',
   slug: 'slug',
   sizing_code: 'sizing',
+  fit_code: 'fit',
   ratio_width: 'ratioWidth',
   ratio_height: 'ratioHeight',
   height_px: 'height',
@@ -333,6 +335,9 @@ function wordOf({ t, locale, people }: Reading, field: string, value: unknown): 
   }
   if (field === 'sizing_code' && isOneOf(SIZING_CODES)(value)) {
     return t(`admin.share.sizing.${value}`)
+  }
+  if (field === 'fit_code' && isOneOf(FIT_CODES)(value)) {
+    return t(`admin.share.fit.${value}`)
   }
   if (field === 'color_mode' && isOneOf(COLOR_MODES)(value)) {
     return t(`admin.share.colorMode.${value}`)

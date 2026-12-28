@@ -46,6 +46,7 @@ export const share = (parts: Partial<ShareLinkDto> = {}): ShareLinkDto => ({
   height_px: null,
   min_height_px: 320,
   max_height_px: null,
+  fit_code: 'SCROLL',
   toolbar: ['UNDO', 'RESET', 'SHARE'],
   allowed_origins: null,
   locale: null,

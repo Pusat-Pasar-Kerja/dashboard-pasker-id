@@ -404,6 +404,7 @@ const EDITOR_KEYS = new Set<keyof ShareInput>([
   'height_px',
   'min_height_px',
   'max_height_px',
+  'fit_code',
   'toolbar',
   'locale',
   'color_mode',

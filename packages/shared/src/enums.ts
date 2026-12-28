@@ -37,6 +37,14 @@ export type RowAccess = (typeof ROW_ACCESS)[number]
 export const ROW_LEVELS = ['MASKED', 'FULL'] as const
 /** How deep a public table of detail rows goes: enough to read, not to copy everything. */
 export const PUBLIC_ROW_PAGES = 1000
+/**
+ * Rows a visitor may page through on one public table, counted from the top. The editor picks
+ * one per table (owner, 28 December 2026); members who sign in see every row.
+ */
+export const PUBLIC_ROW_LIMITS = [10, 20, 50, 100, 10_000] as const
+export type PublicRowLimit = (typeof PUBLIC_ROW_LIMITS)[number]
+/** Left out = 20, also for tables that were public before the choice existed. */
+export const DEFAULT_PUBLIC_ROWS: PublicRowLimit = 20
 export type RowLevel = (typeof ROW_LEVELS)[number]
 
 /** A request to download detail rows, from asking to the file being gone. */
@@ -122,6 +130,13 @@ export type RequestStatus = (typeof REQUEST_STATUSES)[number]
 
 export const SIZING_CODES = ['AUTO', 'RATIO', 'FIXED'] as const
 export type SizingCode = (typeof SIZING_CODES)[number]
+
+/**
+ * What an embed does with content taller than its frame: SCROLL inside the frame, or FIT,
+ * which shrinks all of it, text included, until it shows without scrolling.
+ */
+export const FIT_CODES = ['SCROLL', 'FIT'] as const
+export type FitCode = (typeof FIT_CODES)[number]
 
 export const COLOR_MODES = ['LIGHT', 'DARK', 'AUTO'] as const
 export type ColorMode = (typeof COLOR_MODES)[number]

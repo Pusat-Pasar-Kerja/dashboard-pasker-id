@@ -83,6 +83,26 @@ describe('settings of a public link', () => {
     expect(await screen.findByDisplayValue(/aspect-ratio/)).toBeVisible()
   })
 
+  it('lets an editor shrink a dashboard that is taller than its frame', async () => {
+    const user = userEvent.setup()
+    const updateOwnShare = vi
+      .fn<DataSource['updateOwnShare']>()
+      .mockResolvedValue(share({ fit_code: 'FIT' }))
+    open({ updateOwnShare }, { asAdmin: false })
+    await user.click(await screen.findByRole('tab', { name: TEXT.tab.frame }))
+    expect(screen.getByRole('radio', { name: TEXT.fit.SCROLL })).toBeChecked()
+    expect(screen.queryByText(TEXT.fitAutoNote)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: TEXT.fit.FIT }))
+    // A frame that follows its content shrinks it only past its largest height.
+    expect(screen.getByText(TEXT.fitAutoNote)).toBeVisible()
+    await user.click(save())
+    await waitFor(() =>
+      expect(updateOwnShare).toHaveBeenCalledExactlyOnceWith('PASAR-KERJA', 'DASHBOARD', '12', {
+        fit_code: 'FIT',
+      }),
+    )
+  })
+
   it('opens the tab with the mistake instead of saving', async () => {
     const user = userEvent.setup()
     const updateShare = vi.fn<DataSource['updateShare']>()
