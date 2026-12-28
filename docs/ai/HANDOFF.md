@@ -100,16 +100,16 @@ _Diperbarui / Updated: 2026-12-28 · versi / version v0.5.0 · cabang / branch `
     3. kolom hitungan yang berlaku juga di tabel yang dibaca langsung;
     4. pembaca memilih pembandingnya sendiri.
 
-    Pembanding bawaan belum diputuskan; Pemilik meminta sarannya. Sarannya tetap tanggal data: angkanya cocok dengan
-    Data per dan tidak berubah sendiri, sedangkan cara hari ini hanya mengurangi lowongan yang berakhir tanpa
-    menambah lowongan baru yang belum ditarik. Selisih keduanya mengecil bila data lebih sering diperbarui. Sementara
-    itu, penyunting bisa menaruh kotak teks penjelasan di samping saringan Status Lowongan, dengan sakelar
-    **Tampilkan Sumber Data** tetap menyala supaya Data per terlihat.
+    Pembanding bawaan tetap tanggal data; Pemilik memilih "Setuju Tanggal Data" pada 28 Desember 2026 sesudah
+    diberi saran. Alasannya, angkanya cocok dengan Data per dan tidak berubah sendiri, sedangkan cara hari ini hanya
+    mengurangi lowongan yang berakhir tanpa menambah lowongan baru yang belum ditarik. Selisih keduanya mengecil bila
+    data lebih sering diperbarui. Sementara itu, penyunting bisa menaruh kotak teks penjelasan di samping saringan
+    Status Lowongan, dengan sakelar **Tampilkan Sumber Data** tetap menyala supaya Data per terlihat.
   _The owner's inputs of 28 December 2026, notes only: a box holding only the chart someone needs (requirements to be
   asked first; one-chart or page-button dashboards work today, trend and age ones included), and the Active formula,
   which differs from Tableau because it compares with the data date (3 December 2026 on the site on 28 December), not
-  today; editors are to set such formulas in the app, in the order above; the default reference date is still open,
-  with the data date recommended._
+  today; editors are to set such formulas in the app, in the order above; the data date stays the default, as the
+  owner chose._
 - Pilihan sementara v0.5.0 di `DECISIONS.md`, misalnya pencarian publik yang mati ikut mematikan pengurutan, dan Muat
   Semua paling kecil seperlima.
   _The provisional v0.5.0 choices in DECISIONS.md._

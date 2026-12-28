@@ -333,15 +333,21 @@ _Never reverse a decision without the owner; add new ones to their section._
   berbeda dari Tableau, lalu menulis "rumus dan detailed dari filter itu kan seharusnya modify-able oleh pengguna", dan
   memilih "Penyunting di Aplikasi (Disarankan)": penyunting membuat atau mengubah rumus kolom hitungan di aplikasi,
   sedangkan pembaca hanya memilih nilai saringan dan bisa membaca penjelasan rumusnya. Pemilik meminta semuanya dicatat
-  dulu, tanpa pengembangan ("PAHAMI DULU"). Pembanding status Aktif bawaan belum diputuskan; Pemilik meminta sarannya.
+  dulu, tanpa pengembangan ("PAHAMI DULU").
   _Editors are to set the formulas behind filters in the app, and readers only pick values and read how they are worked
-  out; notes only, nothing is built yet; the default reference date for Active is still open, as the owner asked for
-  advice first._
+  out; notes only, nothing is built yet._
 - **Grafik khusus ditanyakan dulu ke peminta (catatan, belum dikembangkan).** Untuk keinginan agar satu kotak hanya
   berisi grafik yang dibutuhkan, misalnya tren atau usia, Pemilik menjawab "jujur belum fix, jadi nanti aja ya" dan
   memilih "Tanya Peminta Dulu": kebutuhannya ditanyakan dulu ke yang meminta, lalu jawabannya dicatat.
   _A box holding only the chart someone needs waits: its requirements are asked of whoever wanted it first, then
   recorded._
+- **Status Aktif lowongan tetap dihitung terhadap tanggal data.** Pemilik meminta saran ("ini baiknya gimana"), lalu
+  memilih "Setuju Tanggal Data" sesudah dijelaskan: angkanya cocok dengan "Data per" dan tidak berubah sendiri,
+  sedangkan cara hari ini seperti Tableau hanya mengurangi lowongan yang berakhir tanpa menambah lowongan baru yang
+  belum ditarik. Ini juga menjadi bawaan bila nanti penyunting bisa mengatur rumusnya, dan angka tahun berjalan tetap
+  bisa berbeda dari Tableau. Keputusan 22 Desember 2026 tidak berubah.
+  _Active vacancies stay counted against the data date, which is also the default once editors can set the formula;
+  this year's figures may still differ from Tableau; the decision of 22 December 2026 stands._
 
 ## Dipilih Sementara untuk v0.5.0, 28 Desember 2026 / Chosen for Now for v0.5.0, 28 December 2026
 
