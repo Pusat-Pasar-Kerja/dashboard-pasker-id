@@ -348,6 +348,14 @@ _Never reverse a decision without the owner; add new ones to their section._
   bisa berbeda dari Tableau. Keputusan 22 Desember 2026 tidak berubah.
   _Active vacancies stay counted against the data date, which is also the default once editors can set the formula;
   this year's figures may still differ from Tableau; the decision of 22 December 2026 stands._
+- **Waktu muat data dibaca dari waktu tabel dibuat.** Pemilik melihat `created_date` di data lowongan kosong semua,
+  dan tim data juga tidak punya isinya. Tabel milik aplikasi sudah punya id AUTO_INCREMENT dan `created_at` yang
+  terisi otomatis; tabel data dari tim data sudah punya `no_baris`, tetapi belum punya tanggal muat. Karena tabel data
+  dibuat ulang setiap kali berkasnya dimuat, Pemilik memilih "Pakai Waktu Tabel Dibuat (Disarankan)": tidak ada kolom
+  baru, waktu muatnya dibaca dari waktu tabel dibuat lewat satu perintah SELECT di DBeaver, dan `created_date`
+  dibiarkan apa adanya.
+  _The load time of the data team's tables is read from when each table was created, as every load rebuilds them; no
+  new column, and the empty created_date stays as it is._
 
 ## Dipilih Sementara untuk v0.5.0, 28 Desember 2026 / Chosen for Now for v0.5.0, 28 December 2026
 
