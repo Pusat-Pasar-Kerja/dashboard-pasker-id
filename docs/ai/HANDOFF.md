@@ -79,6 +79,37 @@ _Diperbarui / Updated: 2026-12-28 · versi / version v0.5.0 · cabang / branch `
   _Muat Semua alone changes nothing there, as the installed auto-height code lets the frame grow; matching the 427 px
   Tableau card needs data-maks="427" in that page's code plus Muat Semua, which shrinks the content to about three
   quarters on laptops and more on phones._
+- **Masukan Pemilik 28 Desember 2026, masih catatan; jangan dikembangkan sebelum Pemilik meminta:**
+  - _Grafik khusus._ Ada keinginan lama agar satu kotak, misalnya kotak ke-5, hanya berisi grafik yang dibutuhkan,
+    seperti tren lowongan atau usia; halamannya belum disebut. Pemilik: "belum fix, nanti aja". Kebutuhannya
+    ditanyakan dulu ke yang meminta: untuk siapa, pertanyaan yang mau dijawab, datanya, jenis grafik, yang dihitung
+    dan pengelompokannya, saringan, tempat tampil dan ukurannya, siapa yang boleh mengganti grafiknya, seberapa sering
+    diperbarui, dan contohnya. Yang sudah bisa tanpa pengembangan: dashboard kecil berisi satu grafik, termasuk yang
+    sudah ada seperti Tren Lowongan Kerja dan Pencari Kerja Berdasarkan Kelompok Umur, atau beberapa halaman dengan
+    Tombol **Pindah Halaman**. Grafik yang dibuat pembaca sendiri berarti fitur baru.
+  - _Rumus status Aktif lowongan._ Angka Aktif tahun 2026 berbeda dari Tableau karena di sini pembandingnya tanggal
+    data, sesuai keputusan 22 Desember 2026, sedangkan Tableau memakai tanggal hari ini. Tanggal berakhir yang kosong
+    diperlakukan sama di keduanya, yaitu 30 hari sesudah posting. Pada 28 Desember 2026 situs menulis Data per
+    3 Desember 2026, jadi lowongan yang berakhir 3 sampai 27 Desember dihitung Aktif di sini dan Tidak Aktif di
+    Tableau. Bila data lowongan sudah ditarik lagi sesudah tanggal itu, skrip view-nya perlu dijalankan ulang supaya
+    Data per ikut maju. Subjudul grafik Status Lowongan sudah menjelaskan rumusnya, tetapi saringannya belum, dan
+    rumusnya ada di view sumber, bukan di aplikasi. Pemilik ingin rumus dan rincian saringan bisa diubah penyunting
+    di aplikasi (lihat `DECISIONS.md`). Urutan pengembangan yang diusulkan, dari yang terkecil:
+    1. keterangan rumus tampil untuk pembaca, misalnya tanda (i) di saringan dan judul kolom;
+    2. fungsi `HARI_INI()` di rumus kolom hitungan;
+    3. kolom hitungan yang berlaku juga di tabel yang dibaca langsung;
+    4. pembaca memilih pembandingnya sendiri.
+
+    Pembanding bawaan belum diputuskan; Pemilik meminta sarannya. Sarannya tetap tanggal data: angkanya cocok dengan
+    Data per dan tidak berubah sendiri, sedangkan cara hari ini hanya mengurangi lowongan yang berakhir tanpa
+    menambah lowongan baru yang belum ditarik. Selisih keduanya mengecil bila data lebih sering diperbarui. Sementara
+    itu, penyunting bisa menaruh kotak teks penjelasan di samping saringan Status Lowongan, dengan sakelar
+    **Tampilkan Sumber Data** tetap menyala supaya Data per terlihat.
+  _The owner's inputs of 28 December 2026, notes only: a box holding only the chart someone needs (requirements to be
+  asked first; one-chart or page-button dashboards work today, trend and age ones included), and the Active formula,
+  which differs from Tableau because it compares with the data date (3 December 2026 on the site on 28 December), not
+  today; editors are to set such formulas in the app, in the order above; the default reference date is still open,
+  with the data date recommended._
 - Pilihan sementara v0.5.0 di `DECISIONS.md`, misalnya pencarian publik yang mati ikut mematikan pengurutan, dan Muat
   Semua paling kecil seperlima.
   _The provisional v0.5.0 choices in DECISIONS.md._

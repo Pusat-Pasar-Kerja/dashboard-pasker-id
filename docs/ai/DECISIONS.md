@@ -329,6 +329,19 @@ _Never reverse a decision without the owner; add new ones to their section._
   Ruang Kerja ("Mau lihat galeri") dan memilih "Bilah Atas (Disarankan)": tombol berikon di bilah atas di sebelah
   Panduan, yang pindah ke menu di HP.
   _A Galeri button with an icon in the top bar next to Panduan, inside the menu on phones._
+- **Rumus saringan diatur penyunting (catatan, belum dikembangkan).** Pemilik bertanya kenapa angka Aktif tahun 2026
+  berbeda dari Tableau, lalu menulis "rumus dan detailed dari filter itu kan seharusnya modify-able oleh pengguna", dan
+  memilih "Penyunting di Aplikasi (Disarankan)": penyunting membuat atau mengubah rumus kolom hitungan di aplikasi,
+  sedangkan pembaca hanya memilih nilai saringan dan bisa membaca penjelasan rumusnya. Pemilik meminta semuanya dicatat
+  dulu, tanpa pengembangan ("PAHAMI DULU"). Pembanding status Aktif bawaan belum diputuskan; Pemilik meminta sarannya.
+  _Editors are to set the formulas behind filters in the app, and readers only pick values and read how they are worked
+  out; notes only, nothing is built yet; the default reference date for Active is still open, as the owner asked for
+  advice first._
+- **Grafik khusus ditanyakan dulu ke peminta (catatan, belum dikembangkan).** Untuk keinginan agar satu kotak hanya
+  berisi grafik yang dibutuhkan, misalnya tren atau usia, Pemilik menjawab "jujur belum fix, jadi nanti aja ya" dan
+  memilih "Tanya Peminta Dulu": kebutuhannya ditanyakan dulu ke yang meminta, lalu jawabannya dicatat.
+  _A box holding only the chart someone needs waits: its requirements are asked of whoever wanted it first, then
+  recorded._
 
 ## Dipilih Sementara untuk v0.5.0, 28 Desember 2026 / Chosen for Now for v0.5.0, 28 December 2026
 
