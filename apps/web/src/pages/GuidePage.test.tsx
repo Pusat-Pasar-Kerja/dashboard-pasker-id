@@ -178,7 +178,7 @@ const databaseMap = (): DatabaseMapDto => ({
   app: { host: '127.0.0.1', port: 3306, database: 'aplikasi_contoh', user: 'aplikasi' },
   connections: [
     {
-      ...connection({ secret_name: 'SOURCE_CONTOH', has_password: false, secret_ready: true }),
+      ...connection({ secret_name: 'SOURCE_UJI', has_password: false, secret_ready: true }),
       datasets: [
         {
           id: '5',
@@ -238,7 +238,7 @@ describe('guide for the data team', () => {
     expect(await within(section).findByText('aplikasi_contoh')).toBeVisible()
     expect(within(section).getByText('Database Contoh')).toBeVisible()
     expect(
-      within(section).getByText('Di berkas pengaturan server (api.env), baris SOURCE_CONTOH.'),
+      within(section).getByText('Di berkas pengaturan server (api.env), baris SOURCE_UJI.'),
     ).toBeVisible()
     expect(within(section).getByText(/tabel lowongan_contoh/)).toBeVisible()
     // Where a password is kept, never the password.
