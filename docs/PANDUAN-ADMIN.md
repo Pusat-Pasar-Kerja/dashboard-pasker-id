@@ -3,7 +3,10 @@
 Panduan ini untuk Admin dan Admin Utama: orang yang menentukan siapa yang bekerja di DashBoard oleh Pasker ID dan apa
 yang dilihat publik. Tidak perlu menulis kode.
 
-- Cara membaca, menyusun, dan memasang dashboard ada di website, menu **Panduan**.
+- Cara membaca, menyusun, dan memasang dashboard ada di website, menu **Panduan**, dengan gambar di langkah-langkahnya.
+- Setelah masuk, Admin dan Penyunting juga melihat bagian **Untuk Tim Data** di menu itu: paket berkas untuk menyusun
+  dashboard yang siap diimpor, templat awal, perbandingan dengan Tableau, dan daftar periksa sebelum tayang. Admin juga
+  melihat **Database dan Akun**.
 - Cara memasang aplikasi di server ada di [panduan server](deploy/vps-deploy.md).
 
 ## 1. Siapa Boleh Apa
@@ -49,7 +52,9 @@ Angka di menu **Pengajuan Tayang** adalah jumlah yang menunggu.
 Yang tayang adalah versi yang diajukan. Perubahan sesudahnya harus diajukan lagi, dan selama itu publik tetap melihat
 versi lama. Nama kolom, format angka, dan rumus yang diubah di datanya ikut menunggu persetujuan. Angkanya sendiri tetap
 diperbarui menurut jadwal datanya. Grafik, dashboard, dan cerita data yang dibawa dari ruang kerja lain lewat **Impor dari
-Berkas** selalu masuk sebagai draf, jadi penayangannya tetap lewat pengajuan ini.
+Berkas** selalu masuk sebagai draf, jadi penayangannya tetap lewat pengajuan ini. Begitu juga dashboard yang diganti isinya
+lewat **Perbarui dari Berkas**: alamat dan kode embed-nya tetap, dan publik tetap melihat versi lama sampai versi barunya
+disetujui. Setiap pembaruan dari berkas tercatat di **Riwayat Aktivitas**.
 
 Bila muncul **Belum Bisa Disetujui**, ada data yang belum ditandai **Terbuka**. Buka datanya, pastikan isinya boleh
 dilihat umum, lalu ubah tandanya di bagian **Perlindungan Data**.
@@ -325,6 +330,10 @@ demi baris. Tanpa izin ini, penyunting memilih dari tabel yang tersedia, dan han
 
 Database aplikasi ini sendiri boleh menjadi sumber, asalkan akunnya hanya bisa melihat tabel berawalan `sumber_`. Akun yang
 bisa melihat tabel lain di sana ditolak.
+
+Daftar database dan koneksi yang sedang dipakai, beserta nama akunnya, ada di menu **Panduan**, bagian **Untuk Tim Data**,
+topik **Database dan Akun**. Hanya Admin yang melihatnya. Kata sandi tidak pernah tampil di sana; minta ke Admin Utama
+lewat pengelola kata sandi tim, bukan lewat chat atau e-mail.
 
 ## 10. Yang Diperiksa Berkala
 

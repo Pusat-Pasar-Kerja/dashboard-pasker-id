@@ -136,6 +136,30 @@ export interface ConnectionDto {
   dataset_count: number
 }
 
+/** A dataset as the list of databases shows it ("Database dan Akun", admins only). */
+export interface DatabaseMapDataset {
+  id: IdString
+  name: string
+  workspace_code: string
+  workspace_name: string
+  source_kind: SourceKind
+  /** TABLE: the table or view it reads; null for an SQL query or a file. */
+  table: string | null
+  status_code: 'DRAFT' | 'READY' | 'ARCHIVED'
+}
+
+/**
+ * Where the application and its datasets keep their data, with the account names, for
+ * administrators. A password never leaves the server; only where it is kept does.
+ */
+export interface DatabaseMapDto {
+  /** This application's own database as the server's settings name it; null without one. */
+  app: { host: string; port: number; database: string; user: string } | null
+  connections: (ConnectionDto & { datasets: DatabaseMapDataset[] })[]
+  /** Datasets of uploaded files, whose rows the application database keeps. */
+  files: DatabaseMapDataset[]
+}
+
 /** The part of a connection editors need to pick one. */
 export interface ConnectionChoice {
   id: IdString

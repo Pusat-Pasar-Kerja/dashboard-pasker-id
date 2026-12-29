@@ -48,7 +48,13 @@ import {
   type ContentRow,
 } from '../content/repository.js'
 import { saveBundle, saveDashboard, saveStory, saveWorksheet } from '../content/save.js'
-import { exportContent, importContent, previewImport } from '../content/transfer.js'
+import {
+  exportContent,
+  importContent,
+  previewImport,
+  previewUpdate,
+  updateFromFile,
+} from '../content/transfer.js'
 import type { PublicShares } from '../content/shares.js'
 import { execute, insertedId, iso, parseJson, select, withTransaction } from '../db/tx.js'
 import { writeAudit } from '../lib/audit.js'
@@ -225,10 +231,16 @@ export function contentRoutes(services: Services, shares: PublicShares) {
 
   // ------------------------------------------------------------------ files
 
-  /** "Unduh Berkas": the latest saved state with everything it needs, for another workspace. */
+  /**
+   * "Unduh Berkas": the latest saved state with everything it needs, for another workspace.
+   * ?pictures=0 names the pictures without their content, for a file an assistant works on.
+   */
   routes.get(`${PATH}/:id/export`, async (c) => {
     const workspace = requireEditor(c)
-    return c.json(await exportContent(services, kindOf(c), idParam(c, 'id'), workspace.id))
+    const withPictures = c.req.query('pictures') !== '0'
+    return c.json(
+      await exportContent(services, kindOf(c), idParam(c, 'id'), workspace.id, withPictures),
+    )
   })
 
   /** "Impor dari Berkas", first look: what would be made, and with which datasets. */
@@ -243,6 +255,20 @@ export function contentRoutes(services: Services, shares: PublicShares) {
     const workspace = requireEditor(c)
     const body = await parseBody(c, importRequestSchema)
     return c.json(await importContent(services, c, workspace, body), 201)
+  })
+
+  /** "Perbarui dari Berkas", first look: the import preview and what the dashboard becomes. */
+  routes.post('/dashboards/:id/from-file/preview', async (c) => {
+    const workspace = requireEditor(c)
+    const body = await parseBody(c, importRequestSchema)
+    return c.json((await previewUpdate(services, workspace, idParam(c, 'id'), body)).preview)
+  })
+
+  /** The file's dashboard becomes this dashboard's newest draft; links and embed codes stay. */
+  routes.post('/dashboards/:id/from-file', async (c) => {
+    const workspace = requireEditor(c)
+    const body = await parseBody(c, importRequestSchema)
+    return c.json(await updateFromFile(services, c, workspace, idParam(c, 'id'), body))
   })
 
   // ------------------------------------------------------------------ figures

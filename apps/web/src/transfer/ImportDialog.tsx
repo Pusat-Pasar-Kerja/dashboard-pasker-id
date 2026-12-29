@@ -2,6 +2,8 @@ import {
   CONTENT_FILE_LIMITS,
   formatWib,
   isJsonFileName,
+  parseContentFileText,
+  type ContentFileProblem,
   type DatasetListItem,
   type ImportDatasetMatch,
   type ImportPreview,
@@ -10,6 +12,7 @@ import { skipToken, useMutation, useQuery } from '@tanstack/react-query'
 import {
   CircleCheck,
   CircleX,
+  Copy,
   FileJson,
   TriangleAlert,
   Unlink,
@@ -21,6 +24,7 @@ import { useId, useRef, useState, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { Badge, type Tone } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
 import { FormAlert, SelectField } from '../components/ui/Form'
 import { FormDialog } from '../components/ui/FormDialog'
 import { useToast } from '../components/ui/toast-context'
@@ -33,6 +37,7 @@ import { spacePath } from '../lib/home'
 import { ApiClientError } from '../services/api-client'
 import { useDataSource } from '../services/use-data-source'
 import { readText } from './read-text'
+import { fitText, problemsText } from './problem-text'
 
 /** The file as it was read in this browser; the server reads it again every time. */
 interface PickedFile {
@@ -60,7 +65,19 @@ const stateOf = (match: ImportDatasetMatch): MatchState => {
 }
 
 /** Every message of a failed request in plain words; the first one alone when none is known. */
-function errorText(t: TFunction, error: unknown): string {
+function errorText(t: TFunction, error: unknown, updating = false): string {
+  // Saved by someone else after the summary: the summary is fetched again, so it can be read
+  // before pressing again.
+  const newer =
+    updating && error instanceof ApiClientError && error.status === 409
+      ? error.details.find((detail) => detail.field === 'base_version')
+      : undefined
+  if (newer) {
+    const name = /^NEWER\|(.+)$/.exec(newer.message)?.[1]
+    return name
+      ? t('board.transfer.updateConflictBy', { name })
+      : t('board.transfer.updateConflict')
+  }
   const known =
     error instanceof ApiClientError
       ? error.details.flatMap((detail) => serverText(t, detail.message) ?? [])
@@ -69,17 +86,21 @@ function errorText(t: TFunction, error: unknown): string {
 }
 
 /**
- * "Impor dari Berkas": a file made with "Unduh Berkas" in another workspace. The server reads
- * it, finds the datasets by name, and names every column that is missing here. Everything is
- * made as a draft.
+ * "Impor dari Berkas": a file made with "Unduh Berkas", by hand or by an assistant. The server
+ * reads it, finds the datasets by name, and names every column that is missing here. Everything
+ * is made as a draft. With a target it is "Perbarui dari Berkas": the file's dashboard becomes
+ * the newest draft of that dashboard, which keeps its links and embed codes.
  */
 export function ImportDialog({
   open,
   code,
+  target = null,
   onClose,
 }: {
   open: boolean
   code: string
+  /** The dashboard that is updated; null = everything is made new. */
+  target?: { id: string; title: string } | null
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -93,25 +114,39 @@ export function ImportDialog({
   const [file, setFile] = useState<PickedFile | null>(null)
   const [chosen, setChosen] = useState<Record<string, string>>({})
   const [refused, setRefused] = useState<string | null>(null)
+  // What this browser found wrong in the file; the server is not asked then.
+  const [problems, setProblems] = useState<ContentFileProblem[] | null>(null)
   const [tried, setTried] = useState(false)
   const [over, setOver] = useState(false)
   const datasets = useDatasets(code, open)
 
   const request = file && { file_name: file.name, text: file.text, datasets: chosen }
   const preview = useQuery({
-    queryKey: ['import-preview', code, file?.serial ?? 0, chosen],
-    queryFn: open && request ? () => ds.previewImport(code, request) : skipToken,
+    queryKey: ['import-preview', code, target?.id ?? null, file?.serial ?? 0, chosen],
+    queryFn:
+      open && request && !problems
+        ? () =>
+            target ? ds.previewUpdate(code, target.id, request) : ds.previewImport(code, request)
+        : skipToken,
     // Another dataset was picked: keep showing the last answer until the new one is there.
-    placeholderData: (last, query) => (query?.queryKey[2] === file?.serial ? last : undefined),
+    placeholderData: (last, query) => (query?.queryKey[3] === file?.serial ? last : undefined),
     // The file can be large; nothing of it is kept once the dialog is closed.
     gcTime: 0,
     retry: false,
   })
   const importing = useMutation({
-    mutationFn: () => ds.importContent(code, request ?? { file_name: '', text: '' }),
+    mutationFn: () => {
+      const body = request ?? { file_name: '', text: '' }
+      if (!target) return ds.importContent(code, body)
+      // The version the preview was made for: a save in between is not overwritten unseen.
+      const base = preview.data?.update?.target.version
+      return ds.updateFromFile(code, target.id, { ...body, base_version: base })
+    },
     onSuccess: (result) => {
       changed(code)
-      show(t('board.transfer.imported', { title: result.title }))
+      show(
+        t(target ? 'board.transfer.updated' : 'board.transfer.imported', { title: result.title }),
+      )
       close()
       void navigate(spacePath(code, `${KIND_PATH[result.kind]}/${result.id}`))
     },
@@ -123,6 +158,7 @@ export function ImportDialog({
     setFile(null)
     setChosen({})
     setRefused(null)
+    setProblems(null)
     setTried(false)
     importing.reset()
     onClose()
@@ -134,6 +170,7 @@ export function ImportDialog({
     importing.reset()
     const refuse = (message: string) => {
       setRefused(message)
+      setProblems(null)
       setFile(null)
     }
     if (!isJsonFileName(picked.name)) return refuse(t('board.transfer.refused.type'))
@@ -144,8 +181,10 @@ export function ImportDialog({
     try {
       const text = await readText(picked)
       serial.current += 1
+      const reading = parseContentFileText(text)
       setRefused(null)
       setChosen({})
+      setProblems(reading.ok ? null : reading.problems)
       setFile({ name: picked.name, size: picked.size, text, serial: serial.current })
     } catch {
       refuse(t('board.transfer.refused.unreadable'))
@@ -166,6 +205,7 @@ export function ImportDialog({
   }
   const notReady = () => {
     if (!file) return t('board.transfer.needFile')
+    if (problems) return t('board.transfer.problemsAlert')
     if (!data || data.refusals.length === 0) return null
     const reasons = data.refusals.map((refusal) => serverText(t, refusal) ?? '').filter(Boolean)
     return [t('board.transfer.notReady'), ...reasons].join(' ')
@@ -173,15 +213,19 @@ export function ImportDialog({
   const message =
     refused ??
     (file && preview.isError ? errorText(t, preview.error) : null) ??
-    (importing.isError ? errorText(t, importing.error) : null) ??
+    (importing.isError ? errorText(t, importing.error, Boolean(target)) : null) ??
     (tried ? notReady() : null)
 
   return (
     <FormDialog
       open={open}
-      title={t('board.transfer.import')}
-      description={t('board.transfer.intro')}
-      submitLabel={t('board.transfer.submit')}
+      title={
+        target
+          ? t('board.transfer.updateTitle', { title: target.title })
+          : t('board.transfer.import')
+      }
+      description={target ? t('board.transfer.updateIntro') : t('board.transfer.intro')}
+      submitLabel={target ? t('board.transfer.updateSubmit') : t('board.transfer.submit')}
       busy={importing.isPending}
       onSubmit={submit}
       onCancel={close}
@@ -242,12 +286,13 @@ export function ImportDialog({
           </p>
         )}
       </div>
-      {file && preview.isPending && !preview.isError && (
+      {file && problems && <ProblemsPart problems={problems} />}
+      {file && !problems && preview.isPending && !preview.isError && (
         <p role="status" className="animate-soft-pulse text-sm text-ink-muted">
           {t('board.transfer.reading')}
         </p>
       )}
-      {data && (
+      {data && !problems && (
         <PreviewPart
           data={data}
           datasets={datasets.data}
@@ -260,6 +305,59 @@ export function ImportDialog({
       )}
       <FormAlert message={message} />
     </FormDialog>
+  )
+}
+
+/** Copies a text and says so; a browser that refuses gets a plain message instead. */
+function CopyButton({ text }: { text: string }) {
+  const { t } = useTranslation()
+  const { show } = useToast()
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      show(t('board.transfer.copied'))
+    } catch {
+      show(t('board.transfer.copyFailed'), 'error')
+    }
+  }
+  return (
+    <Button type="button" variant="secondary" icon={Copy} onClick={() => void copy()}>
+      {t('board.transfer.copyMessage')}
+    </Button>
+  )
+}
+
+/** What is wrong in the file, where, in the words of the check; and how to have it repaired. */
+function ProblemsPart({ problems }: { problems: ContentFileProblem[] }) {
+  const { t } = useTranslation()
+  return (
+    <section
+      role="region"
+      aria-label={t('board.transfer.problemsTitle')}
+      tabIndex={0}
+      className="-mx-1.5 max-h-[min(24rem,40vh)] animate-fade-in space-y-3 overflow-y-auto rounded-xl px-1.5 py-1"
+    >
+      <div className="rounded-xl border border-danger/30 bg-danger-soft p-3">
+        <h3 className="font-semibold text-danger">{t('board.transfer.problemsTitle')}</h3>
+        <p className="mt-1 text-sm">{t('board.transfer.problemsIntro')}</p>
+      </div>
+      <ol className="list-decimal space-y-2 pl-6 text-sm">
+        {problems.map((problem, index) => (
+          <li key={`${index}-${problem.where}`} className="break-words">
+            {/* What to repair, in the words of the copied message, not where the file came from. */}
+            <span className="font-semibold">
+              {problem.code === 'IMPORT_BROKEN'
+                ? problem.where
+                : t(`board.transfer.fix.${problem.code}`)}
+            </span>
+            {problem.code === 'IMPORT_BROKEN' && (
+              <code className="mt-0.5 block text-xs text-ink-muted">{problem.message}</code>
+            )}
+          </li>
+        ))}
+      </ol>
+      <CopyButton text={problemsText(t, problems)} />
+    </section>
   )
 }
 
@@ -294,6 +392,7 @@ function PreviewPart({
     const match = data.datasets.find((dataset) => dataset.ref === ref)
     return match ? inLocale(locale, match.name, match.name_en) : ref
   }
+  const plan = data.update
   return (
     // Scrolls on its own, so the dialog and its buttons stay on a laptop screen.
     // The side room keeps the focus rings of the fields visible.
@@ -320,6 +419,7 @@ function PreviewPart({
           </p>
         )}
       </section>
+      {plan && <UpdatePart plan={plan} />}
       {data.datasets.length > 0 && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">{t('board.transfer.datasets')}</h3>
@@ -337,6 +437,9 @@ function PreviewPart({
           </ul>
         </section>
       )}
+      {data.refusals.length > 0 && datasets && (
+        <CopyButton text={fitText(t, data, datasets, locale)} />
+      )}
       <ul className="space-y-1.5 rounded-xl border border-line p-3 text-sm text-ink-muted">
         {data.same_title.length > 0 && (
           <li>
@@ -348,9 +451,43 @@ function PreviewPart({
         {data.left_out.length > 0 && (
           <li>{t('board.transfer.leftOutNote', { names: data.left_out.join(', ') })}</li>
         )}
-        <li>{t('board.transfer.draftNote')}</li>
+        <li>{t(plan ? 'board.transfer.updateNote' : 'board.transfer.draftNote')}</li>
       </ul>
     </div>
+  )
+}
+
+/** "Perbarui dari Berkas": what happens to the dashboard's charts. */
+function UpdatePart({ plan }: { plan: NonNullable<ImportPreview['update']> }) {
+  const { t } = useTranslation()
+  const lines = plan.charts
+    ? (['same', 'changed', 'created'] as const)
+        .filter((way) => plan.charts && plan.charts[way] > 0)
+        .map((way) => t(`board.transfer.charts.${way}`, { count: plan.charts?.[way] ?? 0 }))
+    : [t('board.transfer.charts.unknown')]
+  return (
+    <section className="space-y-2 rounded-xl border border-line p-3 text-sm">
+      <h3 className="font-semibold">{t('board.transfer.updateWhat')}</h3>
+      <ul className="list-disc space-y-1 pl-5">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+        {plan.unused.length > 0 && (
+          <li>
+            {t('board.transfer.unusedNote', {
+              titles: plan.unused.map((title) => `“${title}”`).join(', '),
+            })}
+          </li>
+        )}
+        {plan.also_new.length > 0 && (
+          <li>
+            {t('board.transfer.alsoNewNote', {
+              titles: plan.also_new.map((part) => `“${part.title}”`).join(', '),
+            })}
+          </li>
+        )}
+      </ul>
+    </section>
   )
 }
 

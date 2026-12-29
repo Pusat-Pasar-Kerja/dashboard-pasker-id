@@ -16,6 +16,8 @@ import {
   type AdminUserDto,
   type AuditLogEntry,
   type ConnectionDto,
+  type DatabaseMapDataset,
+  type DatabaseMapDto,
   type MariadbConfig,
   type Paginated,
   type SiteSettingKey,
@@ -425,6 +427,63 @@ export function adminRoutes(services: Services, shares: PublicShares) {
   }
 
   routes.get('/connections', async (c) => c.json(await connections()))
+
+  /** "Database dan Akun" in the guide: every database in use and its account, never a password. */
+  routes.get('/databases', async (c) => {
+    const rows = await select<{
+      id: string
+      name: string
+      connection_id: string
+      workspace_code: string
+      workspace_name: string
+      source_kind: DatabaseMapDataset['source_kind']
+      source_table: string | null
+      status_code: DatabaseMapDataset['status_code']
+    }>(
+      pool,
+      `SELECT d.id, d.name, d.connection_id, w.workspace_code, w.name AS workspace_name,
+              d.source_kind,
+              JSON_UNQUOTE(JSON_EXTRACT(d.source_json, '$.table')) AS source_table,
+              d.status_code
+         FROM datasets d JOIN workspaces w ON w.id = d.workspace_id
+        WHERE d.deleted_at IS NULL
+        ORDER BY w.name, d.name, d.id`,
+    )
+    const datasets = rows.map((row) => ({
+      connection: String(row.connection_id),
+      item: {
+        id: String(row.id),
+        name: row.name,
+        workspace_code: row.workspace_code,
+        workspace_name: row.workspace_name,
+        source_kind: row.source_kind,
+        table: row.source_kind === 'TABLE' ? row.source_table : null,
+        status_code: row.status_code,
+      } satisfies DatabaseMapDataset,
+    }))
+    const list = await connections()
+    const listed = new Set(list.map((connection) => connection.id))
+    return c.json({
+      app: config.db
+        ? {
+            host: config.db.host,
+            port: config.db.port,
+            database: config.db.database,
+            user: config.db.user,
+          }
+        : null,
+      connections: list.map((connection) => ({
+        ...connection,
+        datasets: datasets
+          .filter((dataset) => dataset.connection === connection.id)
+          .map((dataset) => dataset.item),
+      })),
+      // Files are not a connection people manage; their rows live in this database.
+      files: datasets
+        .filter((dataset) => !listed.has(dataset.connection))
+        .map((dataset) => dataset.item),
+    } satisfies DatabaseMapDto)
+  })
 
   /** A typed password, locked to the server and account it was typed for. */
   const sealFor = (password: string, settings: MariadbConfig): string => {

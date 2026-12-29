@@ -3,6 +3,47 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.7.0] - 2026-12-29
+
+Langkah-langkah di Panduan kini bergambar, dan tim data mendapat bagian sendiri untuk menyusun dashboard dari berkas
+sampai tayang. Dashboard yang sudah ada bisa diperbarui dari berkas tanpa mengubah alamat dan kode embed-nya. Pasang
+dengan `update.sh`; versi ini tidak menambah migrasi.
+
+### Baru
+
+- **Gambar di langkah-langkah Panduan.** Hampir setiap langkah yang terjadi di aplikasi punya gambar layar dengan kotak
+  oranye di tombol atau kolom yang dimaksud; langkah di luar aplikasi, misalnya memasang aplikasi autentikator, tidak
+  bergambar. Gambarnya mengikuti bahasa layar, baru dimuat saat terlihat, dan bisa diperbesar; tampilan besarnya punya
+  **Sebelumnya**, **Berikutnya**, dan tombol panah. Topik tanpa langkah, misalnya **Tombol di Atas Dashboard** dan
+  **Memeriksa Kesehatan Sistem**, mendapat satu gambar. Semua gambar dibuat dari data contoh dengan
+  `npm run guide:pictures`, jadi mudah dibuat ulang saat tampilan berubah.
+- **Bagian Untuk Tim Data di Panduan.** Hanya tampil setelah masuk, untuk Admin dan Penyunting: paket berkas, templat
+  awal, memperbarui dari berkas, membaca penolakan impor, perbandingan dengan Tableau, dan daftar periksa sebelum tayang.
+- **Paket berkas Markdown untuk menyusun dashboard yang siap diimpor.** Dibuat di browser dalam bahasa layar, sebagai
+  satu berkas `.md` atau `.zip` berisi enam berkas: data di ruang kerja beserta kolomnya, bentuk berkas impor, aturan
+  tampilan, contoh berkas, daftar periksa, dan cara memakainya. Nama tabel di database dan isi baris data tidak pernah
+  ikut.
+- **Templat Awal per Bagian.** Dashboard yang sudah ada, misalnya Kebutuhan Tenaga Kerja, Persediaan Tenaga Kerja, dan
+  Struktur Ketenagakerjaan, bisa diunduh dari Panduan sebagai titik awal. Berkasnya tanpa gambar supaya kecil.
+- **Perbarui dari Berkas.** Pilihan baru di menu kartu dashboard. Isi dashboard diganti dengan isi berkas, sedangkan
+  alamat, tautan, kode embed, dan riwayat versinya tetap. Sebelum diperbarui, **Yang Terjadi pada Dashboard Ini**
+  menyebut grafik yang tetap sama, yang diperbarui di tempatnya karena hanya dashboard itu yang memakainya, dan yang
+  dibuat baru; grafik yang tidak dipakai lagi tetap ada di daftar Grafik. Yang tayang ke publik baru berubah setelah
+  versi barunya disetujui. Bila orang lain menyimpan dashboard itu di antara pratinjau dan pembaruan, pembaruannya
+  ditolak dengan pesan yang jelas. Setiap pembaruan tercatat di **Riwayat Aktivitas**.
+- **Pesan galat impor yang bisa disalin.** Bila berkas belum bisa diimpor, jendela impor menyebut setiap bagian yang
+  salah, alasannya, dan cara membetulkannya. **Salin Pesan Galat** menyalin semuanya sekaligus.
+- **Dari Tableau ke DashBoard.** Nama dan cara kerja Tableau beserta padanannya di sini, dan bedanya.
+- **Daftar Periksa Sebelum Tayang.** Butir yang diperiksa sebelum menekan **Ajukan Tayang**; daftar yang sama ada di
+  paket berkas.
+- **Database dan Akun, khusus Admin.** Database dan koneksi yang dipakai aplikasi beserta nama akunnya. Kata sandi tidak
+  pernah ditampilkan; yang tertulis hanya tempat menyimpannya.
+
+### Berubah
+
+- Tautan ke bagian Panduan yang hanya tampil setelah masuk, misalnya `/panduan#tim-data`, kini langsung menuju bagiannya
+  setelah halaman selesai dimuat.
+
 ## [0.6.0] - 2026-12-28
 
 Penyunting kini bisa menjelaskan dan menyusun sendiri rumus di balik filter, pembaca bisa memilih status dihitung per

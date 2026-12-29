@@ -76,6 +76,14 @@ _Technical traps found in this project, and their fixes._
 - **Di mode Atur penyusun dashboard, kontrol di dalam kartu tidak bisa diklik.** Untuk mencoba tanda (i), filter, atau
   tabel seperti anggota, buka **Lihat Hasil**.
   _In the editor's Arrange mode controls inside cards ignore clicks; use View Result to try them as a member._
+- **Folder `public/panduan` bentrok dengan rute `/panduan`.** Isinya menjadi folder `dist/panduan` yang bernama sama
+  dengan rute itu, sehingga server web bisa melayani folder itu, bukan halaman Panduan. Gambar Panduan disimpan di
+  `src/guide/pictures` dan diambil lewat `import.meta.glob`, sehingga namanya ikut berganti setiap gambarnya berubah.
+  _A public/panduan folder clashes with the /panduan route; guide pictures live in src/guide/pictures and come through
+  import.meta.glob with hashed names._
+- **Bagian yang baru muncul setelah masuk tidak bisa dituju tautan `#bagian` sejak awal.** `useHashScroll(ready)`
+  menunggu sampai bagian itu ada.
+  _A part that appears only after signing in is not there when the page opens; useHashScroll(ready) waits for it._
 
 ## Grafik / Charts
 
@@ -212,6 +220,15 @@ _Technical traps found in this project, and their fixes._
   tanpa itu ia menyebut dashboard sudah tayang dan tidak menawarkan pengajuan.
   _A change in the data does not raise a dashboard's version number; the publish dialog needs changed_since_version, or
   it offers nothing to submit._
+- **Berkas unduhan menyimpan grafik, dashboard, dan cerita data sebagai objek berkunci, bukan daftar.** Kuncinya nama
+  berkas (`fileKeyOf`), jadi ambil dengan `Object.keys(...)`, bukan `[0]`.
+  _Content files keep worksheets, dashboards and stories as records keyed by file key, not arrays._
+- **Pengajuan baris rinci dibaca dari `status` dan `can_download`,** bukan `status_code`.
+  _Row requests are read from status and can_download, not status_code._
+- **`process.loadEnvFile` tidak menimpa variabel yang sudah ada.** API kedua untuk database lain cukup diberi `DB_NAME`
+  dan port lewat lingkungan prosesnya; `.env` tidak perlu diubah.
+  _loadEnvFile never overrides what the environment already holds; a second API for another database only needs its
+  own environment values._
 
 ## Server
 
@@ -339,3 +356,38 @@ _Technical traps found in this project, and their fixes._
 - **jsdom tidak punya `ResizeObserver`.** `onALaptop()` menyediakannya untuk satu berkas tes; komponen yang diuji
   sendiri, seperti `FitBox`, perlu stub sendiri (`pages/fit-box.test.tsx`).
   _jsdom has no ResizeObserver; onALaptop() stubs it, or stub it in the test itself._
+- **Gambar Panduan (`scripts/make-guide-pictures.mjs`) dibuat dari aplikasi lokal berisi data contoh,** tidak pernah
+  dari server. Skripnya memakai Edge atau Chrome yang terpasang lewat protokol DevTools, tanpa paket tambahan, dan
+  menghapus profil browsernya sendiri. Untuk tidak mengubah data contoh yang dipakai sehari-hari, jalankan API kedua
+  dengan database sementara, lalu hapus database itu sesudahnya.
+  _Guide pictures come from the local app with the sample data, never from the server, through the installed Edge or
+  Chrome without extra packages; a second API on a temporary database keeps the everyday sample untouched._
+- **Gambar yang ditulis ke `src` selama pemotretan membuat server pengembangan memuat ulang halaman yang terbuka,** jadi
+  adegan yang sedang dipotret gagal acak (misalnya `document.body` kosong). Skripnya menulis ke folder sementara, lalu
+  memindahkan semua gambar sekaligus setelah browser ditutup.
+  _Pictures written into src during a run make the dev server reload open pages and break scenes at random; the script
+  stages them in a temporary folder and moves them in after the browser closes._
+- **Profil Edge tanpa layar kadang belum bisa dihapus tepat setelah browsernya ditutup** (`EPERM`), karena proses
+  pembantunya masih memegang berkas. Skrip gambar mencoba lagi, lalu hanya memberi peringatan, supaya gambar hasil
+  pemotretan tetap dipindahkan.
+  _A headless Edge profile sometimes cannot be removed right after the browser closes (EPERM) while helper processes
+  hold it; the picture script retries, then only warns, so the pictures of the run are still moved in._
+- **Kotak penanda gambar Panduan harus utuh di layar.** `reveal()` menggulir wadah yang benar (panel kiri penyusun
+  bergulir sendiri), dan `mark()` menolak kotak yang terpotong, supaya gambar yang salah tidak lolos diam-diam.
+  _Marks must sit wholly on screen; reveal() scrolls the right container and mark() refuses cut boxes._
+- **Menu yang tertutup tetap ada di halaman.** Cari tombol dengan `checkVisibility()` dan lewati isi `inert` atau
+  `aria-hidden`, supaya yang ditandai memang yang terlihat.
+  _Closed menus stay in the page; pick controls with checkVisibility() and skip inert or aria-hidden content._
+- **Kanvas penyusun memberi setiap isian nama "Jenis: judul",** misalnya "Grafik: Total Lowongan", dan isinya `inert`;
+  klik isiannya, bukan tombol di dalamnya.
+  _Editor canvas items are named "Kind: title" and their insides are inert; click the item._
+- **Layar pengelolaan memakai judul utama di kedua bahasa.** Daftar **Tayangan Publik** dan kepala penyusun menampilkan
+  judul berbahasa Indonesia juga di layar Inggris, jadi tombol seperti "Set Up the Link of ..." dicari dengan judul itu.
+  _Management screens show the main Indonesian title in both languages; find their buttons by that title._
+- **Kolom tanggal bawaan browser di Edge tanpa layar mengikuti format tanggal pendek Windows,** jadi tampil
+  "dd-----yyyy" di gambar. `Emulation.setLocaleOverride` tidak mengubahnya.
+  _Native date inputs in headless Edge follow the Windows short date format; setLocaleOverride does not change it._
+- **Jangan memakai `String.replace` untuk mengganti kode dengan teks yang memuat `$`.** Pola seperti `` $` `` dan `$'`
+  menyisipkan teks sebelum dan sesudah yang dicari, sehingga berkas rusak. Pakai `split` lalu `join`.
+  _Never String.replace code with text holding $; patterns such as `` $` `` and `$'` insert the surrounding text; use
+  split and join._

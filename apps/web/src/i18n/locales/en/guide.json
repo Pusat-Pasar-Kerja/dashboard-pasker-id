@@ -22,6 +22,10 @@
     "embed": {
       "title": "For Website Managers",
       "lead": "Placing a dashboard on a page of another website."
+    },
+    "team": {
+      "title": "For the Data Team",
+      "lead": "For administrators and editors: building dashboards with AI, from the kit to publication."
     }
   },
   "topic": {
@@ -304,6 +308,357 @@
         "It says “$t(public.share.goneTitle)”: the page is switched off.",
         "The height does not change: your website removed the line with the script. Ask for the code with a fixed ratio."
       ]
+    },
+    "kit": {
+      "title": "AI Kit",
+      "intro": "A kit of Markdown files with the workspace’s datasets, the shape of an import file and the rules for the look. Give it to an AI so its result can be imported straight away.",
+      "steps": [
+        "Choose the workspace, then press **Download Kit (.md)** for one combined file, or **Download Separately (.zip)** for six files.",
+        "Open a new conversation with the AI, attach the file, then paste the **Prompt for the AI** and replace the Task part.",
+        "Copy the JSON code block of the AI’s answer into Notepad, then save it with a name ending in **.json** and the UTF-8 encoding.",
+        "Open the workspace, the **Dashboards** menu, then press **Import from File** and pick the file.",
+        "Check the summary: every dataset must say **Matches**. Press **Import**; everything comes in as a draft.",
+        "Open the dashboard, check it with the **Checklist Before Publication**, then press **Request Publication**."
+      ],
+      "facts": [
+        "The kit is made from the workspace’s datasets when it is downloaded. Download it again after new datasets or columns.",
+        "The kit holds no passwords, server addresses or data rows, so it is safe to attach to an AI."
+      ]
+    },
+    "templates": {
+      "title": "Starter Templates per Section",
+      "intro": "Dashboards that exist, such as Kebutuhan Tenaga Kerja, Persediaan Tenaga Kerja and Struktur Ketenagakerjaan, make a good start, since they already use the data on the server.",
+      "steps": [
+        "Press **Download for AI** on the dashboard most like the one you want to make.",
+        "Give that file and the kit to the AI, then describe the changes, such as a new page or other charts.",
+        "Import the result as a new dashboard with **Import from File**, or update the original with **Update from File**."
+      ],
+      "facts": [
+        "A file for AI leaves the picture contents out, so it is light to read. When updating from a file the dashboard keeps its pictures; on a new dashboard, pictures are placed again in the editor."
+      ]
+    },
+    "update": {
+      "title": "Updating a Dashboard with AI",
+      "intro": "The content of a dashboard that exists can be replaced by a file the AI changed. Its address, links, embed codes and version history stay.",
+      "steps": [
+        "Download the dashboard’s file with **Download for AI** under Starter Templates per Section.",
+        "Give that file and the kit to the AI, then describe the changes. Ask the AI to keep the existing keys.",
+        "In the list of dashboards, open the menu on that dashboard’s card, then choose **Update from File**.",
+        "Pick the file from the AI, then read the summary **What Happens to This Dashboard**.",
+        "Press **Update**. The result becomes the newest draft of that dashboard.",
+        "Check the draft, then press **Request Publication**. The public keeps seeing the old version until the new one is approved."
+      ],
+      "facts": [
+        "Charts that are the same stay. A changed chart is updated in place when only this dashboard uses it; when it is used elsewhere too, the new chart is made separately.",
+        "Charts no longer used are not deleted and stay in the list of charts.",
+        "When someone else saves the dashboard after the summary appeared, the update is refused so their change is not overwritten. The summary loads again; read it, then press **Update**. Their version stays in **Version History**."
+      ]
+    },
+    "refused": {
+      "title": "When an Import Is Refused",
+      "intro": "The import window names every wrong part of the file with its reason.",
+      "steps": [
+        "Press **Copy Error Message** in the import window.",
+        "Paste the message into the same AI conversation and ask for the corrected file.",
+        "Save it again as **.json**, then press **Choose Another File** and pick that file."
+      ],
+      "facts": [
+        "When a dataset does not match yet, choose the right one under **Data in This Workspace**. Columns that do not exist yet are made on the dataset page first, or ask the AI to use the columns that exist."
+      ]
+    },
+    "tableau": {
+      "title": "From Tableau to DashBoard",
+      "intro": "For those used to Tableau: the names used here, and how they differ."
+    },
+    "checklist": {
+      "title": "Checklist Before Publication",
+      "intro": "Check every item before pressing **Request Publication**. The same list is in the AI kit.",
+      "facts": [
+        "Titles of the dashboard, pages, charts and filters use title capitals, and their English titles are filled in.",
+        "One or two figures were compared with their source through **View Table**.",
+        "The source and **Data as of** show under the dashboard and are right.",
+        "Colour follows the name: the same member has the same colour in every chart, and neighbouring colours are easy to tell apart.",
+        "**No Data** is not written as zero, and small groups stay masked.",
+        "Every filter filters the charts it should, and so do clicks on charts.",
+        "Under **Screen View**, the **Tablet** and **Phone** arrangements are tidy: nothing is cut off or needs scrolling sideways.",
+        "Texts are short, without typing errors, and without emoji.",
+        "What goes public holds only data classified TERBUKA (open), and detail-row tables of data about people stay out."
+      ]
+    },
+    "databases": {
+      "title": "Databases and Accounts",
+      "intro": "For administrators only: the databases and connections the application uses, with their account names. Passwords are never shown; only where they are kept.",
+      "facts": [
+        "Ask the Lead Admin for a password through the team’s password manager, never by chat or e-mail.",
+        "The database port is not open to the internet."
+      ]
     }
+  },
+  "team": {
+    "workspace": "Workspace",
+    "workspaceHint": "The kit and templates are made from this workspace’s datasets.",
+    "downloadKit": "Download Kit (.md)",
+    "downloadZip": "Download Separately (.zip)",
+    "kitFile": "ai-kit",
+    "making": "Making the kit…",
+    "made": "The kit for {{name}} was downloaded.",
+    "makeFailed": "The kit cannot be made yet. Check the connection, then try again.",
+    "noDatasets": "This workspace has no Ready datasets yet. The kit can still be downloaded, but there is no data for the AI to use.",
+    "prompt": "Prompt for the AI",
+    "promptHint": "Paste it into the AI with the kit, then replace the Task part.",
+    "promptText": "You help build dashboards for DashBoard oleh Pasker ID. First read every file of this kit, 00 to 05.\n\nTask: [describe the dashboard you want, for example \"A Job Vacancies 2026 dashboard with a total card, the top 10 provinces, a monthly trend, and filters for year and province\"].\n\nRules:\n1. Answer with one whole JSON file in the \"dashboard-pasker-id\" format version 1, in one code block, without comments.\n2. Use only the datasets and columns written in 01-datasets-and-columns.md, with dataset names and column keys exactly as written there.\n3. Follow 02-file-format.md for the shape of the file, 03-charts-and-formulas.md for charts, and 04-look-rules.md for titles, colours, texts and privacy.\n4. Write Indonesian titles in title case, and fill in the English titles too (title_en).\n5. When something cannot be made with the data at hand, say so plainly outside the code block. Never invent data or columns.\n6. After the file, list what it holds: pages, charts and filters.",
+    "copyPrompt": "Copy Prompt",
+    "promptCopied": "Prompt copied.",
+    "copyFailed": "This browser refused to copy. Select the text, then copy it with Ctrl+C.",
+    "templates": "Dashboards in This Workspace",
+    "templatesLoading": "Loading the dashboards…",
+    "templatesFailed": "The dashboards cannot be loaded yet. Try again in a moment.",
+    "templatesEmpty": "This workspace has no dashboards yet. Start from scratch with the AI kit.",
+    "searchTemplates": "Search Dashboards",
+    "noMatch": "No dashboard has that name.",
+    "templateDownload": "Download for AI",
+    "templateDownloadOf": "Download {{title}} for AI",
+    "templateDownloaded": "The file of {{title}} for AI was downloaded.",
+    "templateFailed": "The file cannot be downloaded yet. Try again in a moment.",
+    "templateUpdated": "changed {{time}}",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "tableau": {
+      "tableau": "In Tableau",
+      "here": "In DashBoard",
+      "note": "Notes",
+      "formulas": "Formulas",
+      "rows": [
+        {
+          "tableau": "Data Source",
+          "here": "Data",
+          "note": "A dataset reads one table or view of a connection, an SQL query, or an Excel or CSV file. Column types and roles are set on the dataset page."
+        },
+        {
+          "tableau": "Relationship and Join",
+          "here": "Connect Data",
+          "note": "Two datasets are linked through a shared column, such as the province code. Charts can then use columns of the linked dataset."
+        },
+        {
+          "tableau": "Calculated Field",
+          "here": "Calculated Column",
+          "note": "Made on the dataset page with Add Calculated Column. Column names go between square brackets, as in Tableau."
+        },
+        {
+          "tableau": "Extract Refresh",
+          "here": "Update Schedule",
+          "note": "Data is copied as a snapshot on a schedule. A snapshot whose rows drop sharply is held for a check first."
+        },
+        {
+          "tableau": "Worksheet",
+          "here": "Chart",
+          "note": "A chart reads one dataset and can be used on several dashboards."
+        },
+        {
+          "tableau": "Show Me",
+          "here": "Chart Type",
+          "note": "There are 12 types, from Key Figure to Region Map."
+        },
+        {
+          "tableau": "Rows and Columns",
+          "here": "Category and Figures",
+          "note": "Columns under Category group, columns under Figures are counted, and Colour splits figures by one more column."
+        },
+        {
+          "tableau": "Aggregation",
+          "here": "Calculation",
+          "note": "Sum, Average, Median, Minimum, Maximum, Count of Filled Rows and Count of Different Values."
+        },
+        {
+          "tableau": "Quick Table Calculation",
+          "here": "Show As",
+          "note": "Percent of Total, Percent Within Category, Running Total, Change from Previous and Percent Change."
+        },
+        {
+          "tableau": "Filters Shelf",
+          "here": "Fixed Filters",
+          "note": "Always apply to one chart, and readers cannot change them."
+        },
+        {
+          "tableau": "Quick Filter",
+          "here": "Filter",
+          "note": "A box on the dashboard: a List of Choices, a Word Search, a Row of Buttons, a Slider or a Date Range. One filter can filter several datasets."
+        },
+        {
+          "tableau": "Filter Action",
+          "here": "A Click Filters Other Charts",
+          "note": "Switched on per chart on the dashboard. A click on a bar or slice filters the other charts."
+        },
+        {
+          "tableau": "Parameter",
+          "here": "Reference Date",
+          "note": "For the reference date only: readers choose Data Date or Today. Other choices are made as filters."
+        },
+        {
+          "tableau": "Dashboard",
+          "here": "Dashboard",
+          "note": "A 12-column canvas with several pages. Tablet and phone arrangements follow by themselves and can be tidied."
+        },
+        {
+          "tableau": "Story",
+          "here": "Data Story",
+          "note": "Charts or dashboards in order, each with its explanation."
+        },
+        {
+          "tableau": "Publish",
+          "here": "Request Publication",
+          "note": "An editor requests and an administrator approves. Until then the public keeps seeing the old version."
+        },
+        {
+          "tableau": "Embed Code",
+          "here": "Embed Code",
+          "note": "Its height can follow the content, and the code stays the same after the dashboard is updated."
+        },
+        {
+          "tableau": "Download",
+          "here": "Download",
+          "note": "Picture (PNG), Document (PDF), Data of All Charts (Excel) and Slides (PowerPoint), with the source and the data date."
+        },
+        {
+          "tableau": "Revision History",
+          "here": "Version History",
+          "note": "Every save becomes a version that can be restored."
+        }
+      ],
+      "formulaRows": [
+        {
+          "tableauExample": "IIF([a] > 0, \"Ya\", \"Tidak\")",
+          "hereExample": "IF([a] > 0, \"Ya\", \"Tidak\")"
+        },
+        {
+          "tableauExample": "ZN([jumlah])",
+          "hereExample": "COALESCE([jumlah], 0)"
+        },
+        {
+          "tableauExample": "COUNTD([id])",
+          "hereExample": "COUNT_DISTINCT([id])"
+        },
+        {
+          "tableauExample": "DATEDIFF('day', [mulai], [selesai])",
+          "hereExample": "DAYS_BETWEEN([mulai], [selesai])"
+        },
+        {
+          "tableauExample": "TODAY()",
+          "hereExample": "TODAY()"
+        },
+        {
+          "tableauExample": "LEN([nama])",
+          "hereExample": "LENGTH([nama])"
+        },
+        {
+          "tableauExample": "{FIXED [provinsi] : SUM([jumlah])}",
+          "hereExample": "None. Use Show As, or a view that is already worked out in the database."
+        }
+      ]
+    },
+    "db": {
+      "app": "Application Database",
+      "appNote": "Holds this application’s accounts, settings, datasets, snapshots, charts and dashboards. The values are read from the server’s settings file.",
+      "appMissing": "This application runs without a database (sample mode), so there is nothing to show.",
+      "connections": "Data Connections",
+      "connectionsEmpty": "There are no data connections yet.",
+      "files": "Data from Uploaded Files",
+      "filesNote": "Their content is kept in the application database.",
+      "loading": "Loading the databases…",
+      "failed": "The databases cannot be loaded yet. Try again in a moment.",
+      "engine": "Kind",
+      "kind": {
+        "APP": "MariaDB",
+        "MARIADB": "MariaDB / MySQL",
+        "POSTGRESQL": "PostgreSQL",
+        "API": "API",
+        "FILE": "File"
+      },
+      "host": "Server Address",
+      "port": "Port",
+      "database": "Database Name",
+      "user": "Account Name",
+      "password": "Password",
+      "checked": "Last Check",
+      "datasets": "Datasets Using It",
+      "noDatasets": "No dataset uses this connection yet.",
+      "table": "table {{table}}",
+      "query": "an SQL query",
+      "inactive": "Not Active",
+      "passwordApp": "In the server’s settings file (api.env), on the line DB_PASSWORD.",
+      "passwordStored": "Kept encrypted in the application since {{date}}. It cannot be read back.",
+      "passwordFile": "In the server’s settings file (api.env), on the line {{name}}.",
+      "passwordFileMissing": "Not filled in: the line {{name}} is not in api.env yet.",
+      "passwordNone": "Not filled in.",
+      "never": "Never Checked"
+    },
+    "kit": {
+      "key": "Suggested Key",
+      "name": "Dataset Name",
+      "nameEn": "English Name",
+      "sourceKind": "Source Kind",
+      "description": "Description",
+      "source": "Source Shown",
+      "asOf": "Data Date",
+      "classification": "Classification",
+      "people": "About People",
+      "links": "Links",
+      "link": "{{dataset}} ({{name}}) through {{here}} = {{there}}",
+      "peopleNo": "No.",
+      "peopleMasked": "Yes. Groups of fewer than {{count}} people are masked, and there is no Minimum or Maximum.",
+      "peopleExact": "Yes. An administrator switched on Exact Figures Without Masking, so small groups show their exact figure. There is no Minimum or Maximum.",
+      "class": {
+        "TERBUKA": "TERBUKA (Open, May Go Public)",
+        "TERBATAS": "TERBATAS (Limited, Workspace Members Only)",
+        "TERTUTUP": "TERTUTUP (Closed, Workspace Members Only)"
+      },
+      "role": {
+        "DIMENSION": "Category",
+        "MEASURE": "Figure"
+      },
+      "colKey": "Key",
+      "colLabel": "Label",
+      "colLabelEn": "English Label",
+      "colType": "Type",
+      "colRole": "Role",
+      "colAgg": "Default Calculation",
+      "colNote": "Description",
+      "noFields": "This dataset has no shown columns yet.",
+      "formula": "Calculated column: {{formula}}.",
+      "noDatasets": "This workspace has no Ready datasets yet.",
+      "exampleNote": "This example uses the dataset {{name}} of this workspace, so it can be imported as it is to try.",
+      "noExample": "This workspace has no Ready dataset with a text category column yet, so there is no example.",
+      "refNote": "A key of the file (of a dataset, chart, dashboard or picture), or a column key such as \"provinsi\" and \"wilayah.nama\".",
+      "colCode": "Code",
+      "colName": "Name",
+      "colWhen": "When to Use",
+      "colDims": "Categories",
+      "colSeries": "Colours",
+      "colMeasures": "Figures",
+      "series": {
+        "NO": "No",
+        "MAY": "May",
+        "MUST": "Must"
+      },
+      "colFunction": "Function",
+      "colPattern": "Pattern",
+      "colUse": "Use",
+      "example": {
+        "rows": "Number of Rows",
+        "total": "Total {{what}}",
+        "top": "Top 10 by {{by}}",
+        "trend": "{{what}} Trend",
+        "title": "Sample Dashboard: {{name}}",
+        "page": "Summary"
+      }
+    }
+  },
+  "picture": {
+    "zoom": "Enlarge",
+    "enlarge": "Enlarge Picture of Step {{n}}",
+    "enlargeTopic": "Enlarge Picture of {{title}}",
+    "stepOf": "Step {{n}} of {{total}}",
+    "stepDescription": "Screen picture of step {{n}}",
+    "topicDescription": "Screen picture of {{title}}"
   }
 }

@@ -102,6 +102,7 @@
   "IMPORT_MISSING_FIELDS": "Kolom yang belum ada di {{detail}}. Tambahkan dulu, atau pilih data lain.",
   "IMPORT_UNLINKED": "Data berikut belum terhubung: {{detail}}. Hubungkan dulu lewat tab Hubungan di halaman datanya.",
   "IMPORT_PART": "“{{detail}}” tidak bisa dibuat di ruang kerja ini.",
+  "IMPORT_UPDATE_KIND": "Berkas ini bukan berkas dashboard. Perbarui dari Berkas hanya menerima berkas yang diunduh dari sebuah dashboard.",
   "EXPORT_BROKEN": "Berkasnya belum bisa dibuat karena ada bagian yang menunjuk sesuatu yang sudah tidak ada. Buka, lalu simpan ulang dulu.",
   "formula": {
     "EMPTY": "Rumusnya masih kosong.",

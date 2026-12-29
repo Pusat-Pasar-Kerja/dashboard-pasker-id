@@ -22,6 +22,7 @@ export type AuditAction =
   | 'REVEAL_IDENTITY'
   | 'EXPORT'
   | 'IMPORT'
+  | 'UPDATE_FROM_FILE'
   | 'REQUEST_ROWS'
   | 'CANCEL_ROWS'
   | 'APPROVE_ROWS'

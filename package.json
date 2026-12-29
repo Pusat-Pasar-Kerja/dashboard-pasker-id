@@ -1,6 +1,6 @@
 {
   "name": "dashboard-pasker-id",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Dashboard Pasker ID - alat penyusun dashboard Pusat Pasar Kerja",
   "type": "module",
@@ -25,6 +25,7 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "npm run db:seed -w @dashboard/api",
     "brand:share-image": "node scripts/make-share-image.mjs",
+    "guide:pictures": "node scripts/make-guide-pictures.mjs",
     "version:set": "node scripts/set-version.mjs",
     "build": "npm run build -w @dashboard/shared && npm run build -w @dashboard/api && npm run build -w @dashboard/web",
     "typecheck": "npm run typecheck --workspaces --if-present",

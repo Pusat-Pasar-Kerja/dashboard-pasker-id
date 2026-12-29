@@ -82,6 +82,7 @@ const ICON: Record<AuditAction, LucideIcon> = {
   EXPORT: FileArchive,
   DOWNLOAD_ROWS: Download,
   IMPORT: FileUp,
+  UPDATE_FROM_FILE: FileUp,
   SQL_RUN: Database,
   GRANT: KeyRound,
   REVOKE: Ban,

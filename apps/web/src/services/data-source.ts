@@ -8,6 +8,7 @@ import type {
   ChartQuery,
   ConnectionChoice,
   ConnectionDto,
+  DatabaseMapDto,
   ContentBundle,
   ContentDetail,
   ContentFile,
@@ -223,6 +224,8 @@ export function createDataSource(api: ApiClient) {
       api.patch<ShareLinkDto>(`/admin/shares/${id}`, input),
 
     listAdminConnections: () => api.get<ConnectionDto[]>('/admin/connections'),
+    /** "Database dan Akun" in the guide: databases, connections and account names, no password. */
+    getDatabaseMap: () => api.get<DatabaseMapDto>('/admin/databases'),
     createConnection: (input: In<typeof schemas.connectionCreateSchema>) =>
       api.post<ConnectionDto>('/admin/connections', input),
     updateConnection: (id: string, input: In<typeof schemas.connectionUpdateSchema>) =>
@@ -335,13 +338,23 @@ export function createDataSource(api: ApiClient) {
       api.delete<void>(`${content(code, kind)}/${id}`),
     copyContent: (code: string, kind: ContentKind, id: string, title?: string) =>
       api.post<ContentDetail>(`${content(code, kind)}/${id}/copy`, { title }),
-    /** "Unduh Berkas": the latest saved state with what it needs, for another workspace. */
-    exportContent: (code: string, kind: ContentKind, id: string) =>
-      api.get<ContentFile>(`${content(code, kind)}/${id}/export`),
+    /**
+     * "Unduh Berkas": the latest saved state with what it needs, for another workspace. Without
+     * pictures, a file small enough for an assistant (the pictures are named, not carried).
+     */
+    exportContent: (code: string, kind: ContentKind, id: string, withPictures = true) =>
+      api.get<ContentFile>(
+        `${content(code, kind)}/${id}/export${withPictures ? '' : '?pictures=0'}`,
+      ),
     previewImport: (code: string, input: ImportRequestInput) =>
       api.post<ImportPreview>(`${space(code)}/imports/preview`, input),
     importContent: (code: string, input: ImportRequestInput) =>
       api.post<ImportResult>(`${space(code)}/imports`, input),
+    /** "Perbarui dari Berkas": the file's dashboard as the newest draft of this one. */
+    previewUpdate: (code: string, id: string, input: ImportRequestInput) =>
+      api.post<ImportPreview>(`${content(code, 'DASHBOARD')}/${id}/from-file/preview`, input),
+    updateFromFile: (code: string, id: string, input: ImportRequestInput) =>
+      api.post<ImportResult>(`${content(code, 'DASHBOARD')}/${id}/from-file`, input),
     askContent: (code: string, kind: ContentKind, id: string, input: ItemsQueryInput) =>
       api.post<ItemsAnswer>(`${content(code, kind)}/${id}/query`, input),
     seeAllContent: (code: string, kind: ContentKind, id: string, input: ItemListInput) =>

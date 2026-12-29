@@ -289,10 +289,19 @@ export function mapStoryIds<T>(story: T, ids: ContentIds): T {
   }) as T
 }
 
-/** A dashboard of a file without the pictures that stayed behind: no banner, no picture box. */
-export function withoutLeftOutPictures<T>(dashboard: T, file: Pick<ContentFile, 'pictures'>): T {
+/**
+ * A dashboard of a file without the pictures that stayed behind: no banner, no picture box.
+ * `kept` names pictures the workspace already holds for such a key; those stay.
+ */
+export function withoutLeftOutPictures<T>(
+  dashboard: T,
+  file: Pick<ContentFile, 'pictures'>,
+  kept: Readonly<Record<string, unknown>> = {},
+): T {
   const gone = (ref: unknown) =>
-    typeof ref === 'string' && fileEntry(file.pictures, ref)?.data === null
+    typeof ref === 'string' &&
+    fileEntry(file.pictures, ref)?.data === null &&
+    fileEntry(kept, ref) === undefined
   const keep = (item: unknown) => !(isObject(item) && item.type === 'IMAGE' && gone(item.file_id))
   return edit(dashboard, {
     banner_file_id: (ref) => (gone(ref) ? null : ref),
@@ -784,10 +793,18 @@ export interface ContentFileMakers {
  */
 export async function makeContentFile(
   file: ContentFile,
-  found: Pick<ContentFileTargets, 'datasets' | 'fields'>,
+  found: Pick<ContentFileTargets, 'datasets' | 'fields'> &
+    Partial<Pick<ContentFileTargets, 'pictures'>>,
   make: ContentFileMakers,
 ): Promise<IdString> {
-  const targets: ContentFileTargets = { ...found, worksheets: {}, dashboards: {}, pictures: {} }
+  // Pictures found already stand for pictures the file left out ("Perbarui dari Berkas").
+  const targets: ContentFileTargets = {
+    datasets: found.datasets,
+    fields: found.fields,
+    worksheets: {},
+    dashboards: {},
+    pictures: { ...found.pictures },
+  }
   const ids = targetIds(targets)
   const stories: Record<string, IdString> = {}
   const checked = <S extends z.ZodType>(schema: S, value: unknown, where: string): z.output<S> => {
@@ -803,7 +820,7 @@ export async function makeContentFile(
     targets.worksheets[ref] = await make.worksheet(body, ref)
   }
   for (const [ref, part] of Object.entries(file.dashboards)) {
-    const translated = mapDashboardIds(withoutLeftOutPictures(part, file), ids)
+    const translated = mapDashboardIds(withoutLeftOutPictures(part, file, targets.pictures), ids)
     const body = checked(dashboardSaveSchema, translated, partTitle(part, ref))
     targets.dashboards[ref] = await make.dashboard(body, ref)
   }
@@ -830,9 +847,55 @@ export const importRequestSchema = z.object({
     .max(CONTENT_FILE_LIMITS.bytes * 2),
   /** Left out = the suggestion. */
   datasets: z.record(keySchema, idString).default({}),
+  /**
+   * "Perbarui dari Berkas": the version of the dashboard the preview was made for, so a save
+   * somebody made in between is not overwritten unseen.
+   */
+  base_version: z.number().int().positive().optional(),
 })
 export type ImportRequest = z.output<typeof importRequestSchema>
 export type ImportRequestInput = z.input<typeof importRequestSchema>
+
+/** The settings a chart is saved with; what two charts are compared on. */
+export const WORKSHEET_SAVE_KEYS = [
+  'title',
+  'title_en',
+  'dataset_id',
+  'subtitle',
+  'subtitle_en',
+  'note',
+  'note_en',
+  'chart_type',
+  'query',
+  'style',
+] as const
+
+function sortedKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortedKeys)
+  if (!isObject(value)) return value
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, sortedKeys(value[key])]),
+  )
+}
+
+/**
+ * Two charts say the same: their saved settings match key by key, in whatever order they were
+ * written. Both are read through the schema of a save first, so a default spelled out and one
+ * left out count as the same.
+ */
+export function sameWorksheet(a: unknown, b: unknown): boolean {
+  const read = (value: unknown) => {
+    const picked = isObject(value)
+      ? Object.fromEntries(WORKSHEET_SAVE_KEYS.map((key) => [key, value[key]]))
+      : value
+    const result = worksheetSaveSchema.safeParse(picked)
+    return result.success ? JSON.stringify(sortedKeys(result.data)) : null
+  }
+  const left = read(a)
+  return left !== null && left === read(b)
+}
 
 /** The name says it is JSON; the text must then be JSON as well. */
 export const isJsonFileName = (name: string): boolean => /\.json$/i.test(name.trim())
@@ -907,6 +970,27 @@ export interface ImportPreview {
   left_out: string[]
   /** Why it cannot go ahead yet, as codes for the screen; empty = it can. */
   refusals: string[]
+  /** Only for "Perbarui dari Berkas": what becomes of the dashboard and its charts. */
+  update?: UpdatePlan
+}
+
+/**
+ * "Perbarui dari Berkas": the dashboard keeps its address, links and embed codes and gets the
+ * file's content as its newest draft. Nothing is removed.
+ */
+export interface UpdatePlan {
+  /** The dashboard as it is now; `version` goes back as base_version. */
+  target: { id: IdString; title: string; version: number }
+  /**
+   * The charts of the file: the same as one on the dashboard now (kept), changed where only
+   * this dashboard shows them (saved as their next version), or made anew. Null until every
+   * dataset of the file has its counterpart here.
+   */
+  charts: { same: number; changed: number; created: number } | null
+  /** Charts on the dashboard now that the file leaves out; they stay in the list of charts. */
+  unused: string[]
+  /** Other dashboards and stories in the file, made as new drafts as an import would. */
+  also_new: { kind: ContentKind; title: string }[]
 }
 
 export interface ImportResult {
@@ -1056,4 +1140,36 @@ export function contentFileTitles(file: ContentFile): { kind: ContentKind; title
     ...of('DASHBOARD', file.dashboards),
     ...of('STORY', file.stories),
   ]
+}
+
+// ---------------------------------------------------------------------------- for writers
+
+/** A key of a file for a title, as an export would make it: "Lowongan Kerja" -> "lowongan-kerja". */
+export const fileKeyOf = (title: string, fallback: string): string => slugOf(title) || fallback
+
+/** What an id setting holds in a file: a key of the file, or a column ("provinsi", "wilayah.nama"). */
+const FILE_REF_PATTERN = '^(?:[a-z0-9-]{1,40}|(?:[a-z0-9-]{1,40}\\.)?[a-z][a-z0-9_]{0,63})$'
+
+/**
+ * JSON Schemas of the parts of a file, made from the schemas the import checks them with, for
+ * whoever writes a file by hand or with an assistant. Ids are keys of the file there; the
+ * version a save starts from has no meaning in a file and is left out.
+ */
+export function contentFileJsonSchemas(
+  refNote: string,
+): Record<'worksheet' | 'dashboard' | 'story', unknown> {
+  const options = {
+    io: 'input',
+    unrepresentable: 'any',
+    override: (ctx: { zodSchema: unknown; jsonSchema: Record<string, unknown> }) => {
+      if (ctx.zodSchema !== idString) return
+      ctx.jsonSchema.pattern = FILE_REF_PATTERN
+      ctx.jsonSchema.description = refNote
+    },
+  } as const
+  return {
+    worksheet: z.toJSONSchema(worksheetSaveSchema.omit({ base_version: true }), options),
+    dashboard: z.toJSONSchema(dashboardSaveSchema.omit({ base_version: true }), options),
+    story: z.toJSONSchema(storySaveSchema.omit({ base_version: true }), options),
+  }
 }

@@ -420,6 +420,75 @@ _Never reverse a decision without the owner; add new ones to their section._
   disimpan di D: dan dihapus sesudah pemeriksaan.
   _Test browsers may be downloaded to D: and are deleted after the checks._
 
+## Diputuskan Pemilik, 29 Desember 2026 / Decided by the Owner, 29 December 2026
+
+- **v0.6.0 terpasang di server.** Pemilik menjalankan `update.sh v0.6.0`, dan alamat kesehatan API menjawab versi 0.6.0
+  dengan database tersambung.
+  _v0.6.0 is installed; the API health address answers 0.6.0 with the database up._
+- **Panduan mendapat bagian Untuk Tim Data (v0.7.0).** Bagian ini hanya tampil setelah masuk, untuk Admin dan Penyunting
+  ("Admin dan Penyunting"): paket berkas untuk AI, perbandingan cara kerja dengan Tableau, dan daftar periksa sebelum
+  tayang. Daftar database, koneksi, dan nama akun hanya untuk Admin. Kata sandi tidak pernah ditampilkan; yang tampil
+  hanya tempat menyimpannya.
+  _A part for the data team, shown only after signing in, to administrators and editors: the AI kit, a comparison with
+  Tableau and a checklist. Databases, connections and account names are for administrators only; passwords are never
+  shown, only where they are kept._
+- **Kata "AI" boleh tertulis di bagian yang hanya terlihat setelah masuk** ("Boleh, Setelah Masuk Saja"). Halaman
+  publik, README, CHANGELOG, commit, dan dokumen lain tetap tidak menyebut AI. Ini melonggarkan `AGENTS.md` bagian 4.
+  _"AI" may appear in the signed-in part only; public pages and everything else still never mention it. This loosens
+  AGENTS.md section 4._
+- **Gambar langkah demi langkah di Panduan untuk semua orang:** satu gambar per langkah, tombol yang ditekan diberi
+  penanda, dan gambarnya bisa diperbesar ("Satu Gambar per Langkah"). Gambar mengikuti bahasa layar dan dibuat otomatis
+  dengan skrip dari data contoh ("Ikut Bahasa Layar"), sekitar 57 gambar per bahasa.
+  _Step-by-step pictures for everyone: one per step with the control marked, enlargeable, in the interface's language,
+  made by a script from the sample data._
+- **Keempat tambahan dipilih:** pesan galat impor yang bisa disalin, Perbarui dari Berkas (dashboard yang ada diperbarui
+  dari berkas; tautan dan kode embed tetap, penayangan tetap lewat persetujuan), templat awal per bagian, dan daftar
+  periksa sebelum tayang.
+  _All four extras: copyable import errors, updating a dashboard from a file (links and embed codes stay, publishing
+  still needs approval), starter templates per section, and a pre-publish checklist._
+- **Langsung dirilis sebagai v0.7.0** sesudah lolos pemeriksaan ("Langsung Rilis").
+  _Released as v0.7.0 straight after the checks._
+
+## Dipilih Sementara untuk v0.7.0, 29 Desember 2026 / Chosen for Now for v0.7.0, 29 December 2026
+
+Pilihan kecil yang diambil sendiri saat membangun v0.7.0, sesudah semua pertanyaan Pemilik dijawab. Semuanya sementara
+sampai Pemilik melihatnya.
+_Small choices taken while building v0.7.0, after the owner's questions were answered; provisional until the owner sees
+them._
+
+- **Bagian Untuk Tim Data** menjadi bagian kelima Panduan, dengan ikon kilau dan warna kuning lembut, juga di Daftar Isi.
+  Pengunjung dan Pembaca tidak melihatnya; siapa pun yang boleh mengubah isi di satu ruang kerja melihatnya.
+  _The data team part is the guide's fifth part, also in the contents; visitors and readers do not see it._
+- **Paket dibuat di browser**, dalam bahasa layar, sebagai satu berkas `.md` atau `.zip` berisi enam berkas. Contohnya
+  diambil dari data pertama yang siap dipakai. Nama tabel dan isi baris tidak pernah ikut; rincian data diambil tiga
+  sekaligus.
+  _The kit is made in the browser in the screen language, as one .md or a .zip of six files; no table names or rows._
+- **Templat Awal** adalah berkas unduhan dashboard yang ada, tanpa gambar; kotak cari muncul bila lebih dari enam.
+  _Starter templates are exports of existing dashboards without pictures; a search box shows above six._
+- **Daftar Periksa** berupa daftar tetap, sama dengan yang ada di paket. **Tabel Tableau** menjadi kartu di layar sempit.
+  _The checklist is a fixed list, the same as in the kit; the Tableau table turns into cards on narrow screens._
+- **Galat impor** menyebut cara membetulkan setiap masalah, dan **Salin Pesan Galat** menyalin semuanya sekaligus.
+  _Import errors say how to fix each problem; one button copies them all._
+- **Perbarui dari Berkas** menolak dengan pesan yang jelas bila orang lain menyimpan dashboard itu di antara pratinjau dan
+  pembaruan; grafik salinan yang tidak dipakai lagi tidak ikut dihitung.
+  _Updating from a file refuses with a clear message when someone saved in between; unused copied charts are left out._
+- **Gambar Panduan dibuat dari database sementara** di komputer pengembang, berisi data karangan, lalu database itu
+  dihapus. Ukurannya 1440 x 900 (layar 1280 x 800), WebP mutu 74, sekitar 6 MB untuk dua bahasa; tombolnya diberi kotak
+  oranye. Alamat di gambar ditulis `https://paskerid.kemnaker.go.id`, termasuk di kode QR, bukan alamat komputer
+  pengembang.
+  _Guide pictures come from a temporary local database with made-up data, at 1440 x 900, WebP 74, about 6 MB for both
+  languages, with an orange box; addresses in them show the public address, QR codes included._
+- **61 gambar per bahasa.** Langkah yang layarnya sama memakai gambar yang sama (Memperbarui langkah 1 = Templat langkah
+  1, Templat langkah 3 = Paket langkah 4, Paket langkah 6 dan Memperbarui langkah 6 = Mengajukan langkah 3). Langkah di
+  luar aplikasi (memasang aplikasi autentikator, percakapan AI, Notepad, meminta akun ke tim database, WordPress) tidak
+  bergambar, begitu juga Menyetujui langkah 4 karena data contoh tidak punya tabel baris rinci di dashboard. Tujuh topik
+  tanpa langkah mendapat satu gambar; Kendala, Tableau, Daftar Periksa, dan Database tidak.
+  _61 pictures per language; steps on the same screen share one; steps outside the app have none, nor does approving
+  step 4; seven topics without steps get one picture each._
+- **Tampilan gambar:** gambar kecil di bawah setiap langkah (paling lebar 36rem) dengan tanda **Perbesar**; tampilan
+  besar dengan **Sebelumnya**, **Berikutnya**, tombol panah, dan "Langkah X dari Y".
+  _A small picture under each step that enlarges, with previous, next, the arrow keys and "Step X of Y"._
+
 ## Dipilih Sementara untuk v0.6.0, 28 Desember 2026 / Chosen for Now for v0.6.0, 28 December 2026
 
 Pilihan kecil yang diambil sendiri saat membangun v0.6.0, sesudah semua pertanyaan Pemilik dijawab. Semuanya sementara

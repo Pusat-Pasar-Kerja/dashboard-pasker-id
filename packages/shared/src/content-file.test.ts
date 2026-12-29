@@ -10,9 +10,11 @@ import {
   buildContentFile,
   CONTENT_FILE_LIMITS,
   contentFileCounts,
+  contentFileJsonSchemas,
   contentFileText,
   contentFileTitles,
   contentFileUses,
+  fileKeyOf,
   importPreview,
   importRefusals,
   isJsonFileName,
@@ -25,6 +27,8 @@ import {
   matchDatasets,
   parseContentFileText,
   readContentFile,
+  sameWorksheet,
+  withoutLeftOutPictures,
   type ContentFile,
   type ContentFileSource,
   type ContentIds,
@@ -866,5 +870,80 @@ describe('the one translation of ids', () => {
     expect(mapStoryIds({ slides: [{ state: { clicks: [] } }] }, tag)).toEqual({
       slides: [{ state: { clicks: [] } }],
     })
+  })
+})
+
+describe('updating a dashboard from a file', () => {
+  it('tells a chart that is the same from one that changed, whatever the order of its settings', () => {
+    const saved = asSaved(world('9').perProvince)
+    const shuffled = Object.fromEntries(Object.entries(saved).reverse())
+    expect(sameWorksheet(saved, shuffled)).toBe(true)
+    // What a save does not take (an id, a version) does not make it another chart.
+    expect(sameWorksheet(saved, { ...saved, id: '77', current_version: 4 })).toBe(true)
+    expect(sameWorksheet(saved, { ...saved, title: 'Lowongan Lain' })).toBe(false)
+    expect(sameWorksheet(saved, { ...saved, style: { ...saved.style, legend: 'NONE' } })).toBe(
+      false,
+    )
+    expect(sameWorksheet(null, null)).toBe(false)
+  })
+
+  it('keeps the pictures a dashboard shows when the file leaves their contents out', async () => {
+    const file = fileOf('', (w) => w.dashboard)
+    const light: ContentFile = {
+      ...file,
+      pictures: Object.fromEntries(
+        Object.entries(file.pictures).map(([key, picture]) => [key, { ...picture, data: null }]),
+      ),
+    }
+    const there = world('9')
+    const matches = matchDatasets(light, there.here)
+    const uploaded: string[] = []
+    const dashboards: DashboardSave[] = []
+    await makeContentFile(
+      light,
+      {
+        datasets: Object.fromEntries(matches.map((match) => [match.ref, match.chosen ?? ''])),
+        fields: Object.fromEntries(there.here.map((dataset) => [dataset.id, dataset.fields])),
+        // Found on the dashboard that is updated, by kind and name.
+        pictures: { banner: '777', logo: '778' },
+      },
+      {
+        picture: async (picture) => {
+          uploaded.push(picture.name)
+          return '0'
+        },
+        worksheet: async () => '921',
+        dashboard: async (body) => {
+          dashboards.push(body)
+          return '931'
+        },
+        story: async () => '951',
+      },
+    )
+    expect(uploaded).toEqual([])
+    const [dashboard] = dashboards
+    if (!dashboard) throw new Error('The file holds no dashboard')
+    expect(dashboard.banner_file_id).toBe('777')
+    const images = dashboard.pages.flatMap((page) => page.items).filter((i) => i.type === 'IMAGE')
+    expect(images?.length).toBeGreaterThan(0)
+    expect(images?.every((item) => item.file_id === '778')).toBe(true)
+
+    // Not kept: gone from the dashboard, as with a new import.
+    expect(withoutLeftOutPictures(dashboard, light).banner_file_id).toBe('777')
+    const bare = withoutLeftOutPictures({ banner_file_id: 'banner', pages: [] }, light)
+    expect(bare.banner_file_id).toBeNull()
+  })
+
+  it('describes the parts of a file as JSON Schema for whoever writes one', () => {
+    const schemas = contentFileJsonSchemas('Kunci berkas atau kolom')
+    for (const schema of Object.values(schemas)) {
+      const text = JSON.stringify(schema)
+      expect(text).not.toContain('base_version')
+      expect(text).toContain('"description":"Kunci berkas atau kolom"')
+    }
+    expect(JSON.stringify(schemas.worksheet)).toContain('"chart_type"')
+    expect(JSON.stringify(schemas.dashboard)).toContain('"pages"')
+    expect(fileKeyOf('Lowongan Kerja 2026', 'data')).toBe('lowongan-kerja-2026')
+    expect(fileKeyOf('!!!', 'data')).toBe('data')
   })
 })

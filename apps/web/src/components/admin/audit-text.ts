@@ -47,6 +47,7 @@ export const AUDIT_ACTIONS = [
   'EXPORT',
   'DOWNLOAD_ROWS',
   'IMPORT',
+  'UPDATE_FROM_FILE',
   'SQL_RUN',
   'GRANT',
   'REVOKE',

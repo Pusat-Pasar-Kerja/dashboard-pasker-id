@@ -22,6 +22,10 @@
     "embed": {
       "title": "Untuk Pengelola Website",
       "lead": "Memasang dashboard di halaman website lain."
+    },
+    "team": {
+      "title": "Untuk Tim Data",
+      "lead": "Untuk Admin dan Penyunting: menyusun dashboard dengan AI, dari paket berkas sampai tayang."
     }
   },
   "topic": {
@@ -304,6 +308,357 @@
         "Muncul “$t(public.share.goneTitle)”: tayangannya sedang dimatikan.",
         "Tingginya tidak berubah: website Anda membuang baris skripnya. Minta kode dengan perbandingan tetap."
       ]
+    },
+    "kit": {
+      "title": "Paket untuk AI",
+      "intro": "Paket berkas Markdown berisi data ruang kerja, bentuk berkas impor, dan aturan tampilan. Berikan ke AI supaya hasilnya langsung bisa diimpor.",
+      "steps": [
+        "Pilih ruang kerja, lalu tekan **Unduh Paket (.md)** untuk satu berkas gabungan, atau **Unduh Terpisah (.zip)** untuk enam berkas.",
+        "Buka percakapan baru di AI, lampirkan berkasnya, lalu tempel **Perintah untuk AI** dan ganti bagian Tugas.",
+        "Salin blok kode JSON dari jawaban AI ke Notepad, lalu simpan dengan nama berakhiran **.json** dan Encoding UTF-8.",
+        "Buka ruang kerja, menu **Dashboard**, lalu tekan **Impor dari Berkas** dan pilih berkasnya.",
+        "Periksa ringkasannya: setiap data harus bertanda **Cocok**. Tekan **Impor**; semuanya masuk sebagai draf.",
+        "Buka dashboard-nya, periksa dengan **Daftar Periksa Sebelum Tayang**, lalu tekan **Ajukan Tayang**."
+      ],
+      "facts": [
+        "Paket dibuat dari data ruang kerja saat diunduh. Unduh lagi bila ada data atau kolom baru.",
+        "Paket tidak memuat kata sandi, alamat server, atau baris data, jadi aman dilampirkan ke AI."
+      ]
+    },
+    "templates": {
+      "title": "Templat Awal per Bagian",
+      "intro": "Dashboard yang sudah ada, misalnya Kebutuhan Tenaga Kerja, Persediaan Tenaga Kerja, dan Struktur Ketenagakerjaan, bisa menjadi titik awal karena sudah memakai data di server.",
+      "steps": [
+        "Tekan **Unduh untuk AI** pada dashboard yang paling mirip dengan yang ingin dibuat.",
+        "Berikan berkas itu bersama paket ke AI, lalu sebutkan perubahannya, misalnya halaman baru atau grafik lain.",
+        "Impor hasilnya sebagai dashboard baru dengan **Impor dari Berkas**, atau perbarui dashboard aslinya dengan **Perbarui dari Berkas**."
+      ],
+      "facts": [
+        "Berkas untuk AI tidak memuat isi gambar supaya ringan dibaca. Saat memperbarui dari berkas, gambar dashboard tetap dipakai; pada dashboard baru, gambarnya dipasang lagi di penyunting."
+      ]
+    },
+    "update": {
+      "title": "Memperbarui Dashboard dengan AI",
+      "intro": "Isi dashboard yang sudah ada bisa diganti dengan berkas yang diubah AI. Alamat, tautan, kode embed, dan riwayat versinya tetap.",
+      "steps": [
+        "Unduh berkas dashboard-nya dengan **Unduh untuk AI** di Templat Awal per Bagian.",
+        "Berikan berkas itu dan paketnya ke AI, lalu sebutkan perubahannya. Minta AI menjaga kunci yang sudah ada.",
+        "Di daftar Dashboard, buka menu pada kartu dashboard itu, lalu pilih **Perbarui dari Berkas**.",
+        "Pilih berkas dari AI, lalu baca ringkasan **Yang Terjadi pada Dashboard Ini**.",
+        "Tekan **Perbarui**. Hasilnya menjadi draf terbaru dashboard itu.",
+        "Periksa draf-nya, lalu tekan **Ajukan Tayang**. Publik tetap melihat versi lama sampai versi barunya disetujui."
+      ],
+      "facts": [
+        "Grafik yang sama tetap dipakai. Grafik yang berubah diperbarui di tempatnya bila hanya dashboard ini yang memakainya; bila dipakai juga di tempat lain, grafik barunya dibuat terpisah.",
+        "Grafik yang tidak dipakai lagi tidak dihapus dan tetap ada di daftar Grafik.",
+        "Bila dashboard itu disimpan orang lain sesudah ringkasannya tampil, pembaruan ditolak supaya perubahan itu tidak tertimpa. Ringkasannya dimuat ulang; periksa lagi, lalu tekan **Perbarui**. Versi orang itu tetap ada di **Riwayat Versi**."
+      ]
+    },
+    "refused": {
+      "title": "Bila Impor Ditolak",
+      "intro": "Jendela impor menyebut setiap bagian berkas yang salah beserta alasannya.",
+      "steps": [
+        "Tekan **Salin Pesan Galat** di jendela impor.",
+        "Tempel pesannya ke percakapan AI yang sama, lalu minta berkas yang sudah diperbaiki.",
+        "Simpan lagi sebagai **.json**, lalu tekan **Ganti Berkas** dan pilih berkas itu."
+      ],
+      "facts": [
+        "Bila data belum cocok, pilih data yang benar di **Data di Ruang Kerja Ini**. Kolom yang belum ada dibuat dulu di halaman data, atau minta AI memakai kolom yang ada."
+      ]
+    },
+    "tableau": {
+      "title": "Dari Tableau ke DashBoard",
+      "intro": "Bagi yang terbiasa dengan Tableau: nama yang dipakai di sini, dan bedanya."
+    },
+    "checklist": {
+      "title": "Daftar Periksa Sebelum Tayang",
+      "intro": "Periksa setiap butir sebelum menekan **Ajukan Tayang**. Daftar yang sama ada di paket untuk AI.",
+      "facts": [
+        "Judul dashboard, halaman, grafik, dan filter memakai huruf kapital judul, dan judul bahasa Inggrisnya terisi.",
+        "Satu atau dua angka sudah dicocokkan dengan sumbernya lewat **Lihat Tabel**.",
+        "Sumber dan **Data per** tampil di bawah dashboard dan benar.",
+        "Warna mengikuti nama: anggota yang sama berwarna sama di semua grafik, dan warna yang bersebelahan mudah dibedakan.",
+        "**Tidak Ada Data** tidak tertulis sebagai nol, dan kelompok kecil tetap tersamarkan.",
+        "Setiap filter menyaring grafik yang dimaksud, begitu juga klik pada grafik.",
+        "Di **Tampilan Layar**, susunan **Tablet** dan **HP** rapi: tidak ada yang terpotong atau harus digeser ke samping.",
+        "Teks pendek, tanpa salah ketik, dan tanpa emoji.",
+        "Yang akan tampil ke publik hanya data berklasifikasi TERBUKA, dan tabel baris rinci data tentang orang tidak ikut tampil."
+      ]
+    },
+    "databases": {
+      "title": "Database dan Akun",
+      "intro": "Hanya untuk Admin: database dan koneksi yang dipakai aplikasi, beserta nama akunnya. Kata sandi tidak pernah ditampilkan; yang tertulis hanya tempat menyimpannya.",
+      "facts": [
+        "Kata sandi diminta ke Admin Utama lewat pengelola kata sandi tim, bukan lewat chat atau e-mail.",
+        "Port database tidak dibuka ke internet."
+      ]
     }
+  },
+  "team": {
+    "workspace": "Ruang Kerja",
+    "workspaceHint": "Paket dan templat dibuat dari data ruang kerja ini.",
+    "downloadKit": "Unduh Paket (.md)",
+    "downloadZip": "Unduh Terpisah (.zip)",
+    "kitFile": "paket-ai",
+    "making": "Menyusun paket…",
+    "made": "Paket untuk {{name}} sudah diunduh.",
+    "makeFailed": "Paket belum bisa dibuat. Periksa sambungan, lalu coba lagi.",
+    "noDatasets": "Ruang kerja ini belum punya data yang Siap. Paket tetap bisa diunduh, tetapi belum ada data untuk dipakai AI.",
+    "prompt": "Perintah untuk AI",
+    "promptHint": "Tempel ke AI bersama paketnya, lalu ganti bagian Tugas.",
+    "promptText": "Kamu membantu menyusun dashboard untuk DashBoard oleh Pasker ID. Baca dulu semua berkas paket ini, 00 sampai 05.\n\nTugas: [tulis dashboard yang diinginkan, misalnya \"Dashboard Lowongan Kerja 2026 dengan kartu total, 10 provinsi teratas, tren per bulan, dan filter tahun serta provinsi\"].\n\nAturan:\n1. Jawab dengan satu berkas JSON utuh berbentuk \"dashboard-pasker-id\" versi 1, dalam satu blok kode, tanpa komentar.\n2. Pakai hanya data dan kolom yang tertulis di 01-data-dan-kolom.md, dengan nama data dan kunci kolom persis seperti di sana.\n3. Ikuti 02-format-berkas.md untuk bentuk berkas, 03-grafik-dan-rumus.md untuk grafik, dan 04-aturan-tampilan.md untuk judul, warna, teks, dan privasi.\n4. Tulis judul dalam Bahasa Indonesia dengan huruf kapital judul, dan isi juga judul bahasa Inggrisnya (title_en).\n5. Bila ada yang tidak bisa dibuat dengan data yang ada, katakan terus terang di luar blok kode. Jangan mengarang data atau kolom.\n6. Sesudah berkasnya, tulis daftar singkat isinya: halaman, grafik, dan filter.",
+    "copyPrompt": "Salin Perintah",
+    "promptCopied": "Perintah tersalin.",
+    "copyFailed": "Browser ini menolak menyalin. Pilih teksnya, lalu salin dengan Ctrl+C.",
+    "templates": "Dashboard di Ruang Kerja Ini",
+    "templatesLoading": "Memuat daftar dashboard…",
+    "templatesFailed": "Daftar dashboard belum bisa dimuat. Coba lagi sebentar lagi.",
+    "templatesEmpty": "Belum ada dashboard di ruang kerja ini. Buat dari awal dengan paket untuk AI.",
+    "searchTemplates": "Cari Dashboard",
+    "noMatch": "Tidak ada dashboard dengan nama itu.",
+    "templateDownload": "Unduh untuk AI",
+    "templateDownloadOf": "Unduh {{title}} untuk AI",
+    "templateDownloaded": "Berkas {{title}} untuk AI sudah diunduh.",
+    "templateFailed": "Berkasnya belum bisa diunduh. Coba lagi sebentar lagi.",
+    "templateUpdated": "diubah {{time}}",
+    "pages_one": "{{count}} halaman",
+    "pages_other": "{{count}} halaman",
+    "tableau": {
+      "tableau": "Di Tableau",
+      "here": "Di DashBoard",
+      "note": "Keterangan",
+      "formulas": "Rumus",
+      "rows": [
+        {
+          "tableau": "Data Source",
+          "here": "Data",
+          "note": "Satu data membaca satu tabel atau view dari koneksi, perintah SQL, atau berkas Excel dan CSV. Jenis dan peran kolom diatur di halaman data."
+        },
+        {
+          "tableau": "Relationship dan Join",
+          "here": "Hubungkan Data",
+          "note": "Dua data dihubungkan lewat kolom yang sama, misalnya kode provinsi. Grafik lalu bisa memakai kolom data pelengkapnya."
+        },
+        {
+          "tableau": "Calculated Field",
+          "here": "Kolom Hitungan",
+          "note": "Dibuat di halaman data dengan Tambah Kolom Hitungan. Nama kolom ditulis di dalam kurung siku, seperti di Tableau."
+        },
+        {
+          "tableau": "Extract Refresh",
+          "here": "Jadwal Pembaruan",
+          "note": "Data disalin menjadi cuplikan menurut jadwal. Cuplikan yang barisnya turun tajam ditahan dulu untuk diperiksa."
+        },
+        {
+          "tableau": "Worksheet",
+          "here": "Grafik",
+          "note": "Satu grafik membaca satu data dan bisa dipakai di beberapa dashboard."
+        },
+        {
+          "tableau": "Show Me",
+          "here": "Jenis Grafik",
+          "note": "Ada 12 jenis, dari Angka Kunci sampai Peta Wilayah."
+        },
+        {
+          "tableau": "Rows dan Columns",
+          "here": "Kategori dan Angka",
+          "note": "Kolom di Kategori menjadi pengelompokan, kolom di Angka dihitung, dan Warna membagi angka menurut satu kolom lagi."
+        },
+        {
+          "tableau": "Aggregation",
+          "here": "Cara Menghitung",
+          "note": "Jumlah, Rata-Rata, Nilai Tengah, Terkecil, Terbesar, Banyaknya Baris Terisi, dan Banyaknya Nilai Berbeda."
+        },
+        {
+          "tableau": "Quick Table Calculation",
+          "here": "Tampilkan sebagai",
+          "note": "Persen dari Total, Persen di dalam Kategori, Jumlah Kumulatif, Selisih dari Sebelumnya, dan Perubahan dalam Persen."
+        },
+        {
+          "tableau": "Filters Shelf",
+          "here": "Filter Tetap",
+          "note": "Selalu berlaku di satu grafik, dan pembaca tidak bisa mengubahnya."
+        },
+        {
+          "tableau": "Quick Filter",
+          "here": "Filter",
+          "note": "Kotak di dashboard: Daftar Pilihan, Cari Kata, Deretan Tombol, Slider, atau Rentang Tanggal. Satu filter bisa menyaring beberapa data."
+        },
+        {
+          "tableau": "Filter Action",
+          "here": "Klik Memfilter Grafik Lain",
+          "note": "Dinyalakan per grafik di dashboard. Klik pada batang atau bagian grafik menyaring grafik lainnya."
+        },
+        {
+          "tableau": "Parameter",
+          "here": "Dihitung per",
+          "note": "Hanya untuk tanggal acuan: pembaca memilih Tanggal Data atau Hari Ini. Pilihan lain dibuat sebagai filter."
+        },
+        {
+          "tableau": "Dashboard",
+          "here": "Dashboard",
+          "note": "Kanvas 12 kolom dengan beberapa halaman. Susunan tablet dan HP mengikuti sendiri dan bisa dirapikan."
+        },
+        {
+          "tableau": "Story",
+          "here": "Cerita Data",
+          "note": "Grafik atau dashboard yang berurutan, masing-masing dengan penjelasannya."
+        },
+        {
+          "tableau": "Publish",
+          "here": "Ajukan Tayang",
+          "note": "Penyunting mengajukan dan Admin menyetujui. Sebelum disetujui, publik tetap melihat versi lama."
+        },
+        {
+          "tableau": "Embed Code",
+          "here": "Kode Embed",
+          "note": "Tingginya bisa mengikuti isi, dan kodenya tetap sama sesudah dashboard diperbarui."
+        },
+        {
+          "tableau": "Download",
+          "here": "Unduh",
+          "note": "Gambar (PNG), Dokumen (PDF), Data Semua Grafik (Excel), dan Slide (PowerPoint), lengkap dengan sumber dan Data per."
+        },
+        {
+          "tableau": "Revision History",
+          "here": "Riwayat Versi",
+          "note": "Setiap simpanan menjadi versi yang bisa dikembalikan."
+        }
+      ],
+      "formulaRows": [
+        {
+          "tableauExample": "IIF([a] > 0, \"Ya\", \"Tidak\")",
+          "hereExample": "IF([a] > 0, \"Ya\", \"Tidak\")"
+        },
+        {
+          "tableauExample": "ZN([jumlah])",
+          "hereExample": "COALESCE([jumlah], 0)"
+        },
+        {
+          "tableauExample": "COUNTD([id])",
+          "hereExample": "COUNT_DISTINCT([id])"
+        },
+        {
+          "tableauExample": "DATEDIFF('day', [mulai], [selesai])",
+          "hereExample": "DAYS_BETWEEN([mulai], [selesai])"
+        },
+        {
+          "tableauExample": "TODAY()",
+          "hereExample": "HARI_INI()"
+        },
+        {
+          "tableauExample": "LEN([nama])",
+          "hereExample": "LENGTH([nama])"
+        },
+        {
+          "tableauExample": "{FIXED [provinsi] : SUM([jumlah])}",
+          "hereExample": "Tidak ada. Pakai Tampilkan sebagai, atau view yang sudah dihitung di database."
+        }
+      ]
+    },
+    "db": {
+      "app": "Database Aplikasi",
+      "appNote": "Menyimpan akun, pengaturan, data, cuplikan, grafik, dan dashboard aplikasi ini. Nilainya dibaca dari berkas pengaturan server.",
+      "appMissing": "Aplikasi ini berjalan tanpa database (mode contoh), jadi tidak ada yang ditampilkan.",
+      "connections": "Koneksi Data",
+      "connectionsEmpty": "Belum ada koneksi data.",
+      "files": "Data dari Berkas yang Diunggah",
+      "filesNote": "Isinya disimpan di database aplikasi.",
+      "loading": "Memuat daftar database…",
+      "failed": "Daftar database belum bisa dimuat. Coba lagi sebentar lagi.",
+      "engine": "Jenis",
+      "kind": {
+        "APP": "MariaDB",
+        "MARIADB": "MariaDB / MySQL",
+        "POSTGRESQL": "PostgreSQL",
+        "API": "API",
+        "FILE": "Berkas"
+      },
+      "host": "Alamat Server",
+      "port": "Port",
+      "database": "Nama Database",
+      "user": "Nama Akun",
+      "password": "Kata Sandi",
+      "checked": "Pemeriksaan Terakhir",
+      "datasets": "Data yang Memakai",
+      "noDatasets": "Belum ada data yang memakai koneksi ini.",
+      "table": "tabel {{table}}",
+      "query": "perintah SQL",
+      "inactive": "Tidak Aktif",
+      "passwordApp": "Di berkas pengaturan server (api.env), baris DB_PASSWORD.",
+      "passwordStored": "Tersimpan terenkripsi di aplikasi sejak {{date}}. Tidak bisa dibaca kembali.",
+      "passwordFile": "Di berkas pengaturan server (api.env), baris {{name}}.",
+      "passwordFileMissing": "Belum terisi: baris {{name}} belum ada di api.env.",
+      "passwordNone": "Belum diisi.",
+      "never": "Belum Pernah Diperiksa"
+    },
+    "kit": {
+      "key": "Kunci yang Disarankan",
+      "name": "Nama Data",
+      "nameEn": "Nama Inggris",
+      "sourceKind": "Jenis Sumber",
+      "description": "Keterangan",
+      "source": "Sumber yang Tampil",
+      "asOf": "Data per",
+      "classification": "Klasifikasi",
+      "people": "Tentang Orang",
+      "links": "Terhubung ke",
+      "link": "{{dataset}} ({{name}}) lewat {{here}} = {{there}}",
+      "peopleNo": "Tidak.",
+      "peopleMasked": "Ya. Kelompok berisi kurang dari {{count}} orang disamarkan, dan tidak ada Terkecil atau Terbesar.",
+      "peopleExact": "Ya. Admin menyalakan Angka Tepat tanpa Penyamaran, jadi kelompok kecil tampil dengan angka persisnya. Tidak ada Terkecil atau Terbesar.",
+      "class": {
+        "TERBUKA": "TERBUKA (Boleh Tampil ke Publik)",
+        "TERBATAS": "TERBATAS (Hanya untuk Anggota Ruang Kerja)",
+        "TERTUTUP": "TERTUTUP (Hanya untuk Anggota Ruang Kerja)"
+      },
+      "role": {
+        "DIMENSION": "Kategori",
+        "MEASURE": "Angka"
+      },
+      "colKey": "Kunci",
+      "colLabel": "Label",
+      "colLabelEn": "Label Inggris",
+      "colType": "Jenis",
+      "colRole": "Peran",
+      "colAgg": "Hitungan Bawaan",
+      "colNote": "Keterangan",
+      "noFields": "Data ini belum punya kolom yang ditampilkan.",
+      "formula": "Kolom hitungan: {{formula}}.",
+      "noDatasets": "Ruang kerja ini belum punya data yang Siap.",
+      "exampleNote": "Contoh ini memakai data {{name}} dari ruang kerja ini, jadi bisa langsung diimpor untuk dicoba.",
+      "noExample": "Ruang kerja ini belum punya data Siap dengan kolom kategori berupa teks, jadi belum ada contoh.",
+      "refNote": "Kunci berkas (kunci data, grafik, dashboard, atau gambar), atau kunci kolom seperti \"provinsi\" dan \"wilayah.nama\".",
+      "colCode": "Kode",
+      "colName": "Nama",
+      "colWhen": "Kapan Dipakai",
+      "colDims": "Kategori",
+      "colSeries": "Warna",
+      "colMeasures": "Angka",
+      "series": {
+        "NO": "Tidak",
+        "MAY": "Boleh",
+        "MUST": "Wajib"
+      },
+      "colFunction": "Fungsi",
+      "colPattern": "Bentuk",
+      "colUse": "Kegunaan",
+      "example": {
+        "rows": "Banyaknya Baris",
+        "total": "Total {{what}}",
+        "top": "10 {{by}} Teratas",
+        "trend": "Tren {{what}}",
+        "title": "Contoh Dashboard {{name}}",
+        "page": "Ringkasan"
+      }
+    }
+  },
+  "picture": {
+    "zoom": "Perbesar",
+    "enlarge": "Perbesar Gambar Langkah {{n}}",
+    "enlargeTopic": "Perbesar Gambar {{title}}",
+    "stepOf": "Langkah {{n}} dari {{total}}",
+    "stepDescription": "Gambar layar langkah {{n}}",
+    "topicDescription": "Gambar layar {{title}}"
   }
 }

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { datasetMatch, importPreview, listItem, person, showPage, space } from '../data/test-kit'
 import type * as Download from '../lib/download'
 import { saveFile } from '../lib/download'
-import { DashboardListPage } from '../pages/space/ContentListPage'
+import { DashboardListPage, WorksheetListPage } from '../pages/space/ContentListPage'
 import { ApiClientError } from '../services/api-client'
 import type { DataSource } from '../services/data-source'
 import { readText } from './read-text'
@@ -17,7 +17,24 @@ vi.mock('../lib/download', async (importOriginal) => ({
   saveFile: vi.fn(),
 }))
 
-const TEXT = '{"format":"dashboard-pasker-id","version":1}'
+/** The smallest file the check in the browser lets through to the server. */
+const TEXT = JSON.stringify({
+  format: 'dashboard-pasker-id',
+  version: 1,
+  kind: 'DASHBOARD',
+  root: 'pasar-kerja-contoh',
+  exported_at: null,
+  datasets: {},
+  worksheets: {},
+  dashboards: {
+    'pasar-kerja-contoh': {
+      title: 'Pasar Kerja Contoh',
+      pages: [{ key: 'utama', title: 'Utama', items: [] }],
+    },
+  },
+  stories: {},
+  pictures: {},
+})
 const jsonFile = (name = 'pasar-kerja.json', text = TEXT) =>
   new File([text], name, { type: 'application/json' })
 
@@ -66,6 +83,24 @@ const show = (answers: Partial<DataSource>, role: 'EDITOR' | 'VIEWER' = 'EDITOR'
       ...answers,
     },
     { elsewhere: ['/ruang/:code/dashboard/:id'] },
+  )
+}
+
+/** The list of charts, where a file can be downloaded but not put into a dashboard. */
+const showCharts = () => {
+  const own = space({ role_code: 'EDITOR' })
+  return showPage(
+    '/ruang/:code/grafik',
+    <WorksheetListPage />,
+    '/ruang/CONTOH/grafik',
+    {
+      getCurrentUser: () => Promise.resolve(person(false, [own])),
+      getWorkspace: () => Promise.resolve(own),
+      listContent: () =>
+        Promise.resolve([card({ kind: 'WORKSHEET', title: 'Grafik Contoh', chart_type: 'BAR' })]),
+      listDatasets: () => Promise.resolve([listItem()]),
+    },
+    { elsewhere: ['/ruang/:code/grafik/:id'] },
   )
 }
 
@@ -258,6 +293,106 @@ describe('Impor dari Berkas', () => {
     )
   })
 
+  it('lists what is wrong in a file before sending it, and copies it for whoever repairs it', async () => {
+    const previewImport = vi.fn<DataSource['previewImport']>()
+    const { user } = show({ previewImport })
+    const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const dialog = await openDialog(user)
+    const file = JSON.parse(TEXT) as Record<string, unknown>
+    const broken = JSON.stringify({
+      ...file,
+      dashboards: {
+        'pasar-kerja-contoh': {
+          title: 'Pasar Kerja Contoh',
+          pages: [
+            {
+              key: 'utama',
+              title: 'Utama',
+              items: [
+                {
+                  type: 'WORKSHEET',
+                  worksheet_id: 'grafik-hilang',
+                  file_id: null,
+                  config: {},
+                  layout: { lg: { x: 0, y: 0, w: 6, h: 9 } },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    })
+    await user.upload(within(dialog).getByLabelText('Pilih Berkas'), jsonFile('rusak.json', broken))
+
+    expect(await within(dialog).findByText('Berkas Ini Belum Bisa Diimpor')).toBeVisible()
+    expect(within(dialog).getAllByText(/grafik-hilang/).length).toBeGreaterThan(0)
+    expect(previewImport).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: 'Salin Pesan Galat' }))
+    const text = copy.mock.lastCall?.[0] ?? ''
+    expect(text).toMatch(/^Berkas JSON ini ditolak/)
+    expect(text).toMatch(/\n1\. .*grafik-hilang/)
+    expect(text).toContain('02-format-berkas.md')
+    expect(await screen.findByText('Pesan galat tersalin.')).toBeVisible()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Impor' }))
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Berkas ini belum bisa diimpor. Perbaiki dulu bagian yang disebut di atas.',
+    )
+  })
+
+  it('says in plain words that a file is not JSON at all', async () => {
+    const previewImport = vi.fn<DataSource['previewImport']>()
+    const { user } = show({ previewImport })
+    const dialog = await openDialog(user)
+    await user.upload(
+      within(dialog).getByLabelText('Pilih Berkas'),
+      jsonFile('setengah.json', '{"format": "dashboard-pasker-id",'),
+    )
+    expect(
+      await within(dialog).findByText(
+        'Isinya bukan JSON yang sah. Periksa tanda kutip, koma, dan kurung kurawal.',
+      ),
+    ).toBeVisible()
+    expect(previewImport).not.toHaveBeenCalled()
+  })
+
+  it('copies what does not fit this workspace yet, with the data that is here', async () => {
+    const preview = importPreview({
+      datasets: [
+        datasetMatch({ ref: 'lowongan-baru', name: 'Lowongan Baru', chosen: null, match: null }),
+        datasetMatch({
+          fields: [
+            {
+              key: 'rasio',
+              label: 'Rasio Lowongan',
+              label_en: null,
+              formula: null,
+              found: false,
+            },
+          ],
+        }),
+      ],
+      refusals: [
+        'IMPORT_NO_DATASET|Lowongan Baru',
+        'IMPORT_MISSING_FIELDS|Lowongan Contoh: Rasio Lowongan (rasio)',
+      ],
+    })
+    const { user } = show({ previewImport: () => Promise.resolve(preview) })
+    const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const dialog = await openDialog(user)
+    await user.upload(within(dialog).getByLabelText('Pilih Berkas'), jsonFile())
+    await user.click(await within(dialog).findByRole('button', { name: 'Salin Pesan Galat' }))
+    const text = copy.mock.lastCall?.[0] ?? ''
+    expect(text).toMatch(/^Berkas JSON ini terbaca/)
+    expect(text).toContain(
+      '1. Data “Lowongan Baru” tidak ada di ruang kerja ini. Pakai salah satu data berikut: “Lowongan Contoh”, “Lowongan Lengkap”.',
+    )
+    expect(text).toContain(
+      '2. Data “Lowongan Contoh” tidak punya kolom berikut: Rasio Lowongan (rasio).',
+    )
+    expect(text).toContain('01-data-dan-kolom.md')
+  })
+
   it('is not offered to readers', async () => {
     show({ listContent: () => Promise.resolve([card()]) }, 'VIEWER')
     expect(await screen.findByText('Pasar Kerja Contoh')).toBeInTheDocument()
@@ -298,5 +433,94 @@ describe('Unduh Berkas', () => {
   it('makes a file name that every computer accepts', () => {
     expect(contentFileName('Lowongan: Jawa/Bali *2026*?')).toBe('Lowongan Jawa Bali 2026.json')
     expect(contentFileName('  ')).toBe('dashboard.json')
+  })
+})
+
+describe('Perbarui dari Berkas', () => {
+  const plan = () =>
+    importPreview({
+      update: {
+        target: { id: '12', title: 'Pasar Kerja Contoh', version: 3 },
+        charts: { same: 1, changed: 1, created: 2 },
+        unused: ['Grafik Lama'],
+        also_new: [{ kind: 'DASHBOARD', title: 'Dashboard Lain' }],
+      },
+    })
+  const request = { file_name: 'pasar-kerja.json', text: TEXT, datasets: {} }
+
+  const openUpdate = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(
+      await screen.findByRole('button', { name: 'Tindakan untuk Pasar Kerja Contoh' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Perbarui dari Berkas' }))
+    return screen.getByRole('dialog', { name: 'Perbarui dari Berkas: Pasar Kerja Contoh' })
+  }
+
+  it('puts the file into the dashboard as its newest draft and keeps its address', async () => {
+    const previewUpdate = vi.fn<DataSource['previewUpdate']>(() => Promise.resolve(plan()))
+    const updateFromFile = vi.fn<DataSource['updateFromFile']>(() => Promise.resolve(imported))
+    const { router, user } = show({
+      listContent: () => Promise.resolve([card()]),
+      previewUpdate,
+      updateFromFile,
+    })
+    const dialog = await openUpdate(user)
+    await user.upload(within(dialog).getByLabelText('Pilih Berkas'), jsonFile())
+
+    expect(await within(dialog).findByText('Yang Terjadi pada Dashboard Ini')).toBeVisible()
+    expect(previewUpdate).toHaveBeenCalledWith('CONTOH', '12', request)
+    for (const line of [
+      '1 grafik sama dengan yang sudah ada dan tetap dipakai.',
+      '1 grafik diperbarui di tempatnya, karena hanya dashboard ini yang memakainya.',
+      '2 grafik dibuat baru.',
+    ]) {
+      expect(within(dialog).getByText(line)).toBeVisible()
+    }
+    expect(within(dialog).getByText(/tidak dipakai lagi di dashboard ini/)).toHaveTextContent(
+      'Grafik Lama',
+    )
+    expect(within(dialog).getByText(/Juga dibuat sebagai draf baru/)).toHaveTextContent(
+      'Dashboard Lain',
+    )
+
+    await user.click(within(dialog).getByRole('button', { name: 'Perbarui' }))
+    await waitFor(() =>
+      expect(updateFromFile).toHaveBeenCalledWith('CONTOH', '12', { ...request, base_version: 3 }),
+    )
+    expect(
+      await screen.findByText('“Pasar Kerja Contoh” sudah diperbarui dari berkas.'),
+    ).toBeVisible()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/ruang/CONTOH/dashboard/12'))
+  })
+
+  it('says who saved in between, and loads the summary again', async () => {
+    const previewUpdate = vi.fn<DataSource['previewUpdate']>(() => Promise.resolve(plan()))
+    const newer = new ApiClientError(
+      409,
+      'CONFLICT',
+      'Somebody else saved a newer version.',
+      null,
+      [{ field: 'base_version', message: 'NEWER|Sari Contoh' }],
+    )
+    const { user } = show({
+      listContent: () => Promise.resolve([card()]),
+      previewUpdate,
+      updateFromFile: () => Promise.reject(newer),
+    })
+    const dialog = await openUpdate(user)
+    await user.upload(within(dialog).getByLabelText('Pilih Berkas'), jsonFile())
+    await within(dialog).findByText('Yang Terjadi pada Dashboard Ini')
+    await user.click(within(dialog).getByRole('button', { name: 'Perbarui' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Sari Contoh baru saja menyimpan dashboard ini',
+    )
+    await waitFor(() => expect(previewUpdate).toHaveBeenCalledTimes(2))
+  })
+
+  it('is offered on dashboards only', async () => {
+    const { user } = showCharts()
+    await user.click(await screen.findByRole('button', { name: 'Tindakan untuk Grafik Contoh' }))
+    expect(screen.getByRole('button', { name: 'Unduh Berkas' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Perbarui dari Berkas' })).not.toBeInTheDocument()
   })
 })

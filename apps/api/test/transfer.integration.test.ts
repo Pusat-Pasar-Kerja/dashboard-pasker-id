@@ -531,3 +531,173 @@ describe('Impor dari Berkas', () => {
     expect((await editor.get(`${into.path}/stories`)).json.length).toBe(stories)
   })
 })
+
+describe('Perbarui dari Berkas', () => {
+  type Chart = { id: string; title: string; current_version: number }
+  type Item = { type: string; worksheet_id: string | null; file_id: string | null }
+  const charts = async () =>
+    ((await editor.get(`${from.path}/worksheets`)).json as Chart[]).filter((chart) =>
+      [
+        'Lowongan per Provinsi',
+        'Lowongan per Pulau',
+        'Rata-Rata Lowongan',
+        'Lowongan per Sektor',
+      ].includes(chart.title),
+    )
+  const dashboard = async () => (await editor.get(`${from.path}/dashboards/${ids.dashboard}`)).json
+  const itemsOf = (detail: { bundle: Part }) =>
+    detail.bundle.pages.flatMap((page) => page.items) as unknown as Item[]
+
+  it('makes the file the newest draft of the dashboard, with the charts it can keep', async () => {
+    // Light enough for an assistant: the pictures stay out of the file.
+    const light = await editor.get(`${from.path}/dashboards/${ids.dashboard}/export?pictures=0`)
+    expect(light.status, JSON.stringify(light.json)).toBe(200)
+    const own = light.json as FileJson
+    expect(Object.values(own.pictures).map((picture) => picture.data)).toEqual([null])
+
+    const keyOf = (title: string) =>
+      Object.entries(own.worksheets).find(
+        ([, chart]) => (chart as { title: string }).title === title,
+      )?.[0] ?? ''
+    const worksheets = own.worksheets as Record<string, Record<string, unknown>>
+    const province = worksheets[keyOf('Lowongan per Provinsi')] as {
+      query: Record<string, unknown>
+    }
+    const average = worksheets[keyOf('Rata-Rata Lowongan')] as { subtitle?: string | null }
+    // Changed here only: saved in place. Changed but also on a slide of the story: made anew.
+    province.query = { ...province.query, sort: { by: 'VALUE', dir: 'ASC' } }
+    average.subtitle = 'Per baris data'
+    worksheets.sektor = {
+      title: 'Lowongan per Sektor',
+      dataset_id: (province as { dataset_id?: string }).dataset_id,
+      chart_type: 'BAR_HORIZONTAL',
+      query: { dims: [{ field: 'sektor' }], measures: [{ field: 'lowongan', agg: 'SUM' }] },
+      style: {},
+    }
+    const root = own.dashboards[own.root as string] as Part
+    root.pages[0]?.items.push({
+      type: 'WORKSHEET',
+      worksheet_id: 'sektor',
+      file_id: null,
+      config: { key: 'c4' },
+      layout: place(6, 10, 6, 8),
+    })
+    const text = JSON.stringify(own)
+    const before = await charts()
+    const old = await dashboard()
+
+    const preview = await editor.post(
+      `${from.path}/dashboards/${ids.dashboard}/from-file/preview`,
+      {
+        file_name: 'pasar-kerja.json',
+        text,
+      },
+    )
+    expect(preview.status, JSON.stringify(preview.json)).toBe(200)
+    expect(preview.json.refusals).toEqual([])
+    // The banner of the dashboard is found by kind and name, so nothing is left out.
+    expect(preview.json.left_out).toEqual([])
+    expect(preview.json.update).toEqual({
+      target: { id: ids.dashboard, title: 'Pasar Kerja Uji', version: old.current_version },
+      charts: { same: 1, changed: 1, created: 2 },
+      unused: [],
+      also_new: [],
+    })
+
+    const done = await editor.post(`${from.path}/dashboards/${ids.dashboard}/from-file`, {
+      file_name: 'pasar-kerja.json',
+      text,
+      base_version: old.current_version,
+    })
+    expect(done.status, JSON.stringify(done.json)).toBe(200)
+    expect(done.json).toMatchObject({
+      kind: 'DASHBOARD',
+      id: ids.dashboard,
+      title: 'Pasar Kerja Uji',
+    })
+
+    const now = await dashboard()
+    expect(now.current_version).toBe(old.current_version + 1)
+    expect(now.bundle.banner_file_id).toBe(ids.banner)
+    const items = itemsOf(now)
+    expect(items.find((item) => item.type === 'IMAGE')?.file_id).toBe(ids.banner)
+
+    const after = await charts()
+    const one = (list: Chart[], title: string) => list.filter((chart) => chart.title === title)
+    const [provinceBefore] = one(before, 'Lowongan per Provinsi')
+    const [provinceAfter] = one(after, 'Lowongan per Provinsi')
+    expect(provinceAfter?.id).toBe(provinceBefore?.id)
+    expect(provinceAfter?.current_version).toBe((provinceBefore?.current_version ?? 0) + 1)
+    expect(one(after, 'Lowongan per Pulau')).toEqual(one(before, 'Lowongan per Pulau'))
+    // The story still shows the chart it had; the dashboard shows the new one.
+    const averages = one(after, 'Rata-Rata Lowongan')
+    expect(averages).toHaveLength(2)
+    const [oldAverage] = one(before, 'Rata-Rata Lowongan')
+    const newAverage = averages.find((chart) => chart.id !== oldAverage?.id)
+    const shown = items.flatMap((item) => (item.worksheet_id ? [item.worksheet_id] : []))
+    expect(shown).toContain(newAverage?.id)
+    expect(shown).not.toContain(oldAverage?.id)
+    expect(shown).toContain(one(after, 'Lowongan per Sektor')[0]?.id)
+
+    const log = await select<{ action_code: string; new_values_json: string }>(
+      h.pool,
+      `SELECT action_code, new_values_json FROM audit_logs
+        WHERE entity_type = 'dashboard' AND entity_id = ? ORDER BY id DESC LIMIT 1`,
+      [ids.dashboard],
+    )
+    expect(log[0]?.action_code).toBe('UPDATE_FROM_FILE')
+    expect(parseJson(log[0]?.new_values_json ?? '{}')).toMatchObject({
+      file_name: 'pasar-kerja.json',
+    })
+  })
+
+  it('names the charts it no longer shows, and refuses a version that is not the newest', async () => {
+    const light = (await editor.get(`${from.path}/dashboards/${ids.dashboard}/export?pictures=0`))
+      .json as FileJson
+    const root = light.dashboards[light.root as string] as Part
+    const sector = Object.entries(light.worksheets).find(
+      ([, chart]) => (chart as { title: string }).title === 'Lowongan per Sektor',
+    )?.[0]
+    for (const page of root.pages) {
+      page.items = page.items.filter((item) => item.worksheet_id !== sector)
+    }
+    if (sector) delete light.worksheets[sector]
+    const body = { file_name: 'pasar-kerja.json', text: JSON.stringify(light) }
+    const preview = await editor.post(
+      `${from.path}/dashboards/${ids.dashboard}/from-file/preview`,
+      body,
+    )
+    expect(preview.status, JSON.stringify(preview.json)).toBe(200)
+    expect(preview.json.update.unused).toEqual(['Lowongan per Sektor'])
+    expect(preview.json.update.charts).toEqual({ same: 3, changed: 0, created: 0 })
+
+    const stale = await editor.post(`${from.path}/dashboards/${ids.dashboard}/from-file`, {
+      ...body,
+      base_version: preview.json.update.target.version - 1,
+    })
+    expect(stale.status, JSON.stringify(stale.json)).toBe(409)
+    expect(stale.json.error.details).toEqual([
+      expect.objectContaining({ field: 'base_version', message: 'NEWER|Penyunting Uji' }),
+    ])
+  })
+
+  it('takes a dashboard file only, and is for editors', async () => {
+    const list = (await editor.get(`${from.path}/worksheets`)).json as Chart[]
+    const chart = list.find((one) => one.title === 'Lowongan per Pulau')
+    const single = (await editor.get(`${from.path}/worksheets/${chart?.id}/export`)).json
+    const body = { file_name: 'grafik.json', text: JSON.stringify(single) }
+    const wrong = await editor.post(
+      `${from.path}/dashboards/${ids.dashboard}/from-file/preview`,
+      body,
+    )
+    expect(wrong.status).toBe(422)
+    expect(wrong.json.error.details).toEqual([
+      expect.objectContaining({ field: 'file', message: 'IMPORT_UPDATE_KIND' }),
+    ])
+    const reader = await viewer.post(`${from.path}/dashboards/${ids.dashboard}/from-file`, {
+      file_name: 'pasar-kerja.json',
+      text: JSON.stringify(file),
+    })
+    expect(reader.status).toBe(403)
+  })
+})

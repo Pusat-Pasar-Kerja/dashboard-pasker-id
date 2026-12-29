@@ -212,6 +212,7 @@ function CardMenu({ item, title, path }: { item: ContentListItem; title: string;
   const changed = useContentChanged()
   const { show } = useToast()
   const [removing, setRemoving] = useState(false)
+  const [updating, setUpdating] = useState(false)
   const copy = useMutation({
     mutationFn: () =>
       ds.copyContent(code, item.kind, item.id, t('board.list.copyOf', { title: item.title })),
@@ -268,6 +269,16 @@ function CardMenu({ item, title, path }: { item: ContentListItem; title: string;
             disabled: download.isPending,
             onSelect: () => download.mutate(),
           },
+          // A dashboard can take a changed file back and keep its address and embed codes.
+          ...(item.kind === 'DASHBOARD'
+            ? [
+                {
+                  label: t('board.transfer.update'),
+                  icon: FileUp,
+                  onSelect: () => setUpdating(true),
+                },
+              ]
+            : []),
           {
             label: t('actions.delete'),
             icon: Trash2,
@@ -289,6 +300,14 @@ function CardMenu({ item, title, path }: { item: ContentListItem; title: string;
           </button>
         )}
       />
+      {item.kind === 'DASHBOARD' && (
+        <ImportDialog
+          open={updating}
+          code={code}
+          target={{ id: item.id, title }}
+          onClose={() => setUpdating(false)}
+        />
+      )}
       <ConfirmDialog
         open={removing}
         title={t('board.list.removeTitle', { title })}

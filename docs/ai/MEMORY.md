@@ -5,21 +5,23 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-28 (v0.6.0 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2026-12-29 (v0.7.0 dirilis / released)._
 
 ## Status
 
 - **Versi / Version:** v0.6.0 dirilis 28 Desember 2026: keterangan kolom di tanda (i) dengan sakelar Tampilkan ke
   Pembaca, filter dari rumus dengan templat, `HARI_INI()` dan `TANGGAL_ACUAN()`, pilihan Dihitung per, kolom hitungan di
   tabel yang dibaca langsung, jatah tabel terpisah dengan coba lagi otomatis, dan tinggi embed dari aplikasi untuk kode
-  yang sudah terpasang. Server menjalankan v0.5.0 sampai Pemilik menjalankan `update.sh v0.6.0`, yang meminta YA dan
-  akun admin MariaDB untuk migrasi `0008`. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil untuk halaman
-  Informasi Pasar Kerja sudah tayang / v0.6.0 adds column descriptions behind (i) with a readers switch, formula filters
-  from templates, two date functions, the reference choice, calculated columns in live tables, a separate table
-  allowance with retries, and app heights for installed embed codes. The server runs v0.5.0 until the owner runs
-  update.sh v0.6.0, which asks for YA and the MariaDB admin for migration 0008.
-- **Berikutnya / Next:** belum ada versi yang disetujui sesudah v0.6.0. Langkah server dan usulan yang masih menunggu
-  ada di `HANDOFF.md` / no version is approved after v0.6.0; server steps and open proposals are in HANDOFF.md.
+  yang sudah terpasang; berjalan di server sejak 29 Desember 2026. Sepuluh data, empat dashboard besar, dan 18
+  dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang / v0.6.0 adds column descriptions behind (i) with a
+  readers switch, formula filters from templates, two date functions, the reference choice, calculated columns in live
+  tables, a separate table allowance with retries, and app heights for installed embed codes, on the server since 29
+  December 2026.
+- **v0.7.0 (29 Desember 2026):** bagian Panduan Untuk Tim Data dan gambar di langkah-langkah Panduan, tanpa migrasi.
+  Server menjalankan v0.6.0 sampai Pemilik menjalankan `update.sh v0.7.0` / the data team part of the guide and step
+  pictures, no migration; the server runs v0.6.0 until the owner runs update.sh v0.7.0.
+- **Berikutnya / Next:** belum ada versi yang disetujui sesudah v0.7.0. Langkah server dan usulan yang masih menunggu
+  ada di `HANDOFF.md` / no version is approved after v0.7.0; server steps and open proposals are in HANDOFF.md.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
 - **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0), `0006` (v0.4.0, verifikasi dua langkah), `0007` (v0.5.0, Muat
@@ -58,6 +60,9 @@ _Terakhir diperbarui / Last updated: 2026-12-28 (v0.6.0 dirilis / released)._
 | Tinggi embed dari aplikasi / embed heights from the app | `apps/web/src/lib/own-frame.ts` (`limitsOf`), `pages/EmbedPage.tsx` (`useSendHeight`), `public/embed.js` |
 | Peta provinsi / province map | `apps/web/src/charts/{RegionMap.tsx,region-map.ts,geo.ts}`, `public/geo/`, `scripts/make-neighbour-map.mjs` |
 | Unduh dan impor berkas / file transfer | `apps/api/src/content/transfer.ts`, `apps/web/src/transfer/`, `packages/shared/src/content-file.ts` |
+| Perbarui dari Berkas / updating from a file | `apps/api/src/content/transfer.ts` (`previewUpdate`, `updateFromFile`), `routes/content.ts` (`/from-file`), `apps/web/src/transfer/ImportDialog.tsx`, `transfer/problem-text.ts` |
+| Panduan Untuk Tim Data / the data team part | `apps/web/src/guide/{TeamPart.tsx,team.ts,kit.ts,kit-texts.ts}`, `i18n/locales/{id,en}/kit/`, API `routes/admin.ts` (`/databases`) |
+| Gambar Panduan / guide pictures | `apps/web/src/guide/{pictures.ts,StepPicture.tsx,pictures/}`, `scripts/make-guide-pictures.mjs` (`npm run guide:pictures`) |
 | Gabungkan Nilai / merging values | `apps/web/src/data/detail/{MergeDialog.tsx,merge.ts}`, `packages/shared/src/similar.ts`, `apps/api/src/engine/values.ts` |
 | Kata sandi koneksi / connection passwords | `apps/api/src/data/connection-password.ts` |
 | Bingkai halaman dan ukuran kontrol / page frame and control sizes | `apps/web/src/layout/frame.ts`, `components/ui/control.ts` |

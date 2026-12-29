@@ -73,6 +73,11 @@ _Working rules for anyone who changes this project, with or without an AI. Every
   kontributornya hanya manusia. Berkas ini dan `docs/ai/` tidak ditautkan dari README atau website.
   _What people read never mentions AI and contributors are people only; this file and docs/ai are never linked from the
   README or the website._
+- **Dilonggarkan Pemilik pada 29 Desember 2026 (kata AI):** bagian Panduan yang hanya tampil setelah masuk boleh menyebut
+  AI, karena bagian itu untuk tim data yang menyusun dashboard dengan AI. Halaman publik, README, CHANGELOG, commit, tag,
+  PR, dan dokumen lain tetap tidak menyebut AI.
+  _Loosened by the owner on 29 December 2026 (the word AI): the guide's signed-in part may mention AI, since it serves a
+  data team that builds dashboards with AI; public pages and everything else still never do._
 
 ## 5. Kode / Code
 

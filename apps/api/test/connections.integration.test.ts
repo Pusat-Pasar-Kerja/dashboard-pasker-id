@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { execute, parseJson, select, selectOne } from '../src/db/tx.js'
+import { execute, insertedId, parseJson, select, selectOne } from '../src/db/tx.js'
 import { TEST_SOURCE } from './support/global-setup.js'
 import {
   Client,
@@ -275,5 +275,55 @@ describe('the older way and the server key', () => {
     // It still works with the key it was stored with.
     const check = await admin.post(`/admin/connections/${id}/check`)
     expect(check.json.last_check_status, check.json.last_check_message).toBe('OK')
+  })
+})
+
+describe('the list of databases in the guide', () => {
+  it('names every database and its account for administrators, never a password', async () => {
+    const made = await create(admin, { secret_name: SOURCE_KEY })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    const id = String(made.json.id)
+    const datasets: string[] = []
+    for (const [name, kind, source] of [
+      ['Peta Uji', 'TABLE', '{"table":"uji_peta"}'],
+      ['Peta Uji Perintah', 'SQL', '{"sql":"SELECT 1"}'],
+    ] as const) {
+      const row = await execute(
+        h.pool,
+        `INSERT INTO datasets (workspace_id, connection_id, name, source_kind, source_json, source_label)
+         VALUES (?, ?, ?, ?, ?, 'Data Uji')`,
+        [workspaceId, id, name, kind, source],
+      )
+      datasets.push(insertedId(row))
+    }
+    try {
+      const answer = await admin.get('/admin/databases')
+      expect(answer.status, JSON.stringify(answer.json)).toBe(200)
+      const db = h.config.db!
+      expect(answer.json.app).toEqual({
+        host: db.host,
+        port: db.port,
+        database: db.database,
+        user: db.user,
+      })
+      const mine = answer.json.connections.find((one: { id: string }) => one.id === id)
+      expect(mine).toMatchObject({
+        secret_name: SOURCE_KEY,
+        secret_ready: true,
+        has_password: false,
+      })
+      expect(mine.datasets).toEqual([
+        expect.objectContaining({ name: 'Peta Uji', source_kind: 'TABLE', table: 'uji_peta' }),
+        expect.objectContaining({ name: 'Peta Uji Perintah', source_kind: 'SQL', table: null }),
+      ])
+      expect(JSON.stringify(answer.json)).not.toContain(SOURCE_PASSWORD)
+
+      const member = await createUser(h.pool)
+      const reader = new Client(h)
+      await reader.login(member.email)
+      expect((await reader.get('/admin/databases')).status).toBe(403)
+    } finally {
+      await execute(h.pool, `DELETE FROM datasets WHERE id IN (?, ?)`, datasets)
+    }
   })
 })

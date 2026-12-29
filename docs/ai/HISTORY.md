@@ -298,3 +298,45 @@ _What was asked, what changed and what was approved, oldest first; details are i
   template words turning English on English screens, and an empty scroll in fitted frames on other sites. Playwright's
   Firefox and WebKit were blocked by Windows Smart App Control and deleted; Safari, Firefox and real devices wait for
   the owner._
+
+## v0.7.0 - 2026-12-29
+
+- **Permintaan / Request:** sesudah memasang v0.6.0, Pemilik meminta bagian Panduan yang hanya tampil setelah masuk
+  untuk tim data, yang kebanyakan menyusun dashboard dengan AI: database yang dipakai dan cara memakainya lagi, berkas
+  Markdown yang bisa diunduh dan diberikan ke AI untuk membuat dashboard yang siap diimpor, perbandingan dengan Tableau,
+  dan usulan lain yang memudahkan. Pemilik juga meminta gambar langkah demi langkah di seluruh Panduan, karena tulisan
+  saja masih membingungkan.
+  _A signed-in guide part for the data team, who mostly build dashboards with AI: the databases, a Markdown kit to hand
+  to an AI, a Tableau comparison and other helps; plus step-by-step pictures across the whole guide._
+- **Perubahan / Change:** bagian **Untuk Tim Data** (`#tim-data`) dengan **Paket untuk AI** (enam berkas `.md`, atau satu
+  `.zip`, dibuat di browser), **Templat Awal per Bagian** (unduhan tanpa gambar, `?pictures=0`), **Memperbarui Dashboard
+  dengan AI** (**Perbarui dari Berkas**, `POST .../from-file/preview` dan `.../from-file` dengan `base_version`, entri
+  riwayat `UPDATE_FROM_FILE`), **Bila Impor Ditolak** (cara membetulkan setiap masalah dan **Salin Pesan Galat**), **Dari
+  Tableau ke DashBoard**, **Daftar Periksa Sebelum Tayang**, dan **Database dan Akun** khusus Admin (`GET
+  /admin/databases`, tanpa kata sandi). Gambar di langkah-langkah Panduan dalam dua bahasa, dibuat dengan `npm run
+  guide:pictures` dari database sementara berisi data karangan, dengan tampilan besar yang bisa digeser. Tanpa migrasi.
+  _The data team part with the kit, starter templates, updating from a file (preview and update with a base version,
+  logged), import problems with fixes and one copy button, the Tableau comparison, the checklist and an admin-only
+  database list without passwords; step pictures in both languages made by a script from a temporary made-up database,
+  with an enlarged view; no migration._
+- **Persetujuan / Approval:** Pemilik, 29 Desember 2026: "Admin dan Penyunting", "Boleh, Setelah Masuk Saja", "Satu
+  Gambar per Langkah", keempat tambahan, "Ikut Bahasa Layar", dan "Langsung Rilis" (`DECISIONS.md`). `AGENTS.md` bagian
+  4 dilonggarkan untuk kata AI di bagian yang hanya tampil setelah masuk.
+  _The owner, 29 December 2026; AGENTS.md section 4 loosened for the word AI in the signed-in part._
+- **Catatan / Notes:** `npm run check` (1.340 tes) dan `npm run test:integration` (149 tes) lolos. Pemeriksaan di Edge
+  tanpa layar pada 1536 x 776, 1920 x 1080, 768, dan 375 px, dengan tema terang, gelap, dan kontras tinggi, sebagai
+  pengunjung, Penyunting, dan Admin: tanpa geser ke samping, semua gambar termuat, tampilan besar bisa dipakai dengan
+  tombol dan papan ketik, dan setiap orang melihat bagian yang benar. Satu cacat lama diperbaiki: tautan judul bagian di
+  daftar isi hanya 32 px di layar sentuh, kini 44 px, sedangkan dengan mouse tampilannya tetap. Ada 122 gambar (61 per
+  bahasa, bukan 57 seperti perkiraan awal), sekitar 6 MB, dan semuanya dilihat satu per satu. Pemotretan pertama gagal
+  acak karena server pengembangan memuat ulang halaman setiap kali gambar baru tertulis (`LESSONS.md`). Kolom tanggal
+  di gambar tampil "dd-----yyyy" karena mengikuti format Windows, dan gambar Inggris tetap memuat judul utama serta isi
+  data contoh berbahasa Indonesia, seperti aplikasinya.
+  _Both checks pass (1,340 and 149 tests). The headless Edge check at four sizes and three themes as visitor, editor and
+  admin found no sideways scroll, every picture loading, a viewer usable by buttons and keys, and the right parts for
+  each person; one old defect was fixed: the part links in the contents list were 32 px on touch screens, now 44 px,
+  unchanged with a mouse. 122 pictures (61 per language, not the 57 first estimated), about 6 MB, each looked at. The
+  first run failed at random because the dev server reloaded pages whenever a picture was written (LESSONS.md). Date
+  fields in the pictures show "dd-----yyyy" after the Windows format, and English pictures keep the main Indonesian
+  titles and sample texts, as the app does._
+

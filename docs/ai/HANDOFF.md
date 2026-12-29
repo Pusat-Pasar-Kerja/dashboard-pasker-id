@@ -3,42 +3,47 @@
 Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
 _One page, overwritten whenever work closes. No credentials or personal data._
 
-_Diperbarui / Updated: 2026-12-28 · versi / version v0.6.0 · cabang / branch `main`._
+_Diperbarui / Updated: 2026-12-29 · versi / version v0.7.0 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
-- v0.6.0 dirilis 28 Desember 2026 atas permintaan Pemilik: nomor 6, 11 sampai 16, dan 23 sampai 25 dari daftar kerja 27
-  nomor; nomor 7 dilewati, dan nomor 18 sampai 22 dijawab Pemilik (`DECISIONS.md`). Isinya: keterangan kolom di tanda
-  (i) dengan sakelar **Tampilkan ke Pembaca** (migrasi `0008`), **Buat Filter dengan Rumus** dengan enam templat,
-  **Contoh Rumus**, `HARI_INI()` dan `TANGGAL_ACUAN()`, pilihan **Dihitung per**, kolom hitungan di tabel yang dibaca
-  langsung, jatah tabel terpisah dengan coba lagi otomatis, tinggi embed dari aplikasi untuk kode yang sudah terpasang,
-  **Peta Wilayah**, perkiraan waktu di catatan pembicara, PERLU untuk versi tampilan yang berbeda, dan Muat Semua tanpa
-  ruang gulir kosong.
-  _v0.6.0 is out at the owner's request (items 6, 11 to 16 and 23 to 25; 7 skipped; 18 to 22 answered): column
-  descriptions behind (i) with a readers switch (migration 0008), formula filters from templates, formula examples, two
-  date functions, the reference choice, calculated columns in live tables, a separate table allowance with retries, app
-  heights for installed embed codes, Region Map, speaking times, a PERLU for differing versions, and no empty scroll in
-  fitted embeds._
-- Server menjalankan v0.5.0 sampai Pemilik menjalankan `update.sh v0.6.0`; skripnya meminta `YA` lalu akun admin MariaDB
-  untuk migrasi `0008`. Langkah lengkap untuk Pemilik ada di `internal/langkah-pasang-v0.6.0.md`, di luar git.
-  _The server runs v0.5.0 until the owner runs update.sh v0.6.0, which asks for YA and the MariaDB admin for migration
-  0008; the owner's steps are in internal/, outside git._
-- `npm run check` dan `npm run test:integration` lolos. Pemeriksaan di Chromium menemukan tiga cacat, semuanya sudah
-  diperbaiki dan dijaga tes: dialog tayang tidak menawarkan versi baru sesudah keterangan kolom berubah, kata pilihan
-  templat menjadi Inggris di layar berbahasa Inggris, dan Muat Semua menyisakan ruang gulir kosong di bingkai situs
-  lain.
-  _Both checks pass; the Chromium check found three defects, all fixed and tested._
+- v0.7.0 dirilis 29 Desember 2026 atas permintaan Pemilik: bagian Panduan **Untuk Tim Data** untuk Admin dan Penyunting
+  (paket berkas Markdown untuk menyusun dashboard yang siap diimpor, templat awal, **Perbarui dari Berkas**, pesan galat
+  impor yang bisa disalin, perbandingan dengan Tableau, daftar periksa sebelum tayang, dan **Database dan Akun** khusus
+  Admin), serta gambar di langkah-langkah Panduan dalam dua bahasa. Tanpa migrasi.
+  _v0.7.0 is out: the data team part of the guide for administrators and editors, and step pictures in both languages;
+  no migration._
+- Server menjalankan v0.6.0 sampai Pemilik menjalankan `update.sh v0.7.0`. Skripnya tidak meminta `YA` karena tidak ada
+  migrasi baru.
+  _The server runs v0.6.0 until the owner runs update.sh v0.7.0; no migration, so no YA prompt._
+- `npm run check` (1.340 tes) dan `npm run test:integration` (149 tes) lolos. Panduan diperiksa di Edge tanpa layar
+  pada 1536 x 776, 1920 x 1080, 768, dan 375 px, dengan tema terang, gelap, dan kontras tinggi, sebagai pengunjung,
+  Penyunting, dan Admin. Satu cacat lama diperbaiki: tautan judul bagian di daftar isi kini 44 px di layar sentuh.
+  _Both checks pass; the guide was checked in headless Edge at four sizes and three themes as visitor, editor and admin;
+  one old defect fixed: the part links in the contents list are now 44 px on touch screens._
 
 ## Sedang Dikerjakan / In Progress
 
-- Tidak ada. Belum ada versi yang disetujui sesudah v0.6.0.
-  _Nothing; no version is approved after v0.6.0._
+- Tidak ada. Belum ada versi yang disetujui sesudah v0.7.0.
+  _Nothing; no version is approved after v0.7.0._
+
+## Sudah Dicoba dan Gagal / Tried and Failed
+
+- **Menulis gambar langsung ke `src` selama pemotretan.** Server pengembangan memuat ulang halaman yang terbuka setiap
+  kali gambar baru tertulis, sehingga adegan yang sedang dipotret gagal acak. Kini gambar ditulis ke folder sementara
+  dan dipindahkan sekaligus setelah browser ditutup.
+  _Writing pictures straight into src during a run made the dev server reload open pages; they now wait in a temporary
+  folder until the browser closes._
+- **Gambar sendiri untuk Templat langkah 3.** Menu kartu terbuka jauh di bawah tombol **Impor dari Berkas**, jadi
+  keduanya tidak muat dalam satu layar; langkah itu memakai gambar Paket langkah 4.
+  _A picture of its own for templates step 3: the card menu and the import button never fit one screen; it shares the
+  kit's step 4 picture._
 
 ## Langkah Berikutnya / Next Steps
 
-1. Perbarui server ke v0.6.0, lalu buka **Kesehatan Sistem**: **Versi yang Berjalan** harus 0.6.0 dan OK. Bila PERLU
-   karena versi tampilan berbeda, muat ulang halamannya dulu.
-   _Update the server, then check that System Health shows 0.6.0 and OK; reload the page if the versions differ._
+1. Perbarui server ke v0.7.0, lalu buka **Kesehatan Sistem**: **Versi yang Berjalan** harus 0.7.0 dan OK. Buka juga
+   **Panduan** setelah masuk: bagian **Untuk Tim Data** tampil, dan gambar langkah bisa diperbesar.
+   _Update the server, then check that System Health shows 0.7.0 and the guide shows the data team part and pictures._
 2. Jalankan skrip view lowongan versi baru di DBeaver dengan akun root (Alt+X), sesudah pembaruan dan setiap kali data
    lowongan baru selesai dimuat. Pertama kali, skripnya mengisi tiga kolom bantu dan memberi indeks, jadi bisa makan
    beberapa menit; setiap baris hasilnya harus OK.
@@ -66,7 +71,7 @@ _Diperbarui / Updated: 2026-12-28 · versi / version v0.6.0 · cabang / branch `
 
 ## Menunggu Pemilik / Waiting for the Owner
 
-- Memperbarui server ke v0.6.0 dan langkah 2 sampai 7 di atas.
+- Memperbarui server ke v0.7.0 dan langkah 2 sampai 7 di atas.
   _Updating the server and steps 2 to 7 above._
 - Butir daftar kerja 28 Desember 2026 yang tidak dipilih untuk v0.6.0 tetap dicatat, sesuai permintaan Pemilik ("selain
   yang disebutkan tolong tetap di-notes"):
@@ -167,6 +172,9 @@ _Diperbarui / Updated: 2026-12-28 · versi / version v0.6.0 · cabang / branch `
 
 ## Belum Diperiksa / Not Checked
 
+- Paket berkas v0.7.0 belum dipakai tim data untuk menyusun dashboard sungguhan; isinya diuji dengan tes dan dibaca
+  ulang saja.
+  _The v0.7.0 kit has not been used by the data team for a real dashboard yet; it is tested and proofread only._
 - Safari, Firefox, dan perangkat sungguhan. Firefox dan WebKit dari Playwright sudah diunduh ke D: tetapi diblokir Smart
   App Control Windows, lalu dihapus. WebKit di Windows pun bukan Safari sungguhan.
   _Safari, Firefox and real devices; Playwright's Firefox and WebKit were blocked by Windows Smart App Control and
