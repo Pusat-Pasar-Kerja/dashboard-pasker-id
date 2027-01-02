@@ -16,7 +16,7 @@ import { CONTROL_HEIGHT, FIELD, FILTER_LABEL, fieldBorder } from '../../componen
 import { CheckboxField, SelectField, TextField } from '../../components/ui/Form'
 import { Pagination } from '../../components/ui/Pagination'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
-import { Segments } from '../../editor/controls'
+import { Segments } from '../../components/ui/Segments'
 import { inLocale, useLocale } from '../../i18n/use-locale'
 import { apiErrorText } from '../../lib/api-errors'
 import { formatNumber } from '../../lib/format'

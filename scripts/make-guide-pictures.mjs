@@ -913,12 +913,21 @@ const SCENES = [
     },
   },
   {
-    name: 'filter-3',
+    name: 'filter-4',
     as: 'visitor',
     // Same page: the bar pressed in filter-2 still filters, so the reset button is on.
     async run(tab, L) {
       await tab.scroll(0)
       return [{ role: 'button', name: L('board.toolbar.RESET') }]
+    },
+  },
+  {
+    name: 'filter-3',
+    as: 'visitor',
+    async run(tab, L) {
+      await tab.goto(`/lihat/${DEMAND}?f_provinsi=Jawa+Barat`)
+      await tab.click({ role: 'button', name: L('board.toolbar.DOWNLOAD') })
+      return [{ css: '[data-popover]', pad: 6 }]
     },
   },
   {
@@ -1664,7 +1673,10 @@ async function main() {
       await tabs[who].call((id) => localStorage.setItem('dp.two-factor-reminder', id), me.body.id)
     }
     if (chosen.some((s) => s.name.startsWith('rows-'))) await rowRequests(tabs.editor, tabs.admin)
-    const made = await contentFiles(tabs.editor, files)
+    // Only for the scenes that take them as their fourth argument.
+    const made = chosen.some((s) => s.run.length > 3)
+      ? await contentFiles(tabs.editor, files)
+      : null
 
     for (const lng of languages) {
       const L = texts(lng)

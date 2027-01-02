@@ -48,6 +48,7 @@
       "steps": [
         "Choose a value in a filter, such as a province or a year.",
         "Press a bar or a part of a chart to filter the other charts on the page. Press it again to clear it.",
+        "To save the result, press **$t(board.toolbar.DOWNLOAD)** and choose what the file holds: **$t(board.download.filtered)** for your choices, or **$t(board.download.original)** for the page as it was first opened.",
         "Press **$t(board.toolbar.RESET)** to return to the first view."
       ],
       "facts": [
@@ -64,10 +65,10 @@
         "**$t(board.toolbar.UNDO)** and **$t(board.toolbar.REDO)**: one choice back or forward.",
         "**$t(board.toolbar.PLAY)**: runs the time filter step by step.",
         "**$t(board.toolbar.REFRESH)**: fetches the newest figures.",
-        "**$t(board.toolbar.DOWNLOAD)**: saves the page as an image or PDF, its data as Excel, or the whole dashboard as PowerPoint slides whose charts can still be edited.",
+        "**$t(board.toolbar.DOWNLOAD)**: saves the page as an image or PDF, its data as Excel, or the whole dashboard as PowerPoint slides whose charts can still be edited. When something is filtered, the file can be **$t(board.download.filtered)** or **$t(board.download.original)**.",
         "**$t(board.toolbar.FULLSCREEN)**: for a meeting room screen.",
         "**$t(board.toolbar.SHARE)**: the link, the QR code and the code for another website.",
-        "The menu in the corner of each chart has **$t(board.card.asTable)**, **$t(board.card.enlarge)**, and downloads of its image, data and slide."
+        "The menu in the corner of each chart has **$t(board.card.asTable)**, **$t(board.card.enlarge)**, and downloads of its image, data and slide, with the same choice."
       ]
     },
     "numbers": {
@@ -204,6 +205,9 @@
         "Open **$t(nav.stories)** and press **$t(board.list.create.STORY)**.",
         "Choose a chart or dashboard for each part and write its explanation.",
         "Order the parts until the conclusion is clear."
+      ],
+      "facts": [
+        "The filters you choose while preparing a part are what its readers see first. **$t(board.toolbar.RESET)** and the **$t(board.download.original)** download go back to them."
       ]
     },
     "publish": {

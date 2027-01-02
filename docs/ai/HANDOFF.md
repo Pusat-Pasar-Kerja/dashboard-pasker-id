@@ -3,50 +3,45 @@
 Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
 _One page, overwritten whenever work closes. No credentials or personal data._
 
-_Diperbarui / Updated: 2027-01-02 · versi / version v0.7.1 · cabang / branch `main`._
+_Diperbarui / Updated: 2027-01-02 · versi / version v0.8.0 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
-- v0.7.1 dirilis 2 Januari 2027 atas permintaan Pemilik ("Perbaiki sekarang"): kolom **Tautan Lowongan** di tabel
-  Daftar Lowongan tidak lagi tampil dua kali. Cacatnya dibawa v0.6.0. Tabel yang dibaca langsung dari sumber kini
-  menampilkan satu kolom untuk setiap nama. Tanpa migrasi.
-  _v0.7.1 is out: the vacancy table no longer shows the Tautan Lowongan column twice, a defect from v0.6.0; live
-  tables show one column of each name; no migration._
-- v0.7.0 (29 Desember 2026) menambah bagian Panduan **Untuk Tim Data**, **Perbarui dari Berkas**, dan gambar di
-  langkah-langkah Panduan; rinciannya di `HISTORY.md`. Pemilik menerimanya pada 2 Januari 2027 ("0.7.0 sudah oke").
-  _v0.7.0 added the data team part of the guide, updating from a file and step pictures; the owner accepted it on 2
-  January 2027._
-- Server menjalankan v0.7.0 sampai Pemilik menjalankan `update.sh v0.7.1`. Skripnya tidak meminta `YA` karena tidak ada
+- v0.8.0 dirilis 2 Januari 2027. Begitu ada yang difilter, menu **Unduh** menawarkan isi **Sesuai Filter** atau
+  **Asli**, di dashboard, menu setiap grafik, cerita data, dan embed. Semua yang sudah tayang ikut, tanpa ditayangkan
+  ulang. Ruang kosong bekas tabel baris rinci di PNG dan PDF ditutup. Tanpa migrasi.
+  _v0.8.0 is out: once something is filtered, the download menu offers As Filtered or Original, in dashboards, chart
+  menus, data stories and embeds, also those already published; the gap the detail-row table left in PNG and PDF files
+  is closed; no migration._
+- v0.7.1 (2 Januari 2027) membuat kolom **Tautan Lowongan** di tabel Daftar Lowongan tampil satu kali. Sudah dipasang
+  Pemilik dan diperiksa di situs hari itu juga: 16 kolom, dan tautannya terisi.
+  _v0.7.1 shows the Tautan Lowongan column once; the owner installed it, and the site was checked the same day._
+- Server menjalankan v0.7.1 sampai Pemilik menjalankan `update.sh v0.8.0`. Skripnya tidak meminta `YA` karena tidak ada
   migrasi baru.
-  _The server runs v0.7.0 until the owner runs update.sh v0.7.1; no migration, so no YA prompt._
+  _The server runs v0.7.1 until the owner runs update.sh v0.8.0; no migration, so no YA prompt._
 - Pada 30 Desember 2026 server menyala ulang mendadak sekitar pukul 01.31 WIB. Apache dan MariaDB dari XAMPP tidak ikut
   menyala, jadi situs Pasker ID dan dashboard mati sampai keduanya dinyalakan dengan tangan pukul 08.32 WIB.
   _On 30 December 2026 the server restarted on its own at about 01:31 WIB; XAMPP's Apache and MariaDB did not start with
   it, so the Pasker ID site and the dashboards were down until both were started by hand at 08:32._
-- Sejak 2 Januari 2027 folder proyek di komputer Pemilik dibagi tiga seperti Testboard: repo ini, lalu `Data` dan
-  `Arsip` di luar git. Isi `internal/` dan `references/` yang lama ada di keduanya; susunannya di `MEMORY.md`.
-  _Since 2 January 2027 the project folder on the owner's computer has three parts, as in Testboard: this repo, then
-  Data and Arsip outside git with what internal/ and references/ held; MEMORY.md describes them._
-- `npm run check` (1.341 tes) dan `npm run test:integration` (150 tes) lolos. Tabel karangan yang susunannya sama
-  dengan di server dilihat di browser pada 1536 x 776, 1920 x 1080, 768, dan 375 px: 16 kolom, tidak ada yang dobel.
-  _Both checks pass; a made-up table shaped like the server's showed 16 columns, none twice, at four sizes._
+- Di komputer Pemilik, `.git` sudah ada di dalam folder repo ini, jadi perintah git dijalankan dari sini. `Data` dan
+  `Arsip` di sebelahnya tidak masuk git; susunannya di `MEMORY.md`.
+  _On the owner's computer .git now sits inside this repo's folder, so git commands run from here; Data and Arsip beside
+  it stay out of git, and MEMORY.md describes them._
+- `npm run check` (1.363 tes) lolos. Dengan data karangan, 29 berkas unduhan dibuka, dan angka di Excel-nya sama dengan
+  jawaban server untuk filter yang sama. Menunya dilihat di empat ukuran layar dan tiga tema.
+  _The check passes (1,363 tests); 29 downloaded files made from sample data were opened, and the Excel figures matched
+  the server's answer for the same filters; the menu was seen at four sizes in three themes._
 
 ## Sedang Dikerjakan / In Progress
 
-- Memindahkan `.git` ke dalam folder aplikasi di komputer Pemilik. Foldernya masih di luar karena dipegang aplikasi yang
-  sedang membuka repo ini, jadi dipindahkan saat aplikasinya tertutup. Sebelum itu, jangan commit dari folder luar.
-  _Moving .git into the app folder on the owner's computer: an open application still holds it, so it moves once that is
-  closed; until then nothing is committed from the outer folder._
-- Belum ada versi yang disetujui sesudah v0.7.1.
-  _No version is approved after v0.7.1._
+- Belum ada versi yang disetujui sesudah v0.8.0.
+  _No version is approved after v0.8.0._
 
 ## Sudah Dicoba dan Gagal / Tried and Failed
 
-- **Menulis gambar langsung ke `src` selama pemotretan.** Server pengembangan memuat ulang halaman yang terbuka setiap
-  kali gambar baru tertulis, sehingga adegan yang sedang dipotret gagal acak. Kini gambar ditulis ke folder sementara
-  dan dipindahkan sekaligus setelah browser ditutup.
-  _Writing pictures straight into src during a run made the dev server reload open pages; they now wait in a temporary
-  folder until the browser closes._
+- **Menggeser halaman supaya menu Unduh yang tinggi terlihat utuh.** Kursor tahu-tahu berada di atas **Unduh Gambar
+  (PNG)**, jadi klik dua kali bisa mengunduh tanpa sengaja. Kini menunya membuka ke atas bila ruang di bawahnya kurang.
+  _Scrolling the page to fit the taller menu left the pointer on a download; the menu opens upwards instead._
 - **Gambar sendiri untuk Templat langkah 3.** Menu kartu terbuka jauh di bawah tombol **Impor dari Berkas**, jadi
   keduanya tidak muat dalam satu layar; langkah itu memakai gambar Paket langkah 4.
   _A picture of its own for templates step 3: the card menu and the import button never fit one screen; it shares the
@@ -58,9 +53,10 @@ Pemilik, 2 Januari 2027: langkah 2 sampai 8 belum dikerjakan dulu, cukup dicatat
 bagian `Panduan dan Langkah Pasang`, di luar git.
 _The owner, 2 January 2027: steps 2 to 8 wait and stay as notes; the details are in the Arsip folder, outside git._
 
-1. Perbarui server ke v0.7.1, lalu buka dashboard Kebutuhan Tenaga Kerja di situs: **Tautan Lowongan** di tabel Daftar
-   Lowongan harus tampil satu kali.
-   _Update the server to v0.7.1, then check on the site that the vacancy table shows the Tautan Lowongan column once._
+1. Perbarui server ke v0.8.0, lalu buka dashboard Persediaan Tenaga Kerja di situs, pilih satu kabupaten/kota, dan buka
+   menu **Unduh**: pilihan **Sesuai Filter** dan **Asli** harus muncul di atasnya.
+   _Update the server to v0.8.0, then choose a regency on the site and open the download menu: As Filtered and Original
+   must show above it._
 2. Minta pengelola server mengatur supaya XAMPP (Apache dan MariaDB) menyala sendiri setiap server menyala, dan mencari
    sebab server menyala ulang pada 30 Desember 2026. Sebelum itu selesai, sesudah server menyala ulang jalankan sebagai
    root: `/opt/lampp/lampp startmysql; /opt/lampp/lampp startapache`. Aplikasi dashboard menyala sendiri.
@@ -123,18 +119,23 @@ _The owner, 2 January 2027: steps 2 to 8 wait and stay as notes; the details are
     pilihan **Dihitung per**; kotak teks tetap boleh dipakai.
   - **10. Baris untuk Pengunjung di tabel lain (penyunting).** Naikkan untuk tabel publik yang butuh lebih dari 20
     baris, lalu Admin menyetujui versinya.
-  - **17. Grafik khusus di satu kotak.** Pemilik: "belum fix, nanti aja". Kebutuhannya ditanyakan dulu ke yang meminta:
-    untuk siapa, pertanyaan yang mau dijawab, datanya, jenis grafik, yang dihitung dan pengelompokannya, filter, tempat
-    tampil dan ukurannya, siapa yang boleh mengganti grafiknya, seberapa sering diperbarui, dan contohnya. Dashboard
-    kecil berisi satu grafik, seperti Tren Lowongan Kerja, sudah bisa dibuat tanpa pengembangan.
   - **26. Slide di Google Slides dan Keynote.** Slide baru dibuka di PowerPoint untuk Windows.
   - **27. Superset dan PostgreSQL untuk tim data.** Ditunda Pemilik sejak 22 Desember 2026.
-  - **Sisa celah penyamaran (dari nomor 22).** Celah grafik tiga kolom dan "Lainnya" untuk data orang tanpa Angka Tepat
-    ditutup sebelum data seperti itu tayang ke publik.
+  - **17 dan 22 sudah selesai.** Yang pertama menjadi pilihan isi unduhan (v0.8.0). Sisa celah penyamaran dibiarkan
+    menurut keputusan 2 Januari 2027: angkanya tetap riil, dan pembulatan untuk orang yang masuk tidak diusulkan lagi.
   _The to-do items not picked for v0.6.0 stay noted at the owner's request: the Pasker ID page CSS, the Top 10 card (now
   set from the app), newer vacancy data, permanent MariaDB temp-table memory, telling the data team (skipped for now),
-  the editor tasks 8 to 10, the single-chart box, slides in Google Slides and Keynote, Superset, and the remaining
-  masking gaps._
+  the editor tasks 8 to 10, slides in Google Slides and Keynote, and Superset. The single-chart box is done in v0.8.0,
+  and the remaining masking gaps stay by the owner's decision._
+- **Filter Kabupaten/Kota di Kebutuhan Tenaga Kerja (penyunting).** Di situs, filter itu baru ada di Persediaan Tenaga
+  Kerja. Datanya sudah punya kolomnya, jadi penyunting cukup menambah filternya supaya staf daerah bisa mengunduh data
+  daerahnya, lalu Admin menyetujui.
+  _On the site only the labour-supply dashboard has a regency filter; editors can add one to the demand dashboard, whose
+  data has the column, so local offices can download their own area._
+- Pilihan sementara v0.8.0 di `DECISIONS.md`: pilihan filter di nama berkas, Atur Ulang di cerita data, dan menu yang
+  membuka ke atas.
+  _The provisional v0.8.0 choices in DECISIONS.md: choices in file names, Reset in data stories, menus that open
+  upwards._
 - Pilihan sementara v0.6.0 di `DECISIONS.md`, misalnya kata "filter" di teks baru, enam templat rumus, kata templat yang
   selalu berbahasa Indonesia, dan jatah tabel 20 detik per menit. Pilihan sementara v0.4.0 yang tidak ditanyakan (judul
   tombol baru, kartu angka di HP, batas 600 piksel, angka di heatmap) juga masih sementara.
@@ -142,6 +143,10 @@ _The owner, 2 January 2027: steps 2 to 8 wait and stay as notes; the details are
 
 ## Batas yang Diketahui / Known Limits
 
+- Di bingkai embed yang sangat pendek (sekitar 320 piksel), menu **Unduh** masih lebih tinggi dari bingkainya dan harus
+  digulir. Kode Embed yang tingginya mengikuti isi tidak terkena.
+  _In a very short frame (about 320 px) the download menu is taller than the frame and scrolls; codes that follow their
+  content are not affected._
 - Kolom hitungan di tabel yang dibaca langsung dihitung di SQL. Rumus yang menjumlahkan, mengambil kolom dari data lain,
   atau memakai kolom yang nilainya diubah saat dirapikan (selain merapikan spasi) tidak muncul di tabel seperti itu, dan
   tabel dari data tentang orang tidak punya kolom hitungan.

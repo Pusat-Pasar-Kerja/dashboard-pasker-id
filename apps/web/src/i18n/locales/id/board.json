@@ -90,6 +90,11 @@
     "SHARE": "Bagikan"
   },
   "download": {
+    "content": "Isi Unduhan",
+    "filtered": "Sesuai Filter",
+    "original": "Asli",
+    "openedHint": "Seperti pertama dibuka",
+    "noFilter": "Tanpa Filter",
     "png": "Gambar (PNG)",
     "pdf": "Dokumen (PDF)",
     "xlsx": "Data Semua Grafik (Excel)",

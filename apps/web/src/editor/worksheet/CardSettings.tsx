@@ -10,7 +10,8 @@ import {
 } from '@dashboard/shared'
 import { useTranslation } from 'react-i18next'
 import { aggregationsFor } from '../../data/fields'
-import { NumberBox, Segments, Select, TextBox } from '../controls'
+import { Segments } from '../../components/ui/Segments'
+import { NumberBox, Select, TextBox } from '../controls'
 import { isTotalField } from '../fields'
 import { isDateField } from './model'
 

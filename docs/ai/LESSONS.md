@@ -41,6 +41,10 @@ _Technical traps found in this project, and their fixes._
   _Text in px ignores the reader's text size, and so do breakpoints in px; use rem and divide the width by the text size._
 - **Tombol di dalam `Popover` ikut lebar pembungkusnya.** Beri `rootClass` bila harus mengisi barisnya.
   _A button inside Popover is as wide as its wrapper; use rootClass to let it fill the row._
+- **Menggeser halaman saat menu terbuka memindahkan kursor ke salah satu pilihannya.** Klik dua kali pada tombolnya lalu
+  menjalankan pilihan itu. `Popover` membuka ke atas bila ruang di bawahnya kurang, jadi kursor tetap di tombolnya.
+  _Scrolling the page under an open menu puts the pointer on one of its choices, and a double click runs it; the popover
+  opens upwards instead, so the pointer stays on the button._
 - **Halaman publik tidak mengenal nama data.** `content/bundle.ts` mengganti nama setiap data dengan label sumbernya, jadi
   judul yang memakai nama data berbunyi "Baris Rinci Data contoh, bukan angka resmi". Halaman publik memakai judul umum.
   _The public bundle swaps each dataset's name for its source label; public titles use a general wording._
@@ -318,6 +322,13 @@ _Technical traps found in this project, and their fixes._
 - **jsdom tidak menyembunyikan isi `inert`.** Panel pengaturan dan kartu yang sama di kanvas sama-sama terbaca di tes,
   jadi cari di dalam panelnya.
   _jsdom does not hide inert content; scope queries to the settings panel._
+- **jsdom mengembalikan `overflowY` kosong, bukan `visible`.** Kode yang mencari wadah bergulir harus mencocokkan nilai
+  yang memang memotong isinya (`auto`, `scroll`, `hidden`, `clip`), bukan "selain `visible`".
+  _jsdom returns an empty overflowY; look for the values that clip, not for "anything but visible"._
+- **Dua bagian tes web yang berjalan bersamaan dengan server pengembangan bisa gagal di penantian pertama sebuah
+  berkas,** karena halamannya belum termuat dalam 8 detik. Jalankan berkas itu sendirian sebelum menyimpulkan ada cacat.
+  _Two halves of the web tests side by side with the dev servers can time out on a file's first wait (8 s); run that
+  file alone before calling it a defect._
 - **Tes web dijalankan dari `apps/web`.** Dari akar repo, Vitest tidak memakai lingkungan jsdom milik web dan setiap
   tes komponen gagal dengan "HTMLElement is not defined".
   _Run web tests from apps/web; from the repo root they miss jsdom and fail with "HTMLElement is not defined"._
@@ -417,7 +428,10 @@ _Technical traps found in this project, and their fixes._
   _After moving or renaming the project folder, relink the packages with npm install --offline and make sure
   package-lock.json stays as it was: the links in node_modules/@dashboard keep the old full path. The local database
   still starts, as db:start tells MariaDB its data folder; my.ini keeps the old one._
-- **Folder `.git` tidak bisa dipindah selama ada aplikasi yang membuka repo-nya** ("Permission denied"), walaupun tidak
-  ada berkas yang terbuka. Kemungkinan besar aplikasi itu memantau foldernya; tutup dulu, lalu pindahkan.
-  _.git cannot be moved while an application has the repo open, even with no file open, most likely because it watches
-  the folder; close it first._
+- **Folder `.git` tidak bisa dipindah selama ada aplikasi yang membuka repo-nya** ("Access is denied"), walaupun tidak
+  ada berkas yang terbuka. Tutup aplikasinya dulu, lalu pindahkan dengan `[IO.Directory]::Move`, yang memindahkan
+  semuanya atau tidak mengubah apa pun. Jangan memakai `Move-Item`: bila satu berkas saja masih dipakai, isinya terbelah
+  dua. `move` di Command Prompt tidak menemukan `.git`, karena foldernya tersembunyi.
+  _.git cannot be moved while an application has the repo open, even with no file open. Close it, then use
+  [IO.Directory]::Move, which moves everything or nothing. Never Move-Item: with one file in use it splits the folder in
+  two. The Command Prompt's move does not find .git, as the folder is hidden._

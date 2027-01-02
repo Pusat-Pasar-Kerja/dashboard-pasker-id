@@ -16,7 +16,7 @@ import { apiErrorText } from '../lib/api-errors'
 import { siteBase } from '../lib/download'
 import { KIND_PATH } from '../hooks/content'
 import { useDataSource } from '../services/use-data-source'
-import { Segments } from './controls'
+import { Segments } from '../components/ui/Segments'
 
 /** Pick charts or dashboards of this workspace, one for a replacement or several at once. */
 export function ContentPicker({

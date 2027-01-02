@@ -90,6 +90,20 @@ export function Popover({
   )
 }
 
+/** Where the animation of an opening panel starts: at its button. */
+const ORIGIN = {
+  up: { start: 'origin-bottom-left', end: 'origin-bottom-right' },
+  down: { start: 'origin-top-left', end: 'origin-top-right' },
+}
+
+/** How high a panel may reach: to the top of what scrolls around it, or the bar of the page. */
+function ceilingOf(panel: HTMLElement): number {
+  const scrolls = /auto|scroll|hidden|clip/
+  let box = panel.parentElement
+  while (box && !scrolls.test(getComputedStyle(box).overflowY)) box = box.parentElement
+  return Math.max(72, box?.getBoundingClientRect().top ?? 0)
+}
+
 function Panel({
   id,
   label,
@@ -105,8 +119,7 @@ function Panel({
 }) {
   const exitRef = useExitRef<HTMLDivElement>()
   const inner = useRef<HTMLDivElement>(null)
-  const [side, setSide] = useState(align)
-  const [shift, setShift] = useState(0)
+  const [{ side, shift, up }, setPlace] = useState({ side: align, shift: 0, up: false })
   useLayoutEffect(() => {
     const panel = inner.current?.parentElement
     const anchor = panel?.parentElement?.getBoundingClientRect()
@@ -123,8 +136,14 @@ function Panel({
     // until all of it is on the screen.
     const left = next === 'start' ? anchor.left : anchor.right - width
     const over = left < 8 ? 8 - left : left + width > room - 8 ? room - 8 - (left + width) : 0
-    setSide(next)
-    setShift(Math.round(over))
+    // Low in the window its last choices would lie below the edge: it opens upwards.
+    const height = panel.offsetHeight + 14
+    const low = window.innerHeight - anchor.bottom < height
+    setPlace({
+      side: next,
+      shift: Math.round(over),
+      up: low && anchor.top - ceilingOf(panel) > height,
+    })
   }, [align])
   return (
     <div
@@ -134,9 +153,9 @@ function Panel({
       aria-label={label}
       data-popover=""
       // Never narrower than the button that opened it, so both edges of a list line up.
-      className={`absolute top-full z-40 mt-1.5 min-w-full max-w-[calc(100vw-1.5rem)] animate-pop-in rounded-xl border border-line-strong bg-surface p-1.5 text-left shadow-lg ${
-        side === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
-      } ${className}`}
+      className={`absolute z-40 min-w-full max-w-[calc(100vw-1.5rem)] animate-pop-in rounded-xl border border-line-strong bg-surface p-1.5 text-left shadow-lg ${
+        up ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+      } ${side === 'end' ? 'right-0' : 'left-0'} ${ORIGIN[up ? 'up' : 'down'][side]} ${className}`}
       style={shift === 0 ? undefined : { translate: `${shift}px 0` }}
     >
       <div ref={inner}>{children}</div>
@@ -156,6 +175,15 @@ export interface MenuAction {
   separated?: boolean
 }
 
+/** Something to set for the actions under it; it leaves the menu open. */
+export interface MenuSetting {
+  key: string
+  content: ReactNode
+  separated?: boolean
+}
+
+const SEPARATED = 'mt-1 border-t border-line pt-1'
+
 /** A short list of actions behind one button. */
 export function ActionMenu({
   label,
@@ -167,7 +195,7 @@ export function ActionMenu({
 }: {
   label: string
   trigger: (props: TriggerProps, open: boolean) => ReactNode
-  actions: MenuAction[]
+  actions: (MenuAction | MenuSetting)[]
   align?: 'start' | 'end'
   className?: string
   rootClass?: string
@@ -187,16 +215,26 @@ export function ActionMenu({
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
             event.preventDefault()
             const items = [
-              ...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled)'),
+              ...event.currentTarget.querySelectorAll<HTMLElement>(
+                'button:not(:disabled), input:checked',
+              ),
             ]
             const at = items.indexOf(document.activeElement as HTMLElement)
             const step = event.key === 'ArrowDown' ? 1 : -1
             items[(at + step + items.length) % items.length]?.focus()
           }}
         >
-          {actions.map(
-            ({ label: text, icon: Icon, onSelect, danger, disabled, note, separated }, index) => (
-              <li key={text} className={separated ? 'mt-1 border-t border-line pt-1' : ''}>
+          {actions.map((action, index) => {
+            if ('content' in action) {
+              return (
+                <li key={action.key} className={action.separated ? SEPARATED : ''}>
+                  {action.content}
+                </li>
+              )
+            }
+            const { label: text, icon: Icon, onSelect, danger, disabled, note, separated } = action
+            return (
+              <li key={text} className={separated ? SEPARATED : ''}>
                 <button
                   type="button"
                   disabled={disabled}
@@ -223,8 +261,8 @@ export function ActionMenu({
                   </p>
                 )}
               </li>
-            ),
-          )}
+            )
+          })}
         </ul>
       )}
     </Popover>

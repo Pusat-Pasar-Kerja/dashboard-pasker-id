@@ -74,6 +74,12 @@ dilihat umum, lalu ubah tandanya di bagian **Perlindungan Data**.
 
 Jumlah dilihat dan diunduh dihitung per hari, tanpa menyimpan data pengunjung.
 
+**Isi unduhan.** Siapa pun yang memilih filter atau mengeklik grafik akan melihat sakelar di menu **Unduh**: **Sesuai
+Filter** menyimpan pilihannya, misalnya Kota Depok dan Perempuan, sedangkan **Asli** menyimpan dashboard seperti pertama
+dibuka, termasuk filter bawaan dari penyuntingnya. Nama berkasnya menyebut pilihannya. Sakelar yang sama ada di menu
+setiap grafik, di cerita data, dan di website yang memasang dashboardnya. Tabel baris rinci, seperti Daftar Lowongan,
+tidak ikut di berkasnya; barisnya hanya lewat **Ajukan Unduhan** (bagian 7).
+
 ## 5. Memasang di Website Lain
 
 1. Pastikan alamat websitenya ada di **Pengaturan Situs**, bagian **Situs yang Boleh Memasang Kode Embed**. Tanda bintang
@@ -375,6 +381,8 @@ langkah berikutnya dan perintah untuk tim server bila perlu:
 | Status **Aktif** tidak sama dengan keadaan hari ini | Status dihitung per tanggal data. Nyalakan **Tampilkan Pilihan Dihitung per** di pengaturan filter, lalu pilih **Hari Ini** |
 | Penyunting bingung maksud sebuah filter | Tekan tanda (i) di filternya untuk melihat deskripsi dan rumusnya. Bila belum ada, tulis deskripsinya di tab **Kolom** |
 | Di bawah peta tertulis "nama tidak dikenali sebagai kabupaten/kota" | Nama itu tidak berwarna di peta. Tulis namanya seperti "Kab. Bogor" atau "Kota Bandung", atau pakai kode Kemendagri seperti "32.01". Bila peta memilih tingkat yang salah, pilih sendiri di **Tingkat Wilayah**, tab **Tampilan** |
+| Pilihan **Sesuai Filter** dan **Asli** tidak ada di menu Unduh | Belum ada filter yang dipilih, jadi isinya sama saja. Di menu satu grafik, pilihannya hanya ada bila filternya terhubung dengan grafik itu |
+| Orang daerah ingin data satu kabupaten/kota, tetapi filternya tidak ada | Minta penyuntingnya menambah filter **Kabupaten/Kota** di penyusun dashboard, lalu setujui versi barunya. Datanya harus punya kolom kabupaten/kota |
 | Angka grafik di slide PowerPoint tidak ikut berubah setelah datanya diubah di PowerPoint | Angkanya ditulis seperti di dashboard. Ubah juga label angkanya, atau unduh ulang slidenya dari dashboard |
 | Angkanya tidak berubah padahal datanya baru | Buka datanya, tab **Pembaruan**. Mungkin ditahan atau gagal diambil |
 | **Gagal Tersambung** di Koneksi Data | Tekan **Uji Koneksi** dan baca keterangannya. Biasanya kata sandinya salah atau belum diisi, atau servernya menolak sambungan. Ketik ulang kata sandinya lewat **Ubah** |

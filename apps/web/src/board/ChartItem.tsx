@@ -1,4 +1,5 @@
-import { offersWholeList, type CanvasItem, type ResultDim } from '@dashboard/shared'
+import { chartQueryFor, offersWholeList, type CanvasItem, type ResultDim } from '@dashboard/shared'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   ChartColumn,
   EllipsisVertical,
@@ -19,12 +20,14 @@ import { ChartSkeleton, ChartView } from '../charts/ChartView'
 import type { Member } from '../charts/shape'
 import { CardTint } from '../charts/theme'
 import { useChartWords } from '../charts/words'
-import { ActionMenu, type MenuAction } from '../components/ui/Popover'
+import { ActionMenu, type MenuAction, type MenuSetting } from '../components/ui/Popover'
 import { useToast } from '../components/ui/toast-context'
 import { inLocale, useLocale } from '../i18n/use-locale'
 import { apiErrorText } from '../lib/api-errors'
-import { useBoard, useChartAnswer } from './board-context'
+import { figuresQuery, useBoard, useChartAnswer } from './board-context'
 import { cardFrame, useCardTint } from './card-look'
+import { asFirstOpened, isChanged } from './choices'
+import { DownloadChoice } from './DownloadChoice'
 import { CanvasSizeContext, NeedsContext } from './measure'
 import { Overlay } from './Overlay'
 import { SeeAll } from './SeeAll'
@@ -38,12 +41,14 @@ export function ChartItem({ item }: { item: CanvasItem }) {
   const locale = useLocale()
   const board = useBoard()
   const words = useChartWords()
+  const queryClient = useQueryClient()
   const { show } = useToast()
   const key = item.config.key
   const { bound, answer } = useChartAnswer(key)
   const [asTable, setAsTable] = useState(false)
   const [large, setLarge] = useState(false)
   const [listing, setListing] = useState(false)
+  const [original, setOriginal] = useState(false)
   const tint = useCardTint(item)
 
   const { pick } = board.controls
@@ -101,37 +106,30 @@ export function ChartItem({ item }: { item: CanvasItem }) {
     !((result.stamp.people?.min ?? 0) > 0),
   )
 
-  const save = (how: 'png' | 'csv' | 'xlsx' | 'pptx') => {
-    if (!result) return
-    // The slides' library is large, so it is fetched only when someone asks for a slide.
-    const job =
-      how === 'pptx'
-        ? import('./save-slides').then(({ saveChartSlides }) =>
-            saveChartSlides({
-              item,
-              chart: { title, subtitle, worksheet, result },
-              board,
-              locale,
-              words,
-              t,
-            }),
-          )
-        : import('./save-chart').then(({ saveChart }) =>
-            saveChart({
-              how,
-              title,
-              subtitle,
-              worksheet,
-              result,
-              board,
-              locale,
-              words,
-              t,
-            }),
-          )
-    void job.then(() => board.onDownload?.()).catch(() => show(t('board.download.failed'), 'error'))
+  const save = async (how: 'png' | 'csv' | 'xlsx' | 'pptx') => {
+    try {
+      const from = original ? asFirstOpened(board) : board
+      const asked = chartQueryFor(from.bundle, key, from.state)
+      // What the screen has already, however old, and otherwise freshly asked.
+      const figures =
+        asked &&
+        (await queryClient.fetchQuery({
+          ...figuresQuery(from.source, key, from.state, asked),
+          staleTime: Infinity,
+        }))
+      if (!figures || !hasFigures(figures)) throw new Error('No figures to save')
+      const chart = { title, subtitle, worksheet, result: figures }
+      const job = { item, chart, board: from, locale, words, t }
+      // The slides' library is large, so it is fetched only when someone asks for a slide.
+      if (how === 'pptx') await (await import('./save-slides')).saveChartSlides(job)
+      else await (await import('./save-chart')).saveChart({ how, ...job })
+      board.onDownload?.()
+    } catch {
+      show(t('board.download.failed'), 'error')
+    }
   }
-  const actions: MenuAction[] = [
+  const disabled = !result && !original
+  const actions: (MenuAction | MenuSetting)[] = [
     ...(isKpi || isTable
       ? []
       : [
@@ -142,32 +140,41 @@ export function ChartItem({ item }: { item: CanvasItem }) {
           },
         ]),
     { label: t('board.card.enlarge'), icon: Maximize2, onSelect: () => setLarge(true) },
+    ...(board.downloads && isChanged(board, key)
+      ? [
+          {
+            key: 'choice',
+            content: <DownloadChoice chart={key} original={original} onOriginal={setOriginal} />,
+            separated: true,
+          },
+        ]
+      : []),
     ...(board.downloads
       ? [
           {
             label: t('board.card.savePicture'),
             icon: ImageIcon,
-            onSelect: () => save('png'),
-            disabled: !result,
+            onSelect: () => void save('png'),
+            disabled,
             separated: true,
           },
           {
             label: t('board.card.saveCsv'),
             icon: FileText,
-            onSelect: () => save('csv'),
-            disabled: !result,
+            onSelect: () => void save('csv'),
+            disabled,
           },
           {
             label: t('board.card.saveXlsx'),
             icon: FileSpreadsheet,
-            onSelect: () => save('xlsx'),
-            disabled: !result,
+            onSelect: () => void save('xlsx'),
+            disabled,
           },
           {
             label: t('board.card.savePptx'),
             icon: Presentation,
-            onSelect: () => save('pptx'),
-            disabled: !result,
+            onSelect: () => void save('pptx'),
+            disabled,
           },
         ]
       : []),
@@ -264,6 +271,10 @@ export function ChartItem({ item }: { item: CanvasItem }) {
                 <button
                   type="button"
                   {...props}
+                  onClick={() => {
+                    setOriginal(false)
+                    props.onClick()
+                  }}
                   aria-label={t('board.card.menu', { title })}
                   className="inline-flex size-9 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-brand-700 aria-expanded:bg-brand-50 pointer-coarse:size-11"
                 >

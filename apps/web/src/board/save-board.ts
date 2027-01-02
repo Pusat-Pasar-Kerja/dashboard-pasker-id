@@ -3,13 +3,11 @@ import {
   CANVAS,
   canvasRows,
   chartQueryFor,
-  filterChoice,
   GAP,
   ROW_HEIGHT,
   XLSX_MIME,
   type CanvasItem,
   type CanvasPage,
-  type DashboardBundle,
   type DashboardTheme,
   type Locale,
   type TabularSheet,
@@ -30,7 +28,8 @@ import { BANNERS } from './banner'
 import { figuresQuery, type Board } from './board-context'
 import { boardSteps, fillLook, groundOf } from './board-look'
 import { cardTint } from './card-look'
-import { choicesInWords, downloadedAt, fileName, sheetOf, sourcesInWords } from './files'
+import { choicesInWords, filterInWords, namesForFile } from './choices'
+import { downloadedAt, fileName, sheetOf, sourcesInWords } from './files'
 import { LOGOS, PLATE, plateSize } from './logos'
 import {
   canvasBlob,
@@ -110,13 +109,15 @@ export async function saveBoard(job: Job): Promise<void> {
   const { how, board, locale } = job
   const { bundle } = board
   const title = inLocale(locale, bundle.title, bundle.title_en)
+  // A picture holds the page on the screen; a document and a workbook hold them all.
+  const chosen = namesForFile(job, how === 'png' ? [board.page] : bundle.pages)
   if (how === 'xlsx') {
-    return saveFile(await workbook(job, title), fileName(title, 'xlsx'))
+    return saveFile(await workbook(job, title), fileName(title, 'xlsx', chosen))
   }
   await document.fonts?.ready
   if (how === 'png') {
     const canvas = await paintPage(job, board.page)
-    return saveFile(await canvasBlob(canvas, 'image/png'), fileName(title, 'png'))
+    return saveFile(await canvasBlob(canvas, 'image/png'), fileName(title, 'png', chosen))
   }
   const pages: PdfPage[] = []
   for (const page of bundle.pages) {
@@ -131,7 +132,7 @@ export async function saveBoard(job: Job): Promise<void> {
     canvas.width = 0
   }
   const bytes = buildPdf(pages, { title, locale })
-  saveFile(new Blob([bytes], { type: 'application/pdf' }), fileName(title, 'pdf'))
+  saveFile(new Blob([bytes], { type: 'application/pdf' }), fileName(title, 'pdf', chosen))
 }
 
 async function workbook(job: Job, title: string): Promise<Blob> {
@@ -147,7 +148,7 @@ async function workbook(job: Job, title: string): Promise<Blob> {
     }
   }
   const about = [
-    ...choicesInWords(board, board.page, locale, words),
+    ...choicesInWords(job, board.bundle.pages),
     ...sourcesInWords(board, locale, t),
     downloadedAt(locale, t),
   ]
@@ -190,7 +191,11 @@ function textLines(text: string, room: number) {
   })
 }
 
-const isPrinted = (item: CanvasItem) => item.type !== 'BUTTON'
+/**
+ * A button cannot be pressed on paper, and detail rows never leave the site in a file (owner,
+ * 22 December 2026). What stands below them moves up.
+ */
+const isPrinted = (item: CanvasItem) => item.type !== 'BUTTON' && item.type !== 'ROWS'
 
 async function pictureOf(board: Board, item: CanvasItem): Promise<HTMLImageElement | null> {
   if (!item.file_id) return null
@@ -270,7 +275,7 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
   const about = bundle.description
     ? wrap(inLocale(locale, bundle.description, bundle.description_en), room, 14, 400, 3)
     : []
-  const choices = choicesInWords(board, page, locale, words)
+  const choices = choicesInWords(job, [page])
   const chosen = choices.length
     ? wrap(t('board.download.picked', { list: choices.join('; ') }), room, 13, 600, 3)
     : []
@@ -320,7 +325,7 @@ async function paintPage(job: Job, page: CanvasPage): Promise<HTMLCanvasElement>
     const chart = answers.get(item.config.key)
     const tint = cardTint(item, bundle.theme)
     if (chart) paintChart(paper, rect, chart, item.config.frame !== false, tint)
-    else if (item.type === 'FILTER') paintFilter(paper, rect, item, board, page, tint)
+    else if (item.type === 'FILTER') paintFilter(paper, rect, item, board, tint)
     else if (item.type === 'TEXT') paintText(paper, rect, item, textFor(item), tint, bundle.theme)
     else if (item.type === 'IMAGE') paintImage(paper, rect, item, pictures.get(item.config.key))
   }
@@ -399,25 +404,16 @@ function paintFilter(
   rect: Rect,
   item: CanvasItem,
   board: Board,
-  page: CanvasPage,
   tint: string | null,
 ) {
-  const { locale, words, t } = paper.tools
+  const { locale, t } = paper.tools
   const target = item.config.targets?.[0]
   const field = target && board.bundle.datasets[target.dataset]?.fields[target.field]
   if (!field) return
   const title = item.config.title
     ? inLocale(locale, item.config.title, item.config.title_en)
     : inLocale(locale, field.label, field.label_en)
-  const only: DashboardBundle = { ...board.bundle, pages: [{ ...page, items: [item] }] }
-  const choice = filterChoice(item, board.state)
-  const [line] = choicesInWords(
-    { bundle: only, state: { filters: { [item.config.key]: choice }, clicks: {} } },
-    { ...page, items: [item] },
-    locale,
-    words,
-  )
-  const value = line ? line.slice(title.length + 2) : t('board.filter.all')
+  const value = filterInWords({ ...paper.tools, board }, item)?.value ?? t('board.filter.all')
   const card = cardPaint(tint, board.palette)
   paper.box(rect, { fill: card.fill, stroke: card.edge })
   const middle = rect.y + rect.h / 2

@@ -21,7 +21,8 @@ import { saveFile } from '../lib/download'
 import { BANNERS } from './banner'
 import type { Board } from './board-context'
 import { boardSteps, groundOf } from './board-look'
-import { choicesInWords, downloadedAt, fileName, sourcesInWords } from './files'
+import { choicesInWords, namesForFile } from './choices'
+import { downloadedAt, fileName, sourcesInWords } from './files'
 import { plateSize } from './logos'
 import { cardPaint, paintChart, PAPER, Paper, type ChartPicture, type PaintTools } from './paint'
 import { answersFor, logoPictures, paintPlate } from './save-board'
@@ -403,7 +404,7 @@ function addMessage(deck: Deck, slide: PptxGenJS.Slide, box: Box, text: string) 
 
 function addCover(deck: Deck) {
   const { input, look } = deck
-  const { board, locale, t, words } = input
+  const { board, locale, t } = input
   const { bundle } = board
   const slide = newSlide(deck)
   slide.background = { color: hex(look.ground) }
@@ -411,9 +412,10 @@ function addCover(deck: Deck) {
   const about = bundle.description
     ? inLocale(locale, bundle.description, bundle.description_en)
     : null
-  const choices = [
-    ...new Set(input.pages.flatMap(({ page }) => choicesInWords(board, page, locale, words))),
-  ]
+  const choices = choicesInWords(
+    input,
+    input.pages.map(({ page }) => page),
+  )
   const picked = choices.length ? t('board.download.picked', { list: choices.join('; ') }) : null
   const sources = sourcesInWords(board, locale, t)
   const stamp = downloadedAt(locale, t)
@@ -776,7 +778,7 @@ function addKpiSlide(
   parts: number,
 ) {
   const { input } = deck
-  const { locale, t, words } = input
+  const { locale, t } = input
   const slide = newSlide(deck)
   const name = t('board.slides.kpi')
   const layout = layoutOf({
@@ -820,7 +822,7 @@ function addKpiSlide(
       ? withheldNotes(card.chart.result, t).map((note) => `${titleOf(card.chart, locale)}: ${note}`)
       : [],
   )
-  const choices = choicesInWords(input.board, page, locale, words)
+  const choices = choicesInWords(input, [page])
   slide.addNotes(
     notesOf([
       ...measured.map((card) => card.notes),
@@ -1175,7 +1177,7 @@ async function addChartSlides(deck: Deck, page: PlannedPage['page'], entry: Plan
   const title = titleOf(chart, locale)
   const own = (locale === 'en' && worksheet.note_en) || worksheet.note || null
   const withheld = result ? withheldNotes(result, t) : []
-  const choices = choicesInWords(board, page, locale, words)
+  const choices = choicesInWords(input, [page], entry.item.config.key)
   const picked = choices.length ? t('board.download.picked', { list: choices.join('; ') }) : null
   const kicker = deck.paged ? inLocale(locale, page.title, page.title_en) : null
   const sources = sourcesInWords(board, locale, t, [worksheet])
@@ -1469,7 +1471,7 @@ export async function saveSlides(job: SlidesJob): Promise<void> {
   const title = inLocale(locale, board.bundle.title, board.bundle.title_en)
   saveFile(
     new Blob([bytes as Uint8Array<ArrayBuffer>], { type: PPTX_MIME }),
-    fileName(title, 'pptx'),
+    fileName(title, 'pptx', namesForFile(job, board.bundle.pages)),
   )
 }
 
@@ -1497,6 +1499,6 @@ export async function saveChartSlides(job: {
   )
   saveFile(
     new Blob([bytes as Uint8Array<ArrayBuffer>], { type: PPTX_MIME }),
-    fileName(titleOf(chart, locale), 'pptx'),
+    fileName(titleOf(chart, locale), 'pptx', namesForFile(job, [page], item.config.key)),
   )
 }

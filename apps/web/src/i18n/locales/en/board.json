@@ -90,6 +90,11 @@
     "SHARE": "Share"
   },
   "download": {
+    "content": "Download Contents",
+    "filtered": "As Filtered",
+    "original": "Original",
+    "openedHint": "As first opened",
+    "noFilter": "No Filter",
     "png": "Image (PNG)",
     "pdf": "Document (PDF)",
     "xlsx": "Data of All Charts (Excel)",

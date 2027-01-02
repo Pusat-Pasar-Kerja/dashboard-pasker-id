@@ -3,6 +3,39 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.8.0] - 2027-01-02
+
+Unduhan kini bisa dipilih isinya: sesuai filter yang sedang dipakai, atau dashboard aslinya. Ruang kosong bekas tabel
+baris rinci di PNG dan PDF juga hilang. Pasang dengan `update.sh`; versi ini tidak menambah migrasi, dan semua yang
+sudah tayang ikut berubah tanpa ditayangkan ulang.
+
+### Baru
+
+- **Sesuai Filter atau Asli.** Begitu ada filter yang dipilih atau bagian grafik yang diklik, menu **Unduh** menampilkan
+  sakelar isi di atas jenis berkasnya. **Sesuai Filter** menyimpan yang sedang terlihat, misalnya Kota Depok dan
+  Perempuan. **Asli** menyimpan dashboard seperti pertama dibuka, termasuk filter bawaan dari penyuntingnya, tanpa
+  mengubah pilihan di layar. Di bawah sakelar tertulis filter yang ikut. Sakelar yang sama ada di menu setiap grafik, di
+  cerita data, dan di embed, untuk pengunjung maupun yang masuk. Selama tidak ada yang difilter, menunya sama seperti
+  sebelumnya.
+- **Nama berkas menyebut filternya**, misalnya `Persediaan Tenaga Kerja (Kota Depok, Perempuan) 2027-01-02.pdf`, jadi
+  tidak tertukar dengan yang asli. Nama berkas yang asli tidak berubah.
+- **Langkah mengunduh di Panduan**, lengkap dengan gambarnya, di topik **Memakai Filter**.
+
+### Berubah
+
+- **Atur Ulang di cerita data** kembali ke filter yang disiapkan penyusun bagian itu. Sebelumnya tombol itu kembali ke
+  filter bawaan dashboard-nya, sehingga tampilannya berbeda dengan saat bagian itu pertama dibuka.
+- **Keterangan di berkas satu grafik** hanya menyebut filter yang mengenai grafik itu. Filter yang tidak terhubung
+  dengannya tidak lagi ditulis seolah-olah ikut menyaring. Keterangan di berkas Excel satu dashboard kini menyebut
+  filter dan klik di semua halamannya, dan pilihan **Dihitung per: Hari Ini** ikut ditulis.
+- **Menu dan daftar filter yang dibuka di dekat tepi bawah layar** membuka ke atas bila ruang di bawahnya tidak cukup,
+  jadi pilihan terbawahnya tidak terpotong.
+
+### Diperbaiki
+
+- **Ruang kosong di PNG dan PDF.** Tabel baris rinci, seperti Daftar Lowongan, sengaja tidak ikut di berkas unduhan,
+  tetapi tempatnya tetap tersisa sebagai ruang kosong yang panjang. Kini isi di bawahnya naik mengisi tempat itu.
+
 ## [0.7.1] - 2027-01-02
 
 Satu perbaikan: kolom **Tautan Lowongan** di tabel Daftar Lowongan tidak lagi tampil dua kali. Pasang dengan

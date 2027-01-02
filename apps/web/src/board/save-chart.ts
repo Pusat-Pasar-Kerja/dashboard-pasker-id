@@ -1,7 +1,7 @@
 import {
   buildXlsx,
   XLSX_MIME,
-  type BundleWorksheet,
+  type CanvasItem,
   type Locale,
   type QueryResult,
 } from '@dashboard/shared'
@@ -11,36 +11,37 @@ import { innerSize } from '../charts/option'
 import { shapeOf, type ChartWords } from '../charts/shape'
 import { saveFile } from '../lib/download'
 import type { Board } from './board-context'
-import { choicesInWords, csvBlob, downloadedAt, fileName, sheetOf, sourcesInWords } from './files'
-import { canvasBlob, chartHeight, paintChart, PAPER, Paper, paperSize, wrap } from './paint'
+import { choicesInWords, namesForFile } from './choices'
+import { csvBlob, downloadedAt, fileName, sheetOf, sourcesInWords } from './files'
+import {
+  canvasBlob,
+  chartHeight,
+  paintChart,
+  PAPER,
+  Paper,
+  paperSize,
+  wrap,
+  type ChartPicture,
+} from './paint'
 
 /** One chart as a picture for a document, or its figures for a spreadsheet. */
-export async function saveChart({
-  how,
-  title,
-  subtitle,
-  worksheet,
-  result,
-  board,
-  locale,
-  words,
-  t,
-}: {
+export async function saveChart(job: {
   how: 'png' | 'csv' | 'xlsx'
-  title: string
-  subtitle: string | null
-  worksheet: BundleWorksheet
-  result: QueryResult
+  item: CanvasItem
+  chart: ChartPicture & { title: string; result: QueryResult }
   board: Board
   locale: Locale
   words: ChartWords
   t: TFunction
 }): Promise<void> {
+  const { how, item, chart, board, locale, words, t } = job
+  const { title, worksheet, result } = chart
+  const chosen = namesForFile(job, [board.page], item.config.key)
   if (how === 'csv') {
-    return saveFile(csvBlob(result, locale, words), fileName(title, 'csv'))
+    return saveFile(csvBlob(result, locale, words), fileName(title, 'csv', chosen))
   }
   const about = [
-    ...choicesInWords(board, board.page, locale, words),
+    ...choicesInWords(job, [board.page], item.config.key),
     ...sourcesInWords(board, locale, t, [worksheet]),
     downloadedAt(locale, t),
   ]
@@ -49,7 +50,7 @@ export async function saveChart({
       { name: title, ...sheetOf(result, locale, words) },
       { name: t('board.download.about'), header: [title], rows: about.map((line) => [line]) },
     ])
-    return saveFile(new Blob([bytes], { type: XLSX_MIME }), fileName(title, 'xlsx'))
+    return saveFile(new Blob([bytes], { type: XLSX_MIME }), fileName(title, 'xlsx', chosen))
   }
 
   await document.fonts?.ready
@@ -63,7 +64,6 @@ export async function saveChart({
     colors: board.colors,
     fieldName: board.fieldName,
   }
-  const chart = { title, subtitle, worksheet, result }
   const shape = shapeOf(result, locale, words, { fillTime: true })
   const small = type === 'KPI'
   const wide = small
@@ -82,5 +82,5 @@ export async function saveChart({
   ctx.fillRect(0, 0, width, full)
   paintChart(paper, { x: 0, y: 0, w: width, h: height }, chart, false)
   paper.lines(lines, 14, height, { size: 11, color: PAPER.theme.muted, leading: 16 / 11 })
-  saveFile(await canvasBlob(canvas, 'image/png'), fileName(title, 'png'))
+  saveFile(await canvasBlob(canvas, 'image/png'), fileName(title, 'png', chosen))
 }

@@ -130,6 +130,28 @@ describe('a click and the filter at the top', () => {
   })
 })
 
+describe('the way back', () => {
+  it('leads to the choices a part of a story was prepared with', () => {
+    const prepared = { filters: { provinsi: { values: ['ACEH'] } }, clicks: {} }
+    const { result } = renderHook(() => useBoardState(bundle, prepared, undefined, prepared))
+    expect(result.current.controls.canReset).toBe(false)
+    act(() => result.current.controls.setFilter('provinsi', null))
+    expect(result.current.state).toEqual(EMPTY_STATE)
+    expect(result.current.controls.canReset).toBe(true)
+    act(() => result.current.controls.reset())
+    expect(result.current.state).toEqual(prepared)
+    expect(result.current.controls.original).toEqual(prepared)
+  })
+
+  it("leads past a view of one's own, to the dashboard as its editor made it", () => {
+    const own = { filters: { provinsi: { values: ['ACEH'] } }, clicks: {} }
+    const { result } = renderHook(() => useBoardState(bundle, own))
+    expect(result.current.controls.canReset).toBe(true)
+    act(() => result.current.controls.reset())
+    expect(result.current.state).toEqual(EMPTY_STATE)
+  })
+})
+
 describe('the reference date of the page', () => {
   const offering: DashboardBundle = {
     ...bundle,

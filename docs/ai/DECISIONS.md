@@ -411,11 +411,12 @@ _Never reverse a decision without the owner; add new ones to their section._
   BIG tetap.
   _The open v0.4.0 questions are answered as listed._
 - **Data tentang orang.** Celah grafik tiga kolom dan "Lainnya" dicatat untuk nanti dan ditutup sebelum ada data orang
-  tanpa Angka Tepat yang tayang ke publik. Batas 10 orang dan pembulatan kelipatan 5 tetap. Data pencari kerja
-  diperbarui "Setiap Ada Data Baru", bukan sebulan sekali (saran sebulan sekali tidak dipilih). Izin penayangan:
-  "Cukup Admin Aplikasi".
-  _The remaining masking gaps wait; the ten-person limit and rounding stay; job-seeker data is refreshed whenever new
-  data comes, not monthly; an administrator's approval in the app is enough to publish._
+  tanpa Angka Tepat yang tayang ke publik (diganti keputusan 2 Januari 2027: dibiarkan, angka tetap riil). Batas 10
+  orang dan pembulatan kelipatan 5 tetap. Data pencari kerja diperbarui "Setiap Ada Data Baru", bukan sebulan sekali
+  (saran sebulan sekali tidak dipilih). Izin penayangan: "Cukup Admin Aplikasi".
+  _The remaining masking gaps wait (settled on 2 January 2027: they stay, figures stay real); the ten-person limit and
+  rounding stay; job-seeker data is refreshed whenever new data comes, not monthly; an administrator's approval in the
+  app is enough to publish._
 - **Unduhan browser uji diizinkan.** Paket playwright dari npm serta Firefox dan WebKit dari server resmi Playwright,
   disimpan di D: dan dihapus sesudah pemeriksaan.
   _Test browsers may be downloaded to D: and are deleted after the checks._
@@ -475,6 +476,56 @@ _Never reverse a decision without the owner; add new ones to their section._
   _.git goes into the app folder, so the repo's paths and the server's set-up stay the same._
 - **Kolom Tautan Lowongan yang tampil dua kali diperbaiki sekarang sebagai v0.7.1** ("Perbaiki sekarang").
   _The Tautan Lowongan column that showed twice is fixed now, as v0.7.1._
+- **Yang dimaksud "Grafik khusus di satu kotak" ternyata pilihan isi unduhan (v0.8.0).** Contoh Pemilik: staf Disnaker
+  Depok memfilter dashboard, lalu ingin mengunduh yang sudah difilter maupun yang asli. Tampilannya "Sakelar di Atas
+  Menu": isinya dipilih dulu (**Sesuai Filter** atau **Asli**), lalu jenis berkasnya. Menunya mulai dari Sesuai Filter,
+  dan tetap seperti dulu bila tidak ada yang difilter. Berlaku di dashboard, menu setiap grafik, cerita data, dan
+  embed, untuk pengunjung maupun yang masuk, juga yang sudah tayang, tanpa ditayangkan ulang.
+  _The "single-chart box" turned out to mean a choice of what a download holds: a switch above the menu, As Filtered or
+  Original, then the file type. It starts on As Filtered, is absent while nothing is filtered, and works in dashboards,
+  chart menus, data stories and embeds, for everyone, also those already published._
+- **"Asli" berarti seperti pertama dibuka.** Filter bawaan dari penyunting tetap berlaku, misalnya Tahun 2025 di
+  Pekerjaan Hijau. Di cerita data, aslinya adalah pilihan yang disiapkan penyusun bagian itu.
+  _Original means as first opened: an editor's default filters stay, and a story part keeps what its author prepared._
+- **Baris Daftar Lowongan tetap tidak ikut di berkas unduhan** (sama dengan keputusan 22 Desember 2026), dan ruang
+  kosong yang ditinggalkannya di PNG dan PDF ditutup.
+  _The vacancy rows stay out of downloads, as decided on 22 December 2026; the empty space they left in PNG and PDF
+  files is closed._
+- **Sisa celah penyamaran data orang dibiarkan: angkanya tetap riil** ("Biarkan, Angka Tetap Riil"). Pemilik: data
+  pemerintah harus riil dan live. Orang yang masuk tetap melihat angka tepat, dan pengunjung tetap melihat kelipatan 5
+  untuk data orang tanpa Angka Tepat (keputusan 28 Desember 2026). Mesinnya tidak diubah. Pembulatan atau pengubahan
+  angka untuk orang yang masuk tidak diusulkan lagi. Kelipatan 5 memperkecil risiko, bukan jaminan; hasil ukurnya ada di
+  folder `Arsip`, di luar git.
+  _What is left of the masking gaps stays as it is, and figures stay real: signed-in people keep exact figures, visitors
+  keep fives for people data without exact figures. The engine is unchanged, and rounding or altering figures for
+  signed-in people is not proposed again. Fives lower the risk and are no guarantee; the measurements are in the Arsip
+  folder, outside git._
+
+## Dipilih Sementara untuk v0.8.0, 2 Januari 2027 / Chosen for Now for v0.8.0, 2 January 2027
+
+Pilihan kecil yang diambil sendiri, sementara sampai Pemilik melihatnya.
+_Small choices taken without asking, provisional until the owner sees them._
+
+- **Nama berkas menyebut pilihannya**, misalnya "Persediaan Tenaga Kerja (Kota Depok, Perempuan) 2027-01-02.pdf", supaya
+  tidak tertukar dengan aslinya. Nama berkas yang asli tidak berubah. Pilihan yang panjang diringkas, misalnya "+3".
+  _The file name carries the choices, so it is never mistaken for the original, whose name stays; long lists are cut
+  short._
+- **Berkas satu grafik hanya menyebut filter yang mengenainya**, dan sakelarnya hanya muncul bila grafik itu memang
+  berubah. Di Persediaan Tenaga Kerja, misalnya, filter bulan tidak mengenai semua grafik.
+  _The file of one chart names only the filters that reach it, and its menu has the switch only when that chart
+  changed._
+- **Atur Ulang di cerita data kembali ke pilihan penyusunnya**, sama dengan isi Asli, bukan ke filter bawaan
+  dashboard-nya.
+  _Reset in a data story returns to its author's choices, the same as Original, not to the dashboard's own defaults._
+- **"Dihitung per: Hari Ini" ditulis di berkas**, karena angkanya berbeda dari Tanggal Data.
+  _Files say when statuses are worked out from today, as the figures differ._
+- **Berkas menunggu angkanya.** Bila grafik masih memuat angka untuk filter yang baru dipilih, berkasnya dibuat sesudah
+  angka itu datang, jadi isi dan keterangannya selalu cocok.
+  _A file waits for the figures of a filter just chosen, so its contents always match what it says._
+- **Menu yang dibuka di dekat tepi bawah layar membuka ke atas** bila ruangnya ada, karena menu grafik kini lebih
+  tinggi. Menggeser halaman tidak dipilih: kursor tahu-tahu berada di atas salah satu unduhan.
+  _A menu opened near the bottom of the window opens upwards where there is room, as the chart menu is taller now;
+  scrolling the page instead would leave the pointer on one of the downloads._
 
 ## Dipilih Sementara untuk v0.7.1, 2 Januari 2027 / Chosen for Now for v0.7.1, 2 January 2027
 
@@ -879,21 +930,20 @@ _The owner asked this session to decide without asking, then report the reasons.
      juga menampilkannya. Harganya: pada grafik dengan banyak kelompok kecil, sekitar separuh titiknya kosong.
   2. Grafik dengan dua kolom atau lebih ikut menyembunyikan kelompok yang disembunyikan grafik per satu kolomnya, untuk
      jumlah orang maupun angka lain.
-  3. Pada grafik dua kolom, kelompok yang sendirian di barisnya tidak dipilih sebagai penyamar tambahan, karena
-     totalnya sudah terlihat di grafik satu kolom. Aturan ini tidak dipakai untuk tiga kolom, karena di sana justru
-     membuka lebih banyak kelompok.
-  Uji acak dengan data karangan: titik total berjalan yang salah turun dari 5.535 menjadi 0, dan tabel jarang yang masih
-  bisa dibuka turun dari 38 menjadi 15 dari 1.500. Sisa celahnya, yaitu grafik tiga kolom dan Lainnya pada 10 teratas,
-  menunggu keputusan Pemilik di `HANDOFF.md`. Data pencari kerja di keempat dashboard memakai Angka Tepat, jadi tidak
-  terpengaruh.
+  3. Pada grafik dua kolom, kelompok yang sendirian di barisnya tidak dipilih sebagai penyamar tambahan, karena totalnya
+     sudah terlihat di grafik satu kolom. Aturan ini tidak dipakai untuk tiga kolom, karena di sana justru membuka lebih
+     banyak kelompok. Uji acak dengan data karangan: titik total berjalan yang salah turun dari 5.535 menjadi 0, dan
+     tabel jarang yang masih bisa dibuka turun dari 38 menjadi 15 dari 1.500. Sisa celahnya, yaitu grafik tiga kolom dan
+     Lainnya pada 10 teratas, dibiarkan menurut keputusan Pemilik 2 Januari 2027. Data pencari kerja di keempat
+     dashboard memakai Angka Tepat, jadi tidak terpengaruh.
   _Three gaps in hiding small groups are closed without loosening the rule: a running total is never wrong (empty from
-  the first hidden group, the true total at the end only where the chart by the other fields shows it too, at the
-  price of about half the points in charts with many small groups); charts with two or more fields also hide what
-  their one-field charts hide, for people and other figures; and on two-field charts a group alone in its line is not
-  picked as extra cover, which on three fields would open more groups, so it is not used there. Random made-up tables:
-  wrong running-total points 5,535 to 0, sparse tables still open 38 to 15 of 1,500. What is left, three-field charts
-  and Lainnya in top-10 charts, waits for the owner in HANDOFF.md. The four dashboards' job-seeker data uses exact
-  figures and is not affected._
+  the first hidden group, the true total at the end only where the chart by the other fields shows it too, at the price
+  of about half the points in charts with many small groups); charts with two or more fields also hide what their
+  one-field charts hide, for people and other figures; and on two-field charts a group alone in its line is not picked
+  as extra cover, which on three fields would open more groups, so it is not used there. Random made-up tables: wrong
+  running-total points 5,535 to 0, sparse tables still open 38 to 15 of 1,500. What is left, three-field charts and
+  Lainnya in top-10 charts, stays as the owner decided on 2 January 2027. The four dashboards' job-seeker data uses
+  exact figures and is not affected._
 
 Keputusan di bawah ini diambil saat membangun versi 0.1.0, atas permintaan Pemilik untuk memilih sendiri lalu
 melaporkannya. Yang masih menunggu jawaban Pemilik ada di `HANDOFF.md`.
@@ -908,7 +958,7 @@ still waits for an answer is in HANDOFF.md._
 | Data baru yang barisnya berkurang 10% atau lebih ditahan sampai disetujui. _A much smaller snapshot waits for approval._ | Data yang terkirim sebagian tidak sempat tampil ke publik. _Half a delivery never reaches the public._ |
 | Kelompok kecil disamarkan, juga di pilihan saringan; kolom pribadi tidak pernah disimpan. _Small groups are masked, personal columns never stored._ | Angka kecil bisa menunjuk satu orang (UU PDP). _A small figure can point at one person._ |
 | Kelompok kecil tidak disebut sama sekali, dan "terlalu sedikit" terlihat sama dengan "tidak ada". _Small groups are left out, names too; too few looks like none._ | Nama kelompoknya, atau jawaban yang berbeda, sudah memberi tahu bahwa orangnya ada. _A name or a different answer already tells that somebody is there._ |
-| Di halaman publik jumlah orang dibulatkan ke kelipatan 5; pengguna yang masuk melihat angka tepat. Dataset yang angka tepatnya dinyalakan Admin tidak dibulatkan dan tidak menyembunyikan kelompok kecil (keputusan Pemilik 22 Desember 2026). _Visitors see people in fives, signed-in people see exact figures; a dataset an administrator switched to exact figures is neither rounded nor masked (owner, 22 December 2026)._ | Selisih dua saringan tidak menunjuk satu orang. Ini memperkecil risiko, bukan jaminan terhadap ribuan pertanyaan gabungan; karena itu ada batas beban per alamat. _The difference between two filters no longer points at one person; it lowers the risk and is no proof against thousands of combined questions, hence the limit per address._ |
+| Di halaman publik jumlah orang dibulatkan ke kelipatan 5; pengguna yang masuk melihat angka tepat. Dataset yang angka tepatnya dinyalakan Admin tidak dibulatkan dan tidak menyembunyikan kelompok kecil (keputusan Pemilik 22 Desember 2026). _Visitors see people in fives, signed-in people see exact figures; a dataset an administrator switched to exact figures is neither rounded nor masked (owner, 22 December 2026)._ | Selisih dua saringan tidak menunjuk satu orang. Ini memperkecil risiko, bukan jaminan terhadap banyak pertanyaan gabungan; karena itu ada batas beban per alamat. _The difference between two filters no longer points at one person; it lowers the risk and is no proof against many combined questions, hence the limit per address._ |
 | Nilai terkecil dan terbesar tidak tersedia untuk data orang. _No smallest or largest value for data about people._ | Keduanya selalu milik satu orang. _Each of them is one person._ |
 | Baris rinci hanya dengan izin, keperluan tertulis, dan masa berlaku; di halaman publik hanya tabel dashboard yang dinyalakan untuk publik (keputusan Pemilik 22 Desember 2026). Setiap halaman data orang tercatat. _Detail rows need permission and a purpose; in public only a dashboard table switched on for it (owner, 22 December 2026); every page about people is logged._ | Pimpinan tetap bisa melihatnya, dan selalu jelas siapa membuka apa. _Leaders can look; access is recorded._ |
 | Tabel publik hanya untuk data yang baris rincinya sudah terbuka bagi anggota ruang kerja, paling dalam 1.000 halaman, tanpa pencarian di kolom yang tidak tampil. _A public table needs rows already open to members, goes 1,000 pages deep at most, and searches only shown columns._ | Publik tidak boleh melihat lebih dari anggota ruang kerja, dan seluruh data tidak bisa disalin halaman demi halaman. _The public never sees more than members, and the whole data cannot be copied page by page._ |

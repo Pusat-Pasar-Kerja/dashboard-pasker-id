@@ -26,6 +26,8 @@ import { useToast } from '../components/ui/toast-context'
 import { useLocale } from '../i18n/use-locale'
 import { useBoard, useFilterOptions } from './board-context'
 import { BoardShareDialog } from './BoardShareDialog'
+import { asFirstOpened, isChanged } from './choices'
+import { DownloadChoice } from './DownloadChoice'
 import { hasFigures } from './source'
 
 /** What "Bagikan" offers; the address always carries the present choices. */
@@ -239,24 +241,23 @@ function DownloadMenu() {
   const words = useChartWords()
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
+  const [original, setOriginal] = useState(false)
+  const changed = isChanged(board)
   const save = useCallback(
     (how: 'png' | 'pdf' | 'xlsx' | 'pptx') => {
       setBusy(true)
+      const job = { board: original ? asFirstOpened(board) : board, queryClient, locale, words, t }
       // The slides' library is large, so it is fetched only when someone asks for slides.
-      const job =
+      const made =
         how === 'pptx'
-          ? import('./save-slides').then(({ saveSlides }) =>
-              saveSlides({ board, queryClient, locale, words, t }),
-            )
-          : import('./save-board').then(({ saveBoard }) =>
-              saveBoard({ how, board, queryClient, locale, words, t }),
-            )
-      void job
+          ? import('./save-slides').then(({ saveSlides }) => saveSlides(job))
+          : import('./save-board').then(({ saveBoard }) => saveBoard({ how, ...job }))
+      void made
         .then(() => board.onDownload?.())
         .catch(() => show(t('board.download.failed'), 'error'))
         .finally(() => setBusy(false))
     },
-    [board, queryClient, locale, words, t, show],
+    [board, original, queryClient, locale, words, t, show],
   )
   const label = t('board.toolbar.DOWNLOAD')
   return (
@@ -264,7 +265,20 @@ function DownloadMenu() {
       label={label}
       rootClass="max-sm:min-w-0 max-sm:flex-1"
       actions={[
-        { label: t('board.download.png'), icon: ImageIcon, onSelect: () => save('png') },
+        ...(changed
+          ? [
+              {
+                key: 'choice',
+                content: <DownloadChoice original={original} onOriginal={setOriginal} />,
+              },
+            ]
+          : []),
+        {
+          label: t('board.download.png'),
+          icon: ImageIcon,
+          onSelect: () => save('png'),
+          separated: changed,
+        },
         { label: t('board.download.pdf'), icon: FileText, onSelect: () => save('pdf') },
         { label: t('board.download.xlsx'), icon: FileSpreadsheet, onSelect: () => save('xlsx') },
         { label: t('board.download.pptx'), icon: Presentation, onSelect: () => save('pptx') },
@@ -273,6 +287,11 @@ function DownloadMenu() {
         <button
           type="button"
           {...props}
+          onClick={() => {
+            // What is on the screen comes first, every time the menu opens.
+            setOriginal(false)
+            props.onClick()
+          }}
           disabled={busy}
           aria-label={busy ? t('board.download.busy') : label}
           data-tip={label}

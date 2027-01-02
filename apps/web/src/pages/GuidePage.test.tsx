@@ -97,19 +97,21 @@ describe('guide', () => {
           `/${locale}/filter-${step}.webp`,
         )
         expect(
-          within(viewer).getByText(say(guide.picture.stepOf, { n: step, total: 3 })),
+          within(viewer).getByText(say(guide.picture.stepOf, { n: step, total: steps.length })),
         ).toBeInTheDocument()
       }
       shows(2)
       expect(within(viewer).getByText(steps[1] as string, { exact: false })).toBeInTheDocument()
 
       const next = within(viewer).getByRole('button', { name: pagination.next })
-      await user.click(next)
-      shows(3)
+      for (let step = 3; step <= steps.length; step++) {
+        await user.click(next)
+        shows(step)
+      }
       expect(next).toBeDisabled()
       // The last step turns "next" off; the focus moves on instead of getting lost.
       expect(within(viewer).getByRole('button', { name: pagination.previous })).toHaveFocus()
-      await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}')
+      await user.keyboard('{ArrowLeft}'.repeat(steps.length))
       shows(1)
       expect(within(viewer).getByRole('button', { name: pagination.previous })).toBeDisabled()
 

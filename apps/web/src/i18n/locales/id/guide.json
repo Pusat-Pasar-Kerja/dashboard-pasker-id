@@ -48,6 +48,7 @@
       "steps": [
         "Pilih nilai di kotak filter, misalnya provinsi atau tahun.",
         "Tekan satu batang atau bagian grafik untuk memfilter grafik lain di halaman itu. Tekan sekali lagi untuk melepasnya.",
+        "Untuk menyimpan hasilnya, tekan **$t(board.toolbar.DOWNLOAD)** dan pilih isinya: **$t(board.download.filtered)** untuk pilihan Anda, atau **$t(board.download.original)** untuk tampilan seperti pertama dibuka.",
         "Tekan **$t(board.toolbar.RESET)** untuk kembali ke tampilan awal."
       ],
       "facts": [
@@ -64,10 +65,10 @@
         "**$t(board.toolbar.UNDO)** dan **$t(board.toolbar.REDO)**: mundur atau maju satu pilihan.",
         "**$t(board.toolbar.PLAY)**: menjalankan filter waktu selangkah demi selangkah.",
         "**$t(board.toolbar.REFRESH)**: mengambil angka terbaru.",
-        "**$t(board.toolbar.DOWNLOAD)**: menyimpan halaman sebagai gambar atau PDF, datanya sebagai Excel, atau seluruh dashboard sebagai slide PowerPoint yang grafiknya masih bisa diubah.",
+        "**$t(board.toolbar.DOWNLOAD)**: menyimpan halaman sebagai gambar atau PDF, datanya sebagai Excel, atau seluruh dashboard sebagai slide PowerPoint yang grafiknya masih bisa diubah. Bila ada filter yang dipilih, isinya bisa **$t(board.download.filtered)** atau **$t(board.download.original)**.",
         "**$t(board.toolbar.FULLSCREEN)**: untuk layar rapat.",
         "**$t(board.toolbar.SHARE)**: tautan, kode QR, dan kode untuk website lain.",
-        "Menu di sudut setiap grafik berisi **$t(board.card.asTable)**, **$t(board.card.enlarge)**, serta unduhan gambar, data, dan slide-nya."
+        "Menu di sudut setiap grafik berisi **$t(board.card.asTable)**, **$t(board.card.enlarge)**, serta unduhan gambar, data, dan slide-nya dengan pilihan isi yang sama."
       ]
     },
     "numbers": {
@@ -204,6 +205,9 @@
         "Buka **$t(nav.stories)**, lalu tekan **$t(board.list.create.STORY)**.",
         "Pilih grafik atau dashboard untuk setiap bagian, lalu tulis penjelasannya.",
         "Urutkan bagiannya sampai kesimpulannya jelas."
+      ],
+      "facts": [
+        "Filter yang Anda pilih saat menyiapkan sebuah bagian menjadi tampilan awalnya bagi pembaca. **$t(board.toolbar.RESET)** dan unduhan **$t(board.download.original)** kembali ke sana."
       ]
     },
     "publish": {

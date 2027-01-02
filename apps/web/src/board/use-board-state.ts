@@ -33,6 +33,8 @@ export interface BoardControls {
   reset: () => void
   /** Puts a whole set of choices in place (a saved view, a slide). */
   replace: (state: DashboardState) => void
+  /** The choices before a reader made any: where "Atur Ulang" leads, and what "Asli" saves. */
+  original: DashboardState
   canUndo: boolean
   canRedo: boolean
   canReset: boolean
@@ -49,9 +51,12 @@ export function useBoardState(
   bundle: DashboardBundle,
   initial: DashboardState,
   onChange?: (state: DashboardState) => void,
+  /** A part of a story starts with the choices its author prepared. */
+  prepared: DashboardState = EMPTY_STATE,
 ): { state: DashboardState; controls: BoardControls } {
   const [history, setHistory] = useState<History>(() => ({ past: [], now: initial, future: [] }))
   const state = useMemo(() => cleanState(bundle, history.now), [bundle, history.now])
+  const original = useMemo(() => cleanState(bundle, prepared), [bundle, prepared])
 
   const tell = useRef(onChange)
   const told = useRef(history.now)
@@ -133,19 +138,20 @@ export function useBoardState(
           const next = h.future[0]
           return next ? { past: [...h.past, h.now], now: next, future: h.future.slice(1) } : h
         }),
-      reset: () => change((now) => ({ ...EMPTY_STATE, ...(now.page && { page: now.page }) })),
+      reset: () => change((now) => ({ ...original, ...(now.page && { page: now.page }) })),
       replace: (next: DashboardState) => change(() => next),
     }
-  }, [bundle, change])
+  }, [bundle, change, original])
 
   const controls = useMemo(
     () => ({
       ...actions,
       canUndo: history.past.length > 0,
       canRedo: history.future.length > 0,
-      canReset: !sameChoices(state, EMPTY_STATE),
+      canReset: !sameChoices(state, original),
+      original,
     }),
-    [actions, history.past.length, history.future.length, state],
+    [actions, history.past.length, history.future.length, state, original],
   )
   return { state, controls }
 }

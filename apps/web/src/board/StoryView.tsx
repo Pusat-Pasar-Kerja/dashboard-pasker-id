@@ -188,7 +188,7 @@ function SlideBoard({
   const locale = useLocale()
   const slide = story.slides.find((s) => s.key === slideKey)
   const [start] = useState<DashboardState>(() => slide?.state ?? { filters: {}, clicks: {} })
-  const { state, controls } = useBoardState(bundle, start)
+  const { state, controls } = useBoardState(bundle, start, undefined, start)
   const ref = useExitRef<HTMLDivElement>({ overlay: true })
   if (!slide) return null
   return (

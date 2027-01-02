@@ -363,3 +363,34 @@ _What was asked, what changed and what was approved, oldest first; details are i
   column. Tests reproduced it first; both checks pass (1,341 and 150 tests). A made-up table shaped like the server's
   showed 16 columns, none twice, at four sizes, and the ad link points to its address; the site itself waits for the
   server update._
+
+## v0.8.0 - 2027-01-02
+
+- **Permintaan / Request:** Pemilik mendapat jawaban soal "Grafik khusus di satu kotak". Kebutuhannya: staf daerah,
+  misalnya Disnaker Depok, memfilter dashboard, lalu ingin mengunduh yang sudah difilter maupun yang asli. Pemilik juga
+  meminta sisa celah penyamaran data orang dibetulkan.
+  _The owner learned what the "single-chart box" request meant: local staff filter a dashboard and want to download it
+  both as filtered and as it was; they also asked to close the remaining masking gaps._
+- **Perubahan / Change:** menu **Unduh** menawarkan **Sesuai Filter** atau **Asli** begitu ada yang difilter, di
+  dashboard, menu setiap grafik, cerita data, dan embed. Nama berkas menyebut filternya, Atur Ulang di cerita data
+  kembali ke pilihan penyusunnya, dan menu di dekat tepi bawah layar membuka ke atas. Ruang kosong bekas tabel baris
+  rinci di PNG dan PDF ditutup. Panduan mendapat satu langkah dan satu gambar baru. Hanya tampilan web yang berubah,
+  tanpa migrasi.
+  _The download menu offers As Filtered or Original once something is filtered, everywhere; file names carry the
+  choices, Reset in a story returns to its author's choices, menus near the bottom open upwards, the detail-row gap in
+  PNG and PDF is closed, and the guide has a new step with its picture. Only the web app changed; no migration._
+- **Persetujuan / Approval:** empat jawaban Pemilik, 2 Januari 2027: "Sakelar di Atas Menu", "Seperti Pertama Dibuka",
+  "Tetap Tidak Ikut" (baris Daftar Lowongan), dan "Biarkan, Angka Tetap Riil" (penyamaran). Yang terakhir membatalkan
+  pembetulan celahnya, sesudah akibatnya bagi orang yang masuk dijelaskan dengan contoh.
+  _Four answers by the owner: a switch above the menu, original means as first opened, vacancy rows stay out, and the
+  masking stays as it is with real figures, which called off the fix once its effect on signed-in people was explained
+  with an example._
+- **Catatan / Notes:** `npm run check` (1.363 tes) lolos. `npm run test:integration` tidak diulang, karena API dan
+  database tidak berubah. Dengan data karangan, 29 berkas (PNG, PDF, slide, Excel, CSV; sesuai filter dan asli) dibuka
+  satu per satu, dan angka Excel-nya sama dengan jawaban server untuk pilihan yang sama. Menunya dilihat pada 1536 x
+  776, 1920 x 1080, 768, dan 375 px dalam tema terang, gelap, dan kontras tinggi. Safari, Firefox, dan HP sungguhan
+  belum diperiksa, dan slide-nya kali ini dibaca dengan skrip, tidak dibuka di PowerPoint.
+  _The check passes (1,363 tests); the integration tests were not run again, as neither the API nor the database
+  changed. 29 files made from sample data were opened one by one, and every Excel figure matched the server's answer for
+  the same choices. The menu was seen at four sizes in three themes. Safari, Firefox and real phones remain unchecked,
+  and the slides were read by a script this time, not opened in PowerPoint._
