@@ -27,9 +27,9 @@ _Diperbarui / Updated: 2027-01-02 · versi / version v0.8.0 · cabang / branch `
   `Arsip` di sebelahnya tidak masuk git; susunannya di `MEMORY.md`.
   _On the owner's computer .git now sits inside this repo's folder, so git commands run from here; Data and Arsip beside
   it stay out of git, and MEMORY.md describes them._
-- `npm run check` (1.363 tes) lolos. Dengan data karangan, 29 berkas unduhan dibuka, dan angka di Excel-nya sama dengan
+- `npm run check` (1.364 tes) lolos. Dengan data karangan, 29 berkas unduhan dibuka, dan angka di Excel-nya sama dengan
   jawaban server untuk filter yang sama. Menunya dilihat di empat ukuran layar dan tiga tema.
-  _The check passes (1,363 tests); 29 downloaded files made from sample data were opened, and the Excel figures matched
+  _The check passes (1,364 tests); 29 downloaded files made from sample data were opened, and the Excel figures matched
   the server's answer for the same filters; the menu was seen at four sizes in three themes._
 
 ## Sedang Dikerjakan / In Progress

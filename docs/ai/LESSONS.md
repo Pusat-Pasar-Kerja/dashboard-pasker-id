@@ -45,6 +45,13 @@ _Technical traps found in this project, and their fixes._
   menjalankan pilihan itu. `Popover` membuka ke atas bila ruang di bawahnya kurang, jadi kursor tetap di tombolnya.
   _Scrolling the page under an open menu puts the pointer on one of its choices, and a double click runs it; the popover
   opens upwards instead, so the pointer stays on the button._
+- **Di HP, `window.innerHeight` ikut membesar selama ada yang menjulur ke samping.** Browser mengecilkan halamannya
+  dulu, jadi panel yang belum digeser membuat layar 812 piksel terbaca 1126. Ukur dengan `clientHeight` dan
+  `clientWidth` milik `document.documentElement`, yang tetap. Jendela laptop yang disempitkan tidak menunjukkannya;
+  pakai emulasi HP.
+  _On phones window.innerHeight grows while something sticks out at the side, as the browser shrinks the page first; an
+  812 px screen read 1126. Measure with document.documentElement.clientHeight and clientWidth, and test with phone
+  emulation, as a narrow laptop window does not show it._
 - **Halaman publik tidak mengenal nama data.** `content/bundle.ts` mengganti nama setiap data dengan label sumbernya, jadi
   judul yang memakai nama data berbunyi "Baris Rinci Data contoh, bukan angka resmi". Halaman publik memakai judul umum.
   _The public bundle swaps each dataset's name for its source label; public titles use a general wording._

@@ -385,12 +385,14 @@ _What was asked, what changed and what was approved, oldest first; details are i
   _Four answers by the owner: a switch above the menu, original means as first opened, vacancy rows stay out, and the
   masking stays as it is with real figures, which called off the fix once its effect on signed-in people was explained
   with an example._
-- **Catatan / Notes:** `npm run check` (1.363 tes) lolos. `npm run test:integration` tidak diulang, karena API dan
+- **Catatan / Notes:** `npm run check` (1.364 tes) lolos. `npm run test:integration` tidak diulang, karena API dan
   database tidak berubah. Dengan data karangan, 29 berkas (PNG, PDF, slide, Excel, CSV; sesuai filter dan asli) dibuka
   satu per satu, dan angka Excel-nya sama dengan jawaban server untuk pilihan yang sama. Menunya dilihat pada 1536 x
-  776, 1920 x 1080, 768, dan 375 px dalam tema terang, gelap, dan kontras tinggi. Safari, Firefox, dan HP sungguhan
-  belum diperiksa, dan slide-nya kali ini dibaca dengan skrip, tidak dibuka di PowerPoint.
-  _The check passes (1,363 tests); the integration tests were not run again, as neither the API nor the database
+  776, 1920 x 1080, 768, dan 375 px dalam tema terang, gelap, dan kontras tinggi. Sebelum tag dipasang, pemeriksaan
+  ulang menemukan daftar filter di kanan layar HP masih membuka ke bawah, dan itu dibetulkan (`LESSONS.md`). Safari,
+  Firefox, dan HP sungguhan belum diperiksa, dan slide-nya kali ini dibaca dengan skrip, tidak dibuka di PowerPoint.
+  _The check passes (1,364 tests); the integration tests were not run again, as neither the API nor the database
   changed. 29 files made from sample data were opened one by one, and every Excel figure matched the server's answer for
-  the same choices. The menu was seen at four sizes in three themes. Safari, Firefox and real phones remain unchecked,
-  and the slides were read by a script this time, not opened in PowerPoint._
+  the same choices. The menu was seen at four sizes in three themes. A last check before the tag found that filter
+  lists at the right of a phone still opened downwards, which was fixed (LESSONS.md). Safari, Firefox and real phones
+  remain unchecked, and the slides were read by a script this time, not opened in PowerPoint._

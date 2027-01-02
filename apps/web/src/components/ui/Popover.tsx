@@ -136,9 +136,10 @@ function Panel({
     // until all of it is on the screen.
     const left = next === 'start' ? anchor.left : anchor.right - width
     const over = left < 8 ? 8 - left : left + width > room - 8 ? room - 8 - (left + width) : 0
-    // Low in the window its last choices would lie below the edge: it opens upwards.
+    // Low in the window its last choices would lie below the edge: it opens upwards. The page
+    // gives the height: a phone reports a taller window while a panel sticks out at its side.
     const height = panel.offsetHeight + 14
-    const low = window.innerHeight - anchor.bottom < height
+    const low = document.documentElement.clientHeight - anchor.bottom < height
     setPlace({
       side: next,
       shift: Math.round(over),
