@@ -578,6 +578,86 @@ describe('rows read straight from a source table', () => {
     expect(await count({ ...on('masa', ['Aktif']), reference: 'TODAY' })).toBe(0)
   })
 
+  it('shows one column where a calculated column has the name of a source column', async () => {
+    // The copy leaves the status out, as it does a link that differs on every row.
+    const made = await editor.post(`${ws}/datasets`, {
+      name: unique('Lowongan Tanpa Status '),
+      source_label: 'Data Uji',
+      connection_id: connection,
+      source: { kind: 'TABLE', table: 'uji_lowongan', columns: ['provinsi', 'jumlah'] },
+      is_people: false,
+    })
+    expect(made.status, JSON.stringify(made.json)).toBe(201)
+    const id = made.json.dataset_id as string
+    const live = await admin.patch(`${ws}/datasets/${id}`, {
+      live_rows: { table: 'uji_lowongan', key: 'id' },
+      row_access_code: 'GRANTED',
+    })
+    expect(live.status, JSON.stringify(live.json)).toBe(200)
+
+    type Field = { field_key: string; formula?: string | null }
+    const change = async (next: (fields: Field[]) => unknown[]) => {
+      const detail = await editor.get(`${ws}/datasets/${id}`)
+      const fields = detail.json.fields.map(
+        ({ used_by: _used, ...f }: Record<string, unknown>) => f,
+      ) as Field[]
+      const saved = await editor.patch(`${ws}/datasets/${id}`, { fields: next(fields) })
+      expect(saved.status, JSON.stringify(saved.json)).toBe(200)
+    }
+    /** The rows, and the one column of that name among them. */
+    const table = async (body: Record<string, unknown> = {}) => {
+      const page = await admin.post(`${ws}/datasets/${id}/rows`, { page_size: 30, ...body })
+      expect(page.status, JSON.stringify(page.json)).toBe(200)
+      const named = (page.json.columns as { id: string; label: string }[])
+        .map((column, at) => ({ ...column, at }))
+        .filter((column) => column.label === 'Status Iklan')
+      expect(named, JSON.stringify(page.json.columns)).toHaveLength(1)
+      const cells = page.json.rows.map((row: unknown[]) => row[named[0]!.at]) as unknown[]
+      return { page: page.json, column: named[0]!.id, cells }
+    }
+
+    await change((fields) => [
+      ...fields,
+      {
+        field_key: 'status',
+        label: 'Status Iklan',
+        field_role: 'DIMENSION',
+        data_type: 'TEXT',
+        formula: "''",
+      },
+    ])
+    const ids = await fieldsOf(editor, id)
+    const chosen = {
+      columns: [ids('provinsi'), ids('status')],
+      order: { field: ids('status'), dir: 'ASC' },
+      link_column: ids('status'),
+    }
+    // Empty, it only gives the source's own column a name: the table reads the words there.
+    expect([...new Set((await table()).cells)].sort()).toEqual(['Dibuka', 'Ditutup'])
+    const named = await table(chosen)
+    expect(named.page.columns).toHaveLength(2)
+    expect(named.cells.slice(0, 15)).toEqual(Array(15).fill('Dibuka'))
+    expect(named.page.order).toEqual({ field: named.column, dir: 'ASC' })
+    expect(named.page.link).toBe(named.column)
+    const open = { filters: [{ field: named.column, op: 'IN', values: ['Dibuka'] }] }
+    expect((await table(open)).page.total).toBe(15)
+
+    // A formula that says something takes the place of the source's column.
+    await change((fields) =>
+      fields.map((f) =>
+        f.field_key === 'status' ? { ...f, formula: "IF([jumlah] >= 20, 'Besar', 'Kecil')" } : f,
+      ),
+    )
+    expect((await table()).cells.filter((v) => v === 'Besar')).toHaveLength(10)
+    const worked = await table(chosen)
+    expect(worked.page.columns).toHaveLength(2)
+    expect(worked.column).toBe(ids('status'))
+    expect(worked.cells.filter((v) => v === 'Kecil')).toHaveLength(20)
+    expect(worked.page.link).toBe(ids('status'))
+    // The rows are never put in order by words the table does not show.
+    expect(worked.page.order).toBeNull()
+  })
+
   it('shows rows about people below level 2 only as groups of at least ten', async () => {
     const { id, field } = await liveDataset(true)
     const on = await admin.patch(`${ws}/datasets/${id}`, {

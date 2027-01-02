@@ -5,13 +5,17 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2027-01-02 (v0.7.0 berjalan di server / running on the server)._
+_Terakhir diperbarui / Last updated: 2027-01-02 (v0.7.1 dirilis / released)._
 
 ## Status
 
-- **Versi / Version:** v0.7.0 dirilis 29 Desember 2026: bagian Panduan Untuk Tim Data dan gambar di langkah-langkah
-  Panduan, tanpa migrasi. Berjalan di server dan diterima Pemilik pada 2 Januari 2027 / v0.7.0 adds the data team part
-  of the guide and step pictures, no migration; on the server and accepted by the owner on 2 January 2027.
+- **Versi / Version:** v0.7.1 dirilis 2 Januari 2027: kolom Tautan Lowongan tidak lagi tampil dua kali di tabel
+  Daftar Lowongan, tanpa migrasi. Server menjalankan v0.7.0 sampai Pemilik menjalankan `update.sh v0.7.1` / v0.7.1
+  stops the vacancy table from showing the Tautan Lowongan column twice, no migration; the server runs v0.7.0 until
+  the owner runs update.sh v0.7.1.
+- **v0.7.0 (29 Desember 2026):** bagian Panduan Untuk Tim Data dan gambar di langkah-langkah Panduan, tanpa migrasi;
+  berjalan di server dan diterima Pemilik pada 2 Januari 2027 / the data team part of the guide and step pictures, no
+  migration; on the server and accepted by the owner on 2 January 2027.
 - **v0.6.0 (28 Desember 2026):** keterangan kolom di tanda (i) dengan sakelar Tampilkan ke Pembaca, filter dari rumus
   dengan templat, `HARI_INI()` dan `TANGGAL_ACUAN()`, pilihan Dihitung per, kolom hitungan di tabel yang dibaca
   langsung, jatah tabel terpisah dengan coba lagi otomatis, dan tinggi embed dari aplikasi untuk kode yang sudah
@@ -20,8 +24,8 @@ _Terakhir diperbarui / Last updated: 2027-01-02 (v0.7.0 berjalan di server / run
   formula filters from templates, two date functions, the reference choice, calculated columns in live tables, a
   separate table allowance with retries, and app heights for installed embed codes, on the server since 29 December
   2026.
-- **Berikutnya / Next:** belum ada versi yang disetujui sesudah v0.7.0. Langkah server dan usulan yang masih menunggu
-  ada di `HANDOFF.md` / no version is approved after v0.7.0; server steps and open proposals are in HANDOFF.md.
+- **Berikutnya / Next:** belum ada versi yang disetujui sesudah v0.7.1. Langkah server dan usulan yang masih menunggu
+  ada di `HANDOFF.md` / no version is approved after v0.7.1; server steps and open proposals are in HANDOFF.md.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
   Pemilik (7,5 GB) / 33 tables plus migrations; the owner loaded three sumber_ tables from the data team (7.5 GB).
 - **Migrasi / Migrations:** `0001` sampai `0005` (v0.2.0), `0006` (v0.4.0, verifikasi dua langkah), `0007` (v0.5.0, Muat

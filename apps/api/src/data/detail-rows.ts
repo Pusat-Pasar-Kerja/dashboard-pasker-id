@@ -476,11 +476,12 @@ async function liveRows(
 
   const { revealed, hidden } = fullColumns(plan.columns, viewer, ask.reveal)
   const closed = new Set(hidden.map((c) => c.id))
+  // One column of each name: a calculated column takes the place of the source's own.
+  const worked = formulaColumns(meta, plan.columns, days)
+  const replaced = new Set(worked.map((c) => c.key))
+  const own = plan.columns.filter((c) => !replaced.has(c.key))
   const shown = chosen(
-    [
-      ...plan.columns.filter((c) => viewer.userId !== null || !c.identity),
-      ...formulaColumns(meta, plan.columns, days),
-    ],
+    [...own.filter((c) => viewer.userId !== null || !c.identity), ...worked],
     meta,
     ask.columns,
   )
@@ -493,11 +494,11 @@ async function liveRows(
   const where = liveWhere(meta, plan.columns, [...ask.search, ...ask.pageFilters], plan.rules, days)
   // Names and NIK never order the rows: the order would tell them.
   const order = orderAmong(
-    plan.columns.filter((c) => !c.identity),
+    own.filter((c) => !c.identity),
     meta,
     ask.order,
   )
-  const by = order ? plan.columns.find((c) => c.id === order.field) : undefined
+  const by = order ? own.find((c) => c.id === order.field) : undefined
   const offset = (ask.page - 1) * ask.pageSize
   const count = Math.min(ask.pageSize, (ask.limit ?? Infinity) - offset)
   const total = await ctx.live.count(plan.access, live, where, ctx.meter)

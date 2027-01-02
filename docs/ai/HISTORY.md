@@ -340,3 +340,26 @@ _What was asked, what changed and what was approved, oldest first; details are i
   fields in the pictures show "dd-----yyyy" after the Windows format, and English pictures keep the main Indonesian
   titles and sample texts, as the app does._
 
+## v0.7.1 - 2027-01-02
+
+- **Permintaan / Request:** saat daftar rencana disusun, tabel Daftar Lowongan di situs ternyata punya dua kolom Tautan
+  Lowongan, dan yang kedua kosong. Pemilik ditanya apakah diperbaiki sekarang sebagai v0.7.1, lalu menjawab "Perbaiki
+  sekarang".
+  _While the open plans were being listed, the vacancy table on the site turned out to show the Tautan Lowongan column
+  twice, the second one empty; asked whether to fix it now as v0.7.1, the owner said yes._
+- **Perubahan / Change:** tabel yang dibaca langsung dari sumber menampilkan satu kolom untuk setiap nama. Kolom
+  hitungan kosong yang hanya memberi nama pada kolom sumber tidak ikut tampil, sedangkan kolom hitungan yang rumusnya
+  berisi menggantikan kolom sumber yang bernama sama. Tanpa migrasi.
+  _Live tables show one column of each name: an empty calculated column that only names a source column stays out, and
+  one whose formula says something takes the source column's place; no migration._
+- **Persetujuan / Approval:** Pemilik, 2 Januari 2027 ("Perbaiki sekarang").
+  _The owner, 2 January 2027._
+- **Catatan / Notes:** cacatnya dibawa v0.6.0, saat kolom hitungan mulai tampil di tabel langsung, dan lolos karena data
+  karangan untuk pemeriksaannya tidak punya kolom seperti itu. Cacatnya ditiru dulu di tes, lalu diperbaiki. `npm run
+  check` (1.341 tes) dan `npm run test:integration` (150 tes) lolos. Di browser, tabel karangan yang susunannya sama
+  dengan di server menampilkan 16 kolom tanpa kolom dobel pada 1536 x 776, 1920 x 1080, 768, dan 375 px, dan **Lihat
+  Iklan** mengarah ke alamat iklannya. Situsnya baru bisa diperiksa sesudah server memasang v0.7.1.
+  _v0.6.0 brought the defect when calculated columns reached live tables; the made-up data of that check had no such
+  column. Tests reproduced it first; both checks pass (1,341 and 150 tests). A made-up table shaped like the server's
+  showed 16 columns, none twice, at four sizes, and the ad link points to its address; the site itself waits for the
+  server update._

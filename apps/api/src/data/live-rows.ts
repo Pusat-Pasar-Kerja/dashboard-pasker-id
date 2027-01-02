@@ -17,7 +17,7 @@ import { convert, privacyOfName } from '../engine/build.js'
 import { makeTable, type Table } from '../engine/table.js'
 import { streamQuery, type SourceAccess } from './mariadb.js'
 import { DataProblem, ValueBuilder } from './raw.js'
-import type { DatasetMeta, Meter } from './service.js'
+import type { DatasetMeta, FieldMeta, Meter } from './service.js'
 
 /** One column of a source table, as a detail table shows it. */
 export interface LiveColumn {
@@ -752,6 +752,20 @@ export function formulaSql(
   }
 }
 
+/**
+ * An empty formula under the name of a source column only gives that column a name to choose,
+ * as the copy of the data leaves it out (a link that differs on every row). The table then
+ * shows the source's own values, never an empty column beside them.
+ */
+function onlyNames({ key, formula }: FieldMeta, columns: LiveColumn[]): boolean {
+  const node = formula?.node
+  return (
+    node?.t === 'text' &&
+    NOTHING.includes(node.v.trim().toLowerCase()) &&
+    columns.some((c) => c.key === key)
+  )
+}
+
 /** A calculated field as SQL for this question, or null when it cannot be one. */
 function formulaOf(
   meta: Pick<DatasetMeta, 'fields' | 'prep_steps'>,
@@ -759,9 +773,9 @@ function formulaOf(
   fieldId: string,
   days: LiveDays,
 ): { node: FormulaNode; value: Part } | null {
-  const formula = meta.fields.get(fieldId)?.formula
-  if (!formula || formula.aggregate) return null
-  const node = withDays(formula.node, days)
+  const field = meta.fields.get(fieldId)
+  if (!field?.formula || field.formula.aggregate || onlyNames(field, columns)) return null
+  const node = withDays(field.formula.node, days)
   const value = formulaSql(node, meta, columns)
   return value && { node, value }
 }

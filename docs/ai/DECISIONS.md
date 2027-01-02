@@ -473,6 +473,18 @@ _Never reverse a decision without the owner; add new ones to their section._
 - **`.git` ikut ke dalam folder aplikasi** ("Pindahkan .git ke Dalam"), supaya alamat berkas di repo dan cara pasang di
   server tetap sama.
   _.git goes into the app folder, so the repo's paths and the server's set-up stay the same._
+- **Kolom Tautan Lowongan yang tampil dua kali diperbaiki sekarang sebagai v0.7.1** ("Perbaiki sekarang").
+  _The Tautan Lowongan column that showed twice is fixed now, as v0.7.1._
+
+## Dipilih Sementara untuk v0.7.1, 2 Januari 2027 / Chosen for Now for v0.7.1, 2 January 2027
+
+Satu pilihan kecil yang diambil sendiri, sementara sampai Pemilik melihatnya.
+_One small choice taken without asking, provisional until the owner sees it._
+
+- **Kolom hitungan yang rumusnya berisi menggantikan kolom sumber yang bernama sama** di tabel yang dibaca langsung,
+  karena penyunting menulis rumusnya untuk dilihat. Kolom hitungan yang kosong mengalah, seperti Tautan Lowongan.
+  _In live tables a calculated column whose formula says something takes the place of the source column of the same
+  name, as an editor wrote it to be seen; an empty one steps aside, as the vacancy link does._
 
 ## Dipilih Sementara untuk v0.7.0, 29 Desember 2026 / Chosen for Now for v0.7.0, 29 December 2026
 

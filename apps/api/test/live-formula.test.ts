@@ -194,4 +194,23 @@ describe('the calculated columns a table shows', () => {
   it('never show for data about people', () => {
     expect(formulaColumns(withFormula(STATUS, [], true), COLUMNS, DAYS)).toEqual([])
   })
+
+  it('leave a source column alone when they are empty and only give it a name', () => {
+    // A link that differs on every row stays out of the copy of the data. An empty column with
+    // its name lets an editor choose it, and the table reads the links from the source.
+    const source = [...COLUMNS, column('status', 'TEXT', 5, { collation: COLLATION })]
+    for (const empty of ["''", "' '", "'-'"]) {
+      expect(formulaColumns(withFormula(empty), source, DAYS), empty).toEqual([])
+    }
+    // A filter on it is left out with a notice, rather than answered with no rows at all.
+    const filter = { field: '70', op: 'IN' as const, values: ['Aktif'] }
+    expect(liveWhere(withFormula("''"), source, [filter], [], DAYS)).toEqual({
+      sql: '',
+      values: [],
+      ignored: ['status'],
+    })
+    // Without such a source column it shows as it is, and so does a formula that says something.
+    expect(formulaColumns(withFormula("''"), COLUMNS, DAYS)).toHaveLength(1)
+    expect(formulaColumns(withFormula(STATUS), source, DAYS)).toHaveLength(1)
+  })
 })

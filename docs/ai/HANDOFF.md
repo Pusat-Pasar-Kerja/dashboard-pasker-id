@@ -3,20 +3,22 @@
 Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
 _One page, overwritten whenever work closes. No credentials or personal data._
 
-_Diperbarui / Updated: 2027-01-02 · versi / version v0.7.0 · cabang / branch `main`._
+_Diperbarui / Updated: 2027-01-02 · versi / version v0.7.1 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
-- v0.7.0 dirilis 29 Desember 2026 atas permintaan Pemilik: bagian Panduan **Untuk Tim Data** untuk Admin dan Penyunting
-  (paket berkas Markdown untuk menyusun dashboard yang siap diimpor, templat awal, **Perbarui dari Berkas**, pesan galat
-  impor yang bisa disalin, perbandingan dengan Tableau, daftar periksa sebelum tayang, dan **Database dan Akun** khusus
-  Admin), serta gambar di langkah-langkah Panduan dalam dua bahasa. Tanpa migrasi.
-  _v0.7.0 is out: the data team part of the guide for administrators and editors, and step pictures in both languages;
-  no migration._
-- Server menjalankan v0.7.0. Pemilik menerimanya pada 2 Januari 2027 ("0.7.0 sudah oke"), dan alamat kesehatan API
-  menjawab versi 0.7.0 dengan database tersambung.
-  _The server runs v0.7.0: the owner accepted it on 2 January 2027, and the API health address answers 0.7.0 with the
-  database up._
+- v0.7.1 dirilis 2 Januari 2027 atas permintaan Pemilik ("Perbaiki sekarang"): kolom **Tautan Lowongan** di tabel
+  Daftar Lowongan tidak lagi tampil dua kali. Cacatnya dibawa v0.6.0. Tabel yang dibaca langsung dari sumber kini
+  menampilkan satu kolom untuk setiap nama. Tanpa migrasi.
+  _v0.7.1 is out: the vacancy table no longer shows the Tautan Lowongan column twice, a defect from v0.6.0; live
+  tables show one column of each name; no migration._
+- v0.7.0 (29 Desember 2026) menambah bagian Panduan **Untuk Tim Data**, **Perbarui dari Berkas**, dan gambar di
+  langkah-langkah Panduan; rinciannya di `HISTORY.md`. Pemilik menerimanya pada 2 Januari 2027 ("0.7.0 sudah oke").
+  _v0.7.0 added the data team part of the guide, updating from a file and step pictures; the owner accepted it on 2
+  January 2027._
+- Server menjalankan v0.7.0 sampai Pemilik menjalankan `update.sh v0.7.1`. Skripnya tidak meminta `YA` karena tidak ada
+  migrasi baru.
+  _The server runs v0.7.0 until the owner runs update.sh v0.7.1; no migration, so no YA prompt._
 - Pada 30 Desember 2026 server menyala ulang mendadak sekitar pukul 01.31 WIB. Apache dan MariaDB dari XAMPP tidak ikut
   menyala, jadi situs Pasker ID dan dashboard mati sampai keduanya dinyalakan dengan tangan pukul 08.32 WIB.
   _On 30 December 2026 the server restarted on its own at about 01:31 WIB; XAMPP's Apache and MariaDB did not start with
@@ -25,11 +27,9 @@ _Diperbarui / Updated: 2027-01-02 · versi / version v0.7.0 · cabang / branch `
   `Arsip` di luar git. Isi `internal/` dan `references/` yang lama ada di keduanya; susunannya di `MEMORY.md`.
   _Since 2 January 2027 the project folder on the owner's computer has three parts, as in Testboard: this repo, then
   Data and Arsip outside git with what internal/ and references/ held; MEMORY.md describes them._
-- `npm run check` (1.340 tes) dan `npm run test:integration` (149 tes) lolos. Panduan diperiksa di Edge tanpa layar
-  pada 1536 x 776, 1920 x 1080, 768, dan 375 px, dengan tema terang, gelap, dan kontras tinggi, sebagai pengunjung,
-  Penyunting, dan Admin. Satu cacat lama diperbaiki: tautan judul bagian di daftar isi kini 44 px di layar sentuh.
-  _Both checks pass; the guide was checked in headless Edge at four sizes and three themes as visitor, editor and admin;
-  one old defect fixed: the part links in the contents list are now 44 px on touch screens._
+- `npm run check` (1.341 tes) dan `npm run test:integration` (150 tes) lolos. Tabel karangan yang susunannya sama
+  dengan di server dilihat di browser pada 1536 x 776, 1920 x 1080, 768, dan 375 px: 16 kolom, tidak ada yang dobel.
+  _Both checks pass; a made-up table shaped like the server's showed 16 columns, none twice, at four sizes._
 
 ## Sedang Dikerjakan / In Progress
 
@@ -37,8 +37,8 @@ _Diperbarui / Updated: 2027-01-02 · versi / version v0.7.0 · cabang / branch `
   sedang membuka repo ini, jadi dipindahkan saat aplikasinya tertutup. Sebelum itu, jangan commit dari folder luar.
   _Moving .git into the app folder on the owner's computer: an open application still holds it, so it moves once that is
   closed; until then nothing is committed from the outer folder._
-- Belum ada versi yang disetujui sesudah v0.7.0.
-  _No version is approved after v0.7.0._
+- Belum ada versi yang disetujui sesudah v0.7.1.
+  _No version is approved after v0.7.1._
 
 ## Sudah Dicoba dan Gagal / Tried and Failed
 
@@ -54,44 +54,47 @@ _Diperbarui / Updated: 2027-01-02 · versi / version v0.7.0 · cabang / branch `
 
 ## Langkah Berikutnya / Next Steps
 
-Pemilik, 2 Januari 2027: langkah di server belum dikerjakan dulu, cukup dicatat. Rinciannya ada di folder `Arsip`,
+Pemilik, 2 Januari 2027: langkah 2 sampai 8 belum dikerjakan dulu, cukup dicatat. Rinciannya ada di folder `Arsip`,
 bagian `Panduan dan Langkah Pasang`, di luar git.
-_The owner, 2 January 2027: the server steps wait and stay as notes; the details are in the Arsip folder, outside git._
+_The owner, 2 January 2027: steps 2 to 8 wait and stay as notes; the details are in the Arsip folder, outside git._
 
-1. Minta pengelola server mengatur supaya XAMPP (Apache dan MariaDB) menyala sendiri setiap server menyala, dan mencari
+1. Perbarui server ke v0.7.1, lalu buka dashboard Kebutuhan Tenaga Kerja di situs: **Tautan Lowongan** di tabel Daftar
+   Lowongan harus tampil satu kali.
+   _Update the server to v0.7.1, then check on the site that the vacancy table shows the Tautan Lowongan column once._
+2. Minta pengelola server mengatur supaya XAMPP (Apache dan MariaDB) menyala sendiri setiap server menyala, dan mencari
    sebab server menyala ulang pada 30 Desember 2026. Sebelum itu selesai, sesudah server menyala ulang jalankan sebagai
    root: `/opt/lampp/lampp startmysql; /opt/lampp/lampp startapache`. Aplikasi dashboard menyala sendiri.
    _Ask the server's manager to start XAMPP with the server and to find out why it restarted; until then, run that
    command as root after a restart. The dashboard application starts by itself._
-2. Jalankan skrip view lowongan versi baru di DBeaver dengan akun root (Alt+X), sesudah pembaruan dan setiap kali data
+3. Jalankan skrip view lowongan versi baru di DBeaver dengan akun root (Alt+X), sesudah pembaruan dan setiap kali data
    lowongan baru selesai dimuat. Pertama kali, skripnya mengisi tiga kolom bantu dan memberi indeks, jadi bisa makan
    beberapa menit; setiap baris hasilnya harus OK.
    _Run the new vacancy view script in DBeaver after the update and after every new vacancy load; the first run fills
    and indexes three helper columns and may take minutes._
-3. Unggah ulang folder `Data/Skrip/pasang-server` ke server, lalu isi keterangan kolom ketiga view sumber sekali jalan
+4. Unggah ulang folder `Data/Skrip/pasang-server` ke server, lalu isi keterangan kolom ketiga view sumber sekali jalan
    (`--periksa --isi-keterangan`, lalu `--isi-keterangan`). Keterangan yang sudah ditulis tidak diubah.
    _Upload the set-up folder again and fill the source views' column descriptions once; written ones stay._
-4. Penyunting dashboard Kebutuhan Tenaga Kerja: **Buat Filter dengan Rumus** dengan templat **Status Aktif per Tanggal
+5. Penyunting dashboard Kebutuhan Tenaga Kerja: **Buat Filter dengan Rumus** dengan templat **Status Aktif per Tanggal
    Acuan** pada kolom tanggal berakhir, nyalakan **Tampilkan Pilihan Dihitung per**, nyalakan **Tampilkan ke Pembaca**
    pada kolom yang keterangannya boleh dibaca publik, lalu ajukan; Admin menyetujui.
    _Editors make the status filter from the template, switch on the reference choice and the readers switch where fit,
    then submit; an administrator approves._
-5. Kartu "Top 10 Lowongan Kerja Berdasarkan Provinsi" kini bisa disamakan dengan kartu Tableau (427 px) dari aplikasi
+6. Kartu "Top 10 Lowongan Kerja Berdasarkan Provinsi" kini bisa disamakan dengan kartu Tableau (427 px) dari aplikasi
    saja: **Tayangan Publik**, **Atur** tautannya, tab **Kode Embed**, isi **Tinggi Maksimum** 427 dan pilih **Muat
    Semua**, lalu **Simpan**. Kode di situs Pasker ID tidak perlu diubah.
    _The Top 10 card can match the 427 px Tableau card from the app alone: maximum height 427 plus Muat Semua; the Pasker
    ID page's code stays._
-6. Jalankan skrip pemeriksaan nama kabupaten/kota (di luar git) di DBeaver (Alt+X) sebelum membuat peta kabupaten/kota
+7. Jalankan skrip pemeriksaan nama kabupaten/kota (di luar git) di DBeaver (Alt+X) sebelum membuat peta kabupaten/kota
    dari data server.
    _Run the regency name check before making a regency map from the server's data._
-7. Periksa di perangkat sungguhan: Safari di iPhone atau Mac, Firefox, menggeser peta dengan satu jari di HP, dan Muat
+8. Periksa di perangkat sungguhan: Safari di iPhone atau Mac, Firefox, menggeser peta dengan satu jari di HP, dan Muat
    Semua di iFrame halaman Informasi Pasar Kerja.
    _Check on real devices: Safari, Firefox, a one-finger map drag, and Muat Semua in the labour-market page's frame._
 
 ## Menunggu Pemilik / Waiting for the Owner
 
-- Langkah 1 sampai 7 di atas.
-  _Steps 1 to 7 above._
+- Langkah 1 sampai 8 di atas.
+  _Steps 1 to 8 above._
 - Peringatan otomatis saat situs mati: "Nanti Saja" (30 Desember 2026).
   _An automatic alert when the site is down: "later" (30 December 2026)._
 - Usulan kecil untuk versi berikutnya: `update.sh` menyuruh memeriksa akun database juga saat MariaDB mati
@@ -105,7 +108,7 @@ _The owner, 2 January 2027: the server steps wait and stay as notes; the details
     itu, bukan di repo ini, misalnya `.market-dashboard-embed:has(> iframe[data-dashboard-pasker]) { min-width: 0; }`.
     Pemilik memilih "nanti dulu"; tanyakan dulu letak repo atau template situs itu.
   - **3. Kartu Top 10 Provinsi setinggi kartu Tableau.** Sejak v0.6.0 cukup diatur dari aplikasi (Langkah Berikutnya
-    nomor 5). Isinya lalu diperkecil sampai sekitar tiga perempat ukuran aslinya di laptop, dan lebih kecil lagi di HP.
+    nomor 6). Isinya lalu diperkecil sampai sekitar tiga perempat ukuran aslinya di laptop, dan lebih kecil lagi di HP.
   - **4. Muat data lowongan terbaru.** Data per masih 3 Desember 2026. Sesudah berkas baru dimuat, jalankan ulang skrip
     view lowongan supaya Data per dan status Aktif ikut maju.
   - **5. Memori tabel sementara MariaDB 256 MB dibuat permanen.** Pengaturan lewat `SET GLOBAL` hilang bila MariaDB
@@ -144,6 +147,8 @@ _The owner, 2 January 2027: the server steps wait and stay as notes; the details
   tabel dari data tentang orang tidak punya kolom hitungan.
   _Calculated columns in live tables are worked out in SQL; totals, looked-up columns and values changed by clean-up
   other than spacing are left out, and people data shows none._
+- Berkas CSV dari tabel yang dibaca langsung hanya memuat kolom sumbernya, tanpa kolom hitungan.
+  _A CSV file of a live table holds the source's own columns only, without the calculated ones._
 - Muat pertama tabel Daftar Lowongan cepat hanya bila skrip view lowongan versi baru sudah dijalankan, karena kolom
   bantunya yang berindeks. Tanpa itu, jumlah barisnya tetap dihitung di view, sekitar 20 detik di situs.
   _The vacancy table loads fast only once the new view script has run; without it counting stays at about 20 s on the
@@ -214,8 +219,8 @@ _The owner, 2 January 2027: the server steps wait and stay as notes; the details
   _A one-finger map drag on a real phone, and the map's glide in Firefox._
 - Slide di Google Slides dan Keynote; slide hanya dibuka di PowerPoint untuk Windows.
   _Slides in Google Slides and Keynote; they were only opened in PowerPoint for Windows._
-- Nama kabupaten/kota di data server; skrip DBeaver-nya ada di Langkah Berikutnya nomor 6.
-  _The regency names in the server's data; see step 6._
+- Nama kabupaten/kota di data server; skrip DBeaver-nya ada di Langkah Berikutnya nomor 7.
+  _The regency names in the server's data; see step 7._
 - Kecepatan Daftar Lowongan dengan kolom bantu berindeks di server; di komputer pengembang hanya diuji dengan data
   karangan.
   _The vacancy table's speed with the indexed helper columns on the server; locally it was tried on made-up data only._

@@ -3,6 +3,19 @@
 Perubahan DashBoard oleh Pasker ID, dari yang terbaru. Nomor versinya mengikuti
 [Semantic Versioning](https://semver.org/lang/id/), dan setiap rilis punya tag `vX.Y.Z` di repositori ini.
 
+## [0.7.1] - 2027-01-02
+
+Satu perbaikan: kolom **Tautan Lowongan** di tabel Daftar Lowongan tidak lagi tampil dua kali. Pasang dengan
+`update.sh`; versi ini tidak menambah migrasi.
+
+### Diperbaiki
+
+- **Kolom bernama sama di tabel yang dibaca langsung dari sumbernya.** Sejak 0.6.0 tabel seperti itu juga menampilkan
+  kolom hitungan. Data lowongan punya kolom hitungan kosong yang hanya memberi nama pada kolom tautan di tabel sumber,
+  karena tautannya tidak ikut disalin, sehingga **Tautan Lowongan** tampil dua kali dan yang kedua selalu kosong. Kini
+  tabelnya menampilkan satu kolom berisi tautan dari sumber. Bila rumus kolom hitungannya berisi, hasil rumusnya yang
+  tampil, dan kolom sumber yang bernama sama tidak ikut. Tabel yang sudah tayang ikut benar tanpa ditayangkan ulang.
+
 ## [0.7.0] - 2026-12-29
 
 Langkah-langkah di Panduan kini bergambar, dan tim data mendapat bagian sendiri untuk menyusun dashboard dari berkas

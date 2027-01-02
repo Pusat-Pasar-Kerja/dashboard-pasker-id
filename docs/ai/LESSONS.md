@@ -229,6 +229,13 @@ _Technical traps found in this project, and their fixes._
   dan port lewat lingkungan prosesnya; `.env` tidak perlu diubah.
   _loadEnvFile never overrides what the environment already holds; a second API for another database only needs its
   own environment values._
+- **Kolom hitungan kosong bisa menjadi nama untuk kolom sumber.** Tautan iklan berbeda di setiap baris, jadi tidak ikut
+  disalin. Data lowongan punya kolom hitungan berumus `''` dengan kunci yang sama supaya kolomnya bisa dipilih di tabel,
+  sedangkan isinya dibaca dari sumber. Saat v0.6.0 menampilkan kolom hitungan di tabel langsung, kolomnya menjadi dobel.
+  Jaga satu kolom per kunci (`onlyNames` di `data/live-rows.ts` dan `liveRows` di `data/detail-rows.ts`), dan pakai data
+  karangan yang susunannya sama dengan di server. Sesudah server diperbarui, buka juga halaman yang sudah tayang.
+  _An empty calculated column may only name a source column left out of the copy, such as the ad link; keep one column
+  per key in live tables, test with data shaped like the server's, and open a live page after each update._
 
 ## Server
 
