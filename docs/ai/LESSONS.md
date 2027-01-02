@@ -283,6 +283,18 @@ _Technical traps found in this project, and their fixes._
   `information_schema.columns`, disertai peringatan 1356.
   _In MariaDB 10.4 a broken view's table_comment still says VIEW; it shows as a view with no rows in
   information_schema.columns, with warning 1356._
+- **XAMPP tidak menyala sendiri sesudah server menyala ulang.** Pada 30 Desember 2026 Apache dan MariaDB mati sampai
+  dinyalakan dengan tangan, sedangkan aplikasi dashboard menyala sendiri lewat cron. Dari luar terlihat sebagai galat
+  502, yang berarti Apache di server tidak menjawab. Periksa dengan `/opt/lampp/lampp status`, lalu jalankan
+  `startmysql` dan `startapache`.
+  _XAMPP does not start after a restart: Apache and MariaDB stayed off until started by hand, while cron started the
+  dashboard application. Outside it shows as a 502, meaning Apache on the server does not answer; check lampp status,
+  then run startmysql and startapache._
+- **"Cek akun database di api.env" dari `update.sh` juga muncul saat MariaDB mati.** Galat 2002 berarti tidak ada yang
+  menjawab, bukan akun yang salah. Pembaruannya berhenti di backup sebelum mengubah apa pun, jadi nyalakan MariaDB, lalu
+  jalankan lagi.
+  _update.sh asks to check the database account also when MariaDB is off: error 2002 means nothing answers, not a wrong
+  account. The update stops at its backup with nothing changed; start MariaDB and run it again._
 
 ## Komputer Pengembang / Developer's Computer
 
@@ -391,3 +403,14 @@ _Technical traps found in this project, and their fixes._
   menyisipkan teks sebelum dan sesudah yang dicari, sehingga berkas rusak. Pakai `split` lalu `join`.
   _Never String.replace code with text holding $; patterns such as `` $` `` and `$'` insert the surrounding text; use
   split and join._
+- **Sesudah folder proyek dipindah atau diganti namanya, tautkan ulang paketnya.** Tautan `node_modules/@dashboard/*`
+  menyimpan alamat lengkap yang lama. Jalankan `npm install --offline`, lalu pastikan `package-lock.json` tidak ikut
+  berubah. Database lokal tetap menyala, karena `db:start` memberi tahu MariaDB folder datanya; `my.ini` masih menyimpan
+  alamat lama.
+  _After moving or renaming the project folder, relink the packages with npm install --offline and make sure
+  package-lock.json stays as it was: the links in node_modules/@dashboard keep the old full path. The local database
+  still starts, as db:start tells MariaDB its data folder; my.ini keeps the old one._
+- **Folder `.git` tidak bisa dipindah selama ada aplikasi yang membuka repo-nya** ("Permission denied"), walaupun tidak
+  ada berkas yang terbuka. Kemungkinan besar aplikasi itu memantau foldernya; tutup dulu, lalu pindahkan.
+  _.git cannot be moved while an application has the repo open, even with no file open, most likely because it watches
+  the folder; close it first._

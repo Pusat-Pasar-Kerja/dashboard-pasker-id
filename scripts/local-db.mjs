@@ -94,7 +94,10 @@ async function start() {
     return
   }
   const log = openSync(LOG, 'a')
-  const child = spawn(exe('mysqld'), [`--defaults-file=${join(DATA, 'my.ini')}`, '--console'], {
+  // my.ini keeps the folder db:init ran in, which goes stale when the project folder is moved or
+  // renamed; the data directory given here wins over it.
+  const args = [`--defaults-file=${join(DATA, 'my.ini')}`, `--datadir=${DATA}`, '--console']
+  const child = spawn(exe('mysqld'), args, {
     detached: true,
     stdio: ['ignore', log, log],
     windowsHide: true,

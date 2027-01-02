@@ -449,6 +449,31 @@ _Never reverse a decision without the owner; add new ones to their section._
 - **Langsung dirilis sebagai v0.7.0** sesudah lolos pemeriksaan ("Langsung Rilis").
   _Released as v0.7.0 straight after the checks._
 
+## Diputuskan Pemilik, 30 Desember 2026 / Decided by the Owner, 30 December 2026
+
+- **XAMPP menyala sendiri: ditanyakan dulu ke pengelola server** ("Tanya Pengelola Server Dulu"). Server menyala ulang
+  mendadak, dan Apache serta MariaDB dari XAMPP baru hidup setelah dinyalakan dengan tangan. Tidak ada layanan autostart
+  yang dipasang sebelum pengelola server menjawab.
+  _Starting XAMPP with the server is asked of its manager first: the server restarted on its own and XAMPP came back
+  only by hand; no autostart service is added before the manager answers._
+- **Peringatan otomatis saat situs mati: nanti** ("Nanti Saja").
+  _An automatic alert when the site is down: later._
+
+## Diputuskan Pemilik, 2 Januari 2027 / Decided by the Owner, 2 January 2027
+
+- **v0.7.0 diterima** ("0.7.0 sudah oke").
+  _v0.7.0 is accepted._
+- **Catatan untuk server belum dikerjakan dulu, cukup dicatat.** Daftarnya di `HANDOFF.md`, Langkah Berikutnya.
+  _The server's to-do items stay as notes for now; HANDOFF.md lists them under Next Steps._
+- **Folder proyek dibagi tiga seperti Testboard** ("Rapikan Penuh"). `Aplikasi DashBoard Pasker ID` berisi repo ini,
+  sedangkan `Data` dan `Arsip` di luar git menampung isi `internal/` dan `references/` yang lama. Tidak ada berkas yang
+  dihapus, dan alamat di dalam skripnya disesuaikan.
+  _The project folder has three parts, as in Testboard: this repo, then Data and Arsip outside git for what internal/
+  and references/ held; nothing was deleted, and the scripts' paths follow._
+- **`.git` ikut ke dalam folder aplikasi** ("Pindahkan .git ke Dalam"), supaya alamat berkas di repo dan cara pasang di
+  server tetap sama.
+  _.git goes into the app folder, so the repo's paths and the server's set-up stay the same._
+
 ## Dipilih Sementara untuk v0.7.0, 29 Desember 2026 / Chosen for Now for v0.7.0, 29 December 2026
 
 Pilihan kecil yang diambil sendiri saat membangun v0.7.0, sesudah semua pertanyaan Pemilik dijawab. Semuanya sementara
@@ -938,4 +963,4 @@ still waits for an answer is in HANDOFF.md._
 | API di port 8790, hanya dari dalam server. _The API listens on loopback port 8790._ | Berdampingan dengan Testboard dan tidak bisa dijangkau langsung dari internet. _Runs beside Testboard, unreachable from outside._ |
 | Pemasangan diuji di Linux kosong lewat GitHub setiap rilis, dengan data karangan. _Every release is installed on an empty Linux machine on GitHub, with made-up data._ | Kekeliruan skrip ketahuan sebelum sampai ke server, dan tanpa biaya karena repo-nya publik. _Faults show before they reach the server; free for a public repo._ |
 | Header HSTS tidak dikirim aplikasi. _The application sends no HSTS header._ | Berlaku untuk seluruh domain yang dipakai bersama website lain, jadi diatur di domainnya. _It covers the whole shared domain._ |
-| Dokumen rancangan awal dan folder `internal/` tidak masuk repo. _The first blueprint and internal/ stay out of the repo._ | Repo-nya publik, sedangkan isinya menyebut sistem internal. _The repo is public and they describe internal systems._ |
+| Dokumen rancangan awal serta folder `Data` dan `Arsip` (dulu `internal/` dan `references/`) tidak masuk repo. _The first blueprint and the Data and Arsip folders (internal/ and references/ before) stay out of the repo._ | Repo-nya publik, sedangkan isinya menyebut sistem internal. _The repo is public and they describe internal systems._ |

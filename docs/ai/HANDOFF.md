@@ -3,7 +3,7 @@
 Satu halaman, ditimpa setiap kali pekerjaan ditutup. Tanpa kredensial dan data pribadi.
 _One page, overwritten whenever work closes. No credentials or personal data._
 
-_Diperbarui / Updated: 2026-12-29 · versi / version v0.7.0 · cabang / branch `main`._
+_Diperbarui / Updated: 2027-01-02 · versi / version v0.7.0 · cabang / branch `main`._
 
 ## Posisi Terakhir / Where It Stands
 
@@ -13,9 +13,18 @@ _Diperbarui / Updated: 2026-12-29 · versi / version v0.7.0 · cabang / branch `
   Admin), serta gambar di langkah-langkah Panduan dalam dua bahasa. Tanpa migrasi.
   _v0.7.0 is out: the data team part of the guide for administrators and editors, and step pictures in both languages;
   no migration._
-- Server menjalankan v0.6.0 sampai Pemilik menjalankan `update.sh v0.7.0`. Skripnya tidak meminta `YA` karena tidak ada
-  migrasi baru.
-  _The server runs v0.6.0 until the owner runs update.sh v0.7.0; no migration, so no YA prompt._
+- Server menjalankan v0.7.0. Pemilik menerimanya pada 2 Januari 2027 ("0.7.0 sudah oke"), dan alamat kesehatan API
+  menjawab versi 0.7.0 dengan database tersambung.
+  _The server runs v0.7.0: the owner accepted it on 2 January 2027, and the API health address answers 0.7.0 with the
+  database up._
+- Pada 30 Desember 2026 server menyala ulang mendadak sekitar pukul 01.31 WIB. Apache dan MariaDB dari XAMPP tidak ikut
+  menyala, jadi situs Pasker ID dan dashboard mati sampai keduanya dinyalakan dengan tangan pukul 08.32 WIB.
+  _On 30 December 2026 the server restarted on its own at about 01:31 WIB; XAMPP's Apache and MariaDB did not start with
+  it, so the Pasker ID site and the dashboards were down until both were started by hand at 08:32._
+- Sejak 2 Januari 2027 folder proyek di komputer Pemilik dibagi tiga seperti Testboard: repo ini, lalu `Data` dan
+  `Arsip` di luar git. Isi `internal/` dan `references/` yang lama ada di keduanya; susunannya di `MEMORY.md`.
+  _Since 2 January 2027 the project folder on the owner's computer has three parts, as in Testboard: this repo, then
+  Data and Arsip outside git with what internal/ and references/ held; MEMORY.md describes them._
 - `npm run check` (1.340 tes) dan `npm run test:integration` (149 tes) lolos. Panduan diperiksa di Edge tanpa layar
   pada 1536 x 776, 1920 x 1080, 768, dan 375 px, dengan tema terang, gelap, dan kontras tinggi, sebagai pengunjung,
   Penyunting, dan Admin. Satu cacat lama diperbaiki: tautan judul bagian di daftar isi kini 44 px di layar sentuh.
@@ -24,8 +33,12 @@ _Diperbarui / Updated: 2026-12-29 · versi / version v0.7.0 · cabang / branch `
 
 ## Sedang Dikerjakan / In Progress
 
-- Tidak ada. Belum ada versi yang disetujui sesudah v0.7.0.
-  _Nothing; no version is approved after v0.7.0._
+- Memindahkan `.git` ke dalam folder aplikasi di komputer Pemilik. Foldernya masih di luar karena dipegang aplikasi yang
+  sedang membuka repo ini, jadi dipindahkan saat aplikasinya tertutup. Sebelum itu, jangan commit dari folder luar.
+  _Moving .git into the app folder on the owner's computer: an open application still holds it, so it moves once that is
+  closed; until then nothing is committed from the outer folder._
+- Belum ada versi yang disetujui sesudah v0.7.0.
+  _No version is approved after v0.7.0._
 
 ## Sudah Dicoba dan Gagal / Tried and Failed
 
@@ -41,17 +54,23 @@ _Diperbarui / Updated: 2026-12-29 · versi / version v0.7.0 · cabang / branch `
 
 ## Langkah Berikutnya / Next Steps
 
-1. Perbarui server ke v0.7.0, lalu buka **Kesehatan Sistem**: **Versi yang Berjalan** harus 0.7.0 dan OK. Buka juga
-   **Panduan** setelah masuk: bagian **Untuk Tim Data** tampil, dan gambar langkah bisa diperbesar.
-   _Update the server, then check that System Health shows 0.7.0 and the guide shows the data team part and pictures._
+Pemilik, 2 Januari 2027: langkah di server belum dikerjakan dulu, cukup dicatat. Rinciannya ada di folder `Arsip`,
+bagian `Panduan dan Langkah Pasang`, di luar git.
+_The owner, 2 January 2027: the server steps wait and stay as notes; the details are in the Arsip folder, outside git._
+
+1. Minta pengelola server mengatur supaya XAMPP (Apache dan MariaDB) menyala sendiri setiap server menyala, dan mencari
+   sebab server menyala ulang pada 30 Desember 2026. Sebelum itu selesai, sesudah server menyala ulang jalankan sebagai
+   root: `/opt/lampp/lampp startmysql; /opt/lampp/lampp startapache`. Aplikasi dashboard menyala sendiri.
+   _Ask the server's manager to start XAMPP with the server and to find out why it restarted; until then, run that
+   command as root after a restart. The dashboard application starts by itself._
 2. Jalankan skrip view lowongan versi baru di DBeaver dengan akun root (Alt+X), sesudah pembaruan dan setiap kali data
    lowongan baru selesai dimuat. Pertama kali, skripnya mengisi tiga kolom bantu dan memberi indeks, jadi bisa makan
    beberapa menit; setiap baris hasilnya harus OK.
    _Run the new vacancy view script in DBeaver after the update and after every new vacancy load; the first run fills
    and indexes three helper columns and may take minutes._
-3. Unggah ulang folder skrip pemasangan internal ke server, lalu isi keterangan kolom ketiga view sumber sekali jalan
+3. Unggah ulang folder `Data/Skrip/pasang-server` ke server, lalu isi keterangan kolom ketiga view sumber sekali jalan
    (`--periksa --isi-keterangan`, lalu `--isi-keterangan`). Keterangan yang sudah ditulis tidak diubah.
-   _Upload the internal set-up folder again and fill the source views' column descriptions once; written ones stay._
+   _Upload the set-up folder again and fill the source views' column descriptions once; written ones stay._
 4. Penyunting dashboard Kebutuhan Tenaga Kerja: **Buat Filter dengan Rumus** dengan templat **Status Aktif per Tanggal
    Acuan** pada kolom tanggal berakhir, nyalakan **Tampilkan Pilihan Dihitung per**, nyalakan **Tampilkan ke Pembaca**
    pada kolom yang keterangannya boleh dibaca publik, lalu ajukan; Admin menyetujui.
@@ -71,8 +90,14 @@ _Diperbarui / Updated: 2026-12-29 · versi / version v0.7.0 · cabang / branch `
 
 ## Menunggu Pemilik / Waiting for the Owner
 
-- Memperbarui server ke v0.7.0 dan langkah 2 sampai 7 di atas.
-  _Updating the server and steps 2 to 7 above._
+- Langkah 1 sampai 7 di atas.
+  _Steps 1 to 7 above._
+- Peringatan otomatis saat situs mati: "Nanti Saja" (30 Desember 2026).
+  _An automatic alert when the site is down: "later" (30 December 2026)._
+- Usulan kecil untuk versi berikutnya: `update.sh` menyuruh memeriksa akun database juga saat MariaDB mati
+  (`LESSONS.md`). Pesannya bisa membedakan keduanya.
+  _A small proposal for the next version: update.sh blames the database account also when MariaDB is off; its message
+  could tell the two apart._
 - Butir daftar kerja 28 Desember 2026 yang tidak dipilih untuk v0.6.0 tetap dicatat, sesuai permintaan Pemilik ("selain
   yang disebutkan tolong tetap di-notes"):
   - **2. CSS embed di HP pada situs Pasker ID.** `.market-dashboard-embed { min-width: 400px }` membuat dashboard harus
@@ -158,8 +183,8 @@ _Diperbarui / Updated: 2026-12-29 · versi / version v0.7.0 · cabang / branch `
 - Teks yang butuh lebih banyak baris memanjang sendiri, dan isi di sebelahnya ikut memanjang hanya bila letak dan
   tingginya sama persis. **Samakan Tinggi** menyamakannya dengan satu klik.
   _A text that needs more rows grows alone; Match Heights evens out its row in one click._
-- Backup tidak memuat view. Bila database hilang, view dibuat lagi dengan skripnya di `internal/` sesudah tabel tim data
-  dimuat ulang.
+- Backup tidak memuat view. Bila database hilang, view dibuat lagi dengan skripnya di `Data/Skrip` sesudah tabel tim
+  data dimuat ulang.
   _Backups hold no views; their scripts make them again._
 
 ## Jangan Disentuh / Do Not Touch
@@ -167,8 +192,8 @@ _Diperbarui / Updated: 2026-12-29 · versi / version v0.7.0 · cabang / branch `
 - `database/01_tabel.sql` dan migrasi yang sudah dirilis (`0001` sampai `0008`); perubahan tabel berikutnya mulai
   `0009`.
   _The first script and released migrations; the next table change is 0009._
-- Folder `internal/` dan rancangan awal Pemilik tetap di komputer Pemilik, di luar git.
-  _internal/ and the owner's first blueprint stay outside git._
+- Isi folder `Data` dan `Arsip`, termasuk rancangan awal Pemilik, tetap di komputer Pemilik, di luar git.
+  _What Data and Arsip hold, the owner's first blueprint included, stays on the owner's computer, outside git._
 
 ## Belum Diperiksa / Not Checked
 
@@ -201,6 +226,7 @@ migrasi `0008`.
 _The developer's local database holds a made-up dataset and dashboard for the v0.5.0 check, neither on the server, and
 has migration 0008._
 
-Mencoba di komputer: `npm install`, `npm run db:init`, `npm run db:seed`, `npm run dev`, lalu
+Mencoba di komputer, dari folder aplikasi: `npm install`, `npm run db:init`, `npm run db:seed`, `npm run dev`, lalu
 `http://127.0.0.1:5183/dashboard/`; akun contoh di `.local-db/akun-contoh.txt`.
-_To try it locally, run those four commands and open the address; sample accounts are in a file git ignores._
+_To try it locally, run those four commands in the app folder and open the address; sample accounts are in a file git
+ignores._

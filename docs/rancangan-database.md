@@ -1,7 +1,7 @@
 # Rancangan Database DashBoard oleh Pasker ID
 
 Status: databasenya dipasang pada 19 Desember 2026. Aplikasinya selesai sebagai versi 0.1.0 pada 20 Desember 2026 dan
-belum dipasang di server.
+kini berjalan di server.
 
 DashBoard oleh Pasker ID adalah alat untuk menyusun dashboard. Tim database menyiapkan datanya, penyunting menyusun
 grafiknya, dan admin menentukan mana yang tampil ke publik. Dokumen ini menjelaskan database yang dibutuhkan alat itu.

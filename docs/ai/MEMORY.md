@@ -5,21 +5,21 @@ Kondisi proyek saat ini. Pekerjaan yang tertunda ada di [`HANDOFF.md`](HANDOFF.m
 [`../../AGENTS.md`](../../AGENTS.md).
 _The project's state now; open work, decisions, traps and rules have their own files._
 
-_Terakhir diperbarui / Last updated: 2026-12-29 (v0.7.0 dirilis / released)._
+_Terakhir diperbarui / Last updated: 2027-01-02 (v0.7.0 berjalan di server / running on the server)._
 
 ## Status
 
-- **Versi / Version:** v0.6.0 dirilis 28 Desember 2026: keterangan kolom di tanda (i) dengan sakelar Tampilkan ke
-  Pembaca, filter dari rumus dengan templat, `HARI_INI()` dan `TANGGAL_ACUAN()`, pilihan Dihitung per, kolom hitungan di
-  tabel yang dibaca langsung, jatah tabel terpisah dengan coba lagi otomatis, dan tinggi embed dari aplikasi untuk kode
-  yang sudah terpasang; berjalan di server sejak 29 Desember 2026. Sepuluh data, empat dashboard besar, dan 18
-  dashboard kecil untuk halaman Informasi Pasar Kerja sudah tayang / v0.6.0 adds column descriptions behind (i) with a
-  readers switch, formula filters from templates, two date functions, the reference choice, calculated columns in live
-  tables, a separate table allowance with retries, and app heights for installed embed codes, on the server since 29
-  December 2026.
-- **v0.7.0 (29 Desember 2026):** bagian Panduan Untuk Tim Data dan gambar di langkah-langkah Panduan, tanpa migrasi.
-  Server menjalankan v0.6.0 sampai Pemilik menjalankan `update.sh v0.7.0` / the data team part of the guide and step
-  pictures, no migration; the server runs v0.6.0 until the owner runs update.sh v0.7.0.
+- **Versi / Version:** v0.7.0 dirilis 29 Desember 2026: bagian Panduan Untuk Tim Data dan gambar di langkah-langkah
+  Panduan, tanpa migrasi. Berjalan di server dan diterima Pemilik pada 2 Januari 2027 / v0.7.0 adds the data team part
+  of the guide and step pictures, no migration; on the server and accepted by the owner on 2 January 2027.
+- **v0.6.0 (28 Desember 2026):** keterangan kolom di tanda (i) dengan sakelar Tampilkan ke Pembaca, filter dari rumus
+  dengan templat, `HARI_INI()` dan `TANGGAL_ACUAN()`, pilihan Dihitung per, kolom hitungan di tabel yang dibaca
+  langsung, jatah tabel terpisah dengan coba lagi otomatis, dan tinggi embed dari aplikasi untuk kode yang sudah
+  terpasang; berjalan di server sejak 29 Desember 2026. Sepuluh data, empat dashboard besar, dan 18 dashboard kecil
+  untuk halaman Informasi Pasar Kerja sudah tayang / v0.6.0 adds column descriptions behind (i) with a readers switch,
+  formula filters from templates, two date functions, the reference choice, calculated columns in live tables, a
+  separate table allowance with retries, and app heights for installed embed codes, on the server since 29 December
+  2026.
 - **Berikutnya / Next:** belum ada versi yang disetujui sesudah v0.7.0. Langkah server dan usulan yang masih menunggu
   ada di `HANDOFF.md` / no version is approved after v0.7.0; server steps and open proposals are in HANDOFF.md.
 - **Database:** `dashboard`, 33 tabel dari `01_tabel.sql`, ditambah migrasi; tiga tabel `sumber_*` dari tim data dimuat
@@ -29,6 +29,15 @@ _Terakhir diperbarui / Last updated: 2026-12-29 (v0.7.0 dirilis / released)._
   two-step verification, 0007 for the per-link fit choice and 0008 for the readers switch; the next is 0009.
 
 ## Peta Proyek / Project Map
+
+Di komputer Pemilik, folder proyek dibagi tiga seperti Testboard. `Aplikasi DashBoard Pasker ID` adalah repo ini. `Data`
+memuat berkas dari tim data, berkas siap impor, berkas dashboard, spanduk, serta skrip SQL dan pemasangan. `Arsip`
+memuat rancangan awal, panduan, dan langkah pasang. `Data` dan `Arsip` tidak pernah masuk git. Sampai 2 Januari 2027
+isinya ada di `internal/` dan `references/`, nama yang masih disebut catatan lama.
+_On the owner's computer the project folder has three parts, as in Testboard: this repo, Data (the data team's files,
+files ready to load, dashboard files, banners, SQL and set-up scripts) and Arsip (first designs, guides, set-up steps).
+Data and Arsip never enter git; until 2 January 2027 their contents were in internal/ and references/, the names older
+notes use._
 
 | Bagian / Part | Lokasi / Location |
 |---|---|
@@ -128,8 +137,12 @@ _Terakhir diperbarui / Last updated: 2026-12-29 (v0.7.0 dirilis / released)._
 
 ## Perlu Diperhatikan / Watch Items
 
-- Repo ini publik. Alamat server, nama database sumber, dan `internal/` tetap di luar.
-  _The repo is public; server addresses, source names and internal/ stay out._
+- Repo ini publik. Alamat server, nama database sumber, serta isi folder `Data` dan `Arsip` tetap di luar.
+  _The repo is public; server addresses, source names and what Data and Arsip hold stay out._
+- XAMPP di server belum menyala sendiri sesudah server menyala ulang, seperti pada 30 Desember 2026; perintahnya ada di
+  `HANDOFF.md`.
+  _XAMPP on the server does not start by itself after a restart yet, as on 30 December 2026; HANDOFF.md has the
+  command._
 - Skrip view lowongan sejak v0.6.0 menyimpan status dan tanggal berakhir di kolom bantu berindeks, jadi harus dijalankan
   ulang setiap kali data lowongan baru dimuat.
   _Since v0.6.0 the vacancy view script keeps status and end date in indexed helper columns; run it again after every

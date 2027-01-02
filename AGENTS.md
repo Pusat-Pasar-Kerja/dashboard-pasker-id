@@ -21,7 +21,7 @@ _Working rules for anyone who changes this project, with or without an AI. Every
 
 - **Apa / What:** alat untuk menyusun dashboard, dari data sampai tayang ke publik / a tool for building dashboards, from
   data to public page.
-- **Alamat / Address:** `paskerid.kemnaker.go.id/dashboard` (belum dipasang / not installed yet) · **Repo:**
+- **Alamat / Address:** `paskerid.kemnaker.go.id/dashboard` · **Repo:**
   Pusat-Pasar-Kerja/dashboard-pasker-id (publik / public).
 - **Pemilik / Owner:** Pemilik produk di Pusat Pasar Kerja / the product owner at Pusat Pasar Kerja.
 - **Pembaca / Readers:** masyarakat, pimpinan, penyunting, admin, dan pengelola website lain / the public, leaders,
@@ -29,6 +29,8 @@ _Working rules for anyone who changes this project, with or without an AI. Every
 - **Bahasa / Languages:** antarmuka Indonesia dan Inggris / interface in Indonesian and English.
 - **Hosting:** VPS dengan Apache, Node.js 24, dan MariaDB 10.4, di belakang firewall yang memegang https; polanya sama
   dengan Testboard / a VPS behind a firewall that terminates https, the same pattern as Testboard.
+- **Folder:** di komputer Pemilik, repo ini ada di `Aplikasi DashBoard Pasker ID`, di samping `Data` dan `Arsip` yang
+  tidak masuk git / on the owner's computer this repo sits beside Data and Arsip, which stay outside git.
 
 ## 2. Mulai dengan Bertanya / Start by Asking
 
@@ -98,9 +100,10 @@ _Working rules for anyone who changes this project, with or without an AI. Every
 
 ## 6. Keamanan dan Privasi / Security and Privacy
 
-- **Repo ini publik.** Kata sandi, alamat server, nama database sumber, dan isi folder `internal/` tidak pernah masuk ke
-  kode, dokumen, catatan, commit, atau log.
-  _This repo is public: no passwords, server addresses, source database names or internal/ content, anywhere._
+- **Repo ini publik.** Kata sandi, alamat server, nama database sumber, serta isi folder `Data` dan `Arsip` di luar repo
+  (dulu `internal/` dan `references/`) tidak pernah masuk ke kode, dokumen, catatan, commit, atau log.
+  _This repo is public: no passwords, server addresses, source database names or anything from the Data and Arsip
+  folders beside it (internal/ and references/ before), anywhere._
 - **Jangan pernah menyambung ke database di server** dari komputer pengembang, dan jangan membuka port database ke internet.
   _Never connect to the server's databases from a developer's computer; never open the database port to the internet._
 - **Data pribadi asli tidak pernah dipakai** di kode, tes, contoh, atau catatan.
